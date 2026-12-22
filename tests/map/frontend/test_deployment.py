@@ -119,7 +119,6 @@ def test_react_vite_frontend_keeps_the_static_deployment_contract() -> None:
     config = (ROOT / "map/frontend/vite.config.ts").read_text()
     app = (ROOT / "map/frontend/src/MapApp.tsx").read_text()
     app_state = (ROOT / "map/frontend/src/hooks/useMapAppState.ts").read_text()
-    timeline = (ROOT / "map/frontend/src/components/TimelineControl.tsx").read_text()
     controls = "\n".join(
         (ROOT / path).read_text()
         for path in (
@@ -176,13 +175,9 @@ def test_react_vite_frontend_keeps_the_static_deployment_contract() -> None:
     assert 'from "@/components/ui/accordion"' in controls
     assert 'from "@/components/ui/button"' in app
     assert 'from "@/components/ui/checkbox"' in controls
-    assert 'type="range"' in timeline
-    assert 'aria-label="Select imagery date"' in timeline
-    assert "Number(event.currentTarget.value)" in timeline
     assert "TimelineControl" in app
     assert not (ROOT / "map/frontend/src/components/ui/slider.tsx").exists()
     assert "onValueChange" not in app
-    assert "const value = Math.max(0, selectedIndex)" in timeline
     assert "Show all dates" not in app
     assert "datasets.filter((dataset) => dataset.enabled)" in app_state
     assert "dates.includes(savedDate)" in app_state

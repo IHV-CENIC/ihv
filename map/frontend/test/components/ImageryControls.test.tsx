@@ -15,6 +15,7 @@ import { ImageryControls } from "@/components/ImageryControls";
 import type { Dataset, DatasetGrouping, DatasetSort, DatasetSortDirection } from "@/types";
 
 import { cog, stacItem } from "../support/stacFixtures";
+import { onlyUpdate } from "../support/stateUpdates";
 
 afterEach(cleanup);
 
@@ -55,14 +56,6 @@ function renderControls(
     />,
   );
   return { props, user: userEvent.setup() };
-}
-
-/** Return the one update function that a setter received. */
-function onlyUpdate<T>(setter: { mock: { calls: [SetStateAction<T>][] } }): (current: T) => T {
-  expect(setter.mock.calls).toHaveLength(1);
-  const update = setter.mock.calls[0][0];
-  if (typeof update !== "function") throw new Error("expected an update function");
-  return update as (current: T) => T;
 }
 
 function enabledIds(datasets: Dataset[]): (string | number | undefined)[] {

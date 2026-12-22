@@ -90,7 +90,6 @@ def test_react_frontend_keeps_persistence_and_drag_stack_contracts() -> None:
     dataset_selection_list = (
         ROOT / "map/frontend/src/components/DatasetSelectionList.tsx"
     ).read_text()
-    sensor_controls = (ROOT / "map/frontend/src/components/SensorControls.tsx").read_text()
     basemap = (ROOT / "map/frontend/src/mapBasemap.ts").read_text()
     catalog_sync = (ROOT / "map/frontend/src/hooks/useMapCatalogLayerSync.ts").read_text()
     runtime = (ROOT / "map/frontend/src/hooks/useMapRuntime.ts").read_text()
@@ -159,7 +158,6 @@ def test_react_frontend_keeps_persistence_and_drag_stack_contracts() -> None:
     )
     assert 'overlayExpanded("overlay:active-layers-visible", true)' in app
     assert 'aria-label="Hide active layers"' in app
-    assert "ButtonGroup" not in sensor_controls
     assert "map.moveLayer(dataset.layerId, beforeLayerId)" in catalog_sync
     assert "BASEMAPS" in app
     assert "map.setStyle(basemapStyle(basemap))" in runtime
@@ -231,9 +229,6 @@ def test_react_frontend_supports_extended_indices_and_rgb_vari_rendering() -> No
     dataset_metadata = (ROOT / "map/frontend/src/mapDatasetMetadata.ts").read_text()
     raster_rendering = (ROOT / "map/frontend/src/mapRasterRendering.ts").read_text()
     catalog_records = (ROOT / "map/frontend/src/catalog/mapCatalogRecords.ts").read_text()
-    index_help = (
-        ROOT / "map/frontend/src/components/VegetationIndexHelpDialog.tsx"
-    ).read_text()
     selection_list = (
         ROOT / "map/frontend/src/components/DatasetSelectionList.tsx"
     ).read_text()
@@ -267,8 +262,6 @@ def test_react_frontend_supports_extended_indices_and_rgb_vari_rendering() -> No
     assert "map-vegetation-scale-help-trigger" in vegetation_scale
     assert "VEGETATION_INDEX_HELP_ITEMS" in raster_rendering
     assert "VARI" in raster_rendering
-    assert "<dialog" in index_help
-    assert "showModal" in index_help
     assert "vegetation-index-help-trigger" not in styles
     assert "map-vegetation-scale-help-trigger" in styles
     assert "vegetation-index-help-dialog" in styles

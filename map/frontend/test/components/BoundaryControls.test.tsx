@@ -13,6 +13,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { BoundaryControls } from "@/components/BoundaryControls";
 import type { Boundary } from "@/types";
 
+import { applyUpdate, onlyUpdate } from "../support/stateUpdates";
+
 afterEach(cleanup);
 
 function boundary(
@@ -57,13 +59,7 @@ function renderControls(boundaries: Boundary[] = BOUNDARIES) {
     user: userEvent.setup(),
     /** Apply the one update that the user action sent, and check that it kept its input. */
     applied(current: Boundary[] = BOUNDARIES): Boundary[] {
-      expect(setBoundaries).toHaveBeenCalledTimes(1);
-      const update = setBoundaries.mock.calls[0][0];
-      if (typeof update !== "function") throw new Error("expected an update function");
-      const before = JSON.stringify(current);
-      const next = update(current);
-      expect(JSON.stringify(current)).toBe(before);
-      return next;
+      return applyUpdate(onlyUpdate(setBoundaries), current);
     },
   };
 }

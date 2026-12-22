@@ -266,3 +266,54 @@ effects, or requests of its own. A behavior test cannot show where that code liv
 
 Next: the sensor, splat, timeline, and vegetation index components, then `MapApp` and
 `FieldCaptureWorkspace`.
+
+## Part 6: the sensor, splat, timeline, and index components
+
+December 22, 2026. We gave nine more components component tests in Vitest. The suite now has 43
+files and 359 tests, up from 34 files and 285 tests in Part 5.
+
+| Component                   | Tests | What the tests check                                                                                                                                                                                                                               |
+| --------------------------- | ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SensorControls`            | 16    | The counts, the history and ring actions, the block and type groups in numeric order, the mixed state, each update by feature ID, the bulk actions, the switch, the only button group, and the history buttons                                     |
+| `SensorHistoryDialog`       | 17    | The modal, the measurement list and its failures, each read and the settings it shares, the aliases of a focus, the map reading and colors, statistic and interval changes, the earlier window, the eight-sensor limit, the close, and the cleanup |
+| `SensorOverlayControls`     | 10    | The measurement and statistic choices, each selection they send, the load, chart-window, and error states, the legend, the block table in numeric order, and shared names                                                                          |
+| `SensorHistoryChart`        | 6     | One canvas chart per mount, its resize and release, the UTC axis of the window, the unit, the series, the accessible description, and the tooltip                                                                                                  |
+| `SensorObservationTable`    | 4     | The alias and device text, count, range, latest statistic, source time, final-interval warning, and the map value and color of each device                                                                                                         |
+| `SensorOverlayLegend`       | 3     | The scale stops with their unit, one stop for equal values, and the no-reading color                                                                                                                                                               |
+| `TimelineControl`           | 7     | The shown date in UTC, the slider for a selected, missing, or absent date, the date sent, the disabled slider, the labels by slider width, and the observer cleanup                                                                                |
+| `SplatControls`             | 6     | The count, the message for each catalog state, the block groups, the viewer links in a new tab, and the menu ID                                                                                                                                    |
+| `VegetationIndexHelpDialog` | 5     | The modal while open, one open under StrictMode, each index and its description, the close button, and a native close                                                                                                                              |
+
+The sensor tests use the real chart and overlay models with literal histories. We moved the
+summary and alias builders of the two sensor model tests into `test/support/sensorFixtures.ts`,
+and both model tests now import them. jsdom has no `showModal`, `close`, or `ResizeObserver`.
+`test/support/dialog.ts` adds the two dialog methods, and its `showModal` throws for an open
+dialog, as a browser does. `test/support/resizeObserver.ts` lets a test report an element
+width. The chart test replaces ECharts with a fake that records each call. A spy recorded no
+call made while the module loaded, so the fake records the module list in a plain array.
+
+Five tests read the one state update that a setter received. `test/support/stateUpdates.ts` now
+holds that helper and one that checks an update left its input unchanged. The
+`ImageryControls`, `BoundaryControls`, `DatasetSelectionList`, `SplatControls`, and
+`SensorControls` tests use it.
+
+### Slice 3 mutation check
+
+Of the first [54 changes](mutations-slice3.json), the first run caught 53
+([result](mutations-slice3-first-run.json)). The miss was an index guide that called
+`showModal` on a dialog that was already open. React StrictMode, which the app uses, runs each
+effect twice on mount, and a browser then throws. We added a StrictMode test to both dialogs
+and a 55th change for the same guard in the history dialog. The tests then caught all 55.
+
+### Sensor, splat, and timeline source-text checks we removed
+
+- `test_deployment.py`: the four `TimelineControl` checks.
+- `test_interactions.py`: the two `VegetationIndexHelpDialog` checks and the `ButtonGroup`
+  check of `SensorControls`.
+- `test_splat_catalog.py`: the three `SplatControls` checks. The test now checks that the map
+  shows the menu and that the hook loads the catalog once.
+
+The import checks in `test_catalog.py` and the shared UI import checks in `test_deployment.py`
+stay.
+
+Next: `MapApp` and `FieldCaptureWorkspace`.

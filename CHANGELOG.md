@@ -120,6 +120,12 @@
   of the components, and they replace 23 lines of source-text checks in
   `test_field_capture.py`. Two support modules build Scout records and find a form control by
   its caption. [Part 5](tmp/tasks/map/frontend-unit-tests-1221/README.md#component-tests)
+- Nine sensor, splat, timeline, and index guide components have component tests in Vitest. The
+  74 new tests caught all 55 one-line breaks of the components, and they replace 17 lines of
+  source-text checks in `tests/map/frontend`. Shared test modules now build sensor histories,
+  add the dialog methods and the `ResizeObserver` that jsdom lacks, and read state updates for
+  five tests.
+  [Part 6](tmp/tasks/map/frontend-unit-tests-1221/README.md#part-6-the-sensor-splat-timeline-and-index-components)
 
 ## 2026-12-21
 

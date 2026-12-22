@@ -16,6 +16,7 @@ import { tileUrl, usesVegetationScale } from "@/mapRasterRendering";
 import type { Dataset, DatasetGrouping } from "@/types";
 
 import { blockClip, cog, stacItem } from "../support/stacFixtures";
+import { applyUpdate, onlyUpdate } from "../support/stateUpdates";
 
 afterEach(cleanup);
 
@@ -63,20 +64,13 @@ function renderList(grouping: DatasetGrouping = "none", datasets: Dataset[] = DA
   );
   return {
     user: userEvent.setup(),
-    update(): (current: Dataset[]) => Dataset[] {
-      expect(setDatasets).toHaveBeenCalledTimes(1);
-      const update = setDatasets.mock.calls[0][0];
-      if (typeof update !== "function") throw new Error("expected an update function");
-      return update;
-    },
+    update: () => onlyUpdate(setDatasets),
   };
 }
 
 /** Apply an update, and check that it made a new array and left its input unchanged. */
 function apply(update: (current: Dataset[]) => Dataset[], current: Dataset[]): Dataset[] {
-  const before = JSON.stringify(current);
-  const next = update(current);
-  expect(JSON.stringify(current)).toBe(before);
+  const next = applyUpdate(update, current);
   expect(next).not.toBe(current);
   return next;
 }

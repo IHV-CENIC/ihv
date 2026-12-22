@@ -62,7 +62,10 @@ done.
         record browser, both record panels, the revision controls, the route context, and the
         workspace section. The tests caught all 36 one-line breaks.
         [Part 5](tmp/tasks/map/frontend-unit-tests-1221/README.md#component-tests)
-  - [ ] Test the sensor, splat, timeline, and vegetation index components.
+  - [x] Test the sensor, splat, timeline, and vegetation index components: the sensor menu,
+        history dialog, chart, table, overlay controls, and legend, the splat menu, the
+        timeline, and the index guide. The tests caught all 55 one-line breaks.
+        [Part 6](tmp/tasks/map/frontend-unit-tests-1221/README.md#part-6-the-sensor-splat-timeline-and-index-components)
   - [ ] Test `MapApp` and `FieldCaptureWorkspace`.
 
 - [x] Bring the live consumers that lacked the `service-01.nrp.mghpcc.org` exclusion in line

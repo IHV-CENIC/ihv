@@ -20,11 +20,11 @@ import { aggregateSensorHistory } from "@/sensorHistoryAggregation";
 import type {
   SensorHistory,
   SensorHistorySelection,
-  SensorIdentity,
   SensorSeries,
-  SensorSummaryBucket,
 } from "@/sensorHistoryContract";
 import type { MapFeature, Sensor } from "@/types";
+
+import { summaryBucket as one, sensorSeries as series } from "./support/sensorFixtures";
 
 const a = "sensor-0123456789abcdef01234567";
 const b = "sensor-1123456789abcdef01234567";
@@ -34,29 +34,6 @@ const selection: SensorHistorySelection = {
   stop: "2026-10-28T01:00:00Z",
 };
 const DAY = 24 * 60 * 60_000;
-
-/** One loaded minute with one reading at the given source time. */
-function one(start: string, value: number, time = start): SensorSummaryBucket {
-  return {
-    start,
-    count: 1,
-    mean: value,
-    min: value,
-    max: value,
-    firstTime: time,
-    lastTime: time,
-    lastValue: value,
-  };
-}
-
-/** The loaded minutes of one alias, with inventory fields only when given. */
-function series(
-  sensor: string,
-  buckets: SensorSummaryBucket[],
-  identity: Partial<SensorIdentity> = {},
-): SensorSeries {
-  return { sensor, device_name: null, block: null, label: null, ...identity, buckets };
-}
 
 const input: SensorHistory = {
   selection,

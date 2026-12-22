@@ -1,0 +1,387 @@
+[
+  {
+    "file": "src/components/SensorOverlayLegend.tsx",
+    "old": "{formatOverlayValue(value)} {overlay.measurement.unit}",
+    "new": "{value} {overlay.measurement.unit}",
+    "test": "test/components/SensorOverlayLegend.test.tsx",
+    "name": "value not rounded"
+  },
+  {
+    "file": "src/components/SensorOverlayLegend.tsx",
+    "old": "<OverlaySwatch color={NO_READING_COLOR} />",
+    "new": "<OverlaySwatch color=\"#000000\" />",
+    "test": "test/components/SensorOverlayLegend.test.tsx",
+    "name": "no-reading color wrong"
+  },
+  {
+    "file": "src/components/SensorOverlayLegend.tsx",
+    "old": "aria-hidden=\"true\"",
+    "new": "aria-hidden=\"false\"",
+    "test": "test/components/SensorOverlayLegend.test.tsx",
+    "name": "swatch announced"
+  },
+  {
+    "file": "src/components/TimelineControl.tsx",
+    "old": "Math.floor(sliderWidth / 80)",
+    "new": "Math.floor(sliderWidth / 40)",
+    "test": "test/components/TimelineControl.test.tsx",
+    "name": "labels twice as dense"
+  },
+  {
+    "file": "src/components/TimelineControl.tsx",
+    "old": "const value = Math.max(0, selectedIndex);",
+    "new": "const value = selectedIndex;",
+    "test": "test/components/TimelineControl.test.tsx",
+    "name": "missing date not clamped"
+  },
+  {
+    "file": "src/components/TimelineControl.tsx",
+    "old": "disabled={dates.length <= 1}",
+    "new": "disabled={dates.length < 1}",
+    "test": "test/components/TimelineControl.test.tsx",
+    "name": "one date enabled"
+  },
+  {
+    "file": "src/components/TimelineControl.tsx",
+    "old": ": dates.length - 1;",
+    "new": ": 0;",
+    "test": "test/components/TimelineControl.test.tsx",
+    "name": "no selection at oldest"
+  },
+  {
+    "file": "src/components/TimelineControl.tsx",
+    "old": "timeZone: \"UTC\",",
+    "new": "timeZone: \"America/Los_Angeles\",",
+    "test": "test/components/TimelineControl.test.tsx",
+    "name": "dates in local time"
+  },
+  {
+    "file": "src/components/TimelineControl.tsx",
+    "old": "return () => observer.disconnect();",
+    "new": "return () => undefined;",
+    "test": "test/components/TimelineControl.test.tsx",
+    "name": "observer kept"
+  },
+  {
+    "file": "src/components/VegetationIndexHelpDialog.tsx",
+    "old": "if (open && !dialog.open) dialog.showModal();",
+    "new": "if (open) dialog.showModal();",
+    "test": "test/components/VegetationIndexHelpDialog.test.tsx",
+    "name": "opens twice"
+  },
+  {
+    "file": "src/components/VegetationIndexHelpDialog.tsx",
+    "old": "if (!open && dialog.open) dialog.close();",
+    "new": "if (!open && dialog.open) dialog.removeAttribute(\"open\");",
+    "test": "test/components/VegetationIndexHelpDialog.test.tsx",
+    "name": "closes without event"
+  },
+  {
+    "file": "src/components/VegetationIndexHelpDialog.tsx",
+    "old": "onClose={() => onOpenChange(false)}",
+    "new": "onClose={() => undefined}",
+    "test": "test/components/VegetationIndexHelpDialog.test.tsx",
+    "name": "native close ignored"
+  },
+  {
+    "file": "src/components/VegetationIndexHelpDialog.tsx",
+    "old": "id=\"vegetation-index-help\"",
+    "new": "id=\"vegetation-help\"",
+    "test": "test/components/VegetationIndexHelpDialog.test.tsx",
+    "name": "dialog ID changed"
+  },
+  {
+    "file": "src/components/SplatControls.tsx",
+    "old": "rel=\"noopener\"",
+    "new": "rel=\"opener\"",
+    "test": "test/components/SplatControls.test.tsx",
+    "name": "viewer gets opener"
+  },
+  {
+    "file": "src/components/SplatControls.tsx",
+    "old": "panelId=\"panel:splats\"",
+    "new": "panelId=\"panel:imagery\"",
+    "test": "test/components/SplatControls.test.tsx",
+    "name": "wrong menu ID"
+  },
+  {
+    "file": "src/components/SplatControls.tsx",
+    "old": "href={splat.viewerUrl}",
+    "new": "href={splat.key}",
+    "test": "test/components/SplatControls.test.tsx",
+    "name": "link to key"
+  },
+  {
+    "file": "src/components/SplatControls.tsx",
+    "old": "? \"The 3D viewer catalog is unavailable.\"",
+    "new": "? \"No published splats yet.\"",
+    "test": "test/components/SplatControls.test.tsx",
+    "name": "unavailable message lost"
+  },
+  {
+    "file": "src/components/SensorObservationTable.tsx",
+    "old": "Number(value.toPrecision(5)).toString()",
+    "new": "String(value)",
+    "test": "test/components/SensorObservationTable.test.tsx",
+    "name": "values not rounded"
+  },
+  {
+    "file": "src/components/SensorObservationTable.tsx",
+    "old": "{row.missingFinalInterval ? (",
+    "new": "{false ? (",
+    "test": "test/components/SensorObservationTable.test.tsx",
+    "name": "final gap not warned"
+  },
+  {
+    "file": "src/components/SensorObservationTable.tsx",
+    "old": "{map.color ? <OverlaySwatch color={map.color} /> : null}",
+    "new": "<OverlaySwatch color={map.color ?? \"\"} />",
+    "test": "test/components/SensorObservationTable.test.tsx",
+    "name": "swatch without color"
+  },
+  {
+    "file": "src/components/SensorObservationTable.tsx",
+    "old": "<th>Latest {statistic}</th>",
+    "new": "<th>Latest mean</th>",
+    "test": "test/components/SensorObservationTable.test.tsx",
+    "name": "statistic heading fixed"
+  },
+  {
+    "file": "src/components/SensorHistoryChart.tsx",
+    "old": "      instance.dispose();\n",
+    "new": "",
+    "test": "test/components/SensorHistoryChart.test.tsx",
+    "name": "chart not disposed"
+  },
+  {
+    "file": "src/components/SensorHistoryChart.tsx",
+    "old": "useUTC: true,",
+    "new": "useUTC: false,",
+    "test": "test/components/SensorHistoryChart.test.tsx",
+    "name": "local time axis"
+  },
+  {
+    "file": "src/components/SensorHistoryChart.tsx",
+    "old": "min: Date.parse(start),",
+    "new": "min: Date.parse(stop),",
+    "test": "test/components/SensorHistoryChart.test.tsx",
+    "name": "axis starts at stop"
+  },
+  {
+    "file": "src/components/SensorHistoryChart.tsx",
+    "old": "{ notMerge: true },",
+    "new": "{ notMerge: false },",
+    "test": "test/components/SensorHistoryChart.test.tsx",
+    "name": "options merged"
+  },
+  {
+    "file": "src/components/SensorHistoryChart.tsx",
+    "old": "value.toPrecision(5)",
+    "new": "value.toPrecision(3)",
+    "test": "test/components/SensorHistoryChart.test.tsx",
+    "name": "tooltip three digits"
+  },
+  {
+    "file": "src/components/SensorHistoryChart.tsx",
+    "old": "}, [model, statistic, start, stop]);",
+    "new": "}, [model]);",
+    "test": "test/components/SensorHistoryChart.test.tsx",
+    "name": "no update for statistic"
+  },
+  {
+    "file": "src/components/SensorHistoryChart.tsx",
+    "old": "new ResizeObserver(() => instance.resize())",
+    "new": "new ResizeObserver(() => undefined)",
+    "test": "test/components/SensorHistoryChart.test.tsx",
+    "name": "no resize"
+  },
+  {
+    "file": "src/components/SensorOverlayControls.tsx",
+    "old": "const statistic = selection?.statistic ?? \"latest\";",
+    "new": "const statistic = selection?.statistic ?? \"mean\";",
+    "test": "test/components/SensorOverlayControls.test.tsx",
+    "name": "starts with mean"
+  },
+  {
+    "file": "src/components/SensorOverlayControls.tsx",
+    "old": "window: selection?.window ?? null,",
+    "new": "window: null,",
+    "test": "test/components/SensorOverlayControls.test.tsx",
+    "name": "window dropped"
+  },
+  {
+    "file": "src/components/SensorOverlayControls.tsx",
+    "old": "left.localeCompare(right, undefined, { numeric: true }),",
+    "new": "left.localeCompare(right),",
+    "test": "test/components/SensorOverlayControls.test.tsx",
+    "name": "blocks sort as text"
+  },
+  {
+    "file": "src/components/SensorOverlayControls.tsx",
+    "old": "{overlay.ambiguous.length > 0 && (",
+    "new": "{overlay.ambiguous.length > 1 && (",
+    "test": "test/components/SensorOverlayControls.test.tsx",
+    "name": "one shared name hidden"
+  },
+  {
+    "file": "src/components/SensorOverlayControls.tsx",
+    "old": "onClick={() => setSelection({ ...selection, window: null })}",
+    "new": "onClick={() => setSelection(selection)}",
+    "test": "test/components/SensorOverlayControls.test.tsx",
+    "name": "window reset ignored"
+  },
+  {
+    "file": "src/components/SensorOverlayControls.tsx",
+    "old": "{summary.devices} of {summary.total}",
+    "new": "{summary.devices} of {summary.devices}",
+    "test": "test/components/SensorOverlayControls.test.tsx",
+    "name": "block total wrong"
+  },
+  {
+    "file": "src/components/SensorControls.tsx",
+    "old": "grouping === \"type\" ? sensorType(sensor.feature) : sensorBlock(sensor.feature);",
+    "new": "grouping === \"type\" ? sensorBlock(sensor.feature) : sensorType(sensor.feature);",
+    "test": "test/components/SensorControls.test.tsx",
+    "name": "grouping swapped"
+  },
+  {
+    "file": "src/components/SensorControls.tsx",
+    "old": "left.localeCompare(right, undefined, { numeric: true }),",
+    "new": "left.localeCompare(right),",
+    "test": "test/components/SensorControls.test.tsx",
+    "name": "groups sort as text"
+  },
+  {
+    "file": "src/components/SensorControls.tsx",
+    "old": "? { ...item, enabled: value === true }",
+    "new": "? { ...item, enabled: true }",
+    "test": "test/components/SensorControls.test.tsx",
+    "name": "group always selects"
+  },
+  {
+    "file": "src/components/SensorControls.tsx",
+    "old": "{hasChartedDevices && (",
+    "new": "{true && (",
+    "test": "test/components/SensorControls.test.tsx",
+    "name": "rings action always shown"
+  },
+  {
+    "file": "src/components/SensorControls.tsx",
+    "old": "enabled: !item.enabled",
+    "new": "enabled: item.enabled",
+    "test": "test/components/SensorControls.test.tsx",
+    "name": "invert does nothing"
+  },
+  {
+    "file": "src/components/SensorControls.tsx",
+    "old": "disabled={!focus.devices.length}",
+    "new": "disabled={false}",
+    "test": "test/components/SensorControls.test.tsx",
+    "name": "history without devices"
+  },
+  {
+    "file": "src/components/SensorControls.tsx",
+    "old": "item.feature.id === sensor.feature.id ? { ...item, enabled } : item,",
+    "new": "item.feature.id === sensor.feature.id ? { ...item, enabled: true } : item,",
+    "test": "test/components/SensorControls.test.tsx",
+    "name": "sensor always selects"
+  },
+  {
+    "file": "src/components/SensorControls.tsx",
+    "old": "onClick={() => onOpenHistory(null)}",
+    "new": "onClick={() => onOpenHistory({ title: \"All\", devices: [] })}",
+    "test": "test/components/SensorControls.test.tsx",
+    "name": "all history gets a focus"
+  },
+  {
+    "file": "src/components/SensorHistoryDialog.tsx",
+    "old": "if (loadsMapReading && available.some(({ id }) => id === initial.measurement)) void load();",
+    "new": "if (false) void load();",
+    "test": "test/components/SensorHistoryDialog.test.tsx",
+    "name": "map reading not loaded"
+  },
+  {
+    "file": "src/components/SensorHistoryDialog.tsx",
+    "old": "focusedSensors(result.series, focus?.devices ?? null).slice(0, MAX_COMPARED_SENSORS),",
+    "new": "focusedSensors(result.series, null).slice(0, MAX_COMPARED_SENSORS),",
+    "test": "test/components/SensorHistoryDialog.test.tsx",
+    "name": "focus ignored"
+  },
+  {
+    "file": "src/components/SensorHistoryDialog.tsx",
+    "old": "    if (!shown.current) return;\n",
+    "new": "",
+    "test": "test/components/SensorHistoryDialog.test.tsx",
+    "name": "statistic shared before load"
+  },
+  {
+    "file": "src/components/SensorHistoryDialog.tsx",
+    "old": "const shift = days * DAY;",
+    "new": "const shift = days * HOUR;",
+    "test": "test/components/SensorHistoryDialog.test.tsx",
+    "name": "earlier window in hours"
+  },
+  {
+    "file": "src/components/SensorHistoryDialog.tsx",
+    "old": "selected.length >= MAX_COMPARED_SENSORS && !selected.includes(sensor)",
+    "new": "selected.length > MAX_COMPARED_SENSORS && !selected.includes(sensor)",
+    "test": "test/components/SensorHistoryDialog.test.tsx",
+    "name": "ninth sensor allowed"
+  },
+  {
+    "file": "src/components/SensorHistoryDialog.tsx",
+    "old": "    return () => {\n      pending.current?.abort();\n    };",
+    "new": "    return () => {};",
+    "test": "test/components/SensorHistoryDialog.test.tsx",
+    "name": "read not aborted"
+  },
+  {
+    "file": "src/components/SensorHistoryDialog.tsx",
+    "old": "if (history && !busy && !projection) void load({ selection: history.selection, interval });",
+    "new": "if (false) void load({ selection: history.selection, interval });",
+    "test": "test/components/SensorHistoryDialog.test.tsx",
+    "name": "finer interval not read"
+  },
+  {
+    "file": "src/components/SensorHistoryDialog.tsx",
+    "old": "focusMatches.length > MAX_COMPARED_SENSORS ? (",
+    "new": "focusMatches.length > 9 ? (",
+    "test": "test/components/SensorHistoryDialog.test.tsx",
+    "name": "match count hidden"
+  },
+  {
+    "file": "src/components/SensorHistoryDialog.tsx",
+    "old": "onClick={() => dialog.current?.close()}",
+    "new": "onClick={onClose}",
+    "test": "test/components/SensorHistoryDialog.test.tsx",
+    "name": "close skips dialog"
+  },
+  {
+    "file": "src/components/SensorHistoryDialog.tsx",
+    "old": "if (!descriptors.length)",
+    "new": "if (false)",
+    "test": "test/components/SensorHistoryDialog.test.tsx",
+    "name": "empty list not explained"
+  },
+  {
+    "file": "src/components/SensorHistoryDialog.tsx",
+    "old": "new Date(time).toISOString().slice(0, 16)",
+    "new": "new Date(time).toISOString().slice(0, 13)",
+    "test": "test/components/SensorHistoryDialog.test.tsx",
+    "name": "inputs lose minutes"
+  },
+  {
+    "file": "src/components/SensorHistoryDialog.tsx",
+    "old": "const seconds = (refine?.interval ?? interval) / 1000;",
+    "new": "const seconds = (refine?.interval ?? interval) / 60;",
+    "test": "test/components/SensorHistoryDialog.test.tsx",
+    "name": "interval in wrong unit"
+  },
+  {
+    "file": "src/components/SensorHistoryDialog.tsx",
+    "old": "if (node && !node.open) node.showModal();",
+    "new": "if (node) node.showModal();",
+    "test": "test/components/SensorHistoryDialog.test.tsx",
+    "name": "opens twice"
+  }
+]

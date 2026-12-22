@@ -32,6 +32,8 @@ import {
 } from "@/sensorOverlay";
 import type { MapFeature } from "@/types";
 
+import { summaryBucket as one, sensorSeries } from "./support/sensorFixtures";
+
 const a = "sensor-0123456789abcdef01234567";
 const b = "sensor-1123456789abcdef01234567";
 const c = "sensor-2123456789abcdef01234567";
@@ -57,23 +59,9 @@ const selection = {
   stop: "2026-12-04T20:00:00Z",
 };
 
-/** One loaded hour with one reading at the given source time. */
-function one(start: string, value: number, time = start): SensorSummaryBucket {
-  return {
-    start,
-    count: 1,
-    mean: value,
-    min: value,
-    max: value,
-    firstTime: time,
-    lastTime: time,
-    lastValue: value,
-  };
-}
-
 /** The loaded hours of an alias with the inventory fields of its sensor list entry. */
 function series(sensor: string, buckets: SensorSummaryBucket[]): SensorSeries {
-  return { sensor, ...(identities.get(sensor) ?? identity(null)), buckets };
+  return sensorSeries(sensor, buckets, identities.get(sensor));
 }
 
 function history(items: SensorSeries[]): SensorHistory {
