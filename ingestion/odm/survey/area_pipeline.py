@@ -41,6 +41,7 @@ from ingestion.odm.survey.review_records import (
 from ingestion.odm.survey.area_planning import build_survey_area_plan
 from ingestion.odm.sorted.contracts import source_dataset_id
 from ingestion.odm.survey import source_collection
+from ingestion.odm.survey.relocations import SourceRelocations
 from ingestion.odm.survey.source_inventory import is_physical_source_prefix
 from ingestion.odm.direct.prepared_metadata_retry import QUEUED_STATE
 from common.s3.client import build_s3_client
@@ -202,6 +203,19 @@ def _admission_without_timestamp(planned: Mapping[str, Any]) -> dict[str, Any]:
     return value
 
 
+def _locate_relocated_images(planned: dict[str, Any], relocations: SourceRelocations) -> None:
+    """Name the current key of each relocated image, so the download Job can find it.
+
+    The version and the selection keep the first-seen keys. A source that an unfinished
+    product reads does not move, so these locations stay valid until the product ends.
+    """
+    entry = planned["entry"]
+    keys = [o["key"] for o in entry["source_family_selection"]["source_objects"]]
+    locations = relocations.current_keys(keys)
+    if locations:
+        entry["source_locations"] = locations
+
+
 def _journal_metadata(state: Mapping[str, Any]) -> dict[str, Any]:
     """Select global source and discovery state outside individual products."""
     return {key: value for key, value in state.items() if key != "products"}
@@ -231,7 +245,10 @@ def advance_survey_areas(context: DirectOdmBatchEntryContext) -> dict[str, Any] 
     metadata_before = deepcopy(_journal_metadata(state))
     try:
         try:
-            sources = source_collection.collect_survey_sources(client, policy, state, root)
+            relocations = SourceRelocations.load(root / "relocations.json")
+            sources = source_collection.collect_survey_sources(
+                client, policy, state, root, relocations
+            )
             existing = store.dataset_queries.list()
             for source in sources:
                 if source["status"] == "qualified":
@@ -258,6 +275,7 @@ def advance_survey_areas(context: DirectOdmBatchEntryContext) -> dict[str, Any] 
                     version = planned["version"]
                     if version in state["products"]:
                         continue
+                    _locate_relocated_images(planned, relocations)
                     _register_sources(candidate, sources, store, policy["bucket"])
                     frozen = root / "admissions" / (version + ".json")
                     _immutable(

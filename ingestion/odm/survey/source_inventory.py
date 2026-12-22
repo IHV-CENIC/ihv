@@ -7,6 +7,8 @@ from pathlib import Path
 import re
 from typing import Any
 
+from ingestion.odm.survey.relocations import SourceRelocations
+
 SURVEY_ROOTS = ("IHV/SORTED/", "IHV_UPLOAD/_unsorted/M3M/")
 CAPTURE_PATTERN = re.compile(r"DJI_\d{12}_\d{3,6}")
 
@@ -23,7 +25,6 @@ def is_physical_source_prefix(prefix: str) -> bool:
 def source_inventory(client: Any, prefix: str, *, bucket: str) -> dict[str, Any]:
     """List one physical capture without entering derivative directories."""
     prefix = prefix.rstrip("/") + "/"
-    name = prefix.rstrip("/").split("/")[-1]
     if not is_physical_source_prefix(prefix):
         raise ValueError("A physical DJI capture prefix is required")
     objects: list[dict[str, Any]] = []
@@ -43,13 +44,36 @@ def source_inventory(client: Any, prefix: str, *, bucket: str) -> dict[str, Any]
         token = page["NextContinuationToken"]
     else:
         raise ValueError("Physical source inventory exceeds the page bound")
-    objects.sort(key=lambda o: o["key"])
+    return _inventory(prefix, objects, bucket)
+
+
+def _inventory(prefix: str, objects: list[dict[str, Any]], bucket: str) -> dict[str, Any]:
+    """Sort the objects of one capture folder and bind them with one digest."""
+    objects = sorted(objects, key=lambda o: o["key"])
     digest = sha256(
         json.dumps(objects, sort_keys=True, separators=(",", ":")).encode()
     ).hexdigest()
+    name = prefix.rstrip("/").split("/")[-1]
     return dict(
         capture=name, prefix=prefix, objects=objects, inventory_sha256=digest, bucket=bucket
     )
+
+
+def first_seen_inventory(
+    client: Any, prefix: str, *, bucket: str, relocations: SourceRelocations
+) -> dict[str, Any]:
+    """List a relocated capture in its current folders as the survey first saw it.
+
+    The result has the first-seen prefix, keys, and ETags. Its digest equals the digest
+    before the move until a file changes, appears, or disappears.
+    """
+    prefix = prefix.rstrip("/") + "/"
+    objects = [
+        item
+        for piece in relocations.current_prefixes(prefix)
+        for item in source_inventory(client, piece, bucket=bucket)["objects"]
+    ]
+    return _inventory(prefix, relocations.first_seen_objects(objects), bucket)
 
 
 def native_objects(inventory: Mapping[str, Any]) -> list[dict[str, Any]]:
@@ -61,4 +85,9 @@ def native_objects(inventory: Mapping[str, Any]) -> list[dict[str, Any]]:
     ]
 
 
-__all__ = ["source_inventory", "native_objects", "is_physical_source_prefix"]
+__all__ = [
+    "first_seen_inventory",
+    "is_physical_source_prefix",
+    "native_objects",
+    "source_inventory",
+]

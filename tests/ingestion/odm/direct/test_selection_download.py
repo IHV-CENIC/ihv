@@ -162,3 +162,79 @@ def test_selected_download_retries_reuse_complete_cache_and_retain_fragments(
         (p.stat().st_ino, p.stat().st_mtime_ns) == identity
         for p, identity in originals.items()
     )
+
+
+_ROUTE = "IHV/SORTED/UGCS/{route}/2026-09-25/m3m/DJI_202609251201_001"
+
+
+def _split_first_member(entry: dict) -> dict[str, str]:
+    """Place the first member's images in two route folders, as a verified split does."""
+    keys = [
+        row["key"]
+        for row in entry["source_family_selection"]["source_objects"]
+        if row["source_id"] == entry["source_inputs"][0]["source"]
+    ]
+    return {
+        key: _ROUTE.format(route="Big-1" if i % 2 else "Big-2") + "/" + Path(key).name
+        for i, key in enumerate(keys)
+    }
+
+
+def test_real_download_reads_relocated_images_from_their_current_folders(
+    tmp_path: Path,
+) -> None:
+    """A split member downloads each image from its current folder into one member folder."""
+    import shutil
+
+    if shutil.which("rclone") is None:
+        pytest.skip("rclone is required to qualify exact source staging")
+    entry = selected_entry()
+    entry["source_locations"] = _split_first_member(entry)
+    workdir = tmp_path / "work"
+    script = _group_download_script(entry, str(workdir), max_depth=1).replace(
+        "/config/rclone", str(tmp_path / "config")
+    )
+    for row in entry["source_family_selection"]["source_objects"]:
+        key = entry["source_locations"].get(row["key"], row["key"])
+        folder, _, name = key.rpartition("/")
+        local = tmp_path / "s3" / folder
+        local.mkdir(parents=True, exist_ok=True)
+        (local / name).write_bytes(b"abc")
+        script = script.replace(f"s3:ihv-cenic/{folder}/", str(local) + "/")
+    assert "s3:ihv-cenic/" + entry["source_inputs"][0]["set_prefix"] not in script
+    result = subprocess.run(
+        ["sh", "-c", script],
+        env={**os.environ, "AWS_S3_ENDPOINT": "https://example.invalid"},
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert result.returncode == 0, result.stderr
+    selection = selected_source_inventory(entry)
+    assert selection is not None
+    assert {p.name for p in (workdir / "images").iterdir()} == {
+        Path(r["key"]).name for r in selection.images
+    }
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        lambda key: key.replace("_MS_G.TIF", "_MS_X.TIF"),
+        lambda key: key.replace("DJI_202609251201_001/", "DJI_202609251202_002/"),
+        lambda key: key.replace("2026-09-25", "2026-09-26"),
+        lambda key: key.replace("IHV/SORTED/", "IHV/SORTED/../"),
+    ],
+    ids=["renamed", "other-capture", "other-day", "parent-segment"],
+)
+def test_a_relocated_image_must_keep_its_name_in_a_same_day_folder_of_its_capture(
+    change,
+) -> None:
+    """Refuse a current location that could stage a different file."""
+    entry = selected_entry()
+    locations = _split_first_member(entry)
+    first = next(k for k in locations if k.endswith("_MS_G.TIF"))
+    entry["source_locations"] = locations | {first: change(locations[first])}
+
+    with pytest.raises(ValueError, match="relocated"):
+        _group_download_script(entry, "/workspace/job", max_depth=1)

@@ -247,6 +247,50 @@ def build_direct_odm_transfer_job(
     return place_direct_odm_job(job)
 
 
+def _same_day_m3m_folder(prefix: str, date: str) -> bool:
+    """Return whether a prefix without edge slashes is a same-day M3M capture folder."""
+    sorted_source = prefix.startswith("IHV/SORTED/") and f"/{date}/m3m/" in prefix
+    raw_source = prefix.startswith("IHV_UPLOAD/_unsorted/M3M/DJI_" + date.replace("-", ""))
+    return (
+        (sorted_source or raw_source)
+        and ".." not in prefix.split("/")
+        and "/derivatives/" not in prefix
+    )
+
+
+def _selected_folders(
+    images: tuple[dict[str, Any], ...],
+    member: Mapping[str, Any],
+    prefix: str,
+    date: str,
+    locations: Mapping[str, Any],
+) -> dict[str, list[str]]:
+    """Group a member's selected image names by the folder that holds each image now.
+
+    ``locations`` maps a first-seen key to its current key after a verified move or split.
+    A current key must keep the image name, the capture folder name, and the capture date.
+    """
+    folders: dict[str, list[str]] = {}
+    for row in images:
+        if row["source_id"] != member["source"]:
+            continue
+        name = row["key"].removeprefix(prefix + "/")
+        folder = prefix
+        if row["key"] in locations:
+            current = str(locations[row["key"]])
+            folder = current.removesuffix("/" + name)
+            if (
+                folder == current
+                or folder.rsplit("/", 1)[-1] != prefix.rsplit("/", 1)[-1]
+                or not _same_day_m3m_folder(folder, date)
+            ):
+                raise ValueError(
+                    "A relocated image must keep its name in a same-day folder of its capture"
+                )
+        folders.setdefault(folder, []).append(name)
+    return folders
+
+
 def _group_download_script(
     entry: Mapping[str, Any],
     workdir: str,
@@ -257,7 +301,8 @@ def _group_download_script(
     """Download same-day group members without overwriting colliding image names.
 
     Args:
-        entry: Approved group with source prefixes and capture dates.
+        entry: Approved group with source prefixes and capture dates. An optional
+            ``source_locations`` maps first-seen keys of relocated images to current keys.
         workdir: Isolated group workspace on the scratch volume.
         max_depth: Optional source recursion limit for each group member.
 
@@ -265,7 +310,8 @@ def _group_download_script(
         Shell script that preserves member downloads and flattens unique image names.
 
     Raises:
-        ValueError: If a member has a different date or an unsafe source prefix.
+        ValueError: If a member has a different date or an unsafe source prefix, or if a
+            relocated image is not in a same-day folder of its capture.
     """
 
     date = str(entry["path_metadata"]["capture_date"])
@@ -277,14 +323,7 @@ def _group_download_script(
     )
     for index, member in enumerate(entry["source_inputs"]):
         prefix = str(member["set_prefix"]).strip("/")
-        sorted_source = prefix.startswith("IHV/SORTED/") and f"/{date}/m3m/" in prefix
-        raw_source = prefix.startswith("IHV_UPLOAD/_unsorted/M3M/DJI_" + date.replace("-", ""))
-        if (
-            member.get("capture_date") != date
-            or not (sorted_source or raw_source)
-            or ".." in prefix.split("/")
-            or "/derivatives/" in prefix
-        ):
+        if member.get("capture_date") != date or not _same_day_m3m_folder(prefix, date):
             raise ValueError("ODM group members must be same-day M3M sources")
         member_dir = f"{workdir}/member-{index}"
         if selected is None:
@@ -296,23 +335,23 @@ def _group_download_script(
                 max_depth=max_depth,
             )
         else:
-            image_names = [
-                row["key"].removeprefix(prefix + "/")
-                for row in selected.images
-                if row["source_id"] == member["source"]
-            ]
-            encoded = base64.b64encode(
-                gzip.compress(("\n".join(image_names) + "\n").encode(), mtime=0)
-            ).decode()
-            file_list = shlex.quote(member_dir + "/selected-images.txt")
-            destination = shlex.quote(member_dir + "/images")
-            script += (
-                f"mkdir -p {destination}\n"
-                f"printf '%s' {shlex.quote(encoded)} | base64 -d | gzip -d > {file_list}\n"
-                f"rclone copy {shlex.quote('s3:ihv-cenic/' + prefix + '/')} {destination} "
-                f"--files-from-raw {file_list} --config /config/rclone/rclone.conf "
-                f"{RCLONE_PROGRESS_OPTIONS}\n"
+            folders = _selected_folders(
+                selected.images, member, prefix, date, entry.get("source_locations") or {}
             )
+            destination = shlex.quote(member_dir + "/images")
+            script += f"mkdir -p {destination}\n"
+            for number, folder in enumerate(sorted(folders)):
+                encoded = base64.b64encode(
+                    gzip.compress(("\n".join(folders[folder]) + "\n").encode(), mtime=0)
+                ).decode()
+                suffix = f"-{number}" if number else ""
+                file_list = shlex.quote(f"{member_dir}/selected-images{suffix}.txt")
+                script += (
+                    f"printf '%s' {shlex.quote(encoded)} | base64 -d | gzip -d > {file_list}\n"
+                    f"rclone copy {shlex.quote('s3:ihv-cenic/' + folder + '/')} {destination} "
+                    f"--files-from-raw {file_list} --config /config/rclone/rclone.conf "
+                    f"{RCLONE_PROGRESS_OPTIONS}\n"
+                )
         script += (
             f"find {shlex.quote(member_dir + '/images')} -type f -exec sh -c '"
             'for source do target="$1/$(basename "$source")"; '

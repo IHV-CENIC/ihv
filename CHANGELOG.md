@@ -2,6 +2,15 @@
 
 ## 2026-12-22
 
+- The survey now keeps the first-seen identity of a capture whose files move or split. A
+  relocation ledger (`ingestion/odm/survey/relocations.py`) maps each current key to the key
+  and ETag where the survey first saw it. It refuses a copy that misses, adds, or changes a
+  file. Collection lists the current folders of a relocated capture as its first-seen
+  inventory. So the capture keeps its report, its policy bindings, and its map version. A new
+  admission names the current key of each relocated image, and the download Job reads each
+  image from its current folder. Without a ledger file nothing changes. We chose this design
+  (option A) for the path-update step.
+  [Design](tmp/tasks/map/source-path-update-1222/README.md#slice-2-the-survey-works-in-first-seen-space)
 - The node exclusion registry can now build each profile list from node classes. A class scope
   names all profiles, a list of profiles, or the holds of each node record. A host that stays
   keeps its place in a list, because a reorder restarts the Pods of its manifest. Sync writes

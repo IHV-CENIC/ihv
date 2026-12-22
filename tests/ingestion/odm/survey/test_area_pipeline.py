@@ -9,6 +9,7 @@ import pytest
 import ingestion.odm.survey.area_pipeline as pipeline
 import ingestion.odm.survey.source_collection as collection
 from ingestion.catalog.local.store import CatalogStore
+from ingestion.odm.survey.relocations import SourceRelocations
 from tests.support.survey_area_pipeline_support import context, policy
 from tests.support.survey_area_planning_support import planning_inputs
 
@@ -112,6 +113,52 @@ def test_admission_is_durable_idempotent_and_resumes_map_readback(tmp_path, monk
     assert len(state["products"]) == 1
     assert state["products"][first[0]["version"]]["map_readback"]["status"] == "passed"
     assert pipeline.advance_survey_areas(context(tmp_path))["entries"] == []
+
+
+def _admit_once(root, monkeypatch, ledger=None):
+    """Run one tick that admits the single planner candidate under ``root``."""
+    root.mkdir()
+    policy(root)
+    if ledger is not None:
+        ledger.save(root / "survey-areas" / "relocations.json")
+    candidate, sources = _candidate_sources()
+    store = CatalogStore.from_path(root / "catalog")
+    passed = []
+    monkeypatch.setattr(pipeline, "_runtime", lambda *_: (object(), store, []))
+    monkeypatch.setattr(
+        collection, "collect_survey_sources", lambda *args: passed.append(args[4]) or sources
+    )
+    monkeypatch.setattr(
+        pipeline,
+        "_discover",
+        lambda *args: dict(candidates=[candidate], held=[], boundary_revision="b" * 64),
+    )
+    monkeypatch.setattr(pipeline, "advance_direct_odm_batch_entry", lambda *a, **k: None)
+    entries = pipeline.advance_survey_areas(context(root))["entries"]
+    state = json.loads((root / "survey-areas/state.json").read_text())
+    return candidate, passed, state["products"][entries[0]["version"]]["entry"], entries
+
+
+def test_a_capture_moved_before_admission_keeps_its_version_and_downloads_from_its_folder(
+    tmp_path, monkeypatch
+):
+    """The ledger reaches collection, and the admission names each image's current key."""
+    candidate, _, plain, plain_entries = _admit_once(tmp_path / "plain", monkeypatch)
+    member = candidate["source_inputs"][0]
+    old = member["set_prefix"].rstrip("/") + "/"
+    new = f"IHV/SORTED/UGCS/Big-1/2026-09-25/m3m/{member['source']}/"
+    objects = candidate["selection"]["source_objects"]
+    moved = [dict(o, key=new + o["key"].removeprefix(old)) for o in objects]
+    ledger = SourceRelocations().record(
+        dict(prefix=old, objects=objects), [dict(prefix=new, objects=moved)]
+    )
+
+    _, passed, entry, entries = _admit_once(tmp_path / "moved", monkeypatch, ledger)
+
+    assert passed == [ledger]
+    assert entries[0]["version"] == plain_entries[0]["version"]
+    assert entry["source_locations"] == {o["key"]: m["key"] for o, m in zip(objects, moved)}
+    assert "source_locations" not in plain
 
 
 def test_discovery_outage_does_not_starve_admitted_products(tmp_path, monkeypatch):

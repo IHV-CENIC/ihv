@@ -725,16 +725,19 @@ done.
   their routes. On December 22 we decided every row of the
   [sorting review](../tmp/tasks/map/catalog-quality-1222/sorting-review.md#decisions-of-december-22).
   24 unsorted Big route flights feed 39 published maps, and the survey keys each source by its
-  folder path. So a move first needs a step that updates the old path in the catalog source
-  record, the survey journal, the map provenance, and the survey policy. The step runs only
-  when the file lists match, and it has a dry run first. A Big route flight splits by camera
-  position: a capture outside every route goes to the nearest route, and a route with under 5%
-  of the captures joins the nearest remaining route. A photo grid over touching blocks goes to
-  a combined folder. A video splits by segment, and a video with no main block goes to a new
-  `TOURS/` folder. Stray images stay with their set but do not count in block or route
-  decisions. The current splitter writes only to `BLOCKS/` folders. Next: build the path-update
-  step, then the route, segment, and `TOURS/` support in the sorter, then move in batches.
-  [Decisions](../tmp/tasks/map/catalog-quality-1222/README.md#sorting-decisions)
+  folder path. We chose capture identity (option A): a ledger maps each new key to its
+  first-seen key, so a moved or split capture keeps its map version. The ledger and the survey
+  side are done. The path-update step still must write the ledger and show the new paths in the
+  catalog and the map provenance. It runs only when the file lists match, with a dry run first.
+  A Big route flight splits by camera position: a capture outside every route goes to the
+  nearest route, and a route with under 5% of the captures joins the nearest remaining route. A
+  photo grid over touching blocks goes to a combined folder. A video splits by segment, and a
+  video with no main block goes to a new `TOURS/` folder. Stray images stay with their set but
+  do not count in block or route decisions. The current splitter writes only to `BLOCKS/`
+  folders. Next: build the path-update step, then the route, segment, and `TOURS/` support in
+  the sorter, then move in batches.
+  [Decisions](../tmp/tasks/map/catalog-quality-1222/README.md#sorting-decisions) and
+  [path-update design](../tmp/tasks/map/source-path-update-1222/README.md#plan-for-option-a)
 
 - [SKIP] Qualify conditional replacement on the West S3 gateway after the storage owner deploys
   the Ceph fix. Verify that a matching ETag permits replacement and that two writers with the
