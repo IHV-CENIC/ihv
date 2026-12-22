@@ -464,6 +464,34 @@ after we approve it.
 The PyPI audit has 46 open findings and 7 held. 38 are only in `vision/` files. The other 8 are
 `boto3` in `Dockerfile.s3-mirror` and seven pins of the Nerfstudio notebook image.
 
+### Batch 10: Nerfstudio notebook image and auth pin
+
+The Nerfstudio notebook image runs on the Python 3.10 of the Nerfstudio 1.1.5 image, the newest
+release. JupyterLab 4.7.0, Notebook 7.7.0, and Jupyter Builder 1.4.0 need Python 3.11. So the
+image takes the newest releases for Python 3.10, and three versioned holds name them:
+
+| Package             | Before | After  | Note                        |
+| ------------------- | ------ | ------ | --------------------------- |
+| `jupyterlab`        | 4.6.3  | 4.6.7  | hold: 4.7 needs Python 3.11 |
+| `notebook`          | 7.6.2  | 7.6.6  | hold: 7.7 needs Python 3.11 |
+| `jupyter_builder`   | 1.2.2  | 1.3.0  | hold: 1.4 needs Python 3.11 |
+| `jupyter_server`    | 2.20.0 | 2.21.3 | newest                      |
+| `jupyterlab_server` | 2.28.0 | 2.29.0 | newest                      |
+| `ninja`             | 1.13.0 | 1.13.2 | newest                      |
+| `pip`               | 26.2.1 | 26.3.1 | newest                      |
+
+A pip resolve for CPython 3.10 on Linux gives 105 packages with JupyterHub 5.5.1. The
+environment check Pod and `notebooks/README.md` name the new versions, and 73 notebook and
+build context tests pass.
+
+Job 213661 published the auth service of batch 8 as
+`ihv-map-better-auth@sha256:fd1130d51afe5675591b3ef2b2675917037a507e51d94f8772925f781f10e3f1`.
+`map/k8s/better-auth.yaml` now names it in place of `6abe504c…`, which no Pod ran. The live
+Deployment still runs `d71eb1bd…` until we approve the rollout.
+
+The PyPI audit has 39 open findings and 10 held. 38 are only in `vision/` files. The last one
+is `boto3` 1.44.19 in `Dockerfile.s3-mirror`, whose image runs the mirror seed now.
+
 ### Image findings
 
 The image part of the audit has 52 open findings and 5 held. An image update changes a manifest

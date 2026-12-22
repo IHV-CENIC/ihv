@@ -2,6 +2,11 @@
 
 ## 2026-12-22
 
+- Raised the Nerfstudio notebook image to the newest Jupyter releases for its Python 3.10, with
+  holds on JupyterLab 4.6.7, Notebook 7.6.6, and Jupyter Builder 1.3.0. The auth manifest now
+  names `ihv-map-better-auth@sha256:fd1130d5…` with `hono` 5 and `nodemailer` 11. The PyPI
+  audit has 39 open findings, 38 of them only in `vision/`.
+  [Batch 10](tmp/tasks/k8s/version-audit-1222/README.md#batch-10-nerfstudio-notebook-image-and-auth-pin)
 - Raised the speech image to NeMo 3.1.0, `huggingface-hub` 2.8.0, and `peft` 0.22.0. The set
   resolves for PyTorch 2.13.0, passes `pip check`, and imports SALM. The record now groups the
   52 open image findings for our choice.

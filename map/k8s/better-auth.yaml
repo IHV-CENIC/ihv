@@ -105,7 +105,7 @@ spec:
           type: RuntimeDefault
       initContainers:
         - name: migrate
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-better-auth@sha256:6abe504c51557c7f76da55905f908b56c8d3489e8acae133cff06911aa66d0ef
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-better-auth@sha256:fd1130d51afe5675591b3ef2b2675917037a507e51d94f8772925f781f10e3f1
           imagePullPolicy: IfNotPresent
           command: ["node", "src/migrate.js"]
           envFrom:
@@ -142,7 +142,7 @@ spec:
               memory: 256Mi
       containers:
         - name: auth
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-better-auth@sha256:6abe504c51557c7f76da55905f908b56c8d3489e8acae133cff06911aa66d0ef
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-better-auth@sha256:fd1130d51afe5675591b3ef2b2675917037a507e51d94f8772925f781f10e3f1
           imagePullPolicy: IfNotPresent
           ports:
             - name: http

@@ -242,10 +242,11 @@ partially-pushed layer.
 
 The wrapper pins the latest upstream Nerfstudio release, v1.1.5. Its published CUDA image
 currently owns the profile Python 3.10 runtime. On top of that upstream compatibility boundary,
-the wrapper installs `pip 26.2.1`, `JupyterHub 5.5.1`, `Jupyter Server Terminals 0.5.4`,
-`JupyterLab 4.6.3`, `Notebook 7.6.2`, `Jupyter Server 2.20.0`, `JupyterLab Server 2.28.0`, and
-`Jupyter Builder 1.2.2`. The image build runs `pip check`. A stale transitive package therefore
-cannot reach a production profile merely because the notebook server starts.
+the wrapper installs `pip 26.3.1`, `JupyterHub 5.5.1`, `Jupyter Server Terminals 0.5.4`,
+`JupyterLab 4.6.7`, `Notebook 7.6.6`, `Jupyter Server 2.21.3`, `JupyterLab Server 2.29.0`, and
+`Jupyter Builder 1.3.0`. These are the newest releases for the Python 3.10 of the Nerfstudio
+image. The image build runs `pip check`. A stale transitive package therefore cannot reach a
+production profile merely because the notebook server starts.
 
 ```bash
 FIELD_CAPTURE_COMPONENT=nerfstudio-notebook TAG=<release-tag> \

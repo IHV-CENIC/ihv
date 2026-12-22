@@ -18,9 +18,10 @@ done.
     name. Wait: our approval to apply the six CronJobs and to roll out the bridge, which pauses
     until the new Pod resumes from its watermark.
   - [WAIT] The map auth service locked `better-auth` 1.7.14 with a high advisory, `hono`
-    4.13.14 with six, and `@hono/node-server` 2.1.5 with two. We locked 1.7.31, 4.13.28, and
-    2.1.13 and published `ihv-map-better-auth@sha256:6abe504c…`, which
-    `map/k8s/better-auth.yaml` now names. Wait: our approval to roll it out.
+    4.13.14 with six, and `@hono/node-server` 2.1.5 with two. We locked 1.7.31 and 2.1.13, and
+    the audit then moved `hono` to 5.0.5 and `nodemailer` to 11.1.0. Job 213661 published
+    `ihv-map-better-auth@sha256:fd1130d5…`, which `map/k8s/better-auth.yaml` now names. Wait:
+    our approval to roll it out.
   - [x] The map frontend locked `vite` 8.3.5, whose development server allows remote code
         execution when it listens on the network. We locked 8.4.5 and rolled out
         `ihv-map-frontend@sha256:5f3f8e28…` at 21:48 UTC on December 22.
@@ -180,8 +181,11 @@ done.
   - [x] Speech image: NeMo 3.1.0, `huggingface-hub` 2.8.0, and `peft` 0.22.0 resolve, pass
         `pip check`, and import SALM. The model load waits for the rollout.
         [Batch 9](tmp/tasks/k8s/version-audit-1222/README.md#batch-9-speech-image)
-  - [ ] Next PyPI batches: 46 open findings, 38 of them only in `vision/` files, `boto3` in
-        `Dockerfile.s3-mirror`, and seven pins of the Nerfstudio notebook image.
+  - [x] Nerfstudio notebook image: the newest Jupyter releases for its Python 3.10, with holds
+        on JupyterLab 4.6.7, Notebook 7.6.6, and Jupyter Builder 1.3.0.
+        [Batch 10](tmp/tasks/k8s/version-audit-1222/README.md#batch-10-nerfstudio-notebook-image-and-auth-pin)
+  - [ ] Next PyPI batches: 39 open findings, 38 of them only in `vision/` files, and `boto3` in
+        `Dockerfile.s3-mirror` after its seed.
   - [WAIT] Image findings: 52 open in three groups, the data services, the job tools, and the
     build bases. `alpine/k8s` can go to 1.35 or 1.36, within one minor of the NRP server. Wait:
     our choice of groups. [Images](tmp/tasks/k8s/version-audit-1222/README.md#image-findings)
