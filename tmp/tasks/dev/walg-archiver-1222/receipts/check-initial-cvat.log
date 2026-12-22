@@ -1,0 +1,7 @@
+== at 02:21:52
+job.batch/cvat-postgres-walg-check-initial-1222 created
+job.batch/cvat-postgres-walg-check-initial-1222 condition met
+{"check": "slot", "ok": true, "detail": "slot ihv_walg_archive active=t wal_status=reserved"}
+{"check": "backup", "ok": true, "detail": "newest base_000000010000000000000008 finished 2026-12-22T02:21:32.737000+00:00 age 33 s"}
+{"check": "wal-verify", "ok": true, "detail": "integrity OK timeline OK from base_000000010000000000000008"}
+1/

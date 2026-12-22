@@ -7,6 +7,9 @@ spec:
         type: physical
       ihv_timescaledb_pacific:
         type: physical
+      # The WAL-G receiver in timescaledb-walg.yaml streams WAL from this slot.
+      ihv_walg_archive:
+        type: physical
   spiloFSGroup: 103
   tls:
     secretName: thingsboard-timescaledb-native-server

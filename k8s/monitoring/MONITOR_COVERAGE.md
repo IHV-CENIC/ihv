@@ -96,6 +96,8 @@ evaluations. Dagster East has current last-success metrics and no stale alert. S
 | `ihv-cenic`       | `map-postgis-tls-health`                | Every 15 minutes | 30 minutes                           | Active database certificate expiry                                      |
 | `ihv-cenic`       | `cvat-postgres-tls-health`              | Every 15 minutes | 30 minutes                           | Certificate expiry and reload health; suspended before source rollout   |
 | `ihv-cenic`       | `ihv-wal-archive-receipt-check`         | Every 15 minutes | 30 minutes                           | Newest East WAL object against the last archive time of its primary     |
+| `ihv-cenic`       | `cvat-postgres-walg-check`              | Every 15 minutes | 30 minutes                           | WAL-G slot, newest base backup age, and `wal-verify` from that backup   |
+| `nrp-thingsboard` | `thingsboard-timescaledb-walg-check`    | Every 15 minutes | 30 minutes                           | WAL-G slot, newest base backup age, and `wal-verify` from that backup   |
 | `nrp-thingsboard` | `influxdb-metadata-snapshot`            | Every 15 minutes | 45 minutes                           | InfluxDB chart watchdog path                                            |
 | `nrp-thingsboard` | `influxdb-metadata-snapshot-central`    | Every 15 minutes | 45 minutes                           | InfluxDB chart watchdog path                                            |
 | `nrp-thingsboard` | `influxdb-watchdog`                     | Minutes 7 and 37 | 3 hours                              | InfluxDB chart watchdog path                                            |
@@ -122,6 +124,7 @@ evaluations. Dagster East has current last-success metrics and no stale alert. S
 | `nrp-thingsboard` | `influxdb-backup-central`               | Daily            | 30 hours                             | InfluxDB chart backup path                                              |
 | `nrp-thingsboard` | `influxdb-backup-south-east`            | Daily            | 30 hours                             | InfluxDB South-East full backup path                                    |
 | `nrp-thingsboard` | `thingsboard-native-postgres-backup`    | Daily            | 30 hours                             | Generic cluster Job monitoring only                                     |
+| `ihv-cenic`       | `cvat-postgres-walg-backup`             | Daily            | 30 hours                             | Remote WAL-G base backup of CVAT PostgreSQL West                        |
 | `nrp-thingsboard` | `thingsboard-mirror-refresh`            | Daily 04:40 UTC  | 30 hours                             | Wakes the hibernated mirrors, waits for streaming, and hibernates them  |
 | `ihv-cenic`       | `ihv-reference-ingest-coordinator`      | Daily            | 40 hours                             | CPU check that starts the GPU writer Job, with generic Job monitoring   |
 | `ihv-cenic`       | `ihv-reference-ingest-nightly`          | On change        | None                                 | Suspended GPU writer Jobs, with failed-run and near-deadline rules only |
@@ -136,6 +139,7 @@ evaluations. Dagster East has current last-success metrics and no stale alert. S
 | `ihv-cenic`       | `map-stac-api-restart`                  | Every two days   | 60 hours                             | Wrapper SMTP and S3 diagnostics                                         |
 | `ihv-cenic`       | `qdrant-restart`                        | Every two days   | 60 hours                             | Wrapper SMTP and S3 diagnostics                                         |
 | `nrp-thingsboard` | `influxdb-restore-drill`                | Weekly           | 8 days                               | InfluxDB chart restore-drill path                                       |
+| `nrp-thingsboard` | `thingsboard-timescaledb-walg-backup`   | Weekly           | 8 days                               | Remote WAL-G base backup of TimescaleDB West                            |
 | `nrp-thingsboard` | `influxdb-restore-drill-central`        | Weekly           | 8 days                               | InfluxDB chart restore-drill path                                       |
 | `nrp-thingsboard` | `ihv-cluster-node-review`               | Monday 16:00 UTC | 8 days                               | Node registry review deadlines                                          |
 | `ihv-cenic`       | `ihv-alert-audit-backup-west`           | Hourly at :11    | 3 hours, `IHVAlertAuditBackupStale`  | Independent alert audit backup in West                                  |

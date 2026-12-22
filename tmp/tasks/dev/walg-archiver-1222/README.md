@@ -91,3 +91,39 @@ restore Jobs from the receiver spec. [step.sh](qual/step.sh) drives each SQL and
    we drop the slot on the primary.
 5. Our manifests name the pull secret `gitlab-registry-push`. The qualification named
    `gitlab-registry-pull`, which does not exist. The image pulled without it.
+
+## Production
+
+The check ships in the image.
+[`walg_archive_check.py`](../../../../storage/recovery/walg/walg_archive_check.py) fails when
+no receiver holds the slot, when the newest backup is too old, or when `wal-verify` from that
+backup reports a lost segment. `wal-verify` exits 0 even when it reports `FAILURE`, so the
+check reads its JSON. Against the qualification archive it passed, and it failed for a missing
+slot and an old backup ([pass](qual/check-live-1.log), [fail](qual/check-live-2.log)). Pipeline
+99353 published
+`ihv-wal-g@sha256:b3569dd81db962dd73306c766733a12246fc10eb9ae69c3d2f87934544c08f16`
+([log](receipts/publish-213018.log)).
+
+Neither database restarted. The Pod UID and the restart count stayed the same.
+
+| Database             | Change before the receiver                                                                                                                                                                                                                    | Record                                                                                    |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| CVAT PostgreSQL West | 02:06:54. `GRANT pg_read_all_settings TO streaming_replica`. `ALTER SYSTEM SET archive_timeout = '1800s'` and a reload, because the value was 0 and the newest segment was a day old. The values file carries the setting to the next deploy. | [cvat](cvat/live-enable.log), [before](cvat/live-before.txt)                              |
+| TimescaleDB West     | 02:07:15. `GRANT pg_read_all_settings TO standby`. The server dry run of the slot patch changed only `patroni.slots.ihv_walg_archive`. Patroni made the slot at 02:09:20 with WAL reserved. Spilo already sets `archive_timeout` to 1800 s.   | [timescaledb](timescaledb/live-enable.log), [dry run](timescaledb/patch-dry-run-diff.txt) |
+
+At 02:19:40 we applied both manifests, the CronJob alert rule, and the node review Role after
+server dry runs ([apply](receipts/apply.log)). By 02:20:36 both receivers streamed with
+`verify-full` ([start](receipts/receivers-start.log)). The CVAT receiver made its slot. The
+TimescaleDB receiver sent `00000053.history` and segment `000000530000003B00000094`.
+
+| Step                     | Result                                                                                                                                                                                                                                                                                                               | Record                                                                                                                                                                              |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CVAT first backup        | `base_000000010000000000000008` in 41 s.                                                                                                                                                                                                                                                                             | [backup](receipts/backup-initial.log)                                                                                                                                               |
+| CVAT check               | Slot, backup, and `wal-verify` passed at 02:22.                                                                                                                                                                                                                                                                      | [check](receipts/check-initial-cvat.log)                                                                                                                                            |
+| CVAT restore drill       | We switched the segment at 02:22:36 and restored the newest backup and WAL in a scratch Pod. Projects 1, tasks 26, jobs 39, users 3, and the newest task time matched the live database. The `ihv-wal-g` image warned of a collation version change (C library 2.31 to 2.41), so a real restore uses the CVAT image. | [live](cvat/restore-drill-live.log), [restore](cvat/restore-drill.log), [Job](cvat/restore-drill.yaml)                                                                              |
+| TimescaleDB first backup | The node `k8s-chase-ci-07.calit2.optiputer.net` failed at 02:25:39, and its eviction failed the Job. We added the rule that ignores an evicted Pod to all four CronJobs at 02:27:07. The second run wrote `base_000000530000003B00000097` (3.05 GB in 38 objects) in 10.5 min.                                       | [node](timescaledb/backup-initial-node.txt), [Job](timescaledb/backup-initial-job-conditions.txt), [apply](receipts/apply-2.log), [backup](receipts/backup-initial-timescaledb.log) |
+| TimescaleDB check        | The scheduled run at 02:26 failed, because the archive held no base backup yet. The run at 02:38 passed the slot, backup, and `wal-verify` checks.                                                                                                                                                                   | [02:26](timescaledb/check-scheduled-0226.log), [02:38](receipts/check-initial-timescaledb.log)                                                                                      |
+
+The evicted first run left 0.31 GB in `base_000000530000003B00000096` with no sentinel, so
+`backup-list` skips it. No Job deletes archive objects. A weekly TimescaleDB base backup adds
+about 3 GB, and the CVAT archive holds 27 MB ([sizes](receipts/archive-sizes.txt)).

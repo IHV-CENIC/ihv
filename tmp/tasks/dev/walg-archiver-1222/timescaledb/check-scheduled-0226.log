@@ -1,0 +1,2 @@
+{"check": "slot", "ok": true, "detail": "slot ihv_walg_archive active=t wal_status=reserved"}
+{"check": "backup", "ok": false, "detail": "the archive holds no base backup"}

@@ -373,3 +373,14 @@ See the
 The old `cvat-postgres-east` and `cvat-postgres-pacific` Clusters remain in hibernation. Their
 unused disruption budgets are disabled after native review. Their original claims remain
 intact. The active PostgreSQL 18 Clusters keep their enabled disruption budgets.
+
+## WAL-G archive: December 22, 2026
+
+The [WAL-G archiver](recovery/walg/README.md) in `vision/cvat/k8s/cvat-postgres-walg.yaml`
+streams the source WAL from the physical slot `ihv_walg_archive` to East S3. It takes a daily
+base backup and checks the archive every 15 minutes. `max_slot_wal_keep_size` (1 GB) limits the
+WAL that the slot keeps during a receiver outage. `archive_timeout` (30 min) ends a quiet
+segment, because the receiver writes only finished segments. We set it with `ALTER SYSTEM` and
+a reload, with no restart. The source values carry the same setting to the next deploy.
+`streaming_replica` has `pg_read_all_settings` for the remote base backup. The regional
+replicas still use `wal_keep_size` and no slot.

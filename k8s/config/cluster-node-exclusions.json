@@ -1272,6 +1272,7 @@
     "sensors/thingsboard/k8s/native/04-application.yaml",
     "vision/cvat/k8s/cvat-postgres-tls-health.yaml",
     "vision/cvat/k8s/cvat-postgres-regional-replicas.yaml",
+    "vision/cvat/k8s/cvat-postgres-walg.yaml",
     "vision/k8s/sam3-i360-p-20260724-dense.yaml",
     "vision/k8s/sam3-i360-p-20260724-segment0-stream1.yaml",
     "vision/k8s/sam3-i360-p-20260724-v2-dense.yaml",
@@ -1299,6 +1300,7 @@
     "k8s/monitoring/failed-job-archive.yaml",
     "storage/k8s/wal-archive-receipt-check.yaml",
     "sensors/influxdb/runtime/timescaledb-east.yaml",
+    "sensors/influxdb/runtime/timescaledb-walg.yaml",
     "sensors/thingsboard/k8s/regional/postgres-replicas.yaml",
     "vision/label-studio/k8s/label-studio-postgres.yaml",
     "vision/label-studio/k8s/label-studio.yaml"

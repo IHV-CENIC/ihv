@@ -1,0 +1,14 @@
+== at 02:27:07
+deployment.apps/cvat-postgres-walg-receiver unchanged (server dry run)
+cronjob.batch/cvat-postgres-walg-backup configured (server dry run)
+cronjob.batch/cvat-postgres-walg-check configured (server dry run)
+deployment.apps/thingsboard-timescaledb-walg-receiver unchanged (server dry run)
+cronjob.batch/thingsboard-timescaledb-walg-backup configured (server dry run)
+cronjob.batch/thingsboard-timescaledb-walg-check configured (server dry run)
+deployment.apps/cvat-postgres-walg-receiver unchanged
+cronjob.batch/cvat-postgres-walg-backup configured
+cronjob.batch/cvat-postgres-walg-check configured
+deployment.apps/thingsboard-timescaledb-walg-receiver unchanged
+cronjob.batch/thingsboard-timescaledb-walg-backup configured
+cronjob.batch/thingsboard-timescaledb-walg-check configured
+job.batch/thingsboard-timescaledb-walg-backup-initial-1222-2 created

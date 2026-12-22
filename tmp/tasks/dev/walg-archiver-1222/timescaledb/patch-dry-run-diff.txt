@@ -1,0 +1,1 @@
+spec.patroni.slots.ihv_walg_archive: null -> {"type": "physical"}

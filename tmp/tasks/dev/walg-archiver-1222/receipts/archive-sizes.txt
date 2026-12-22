@@ -1,0 +1,5 @@
+timescaledb basebackups_005/base_000000530000003B00000096/ 2 objects, 0.31 GB
+timescaledb basebackups_005/base_000000530000003B00000097/ 38 objects, 3.05 GB
+timescaledb wal_005/ 5 objects, 0.00 GB
+cvat basebackups_005/ 5 objects, 0.027 GB
+cvat wal_005/ 3 objects, 0.000 GB

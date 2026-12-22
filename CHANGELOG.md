@@ -2,6 +2,18 @@
 
 ## 2026-12-22
 
+- CVAT PostgreSQL West and TimescaleDB West archive their WAL to East S3 with our own WAL-G
+  archiver since 02:20 UTC. Neither database restarted. Each has a receiver on a physical slot,
+  a remote base backup (CVAT daily, TimescaleDB weekly), and a check every 15 minutes that
+  pages through `IHVCronJobRunFailed`. TimescaleDB declares the slot in Patroni. A CVAT restore
+  drill from the archive matched the live row counts.
+  [Runbook](storage/recovery/walg/README.md)
+  [Production](tmp/tasks/dev/walg-archiver-1222/README.md#production)
+- The WAL-G archiver passed its qualification on a throwaway West CloudNativePG cluster:
+  stream, remote base backup, slot sync, two failovers, `wal-verify`, restores to a named point
+  and to the latest WAL, and a receiver outage past the slot cap. A liveness probe on the slot
+  cut the failover delay from 4 min to 79 s.
+  [Qualification](tmp/tasks/dev/walg-archiver-1222/README.md#qualification)
 - The August 7 B North dense trial with the heading prior gives straight north–south rows
   across the whole orthophoto, as on July 3. ODM ran from openmvs on the sparse `prior`
   workspace in 3,302 s and kept the sparse files unchanged. The review page shows it as the

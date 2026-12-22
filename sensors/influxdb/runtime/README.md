@@ -675,10 +675,12 @@ this Service. Patroni and regional replication retain their existing endpoints. 
 certificate includes both Service names. A replica cannot enter the application Service while
 its role label remains `replica`.
 
-Declare the East and Pacific physical slots in the source patch before a writer rollout.
-Patroni removes unmanaged slots during reconciliation. The readiness rollout exposed this
-missing declaration, and the operator-managed declarations restored both streaming connections.
-The existing 4 GiB retention bound remains unchanged. See the
+Declare the East and Pacific physical slots and the WAL-G archive slot `ihv_walg_archive` in
+the source patch before a writer rollout. The
+[WAL-G archiver](../../../storage/recovery/walg/README.md) in `timescaledb-walg.yaml` streams
+from that slot. Patroni removes unmanaged slots during reconciliation. The readiness rollout
+exposed this missing declaration, and the operator-managed declarations restored both streaming
+connections. The existing 4 GiB retention bound remains unchanged. See the
 [permanent-slot contract](https://opensource.zalando.com/postgres-operator/docs/reference/cluster_manifest.html).
 
 Apply the certificate and ready Service before changing the PostgreSQL resource. Confirm the

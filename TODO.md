@@ -412,7 +412,6 @@ done.
   resource without our approval for that object, because an operator can delete its claim.
   [Inventory](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/README.md) ThingsBoard and Map
   PostGIS West began archiving on December 7. Wait: the WAL archiver subtask.
-  <!-- working-on: Qualify a namespace-owned WAL archiver -->
   - [/] Qualify a namespace-owned WAL archiver before CloudNativePG 1.31.0 removes in-tree
     `barmanObjectStore` archiving. The operator ran 1.29.2 on December 18, and its admission
     warning names 1.31.0. A WAL-G Job backed up an isolated PostgreSQL fixture, streamed its
@@ -431,8 +430,21 @@ done.
           [Qualification](tmp/tasks/dev/walg-archiver-1222/README.md#qualification)
     - [WAIT] Delete the qualification cluster `walg-qual-1222`, its claims, and the S3 prefix
       `IHV/BACKUPS/walg-qualification/walg-qual-1222`. Wait: our approval of each object.
-    - [ ] Turn on the archiver for CVAT PostgreSQL West.
-    - [ ] Turn on the archiver for TimescaleDB West, with a permanent Patroni slot.
+    - [x] Turn on the archiver for CVAT PostgreSQL West. Done December 22 at 02:20 UTC with no
+          restart: a receiver, a daily base backup, and a 15-minute check. A restore drill from
+          the archive matched the live row counts.
+          [Production](tmp/tasks/dev/walg-archiver-1222/README.md#production)
+    - [x] Turn on the archiver for TimescaleDB West, with a permanent Patroni slot. Done
+          December 22 at 02:20 UTC with no restart: a receiver, a weekly base backup, and a
+          15-minute check. The first base backup took 10.5 min, and the check passed at 02:38.
+          [Production](tmp/tasks/dev/walg-archiver-1222/README.md#production)
+    - [WAIT] Choose how many WAL-G base backups to keep, and whether to delete the 0.31 GB that
+      the evicted first TimescaleDB backup left. No Job deletes archive objects. A weekly
+      TimescaleDB backup adds about 3 GB. Wait: our retention decision.
+    - [ ] Run a TimescaleDB restore drill: copy `wal-g` into the Spilo image and restore the
+          newest backup in a scratch Pod. Compare row counts with the live database.
+    - [ ] Move the four CloudNativePG archives to the WAL-G archiver before the operator
+          reaches 1.31.0: ThingsBoard native, Map PostGIS West, alert audit, and Label Studio.
 
 - [x] Check each push to `main` on our NRP runner. On December 19 we chose lint, build, and the
       tests on Linux from a new `ci-check` image, with image builds on demand and no more

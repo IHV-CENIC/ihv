@@ -33,6 +33,7 @@ postgresql:
       ssl_min_protocol_version = 'TLSv1.2'
       wal_keep_size = '256MB'
       max_slot_wal_keep_size = '1GB'
+      archive_timeout = '1800s'
       unix_socket_directories = '/tmp, /var/run/postgresql'
     pgHbaConfiguration: |-
       hostssl replication streaming_replica 0.0.0.0/0 cert

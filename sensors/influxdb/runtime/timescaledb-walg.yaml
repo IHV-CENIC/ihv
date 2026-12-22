@@ -1,0 +1,466 @@
+# WAL-G archive of TimescaleDB West: a receiver, a weekly base backup, and a check.
+# The receiver streams WAL from the permanent Patroni slot ihv_walg_archive to East S3.
+# timescaledb-replication-source.patch.yaml declares the slot, because Patroni drops a slot it
+# does not manage. The slot keeps WAL on the primary while the receiver is down, up to
+# max_slot_wal_keep_size (4 GB). Spilo's archive_timeout (30 min) ends a quiet segment, so the
+# archive is at most 30 minutes behind. The backup runs a remote wal-g backup-push over the
+# replication protocol, which needs pg_read_all_settings for the standby role. The check fails
+# when no receiver holds the slot, the newest backup is too old, or wal-verify reports a lost
+# segment. A failed backup or check run pages through IHVCronJobRunFailed.
+# A restore needs PostgreSQL 16 and TimescaleDB, so it copies wal-g into the Spilo image.
+# Record: tmp/tasks/dev/walg-archiver-1222/README.md
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: thingsboard-timescaledb-walg-receiver
+  namespace: nrp-thingsboard
+  labels:
+    app.kubernetes.io/name: thingsboard-timescaledb-walg
+    app.kubernetes.io/component: wal-receiver
+    app.kubernetes.io/part-of: ihv-data-protection
+spec:
+  replicas: 1
+  # Only one receiver may hold the slot.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: thingsboard-timescaledb-walg
+      app.kubernetes.io/component: wal-receiver
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: thingsboard-timescaledb-walg
+        app.kubernetes.io/component: wal-receiver
+        app.kubernetes.io/part-of: ihv-data-protection
+    spec:
+      automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: gitlab-registry-pull
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: topology.kubernetes.io/region
+                    operator: In
+                    values:
+                      - us-west
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: NotIn
+                    values: # node-exclusions: core-services
+                      - bak-hpc2.csub.edu
+                      - ucm-fiona01.ucmerced.edu
+                      - fiona8-1.calit2.uci.edu
+                      - ry-gpu-08.sdsc.optiputer.net
+                      - prp-gpu-2.t2.ucsd.edu
+                      - k8s-chase-ci-07.calit2.optiputer.net
+                      - k8s-haosu-09.sdsc.optiputer.net
+                      - suncave-14
+                      - k8s-haosu-06.sdsc.optiputer.net
+                      - ry-gpu-06.sdsc.optiputer.net
+                      - service-01.nrp.mghpcc.org
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 26
+        runAsGroup: 26
+        fsGroup: 26
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: wal-receive
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-wal-g@sha256:b3569dd81db962dd73306c766733a12246fc10eb9ae69c3d2f87934544c08f16
+          imagePullPolicy: IfNotPresent
+          command: [wal-g, wal-receive]
+          env:
+            - name: PGHOST
+              value: thingsboard-timescaledb.nrp-thingsboard.svc.cluster.local
+            - name: PGPORT
+              value: "5432"
+            - name: PGUSER
+              value: standby
+            - name: PGDATABASE
+              value: postgres
+            - name: PGSSLMODE
+              value: verify-full
+            - name: PGSSLROOTCERT
+              value: /etc/walg/ca/ca.crt
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: standby.thingsboard-timescaledb.credentials.postgresql.acid.zalan.do
+                  key: password
+            - name: PGCONNECT_TIMEOUT
+              value: "10"
+            - name: WALG_SLOTNAME
+              value: ihv_walg_archive
+            - name: WALG_COMPRESSION_METHOD
+              value: lz4
+            - name: WALG_S3_PREFIX
+              value: s3://ihv-cenic/IHV/BACKUPS/walg/thingsboard-timescaledb
+            - name: AWS_ENDPOINT
+              value: https://s3-east.nrp-nautilus.io
+            - name: AWS_REGION
+              value: us-east-1
+            - name: AWS_S3_FORCE_PATH_STYLE
+              value: "true"
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: thingsboard-wal-archive-s3
+                  key: AWS_ACCESS_KEY_ID
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: thingsboard-wal-archive-s3
+                  key: AWS_SECRET_ACCESS_KEY
+          # After a failover the old primary's walsender holds the stream until its shutdown ends. The
+          # probe asks the primary Service whether the slot is active, and restarts a stale receiver.
+          livenessProbe:
+            exec:
+              command:
+                - /bin/sh
+                - -c
+                - >-
+                  test "$(psql -XAtc
+                  "SELECT active FROM pg_replication_slots WHERE slot_name = '$WALG_SLOTNAME'")" = t
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 15
+            failureThreshold: 3
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 120m
+              memory: 300Mi
+          volumeMounts:
+            - name: ca
+              mountPath: /etc/walg/ca
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: ca
+          secret:
+            secretName: thingsboard-timescaledb-native-ca
+            items:
+              - key: ca.crt
+                path: ca.crt
+        - name: tmp
+          emptyDir:
+            sizeLimit: 256Mi
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: thingsboard-timescaledb-walg-backup
+  namespace: nrp-thingsboard
+  labels:
+    app.kubernetes.io/name: thingsboard-timescaledb-walg
+    app.kubernetes.io/component: backup
+    app.kubernetes.io/part-of: ihv-data-protection
+spec:
+  # One base backup each Sunday at 10:17 UTC. The database holds about 26 GB, and the
+  # receiver archives each WAL segment between backups.
+  schedule: "17 10 * * 0"
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 180
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      # Node remediation evicts the Pod from a failed node. That Pod is not a failure.
+      podFailurePolicy:
+        rules:
+          - action: Ignore
+            onPodConditions:
+              - type: DisruptionTarget
+                status: "True"
+      activeDeadlineSeconds: 10800
+      ttlSecondsAfterFinished: 86400
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: thingsboard-timescaledb-walg
+            app.kubernetes.io/component: backup
+            app.kubernetes.io/part-of: ihv-data-protection
+        spec:
+          # The kubelet ends a stalled Pod 60 s before the Job deadline, so the archive keeps its log.
+          activeDeadlineSeconds: 10740
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          imagePullSecrets:
+            - name: gitlab-registry-pull
+          affinity:
+            nodeAffinity:
+              preferredDuringSchedulingIgnoredDuringExecution:
+                - weight: 100
+                  preference:
+                    matchExpressions:
+                      - key: topology.kubernetes.io/region
+                        operator: In
+                        values:
+                          - us-west
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                  - matchExpressions:
+                      - key: kubernetes.io/hostname
+                        operator: NotIn
+                        values: # node-exclusions: monitoring
+                          - k8s-chase-ci-05.calit2.optiputer.net
+                          - hcc-chase-shor-c4705.unl.edu
+                          - nautilus02.hsrn.nyu.edu
+                          - ry-gpu-15.sdsc.optiputer.net
+                          - ry-gpu-16.sdsc.optiputer.net
+                          - nautilus-ext-gpu01.fullerton.edu
+                          - hcc-chase-shor-c4709.unl.edu
+                          - ucm-fiona01.ucmerced.edu
+                          - service-01.nrp.mghpcc.org
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 26
+            runAsGroup: 26
+            fsGroup: 26
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: backup
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-wal-g@sha256:b3569dd81db962dd73306c766733a12246fc10eb9ae69c3d2f87934544c08f16
+              imagePullPolicy: IfNotPresent
+              command: [wal-g, backup-push]
+              env:
+                - name: PGHOST
+                  value: thingsboard-timescaledb.nrp-thingsboard.svc.cluster.local
+                - name: PGPORT
+                  value: "5432"
+                - name: PGUSER
+                  value: standby
+                - name: PGDATABASE
+                  value: postgres
+                - name: PGSSLMODE
+                  value: verify-full
+                - name: PGSSLROOTCERT
+                  value: /etc/walg/ca/ca.crt
+                - name: PGPASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: standby.thingsboard-timescaledb.credentials.postgresql.acid.zalan.do
+                      key: password
+                - name: PGCONNECT_TIMEOUT
+                  value: "10"
+                - name: WALG_SLOTNAME
+                  value: ihv_walg_archive
+                - name: WALG_COMPRESSION_METHOD
+                  value: lz4
+                - name: WALG_S3_PREFIX
+                  value: s3://ihv-cenic/IHV/BACKUPS/walg/thingsboard-timescaledb
+                - name: AWS_ENDPOINT
+                  value: https://s3-east.nrp-nautilus.io
+                - name: AWS_REGION
+                  value: us-east-1
+                - name: AWS_S3_FORCE_PATH_STYLE
+                  value: "true"
+                - name: AWS_ACCESS_KEY_ID
+                  valueFrom:
+                    secretKeyRef:
+                      name: thingsboard-wal-archive-s3
+                      key: AWS_ACCESS_KEY_ID
+                - name: AWS_SECRET_ACCESS_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: thingsboard-wal-archive-s3
+                      key: AWS_SECRET_ACCESS_KEY
+                # Fewer parallel uploads hold fewer part buffers in memory.
+                - name: WALG_UPLOAD_CONCURRENCY
+                  value: "4"
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              resources:
+                requests:
+                  cpu: 500m
+                  memory: 1Gi
+                limits:
+                  cpu: 600m
+                  memory: 1200Mi
+              volumeMounts:
+                - name: ca
+                  mountPath: /etc/walg/ca
+                  readOnly: true
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: ca
+              secret:
+                secretName: thingsboard-timescaledb-native-ca
+                items:
+                  - key: ca.crt
+                    path: ca.crt
+            - name: tmp
+              emptyDir:
+                sizeLimit: 256Mi
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: thingsboard-timescaledb-walg-check
+  namespace: nrp-thingsboard
+  labels:
+    app.kubernetes.io/name: thingsboard-timescaledb-walg
+    app.kubernetes.io/component: check
+    app.kubernetes.io/part-of: ihv-data-protection
+spec:
+  # Every 15 minutes, between the receipt check runs.
+  schedule: "11-59/15 * * * *"
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 180
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      # Node remediation evicts the Pod from a failed node. That Pod is not a failure.
+      podFailurePolicy:
+        rules:
+          - action: Ignore
+            onPodConditions:
+              - type: DisruptionTarget
+                status: "True"
+      activeDeadlineSeconds: 900
+      ttlSecondsAfterFinished: 86400
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: thingsboard-timescaledb-walg
+            app.kubernetes.io/component: check
+            app.kubernetes.io/part-of: ihv-data-protection
+        spec:
+          # The kubelet ends a stalled Pod 60 s before the Job deadline, so the archive keeps its log.
+          activeDeadlineSeconds: 840
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          imagePullSecrets:
+            - name: gitlab-registry-pull
+          affinity:
+            nodeAffinity:
+              preferredDuringSchedulingIgnoredDuringExecution:
+                - weight: 100
+                  preference:
+                    matchExpressions:
+                      - key: topology.kubernetes.io/region
+                        operator: In
+                        values:
+                          - us-west
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                  - matchExpressions:
+                      - key: kubernetes.io/hostname
+                        operator: NotIn
+                        values: # node-exclusions: monitoring
+                          - k8s-chase-ci-05.calit2.optiputer.net
+                          - hcc-chase-shor-c4705.unl.edu
+                          - nautilus02.hsrn.nyu.edu
+                          - ry-gpu-15.sdsc.optiputer.net
+                          - ry-gpu-16.sdsc.optiputer.net
+                          - nautilus-ext-gpu01.fullerton.edu
+                          - hcc-chase-shor-c4709.unl.edu
+                          - ucm-fiona01.ucmerced.edu
+                          - service-01.nrp.mghpcc.org
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 26
+            runAsGroup: 26
+            fsGroup: 26
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: check
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-wal-g@sha256:b3569dd81db962dd73306c766733a12246fc10eb9ae69c3d2f87934544c08f16
+              imagePullPolicy: IfNotPresent
+              command: [python3, -m, storage.recovery.walg.walg_archive_check]
+              env:
+                - name: PGHOST
+                  value: thingsboard-timescaledb.nrp-thingsboard.svc.cluster.local
+                - name: PGPORT
+                  value: "5432"
+                - name: PGUSER
+                  value: standby
+                - name: PGDATABASE
+                  value: postgres
+                - name: PGSSLMODE
+                  value: verify-full
+                - name: PGSSLROOTCERT
+                  value: /etc/walg/ca/ca.crt
+                - name: PGPASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: standby.thingsboard-timescaledb.credentials.postgresql.acid.zalan.do
+                      key: password
+                - name: PGCONNECT_TIMEOUT
+                  value: "10"
+                - name: WALG_SLOTNAME
+                  value: ihv_walg_archive
+                - name: WALG_COMPRESSION_METHOD
+                  value: lz4
+                - name: WALG_S3_PREFIX
+                  value: s3://ihv-cenic/IHV/BACKUPS/walg/thingsboard-timescaledb
+                - name: AWS_ENDPOINT
+                  value: https://s3-east.nrp-nautilus.io
+                - name: AWS_REGION
+                  value: us-east-1
+                - name: AWS_S3_FORCE_PATH_STYLE
+                  value: "true"
+                - name: AWS_ACCESS_KEY_ID
+                  valueFrom:
+                    secretKeyRef:
+                      name: thingsboard-wal-archive-s3
+                      key: AWS_ACCESS_KEY_ID
+                - name: AWS_SECRET_ACCESS_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: thingsboard-wal-archive-s3
+                      key: AWS_SECRET_ACCESS_KEY
+                - name: WALG_CHECK_MAX_BACKUP_AGE_HOURS
+                  value: "170"
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 256Mi
+                limits:
+                  cpu: 120m
+                  memory: 300Mi
+              volumeMounts:
+                - name: ca
+                  mountPath: /etc/walg/ca
+                  readOnly: true
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: ca
+              secret:
+                secretName: thingsboard-timescaledb-native-ca
+                items:
+                  - key: ca.crt
+                    path: ca.crt
+            - name: tmp
+              emptyDir:
+                sizeLimit: 256Mi

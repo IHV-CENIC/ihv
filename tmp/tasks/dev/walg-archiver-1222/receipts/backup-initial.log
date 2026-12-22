@@ -1,0 +1,9 @@
+== start at 02:20:51
+job.batch/cvat-postgres-walg-backup-initial-1222 created
+job.batch/thingsboard-timescaledb-walg-backup-initial-1222 created
+job.batch/cvat-postgres-walg-backup-initial-1222 condition met
+== cvat done at 02:21:36
+2026-12-22T02:21:31.862555733Z INFO: 2026/12/22 02:21:31.862524 Updating metadata
+2026-12-22T02:21:31.862561414Z INFO: 2026/12/22 02:21:31.862538 Uploading metadata
+2026-12-22T02:21:32.905458618Z INFO: 2026/12/22 02:21:32.905385 Wrote backup with name base_000000010000000000000008
+2026-12-22T02:21:32.905477411Z INFO: 2026/12/22 02:21:32.905396 WAL journal counting mode is disabled: option is disabled

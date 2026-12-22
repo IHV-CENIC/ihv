@@ -22,6 +22,7 @@ rules:
     resources: [deployments]
     resourceNames: # node-consumers: nrp-thingsboard Deployment
       - thingsboard-native-rule-engine
+      - thingsboard-timescaledb-walg-receiver
     verbs: [get]
   - apiGroups: [apps]
     resources: [statefulsets]
@@ -42,6 +43,8 @@ rules:
       - influxdb-metadata-snapshot
       - influxdb-restore-drill
       - influxdb-snapshot-check-west
+      - thingsboard-timescaledb-walg-backup
+      - thingsboard-timescaledb-walg-check
     verbs: [get]
   - apiGroups: [postgresql.cnpg.io]
     resources: [clusters]
@@ -82,6 +85,7 @@ rules:
     resources: [deployments]
     resourceNames: # node-consumers: ihv-cenic Deployment
       - cvat-backend-server
+      - cvat-postgres-walg-receiver
       - hub
       - ihv-alert-audit
       - ihv-purpleair-sync
@@ -112,6 +116,8 @@ rules:
       - cvat-coordinated-backup-east
       - cvat-import-worker-autoscaler
       - cvat-postgres-tls-health
+      - cvat-postgres-walg-backup
+      - cvat-postgres-walg-check
       - ihv-alert-audit-backup-central
       - ihv-alert-audit-backup-east
       - ihv-alert-audit-backup-west
