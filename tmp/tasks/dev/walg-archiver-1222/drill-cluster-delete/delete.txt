@@ -1,0 +1,7 @@
+11:43:18Z
+cluster.postgresql.cnpg.io "ihv-alert-audit-wal-restore-1211-r2" deleted from ihv-cenic namespace
+11:43:20Z
+persistentvolumeclaim/ihv-alert-audit-wal-restore-1211-r2-1 condition met
+11:43:35Z
+remaining:
+none

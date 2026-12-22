@@ -1,0 +1,25 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: ScheduledBackup
+metadata:
+  annotations:
+    kubectl.kubernetes.io/last-applied-configuration: |
+      {"apiVersion":"postgresql.cnpg.io/v1","kind":"ScheduledBackup","metadata":{"annotations":{},"labels":{"app.kubernetes.io/part-of":"ihv-data-protection"},"name":"label-studio-postgres-base-daily","namespace":"ihv-cenic"},"spec":{"backupOwnerReference":"none","cluster":{"name":"label-studio-postgres"},"method":"barmanObjectStore","schedule":"0 15 13 * * *","target":"prefer-standby"}}
+  creationTimestamp: "2026-12-20T15:35:55Z"
+  generation: 1
+  labels:
+    app.kubernetes.io/part-of: ihv-data-protection
+  name: label-studio-postgres-base-daily
+  namespace: ihv-cenic
+  resourceVersion: "16057573114"
+  uid: 873ceac4-714a-4478-b97f-14003cb3b3f1
+spec:
+  backupOwnerReference: none
+  cluster:
+    name: label-studio-postgres
+  method: barmanObjectStore
+  schedule: 0 15 13 * * *
+  target: prefer-standby
+status:
+  lastCheckTime: "2026-12-21T13:15:00Z"
+  lastScheduleTime: "2026-12-21T13:15:00Z"
+  nextScheduleTime: "2026-12-22T13:15:00Z"

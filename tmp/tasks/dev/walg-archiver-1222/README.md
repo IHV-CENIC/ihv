@@ -194,7 +194,8 @@ source no longer keeps the WAL that it needs, it catches up only from the barman
 
 Phase 2 removes `barmanObjectStore`. For alert audit and Label Studio, no running copy needs
 the barman archive. For ThingsBoard native and Map PostGIS West, the copies lose their catch-up
-path, so phase 2 waits for our choice.
+path, so phase 2 waits for our choice. On December 22 we chose to remove it from all four at
+once. [Barman removal](#barman-removal)
 
 ## Retention
 
@@ -331,3 +332,94 @@ found the same TLS fault from gpu05 and gpu06, while a control Pod on
 `nautilus-it-cpu12.fullerton.edu` reached all three hosts.
 [Evidence](../data-protection-check-1222/README.md#tls-from-fullerton-gpu-05) So the profile
 `walg-archive` now holds gpu05 too.
+
+At 11:16:24 UTC `make cluster-nodes-deploy` published the registry at `f787f32be`. From
+11:16:53 to 11:17:40 a script applied the six manifests between two scheduled checks. Each
+receiver restarted once, and the six checks passed from 11:18:26 to 11:19:02.
+[Apply](retention/apply-gpu05.log)
+
+## Barman removal
+
+On December 22 we chose to remove the barman archive from all four clusters at once, before
+CloudNativePG 1.31.0 removes it. The copies keep streaming from their source with no slot. A
+copy that falls behind the WAL that its source keeps needs a new base backup. Commit
+`a36593b39` holds the change, and `ca1aa39f8` wraps one docstring line for lint. The test
+`test_no_cloudnativepg_manifest_uses_the_barman_archive` fails when a tracked Cluster, external
+cluster, or ScheduledBackup uses barman.
+[Test](../../../../tests/storage/recovery/walg/test_walg_manifests.py)
+
+CloudNativePG 1.29.2 keeps `/controller/manager wal-archive` as the archive command. With no
+`barmanObjectStore` and no plugin, the command returns success and stores nothing
+([archiver.go](https://github.com/cloudnative-pg/cloudnative-pg/blob/v1.29.2/pkg/management/postgres/archiver/archiver.go#L179-L187)).
+So PostgreSQL keeps recycling WAL, and WAL-G gets the WAL from the slot.
+
+| Time (UTC)           | Step                                                                                                                                                                                                                                                      |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 11:34:08 to 11:34:12 | Deleted the four ScheduledBackups `*-base-daily`, 11 minutes before the alert-audit run. Their owner reference was `none`, so the 26 Backup records in `ihv-cenic` and the 12 in `nrp-thingsboard` stay. [Saved](cnpg-phase2/delete-scheduledbackups.txt) |
+| 11:35:16             | Applied Label Studio first, as the canary. [Apply](cnpg-phase2/apply-label-studio.txt)                                                                                                                                                                    |
+| 11:36:05 to 11:36:08 | Applied alert audit and Map PostGIS West. [Apply](cnpg-phase2/apply-alert-audit-map-west.txt)                                                                                                                                                             |
+| 11:36:43             | Applied ThingsBoard native, with `wal_keep_size` 4GB. [Apply](cnpg-phase2/apply-thingsboard-native.txt)                                                                                                                                                   |
+| 11:38:01 to 11:38:05 | Applied the Map and ThingsBoard copies. [Apply](cnpg-phase2/apply-copies.txt)                                                                                                                                                                             |
+| 11:39:18             | Deleted the CronJob `ihv-wal-archive-receipt-check`, after we saved it and its last logs. [Delete](cnpg-phase2/delete-receipt-check.txt)                                                                                                                  |
+| 11:39:24 to 11:39:31 | Applied the mirror refresh schedule `40 4,16 * * *` and the CronJob alert rule. [Apply](cnpg-phase2/apply-refresh-alerts.txt)                                                                                                                             |
+| 11:39:41 to 11:39:52 | Ran `make cluster-nodes-deploy` at `a36593b39`: ConfigMaps, review Role, and placement rule. [Deploy](cnpg-phase2/cluster-nodes-deploy.txt)                                                                                                               |
+| 11:41                | The six scheduled WAL-G checks passed. [Checks](cnpg-phase2/checks-1141.txt)                                                                                                                                                                              |
+
+Before each apply, a client-side `kubectl diff` showed only the removed `backup` block, and for
+ThingsBoard native also `wal_keep_size` 2048MB to 4GB. After each apply we wrote a checkpoint
+and switched the WAL segment. The archive command succeeded, the failed count stayed at its
+earlier value, and the receiver stored the segment within 2 s:
+
+| Database           | Postmaster start | Switched segment           | Archived | Receiver stored |
+| ------------------ | ---------------- | -------------------------- | -------- | --------------- |
+| Label Studio       | Dec 21 04:31:24  | `000000010000000000000026` | 11:35:37 | 11:35:38        |
+| Alert audit        | Dec 22 04:12:58  | `0000000500000016000000A2` | 11:36:16 | 11:36:18        |
+| Map PostGIS West   | Dec 22 04:07:32  | `00000010000000750000006F` | 11:36:20 | 11:36:21        |
+| ThingsBoard native | Oct 12 17:47:14  | `0000000B0000008E0000004C` | 11:36:53 | 11:36:54        |
+
+The Pod UIDs, restart counts, and postmaster start times did not change. The only cluster event
+was "Updating Cluster Role", which drops the instance's access to the barman S3 Secret.
+ThingsBoard native reloaded `wal_keep_size`, no setting waited for a restart, and its WAL
+volume held 2.3 GB of 10 GB. [Before](cnpg-phase2/state-before.txt),
+[Label Studio](cnpg-phase2/after-label-studio.txt),
+[alert audit and Map PostGIS West](cnpg-phase2/after-alert-audit-map-west.txt),
+[ThingsBoard native](cnpg-phase2/after-thingsboard-native.txt)
+
+### Copies
+
+`restore_command` has the `sighup` context on PostgreSQL 18 and 16, so a copy reloads it when
+its barman source goes. The ThingsBoard East diff also changed `cpu: "1"` to `cpu: 1000m`. The
+operator compares container resources with `equality.Semantic.DeepEqual`
+([podspec_diff.go](https://github.com/cloudnative-pg/cloudnative-pg/blob/v1.29.2/pkg/specs/podspec_diff.go#L238)),
+which compares quantities by value, so no rollout followed. ThingsBoard East had no
+`last-applied` annotation, so kubectl merged the manifest into it and removed no field. The
+three running copies kept their Pods and postmaster start times, and they streamed with 2 to 10
+s of replay lag. The hibernated copies stayed hibernated.
+[Copies](cnpg-phase2/after-copies.txt)
+
+ThingsBoard native wrote 2017 segments in 7 days, about 288 a day or 4.6 GB. The runbook caps
+the kept WAL at half of the 10 GB WAL volume. So the primary keeps 4 GB, about 21 hours, and
+`thingsboard-mirror-refresh` runs at 04:40 and 16:40 UTC. Each refresh needs about 12 hours of
+that WAL.
+
+### Retired checks
+
+The receipt check read barman receipts for alert audit, Map PostGIS West, and ThingsBoard
+native, so it had nothing left to check. Its last failed run, at 07:36 UTC, ran on
+`nautilus-it-gpu06.fullerton.edu` and timed out in the TLS handshake to NRP S3. The profile
+`walg-archive` did not cover it. [Log](cnpg-phase2/receipt-check-29965416.log)
+[CronJob](cnpg-phase2/receipt-check-cronjob.yaml) The module `wal_archive_receipt_check.py`
+stays in the alert-audit-backup image until its next rebuild.
+
+The old barman objects stay under `IHV/BACKUPS/cnpg-wal/` and `IHV/BACKUPS/cnpg-wal-trial/`.
+The database images keep the barman-cloud tools for a restore to a point before December 22.
+
+### Drill cluster delete
+
+With our approval we deleted `ihv-alert-audit-wal-restore-1211-r2` at 11:43:18 UTC. A barman
+restore made it on December 11 from backup `20261211T182656` of the alert-audit trial archive.
+It held an 18 MB `ihv_alert_audit` database and had no checkpoint after 18:42 UTC that day, so
+it held no new data. Its claims, 10 Gi of data and 5 Gi of WAL on `rook-ceph-block-east`, were
+gone at 11:43:35. No tracked manifest created it. [Cluster](drill-cluster-delete/cluster.yaml)
+[Claims](drill-cluster-delete/pvcs.txt) [Databases](drill-cluster-delete/databases.txt)
+[Delete](drill-cluster-delete/delete.txt)

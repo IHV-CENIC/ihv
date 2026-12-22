@@ -1,0 +1,21 @@
+CHECKPOINT
+switched_from=0000000500000016000000A2
+CHECKPOINT
+switched_from=00000010000000750000006F
+time=2026-12-22T11:36:21Z cluster=ihv-cenic/ihv-alert-audit-postgres primary=ihv-alert-audit-postgres-1
+pod_uid=92d5853a-ace3-4594-ae6f-d13702db602b created=2026-12-22T04:12:29Z node=nautilus-it-gpu01.fullerton.edu restarts=0
+phase=Cluster in healthy state backup_set=
+postmaster_start=2026-12-22 04:12:58.8222+00 archived=719 last_archived=0000000500000016000000A2 last_archived_time=2026-12-22 11:36:16.827515+00 failed=0 last_failed_time=-
+current_wal=0000000500000016000000A3 pg_wal_files=70 ready_files=0 wal_keep_size=1GB
+
+time=2026-12-22T11:36:25Z cluster=ihv-cenic/map-postgis-west-recovery-20261002 primary=map-postgis-west-recovery-20261002-1
+pod_uid=f30ff299-abb0-480a-8921-1eea8bc0b141 created=2026-12-22T04:05:56Z node=nautilus-it-cpu13.fullerton.edu restarts=0
+phase=Cluster in healthy state backup_set=
+postmaster_start=2026-12-22 04:07:32.628539+00 archived=4938 last_archived=00000010000000750000006F last_archived_time=2026-12-22 11:36:20.878679+00 failed=10 last_failed_time=2026-12-22 04:08:09.184824+00
+current_wal=000000100000007500000070 pg_wal_files=140 ready_files=0 wal_keep_size=2GB
+
+[ihv-alert-audit-postgres-walg-receiver]
+INFO: 2026/12/22 11:36:18.369302 FILE PATH: 0000000500000016000000A2.lz4
+[map-postgis-west-walg-receiver]
+INFO: 2026/12/22 11:35:36.447187 FILE PATH: 00000010000000750000006E.lz4
+INFO: 2026/12/22 11:36:21.978016 FILE PATH: 00000010000000750000006F.lz4

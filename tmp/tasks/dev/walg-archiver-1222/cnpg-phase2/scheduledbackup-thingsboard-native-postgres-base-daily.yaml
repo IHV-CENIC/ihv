@@ -1,0 +1,22 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: ScheduledBackup
+metadata:
+  creationTimestamp: "2026-12-11T18:26:51Z"
+  generation: 1
+  labels:
+    app.kubernetes.io/part-of: ihv-data-protection
+  name: thingsboard-native-postgres-base-daily
+  namespace: nrp-thingsboard
+  resourceVersion: "16057048729"
+  uid: f365928f-8d5f-4f99-b6a5-9a16c4ed1a1d
+spec:
+  backupOwnerReference: none
+  cluster:
+    name: thingsboard-native-postgres
+  method: barmanObjectStore
+  schedule: 0 30 12 * * *
+  target: prefer-standby
+status:
+  lastCheckTime: "2026-12-21T12:30:00Z"
+  lastScheduleTime: "2026-12-21T12:30:00Z"
+  nextScheduleTime: "2026-12-22T12:30:00Z"

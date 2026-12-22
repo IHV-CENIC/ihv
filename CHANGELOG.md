@@ -60,9 +60,10 @@
   archives then passed the check, in 52 s to 230 s.
   [Qualification](tmp/tasks/dev/walg-archiver-1222/README.md#qualification-of-the-monthly-run)
 - The registry profile `walg-archive` keeps the receivers and CronJobs of the six WAL-G
-  archives off `nautilus-it-gpu06.fullerton.edu`. From that node, TLS to NRP S3 and the NRP
-  registry timed out, and two TimescaleDB retention plans hung. Live since 07:28 UTC, when the
-  six checks passed.
+  archives off `nautilus-it-gpu05.fullerton.edu` and `nautilus-it-gpu06.fullerton.edu`. From
+  those nodes, TLS to NRP S3 and the NRP registry timed out. Two TimescaleDB retention plans
+  hung on gpu06, and five checks failed on gpu05. The profile holds gpu06 since 07:28 UTC and
+  gpu05 since 11:19 UTC, and the six checks passed after each change.
   [Node](tmp/tasks/dev/walg-archiver-1222/README.md#a-node-that-cannot-reach-nrp-s3)
 - The six WAL-G receivers run with `GOMAXPROCS=1` since 05:58 UTC, which stops their CPU
   throttling under the 120m limit.
@@ -83,6 +84,26 @@
   node review on `ihv-operations` `d848c258` found no drift in 81 consumers.
   [Rule](k8s/monitoring/cluster-node-placement-alerts.yaml)
   [Deploy](tmp/tasks/k8s/node-exclusion-live-ref-1221/README.md#a-placement-alert)
+- The four CloudNativePG clusters (ThingsBoard native, Map PostGIS West, alert audit, and Label
+  Studio) no longer archive with barman, which CloudNativePG 1.31.0 removes. WAL-G archives
+  them. With our approval we removed `barmanObjectStore` from each Cluster and from the sources
+  of the Map and ThingsBoard copies from 11:35 to 11:38 UTC. No database restarted. In 1.29.2
+  the archive command then succeeds and stores nothing, and each receiver stored the next
+  segment within 2 s. The copies stream from their source with no slot. A copy that falls
+  behind the WAL that its source keeps needs a new base backup. The old barman objects stay,
+  and a test fails when a tracked manifest uses barman again.
+  [Barman removal](tmp/tasks/dev/walg-archiver-1222/README.md#barman-removal)
+- The ThingsBoard primary keeps 4 GB of WAL (was 2048 MB), about 21 hours at 288 segments a day
+  and half of its WAL volume. `thingsboard-mirror-refresh` runs at 04:40 and 16:40 UTC, so each
+  hibernated mirror needs about 12 hours of that WAL.
+  [ThingsBoard copies](storage/thingsboard-regional-postgres.md)
+- We retired the four daily barman base backups (`*-base-daily`) and the CronJob
+  `ihv-wal-archive-receipt-check`, which checked barman receipts. Their Backup records stay.
+  The WAL-G checks run every 15 minutes in their place.
+- We deleted the drill cluster `ihv-alert-audit-wal-restore-1211-r2` and its two claims at
+  11:43 UTC with our approval. It held an 18 MB copy of the alert-audit database that a barman
+  restore made on December 11.
+  [Delete](tmp/tasks/dev/walg-archiver-1222/README.md#drill-cluster-delete)
 - ThingsBoard native, Map PostGIS West, alert audit, and Label Studio archive their WAL with
   our WAL-G archiver since 03:58 and 04:14 UTC, next to their barman archives. No database
   restarted. Each has a receiver on the slot `ihv_walg_archive`, a weekly base backup, and a

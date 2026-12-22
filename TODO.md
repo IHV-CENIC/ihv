@@ -510,13 +510,22 @@ done.
           newest backup in a scratch Pod. Compare row counts with the live database. The
           monthly retention check now restores in the Spilo image and opens each database: on
           December 22 it replayed to `3B/A011BDA0` on timeline 84. Left: the row counts.
-    - [WAIT] Move the four CloudNativePG archives to the WAL-G archiver before the operator
-      reaches 1.31.0: ThingsBoard native, Map PostGIS West, alert audit, and Label Studio. On
-      December 22 WAL-G started next to the barman archive of all four, with no restart, and
-      each first backup and check passed. Next: remove `barmanObjectStore`. Replica clusters in
-      other regions catch up only from the barman archive, because they cannot hold a slot on
-      their source. Wait: our choice for those replica clusters.
-      [CloudNativePG](tmp/tasks/dev/walg-archiver-1222/README.md#cloudnativepg-archives)
+    - [x] Move the four CloudNativePG archives to the WAL-G archiver before the operator
+          reaches 1.31.0: ThingsBoard native, Map PostGIS West, alert audit, and Label Studio.
+          Done December 22 from 11:34 to 11:39 UTC with our approval and no restart. The four
+          Clusters and the sources of their copies lost `barmanObjectStore`. The daily barman
+          base backups and `ihv-wal-archive-receipt-check` retired. The ThingsBoard primary
+          keeps 4 GB of WAL, and its mirrors refresh twice a day. Each archive command still
+          succeeded, each receiver stored the next segment, and the six checks passed at 11:41
+          UTC. The old barman objects stay.
+          [Barman removal](tmp/tasks/dev/walg-archiver-1222/README.md#barman-removal)
+    - [ ] Remove `storage/recovery/protection/wal_archive_receipt_check.py`, its tests, and its
+          entry in `common/README.md` at the next rebuild of the alert-audit-backup image,
+          which still ships the module. Its CronJob retired on December 22.
+    - [ ] After January 21, 2027, when each CloudNativePG WAL-G archive holds 30 days, choose
+          whether to keep the old barman objects under `IHV/BACKUPS/cnpg-wal/` and
+          `IHV/BACKUPS/cnpg-wal-trial/`, and the barman-cloud tools in the database images.
+          Each S3 prefix needs our approval before a delete.
     - [x] Stop the CPU throttling of the WAL-G receivers. `CPUThrottlingHigh` (info) showed 11%
           to 44% of periods throttled at a 1 to 3 mCPU average under the 120m limit. On
           December 22 at 05:58 UTC each receiver ran with `GOMAXPROCS=1`, and the six checks
@@ -554,14 +563,11 @@ done.
   `dev/install/install_exiftool.sh`, and build the Dagster and sorter images to qualify it.
   Wait: the next review, about March 16, 2027.
 
-- [WAIT] Let the Pacific map copy `map-postgis-pacific-recovery-20261116` read the West
-  writer's WAL archive, as the East copy does from December 16. It runs the archive image from
-  December 20. On December 20 its writer source in
-  `map/k8s/postgis-regional-recovery-20261116.yaml` gained the `barmanObjectStore` of the East
-  copy, and a test checks both copies. `kubectl diff` shows only that block. Apply it at the
-  copy's next coordinated restart, because a copy reads the archive Secret only after its
-  instance restarts. [Replication](storage/map-postgis-regional-replication.md#wal-archive)
-  Wait: the copy's next coordinated restart.
+- [SKIP] Let the Pacific map copy `map-postgis-pacific-recovery-20261116` read the West
+  writer's WAL archive, as the East copy did from December 16. Blocker: on December 22 we
+  removed the barman archive from the writer and from the East copy's source, so both copies
+  stream only from the writer.
+  [Replication](storage/map-postgis-regional-replication.md#wal-archive)
 
 - [WAIT] Daily: run the data-protection Job check with `--log-dir`. Record each new failed or
   late Job in its task, with the saved logs. The check sends no message. Earlier checks:

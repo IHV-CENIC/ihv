@@ -1,0 +1,212 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  creationTimestamp: "2026-12-11T18:33:20Z"
+  generation: 1
+  labels:
+    app.kubernetes.io/part-of: ihv-alert-audit-wal-trial
+  name: ihv-alert-audit-wal-restore-1211-r2
+  namespace: ihv-cenic
+  resourceVersion: "15881097991"
+  uid: 204617c6-e624-4c84-a46e-9afa938a11b5
+spec:
+  affinity:
+    nodeSelector:
+      kubernetes.io/arch: amd64
+      topology.kubernetes.io/region: us-east
+    podAntiAffinityType: preferred
+  bootstrap:
+    recovery:
+      database: app
+      owner: app
+      recoveryTarget:
+        backupID: 20261211T182656
+        targetImmediate: true
+      source: alert-audit-archive
+  enablePDB: true
+  enableSuperuserAccess: false
+  externalClusters:
+    - barmanObjectStore:
+        destinationPath: s3://ihv-cenic/IHV/BACKUPS/cnpg-wal-trial/ihv-alert-audit-postgres
+        endpointURL: https://s3-east.nrp-nautilus.io
+        s3Credentials:
+          accessKeyId:
+            key: AWS_ACCESS_KEY_ID
+            name: s3-credentials
+          secretAccessKey:
+            key: AWS_SECRET_ACCESS_KEY
+            name: s3-credentials
+        serverName: ihv-alert-audit-postgres
+        wal:
+          maxParallel: 2
+      name: alert-audit-archive
+  failoverDelay: 0
+  imageName: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-postgres:18.7-ihv.1@sha256:461c0cb1cfc3557dacf82436bd847e04f9fe684772b163487728de5ffd7dd1b8
+  instances: 1
+  logLevel: info
+  maxSyncReplicas: 0
+  minSyncReplicas: 0
+  monitoring:
+    customQueriesConfigMap:
+      - key: queries
+        name: cnpg-default-monitoring
+    disableDefaultQueries: false
+    enablePodMonitor: false
+  postgresGID: 70
+  postgresUID: 70
+  postgresql:
+    parameters:
+      archive_mode: "on"
+      archive_timeout: 5min
+      dynamic_shared_memory_type: posix
+      full_page_writes: "on"
+      log_destination: csvlog
+      log_directory: /controller/log
+      log_filename: postgres
+      log_rotation_age: "0"
+      log_rotation_size: "0"
+      log_truncate_on_rotation: "false"
+      logging_collector: "on"
+      max_parallel_workers: "32"
+      max_replication_slots: "32"
+      max_worker_processes: "32"
+      shared_memory_type: mmap
+      shared_preload_libraries: ""
+      ssl_max_protocol_version: TLSv1.3
+      ssl_min_protocol_version: TLSv1.3
+      wal_keep_size: 512MB
+      wal_level: logical
+      wal_log_hints: "on"
+      wal_receiver_timeout: 5s
+      wal_sender_timeout: 5s
+    syncReplicaElectionConstraint:
+      enabled: false
+  primaryUpdateMethod: restart
+  primaryUpdateStrategy: unsupervised
+  probes:
+    liveness:
+      isolationCheck:
+        connectionTimeout: 1000
+        enabled: true
+        requestTimeout: 1000
+  replicationSlots:
+    highAvailability:
+      enabled: true
+      slotPrefix: _cnpg_
+    synchronizeReplicas:
+      enabled: true
+    updateInterval: 30
+  resources:
+    limits:
+      cpu: "1"
+      memory: 2400Mi
+    requests:
+      cpu: "1"
+      memory: 2Gi
+  smartShutdownTimeout: 180
+  startDelay: 3600
+  stopDelay: 1800
+  storage:
+    resizeInUseVolumes: true
+    size: 10Gi
+    storageClass: rook-ceph-block-east
+  switchoverDelay: 3600
+  walStorage:
+    resizeInUseVolumes: true
+    size: 5Gi
+    storageClass: rook-ceph-block-east
+status:
+  availableArchitectures:
+    - goArch: amd64
+      hash: 495c8f8b99d3a01b461bcffa8f9ef3cba7eb381e2b19f7af48b81c42270f0759
+    - goArch: arm64
+      hash: 101495327b17038a7f67e48a66f8be7bbcad798b1601a41fde435c22beeebd91
+  certificates:
+    clientCASecret: ihv-alert-audit-wal-restore-1211-r2-ca
+    expirations:
+      ihv-alert-audit-wal-restore-1211-r2-ca: 2027-03-11 18:28:20 +0000 UTC
+      ihv-alert-audit-wal-restore-1211-r2-replication: 2027-03-11 18:28:20 +0000 UTC
+      ihv-alert-audit-wal-restore-1211-r2-server: 2027-03-11 18:28:20 +0000 UTC
+    replicationTLSSecret: ihv-alert-audit-wal-restore-1211-r2-replication
+    serverAltDNSNames:
+      - ihv-alert-audit-wal-restore-1211-r2-rw
+      - ihv-alert-audit-wal-restore-1211-r2-rw.ihv-cenic
+      - ihv-alert-audit-wal-restore-1211-r2-rw.ihv-cenic.svc
+      - ihv-alert-audit-wal-restore-1211-r2-rw.ihv-cenic.svc.cluster.local
+      - ihv-alert-audit-wal-restore-1211-r2-r
+      - ihv-alert-audit-wal-restore-1211-r2-r.ihv-cenic
+      - ihv-alert-audit-wal-restore-1211-r2-r.ihv-cenic.svc
+      - ihv-alert-audit-wal-restore-1211-r2-r.ihv-cenic.svc.cluster.local
+      - ihv-alert-audit-wal-restore-1211-r2-ro
+      - ihv-alert-audit-wal-restore-1211-r2-ro.ihv-cenic
+      - ihv-alert-audit-wal-restore-1211-r2-ro.ihv-cenic.svc
+      - ihv-alert-audit-wal-restore-1211-r2-ro.ihv-cenic.svc.cluster.local
+    serverCASecret: ihv-alert-audit-wal-restore-1211-r2-ca
+    serverTLSSecret: ihv-alert-audit-wal-restore-1211-r2-server
+  cloudNativePGCommitHash: 94ee31178
+  cloudNativePGOperatorHash: 495c8f8b99d3a01b461bcffa8f9ef3cba7eb381e2b19f7af48b81c42270f0759
+  conditions:
+    - lastTransitionTime: "2026-12-11T18:37:55Z"
+      message: A single, unique system ID was found across reporting instances.
+      reason: Unique
+      status: "True"
+      type: ConsistentSystemID
+    - lastTransitionTime: "2026-12-11T18:37:57Z"
+      message: Cluster is Ready
+      reason: ClusterIsReady
+      status: "True"
+      type: Ready
+    - lastTransitionTime: "2026-12-11T18:37:52Z"
+      message: Continuous archiving is working
+      reason: ContinuousArchivingSuccess
+      status: "True"
+      type: ContinuousArchiving
+  configMapResourceVersion:
+    metrics:
+      cnpg-default-monitoring: "14816000205"
+  currentPrimary: ihv-alert-audit-wal-restore-1211-r2-1
+  currentPrimaryTimestamp: "2026-12-11T18:37:51.070860Z"
+  healthyPVC:
+    - ihv-alert-audit-wal-restore-1211-r2-1
+    - ihv-alert-audit-wal-restore-1211-r2-1-wal
+  image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-postgres:18.7-ihv.1@sha256:461c0cb1cfc3557dacf82436bd847e04f9fe684772b163487728de5ffd7dd1b8
+  instanceNames:
+    - ihv-alert-audit-wal-restore-1211-r2-1
+  instances: 1
+  instancesReportedState:
+    ihv-alert-audit-wal-restore-1211-r2-1:
+      ip: 10.244.51.123
+      isPrimary: true
+      timeLineID: 6
+  instancesStatus:
+    healthy:
+      - ihv-alert-audit-wal-restore-1211-r2-1
+  latestGeneratedNode: 1
+  managedRolesStatus: {}
+  pgDataImageInfo:
+    image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-postgres:18.7-ihv.1@sha256:461c0cb1cfc3557dacf82436bd847e04f9fe684772b163487728de5ffd7dd1b8
+    majorVersion: 18
+  phase: Cluster in healthy state
+  poolerIntegrations:
+    pgBouncerIntegration: {}
+  pvcCount: 2
+  readService: ihv-alert-audit-wal-restore-1211-r2-r
+  readyInstances: 1
+  secretsResourceVersion:
+    applicationSecretVersion: "15881050452"
+    clientCaSecretVersion: "15881050412"
+    replicationSecretVersion: "15881050441"
+    serverCaSecretVersion: "15881050412"
+    serverSecretVersion: "15881050427"
+  selector: cnpg.io/cluster=ihv-alert-audit-wal-restore-1211-r2,cnpg.io/podRole=instance
+  switchReplicaClusterStatus: {}
+  systemID: "7692337070881243150"
+  targetPrimary: ihv-alert-audit-wal-restore-1211-r2-1
+  targetPrimaryTimestamp: "2026-12-11T18:33:21.960749Z"
+  timelineID: 6
+  topology:
+    instances:
+      ihv-alert-audit-wal-restore-1211-r2-1: {}
+    nodesUsed: 1
+    successfullyExtracted: true
+  writeService: ihv-alert-audit-wal-restore-1211-r2-rw

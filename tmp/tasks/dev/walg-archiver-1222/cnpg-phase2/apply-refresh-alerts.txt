@@ -1,0 +1,8 @@
+11:39:24Z
+serviceaccount/thingsboard-mirror-refresh unchanged
+role.rbac.authorization.k8s.io/thingsboard-mirror-refresh unchanged
+rolebinding.rbac.authorization.k8s.io/thingsboard-mirror-refresh unchanged
+cronjob.batch/thingsboard-mirror-refresh configured
+prometheusrule.monitoring.coreos.com/ihv-cronjob-reliability configured
+11:39:31Z
+schedule=40 4,16 * * * suspend=false

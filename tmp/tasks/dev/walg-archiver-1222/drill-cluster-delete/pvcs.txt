@@ -1,0 +1,3 @@
+NAME                                        STATUS   SIZE   CLASS                  VOLUME                                     ROLE      OWNER
+ihv-alert-audit-wal-restore-1211-r2-1       Bound    10Gi   rook-ceph-block-east   pvc-339ae40a-b03e-4276-987e-6b9378d9af60   PG_DATA   Cluster
+ihv-alert-audit-wal-restore-1211-r2-1-wal   Bound    5Gi    rook-ceph-block-east   pvc-ad8038be-031e-4e52-aed5-7112d3ab5e0b   PG_WAL    Cluster
