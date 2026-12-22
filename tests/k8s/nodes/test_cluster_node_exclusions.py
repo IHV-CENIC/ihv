@@ -107,32 +107,31 @@ def test_december_3_probe_releases_keep_unprobed_holds():
         assert not _node_profiles(data, node)
         assert node not in bridge
 
+    # patternlab is Unusable since its December 19 image pull faults, so the bridge avoids it.
     patternlab = "patternlab.calit2.optiputer.net"
-    assert "reference-ingest" in _node_profiles(data, patternlab)
-    assert patternlab not in bridge
+    assert _node_profiles(data, patternlab) == set(data["profiles"])
     prp_gpu_2 = _node_profiles(data, "prp-gpu-2.t2.ucsd.edu")
     assert {"cvat-tls-cephfs-health", "thingsboard-kafka", "core-services"} <= prp_gpu_2
 
 
 def test_december_19_image_pull_faults_hold_patternlab_again():
-    """Hold patternlab from the deadman and autoscaler Jobs after its December 19 pull faults.
+    """Hold patternlab from every workload after its December 19 image pull faults.
 
     The December 3 probe released it from the deadman Jobs. On December 19 it could not pull
     the failure runtime image, so two deadman Jobs, one autoscaler Job, and pinned probes of
-    both failed at their deadlines. The email bridge stays free of a patternlab hold.
+    both failed at their deadlines. A node that cannot pull our images is Unusable.
     """
     data = load_manifest(MANIFEST)
     node = "patternlab.calit2.optiputer.net"
-    held = {"archive-deadman", "cvat-autoscaler", "reference-ingest"}
-    assert held <= _node_profiles(data, node)
+    assert data["nodes"][node]["classes"] == ["unusable"]
     assert "tmp/tasks/dev/alert-audit-1219/README.md" in data["nodes"][node]["evidence"]
     for path in (
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/chirpstack-archive-backup-deadman.yaml",
         "vision/cvat/k8s/cvat-import-worker-autoscaler.yaml",
+        "k8s/monitoring/prometheus-email-bridge.yaml",
     ):
         assert node in (ROOT / path).read_text()
-    assert node not in (ROOT / "k8s/monitoring/prometheus-email-bridge.yaml").read_text()
 
 
 def test_december_17_deadman_faults_hold_prp_gpu_2_again():
@@ -153,14 +152,16 @@ def test_december_9_review_releases_only_the_probed_profiles():
     """Release a profile only where its native copies started well within their deadlines.
 
     On December 9 the copies on ``k8s-3090-01``, ``hcc-nrp-sec-c1109``, and ``node-2-6``
-    started in 5 to 19 seconds. The PurpleAir sync has no native copy, so that hold stays.
+    started in 5 to 19 seconds. ``hcc-nrp-sec-c1109`` had 15 not-Ready minutes in the 7 days to
+    December 22, so it is Unstable now.
     """
     data = load_manifest(MANIFEST)
 
     for node in ("k8s-3090-01.clemson.edu", "node-2-6.sdsc.optiputer.net"):
         assert node not in data["nodes"]
         assert not _node_profiles(data, node)
-    assert _node_profiles(data, "hcc-nrp-sec-c1109.unl.edu") == {"purpleair"}
+    unstable = set(data["classes"]["unstable"]["avoided_by"])
+    assert _node_profiles(data, "hcc-nrp-sec-c1109.unl.edu") == unstable
 
 
 def test_december_16_review_releases_probed_and_west_only_profiles():
@@ -173,15 +174,14 @@ def test_december_16_review_releases_probed_and_west_only_profiles():
     """
     data = load_manifest(MANIFEST)
 
-    mizzou = "gpn-fiona-mizzou-7.rnet.missouri.edu"
-    assert mizzou not in data["nodes"]
-    assert not _node_profiles(data, mizzou)
-    assert _node_profiles(data, "pas.hart2.net.internet2.edu") == {
-        "internet2-hartford",
-        "purpleair",
-        "s3-cephfs-mirror",
-    }
-    assert _node_profiles(data, "pas.minn.net.internet2.edu") == {"audit-backup-central"}
+    # We released the last holds of pas.hart2 and pas.minn on December 22.
+    for node in (
+        "gpn-fiona-mizzou-7.rnet.missouri.edu",
+        "pas.hart2.net.internet2.edu",
+        "pas.minn.net.internet2.edu",
+    ):
+        assert node not in data["nodes"]
+        assert not _node_profiles(data, node)
     autoscaler_path = ROOT / "vision/cvat/k8s/cvat-import-worker-autoscaler.yaml"
     (autoscaler,) = [
         doc
@@ -220,16 +220,6 @@ def test_cvat_releases_keep_other_workload_exclusions():
     data = load_manifest(MANIFEST)
     autoscaler = (ROOT / "vision/cvat/k8s/cvat-import-worker-autoscaler.yaml").read_text()
     assert "# node-exclusions: cvat-autoscaler" in autoscaler
-    ry16 = "ry-gpu-16.sdsc.optiputer.net"
-    assert ry16 not in data["profiles"]["cvat-autoscaler"]
-    assert ry16 not in autoscaler
-    assert {"monitoring", "dagster-health", "archive-heartbeat"} <= _node_profiles(data, ry16)
-
-    # The December 16 release covers the autoscaler. Holds of workloads with no copy stay.
-    hartford = "pas.hart2.net.internet2.edu"
-    assert hartford not in data["profiles"]["cvat-autoscaler"]
-    assert hartford not in autoscaler
-    assert {"purpleair", "s3-cephfs-mirror"} <= _node_profiles(data, hartford)
 
     # The September 29 release covers the CVAT autoscaler. The alert senders hold the node
     # separately, after their own December 5 failures there.
@@ -245,25 +235,29 @@ def test_minute_alert_senders_avoid_nodes_where_their_startup_stalled():
     senders = {"archive-deadman", "email-bridge", "cvat-tls-cephfs-health", "map-tls-health"}
     # On December 18 alert sender copies passed on haosu-07, so only the TLS holds stay.
     tls = {"cvat-tls-cephfs-health", "map-tls-health"}
-    assert _node_profiles(data, "k8s-haosu-07.sdsc.optiputer.net") == tls
-    # The CVAT autoscaler also stalled on haosu-03, so that host holds it too.
-    assert _node_profiles(data, "k8s-haosu-03.sdsc.optiputer.net") == senders | {
-        "cvat-autoscaler"
-    }
+    haosu07 = "k8s-haosu-07.sdsc.optiputer.net"
+    assert data["nodes"][haosu07]["classes"] == ["workload"]
+    assert _node_profiles(data, haosu07) == tls
+    # haosu-03 reported CPUFailed, so it is Unstable, which covers each sender.
+    haosu03 = _node_profiles(data, "k8s-haosu-03.sdsc.optiputer.net")
+    assert senders | {"cvat-autoscaler"} <= haosu03
 
 
 def test_map_tls_check_avoids_the_haosu_hosts_where_its_start_stalled():
-    """Keep only the map PostGIS TLS check off the four haosu hosts where TLS checks stalled.
+    """Keep the map PostGIS TLS check off the four haosu hosts where TLS checks stalled.
 
     From December 12 to 16 its runs stalled at container start on ``k8s-haosu-03``, ``-12``,
-    and ``-23``. ``k8s-haosu-07`` stalled the CVAT TLS check.
+    and ``-23``. ``k8s-haosu-07`` stalled the CVAT TLS check. ``-03`` and ``-12`` are
+    Unstable, so the monitoring Jobs avoid them too. ``-07`` and ``-23`` hold only their
+    workloads.
     """
     data = load_manifest(MANIFEST)
     haosu = {f"k8s-haosu-{n}.sdsc.optiputer.net" for n in ("03", "07", "12", "23")}
+    held = {f"k8s-haosu-{n}.sdsc.optiputer.net" for n in ("07", "23")}
     tls_profile = set(data["profiles"]["map-tls-health"])
-    assert set(data["profiles"]["monitoring"]) | haosu == tls_profile
-    assert haosu <= set(data["nodes"])
-    assert not haosu & set(data["profiles"]["monitoring"])
+    assert set(data["profiles"]["monitoring"]) | held == tls_profile
+    assert haosu <= tls_profile
+    assert not held & set(data["profiles"]["monitoring"])
 
     path = "map/k8s/postgis-tls-health.yaml"
     tls = _pod_affinity(path, "CronJob", "map-postgis-tls-health")
@@ -287,6 +281,24 @@ def test_cvat_autoscaler_avoids_the_haosu_hosts_where_its_start_stalled():
     assert _required_hostname_exclusions(autoscaler) == profile
 
 
+def test_each_class_keeps_its_nodes_off_the_profiles_of_its_scope():
+    """Keep each Unusable node off every profile, and a held node off its holds only."""
+    data = load_manifest(MANIFEST)
+    scopes = {name: spec["avoided_by"] for name, spec in data["classes"].items()}
+    assert scopes["unusable"] == "all"
+    for node, record in data["nodes"].items():
+        wanted = set()
+        for name in record["classes"]:
+            scope = scopes[name]
+            if scope == "all":
+                wanted |= set(data["profiles"])
+            elif scope == "holds":
+                wanted |= set(record["holds"])
+            else:
+                wanted |= set(scope)
+        assert _node_profiles(data, node) == wanted, node
+
+
 def _required_hostname_exclusions(affinity: dict) -> set[str]:
     terms = affinity["nodeAffinity"]["requiredDuringSchedulingIgnoredDuringExecution"][
         "nodeSelectorTerms"
@@ -306,11 +318,14 @@ def _pod_affinity(path: str, kind: str, name: str) -> dict:
 
 
 def test_core_services_avoid_the_unstable_west_hosts():
-    """Keep the services that restarted with two unstable nodes off those nodes."""
+    """Keep the services that restarted with an unstable node off that node.
+
+    ``fiona8-1`` met the release rule on December 22, and ``bak-hpc2`` had no fault on record.
+    """
     data = load_manifest(MANIFEST)
-    unstable = {"ucm-fiona01.ucmerced.edu", "fiona8-1.calit2.uci.edu"}
-    assert unstable <= set(data["profiles"]["core-services"])
-    assert unstable <= set(data["nodes"])
+    assert "ucm-fiona01.ucmerced.edu" in data["profiles"]["core-services"]
+    for released in ("fiona8-1.calit2.uci.edu", "bak-hpc2.csub.edu"):
+        assert released not in data["nodes"]
     cvat = yaml.safe_load((ROOT / "vision/cvat/k8s/cvat-values.yaml").read_text())
     affinities = {
         "rule engine": _pod_affinity(
@@ -334,8 +349,6 @@ def test_core_services_avoid_the_unstable_west_hosts():
         assert _required_hostname_exclusions(affinity) == set(
             data["profiles"]["core-services"]
         ), workload
-    # The Valkey and sensor ingestion moves keep their earlier CSUB storage hold.
-    assert "bak-hpc2.csub.edu" in data["profiles"]["core-services"]
 
 
 def test_kafka_avoids_the_busy_host_where_broker_0_ran_throttled():
@@ -427,8 +440,16 @@ def test_review_is_due_on_deadline_and_never_mutates_policy():
     ["unknown", "duplicate", "window", "path", "evidence", "empty", "hostname", "profile"],
 )
 def test_invalid_registry_fails_closed(tmp_path: Path, fault: str):
-    """Refuse to load a registry that breaks any node, profile, window, or target rule."""
+    """Refuse to load a registry that breaks any node, profile, window, or target rule.
+
+    The faults apply to the lists that a registry without classes holds. The class tests
+    cover a registry with classes, whose classes give the lists.
+    """
     data = load_manifest(MANIFEST)
+    del data["classes"]
+    for record in data["nodes"].values():
+        record.pop("classes", None)
+        record.pop("holds", None)
     profile = next(iter(data["profiles"]))
     node = data["profiles"][profile][0]
     if fault == "unknown":

@@ -265,13 +265,46 @@ hub:
                 - key: kubernetes.io/hostname
                   operator: NotIn
                   values: # node-exclusions: jupyterhub-hub
-                    - ren-gp-argo-01.madren.org
+                    - bw6600-01.ts.fresnostate.edu
+                    - cph-blade12.humboldt.edu
+                    - cph-blade16.humboldt.edu
+                    - dtn-sp.testbeds.rnp.br
+                    - gpu-01.csusb.edu
+                    - hcc-chase-shor-c4705.unl.edu
+                    - hcc-chase-shor-c4709.unl.edu
+                    - hcc-nrp-sec-c1109.unl.edu
+                    - k8s-chase-ci-02.calit2.optiputer.net
+                    - k8s-chase-ci-05.calit2.optiputer.net
+                    - k8s-chase-ci-07.calit2.optiputer.net
+                    - k8s-haosu-03.sdsc.optiputer.net
+                    - k8s-haosu-06.sdsc.optiputer.net
+                    - k8s-haosu-09.sdsc.optiputer.net
+                    - k8s-haosu-12.sdsc.optiputer.net
+                    - k8s-haosu-15.sdsc.optiputer.net
+                    - k8s-haosu-17.sdsc.optiputer.net
+                    - k8s-haosu-18.sdsc.optiputer.net
+                    - k8s-haosu-21.sdsc.optiputer.net
+                    - k8s-haosu-22.sdsc.optiputer.net
+                    - nautilus-ext-gpu01.fullerton.edu
+                    - nautilus-it-gpu05.fullerton.edu
+                    - nautilus-it-gpu06.fullerton.edu
+                    - nautilus02.hsrn.nyu.edu
+                    - nrp-01.laccd.edu
+                    - patternlab.calit2.optiputer.net
+                    - prp-gpu-2.t2.ucsd.edu
+                    - ry-gpu-06.sdsc.optiputer.net
+                    - ry-gpu-08.sdsc.optiputer.net
+                    - ry-gpu-15.sdsc.optiputer.net
+                    - ry-gpu-16.sdsc.optiputer.net
+                    - service-01.nrp.mghpcc.org
+                    - suncave-14
+                    - tusk-ps.sox.net
+                    - ucm-fiona01.ucmerced.edu
+                    - ucsd-nrp.cern.ch
                 - key: kubernetes.io/hostname
                   operator: NotIn
                   values: # node-exclusions: core-services
-                    - bak-hpc2.csub.edu
                     - ucm-fiona01.ucmerced.edu
-                    - fiona8-1.calit2.uci.edu
                     - ry-gpu-08.sdsc.optiputer.net
                     - prp-gpu-2.t2.ucsd.edu
                     - k8s-chase-ci-07.calit2.optiputer.net
@@ -282,6 +315,31 @@ hub:
                     - service-01.nrp.mghpcc.org
                     - nautilus-it-gpu05.fullerton.edu
                     - nautilus-it-gpu06.fullerton.edu
+                    - bw6600-01.ts.fresnostate.edu
+                    - cph-blade12.humboldt.edu
+                    - cph-blade16.humboldt.edu
+                    - dtn-sp.testbeds.rnp.br
+                    - gpu-01.csusb.edu
+                    - hcc-chase-shor-c4705.unl.edu
+                    - hcc-chase-shor-c4709.unl.edu
+                    - hcc-nrp-sec-c1109.unl.edu
+                    - k8s-chase-ci-02.calit2.optiputer.net
+                    - k8s-chase-ci-05.calit2.optiputer.net
+                    - k8s-haosu-03.sdsc.optiputer.net
+                    - k8s-haosu-12.sdsc.optiputer.net
+                    - k8s-haosu-15.sdsc.optiputer.net
+                    - k8s-haosu-17.sdsc.optiputer.net
+                    - k8s-haosu-18.sdsc.optiputer.net
+                    - k8s-haosu-21.sdsc.optiputer.net
+                    - k8s-haosu-22.sdsc.optiputer.net
+                    - nautilus-ext-gpu01.fullerton.edu
+                    - nautilus02.hsrn.nyu.edu
+                    - nrp-01.laccd.edu
+                    - patternlab.calit2.optiputer.net
+                    - ry-gpu-15.sdsc.optiputer.net
+                    - ry-gpu-16.sdsc.optiputer.net
+                    - tusk-ps.sox.net
+                    - ucsd-nrp.cern.ch
         preferredDuringSchedulingIgnoredDuringExecution:
           - weight: 100
             preference:
@@ -313,9 +371,7 @@ proxy:
                   - key: kubernetes.io/hostname
                     operator: NotIn
                     values: # node-exclusions: core-services
-                      - bak-hpc2.csub.edu
                       - ucm-fiona01.ucmerced.edu
-                      - fiona8-1.calit2.uci.edu
                       - ry-gpu-08.sdsc.optiputer.net
                       - prp-gpu-2.t2.ucsd.edu
                       - k8s-chase-ci-07.calit2.optiputer.net
@@ -326,6 +382,31 @@ proxy:
                       - service-01.nrp.mghpcc.org
                       - nautilus-it-gpu05.fullerton.edu
                       - nautilus-it-gpu06.fullerton.edu
+                      - bw6600-01.ts.fresnostate.edu
+                      - cph-blade12.humboldt.edu
+                      - cph-blade16.humboldt.edu
+                      - dtn-sp.testbeds.rnp.br
+                      - gpu-01.csusb.edu
+                      - hcc-chase-shor-c4705.unl.edu
+                      - hcc-chase-shor-c4709.unl.edu
+                      - hcc-nrp-sec-c1109.unl.edu
+                      - k8s-chase-ci-02.calit2.optiputer.net
+                      - k8s-chase-ci-05.calit2.optiputer.net
+                      - k8s-haosu-03.sdsc.optiputer.net
+                      - k8s-haosu-12.sdsc.optiputer.net
+                      - k8s-haosu-15.sdsc.optiputer.net
+                      - k8s-haosu-17.sdsc.optiputer.net
+                      - k8s-haosu-18.sdsc.optiputer.net
+                      - k8s-haosu-21.sdsc.optiputer.net
+                      - k8s-haosu-22.sdsc.optiputer.net
+                      - nautilus-ext-gpu01.fullerton.edu
+                      - nautilus02.hsrn.nyu.edu
+                      - nrp-01.laccd.edu
+                      - patternlab.calit2.optiputer.net
+                      - ry-gpu-15.sdsc.optiputer.net
+                      - ry-gpu-16.sdsc.optiputer.net
+                      - tusk-ps.sox.net
+                      - ucsd-nrp.cern.ch
           preferredDuringSchedulingIgnoredDuringExecution:
             - weight: 100
               preference:
@@ -441,6 +522,34 @@ singleuser:
                 operator: NotIn
                 values: # node-exclusions: notebook-gpu
                   - nautilus-it-gpu05.fullerton.edu
+                  - bw6600-01.ts.fresnostate.edu
+                  - cph-blade12.humboldt.edu
+                  - cph-blade16.humboldt.edu
+                  - dtn-sp.testbeds.rnp.br
+                  - gpu-01.csusb.edu
+                  - hcc-chase-shor-c4705.unl.edu
+                  - k8s-a100-01.suncorridor.org
+                  - k8s-chase-ci-01.calit2.optiputer.net
+                  - k8s-chase-ci-02.calit2.optiputer.net
+                  - k8s-chase-ci-05.calit2.optiputer.net
+                  - k8s-haosu-06.sdsc.optiputer.net
+                  - k8s-haosu-15.sdsc.optiputer.net
+                  - k8s-haosu-17.sdsc.optiputer.net
+                  - k8s-haosu-18.sdsc.optiputer.net
+                  - k8s-haosu-21.sdsc.optiputer.net
+                  - k8s-haosu-22.sdsc.optiputer.net
+                  - nautilus-ext-gpu01.fullerton.edu
+                  - nautilus-it-gpu06.fullerton.edu
+                  - nautilus02.hsrn.nyu.edu
+                  - node-1-1.sdsc.optiputer.net
+                  - nrp-01.laccd.edu
+                  - patternlab.calit2.optiputer.net
+                  - ren-gp-argo-01.madren.org
+                  - ry-gpu-15.sdsc.optiputer.net
+                  - ry-gpu-16.sdsc.optiputer.net
+                  - service-01.nrp.mghpcc.org
+                  - tusk-ps.sox.net
+                  - ucsd-nrp.cern.ch
               - key: topology.kubernetes.io/region
                 operator: In
                 values: ["us-west"]
@@ -452,6 +561,34 @@ singleuser:
                 operator: NotIn
                 values: # node-exclusions: notebook-gpu
                   - nautilus-it-gpu05.fullerton.edu
+                  - bw6600-01.ts.fresnostate.edu
+                  - cph-blade12.humboldt.edu
+                  - cph-blade16.humboldt.edu
+                  - dtn-sp.testbeds.rnp.br
+                  - gpu-01.csusb.edu
+                  - hcc-chase-shor-c4705.unl.edu
+                  - k8s-a100-01.suncorridor.org
+                  - k8s-chase-ci-01.calit2.optiputer.net
+                  - k8s-chase-ci-02.calit2.optiputer.net
+                  - k8s-chase-ci-05.calit2.optiputer.net
+                  - k8s-haosu-06.sdsc.optiputer.net
+                  - k8s-haosu-15.sdsc.optiputer.net
+                  - k8s-haosu-17.sdsc.optiputer.net
+                  - k8s-haosu-18.sdsc.optiputer.net
+                  - k8s-haosu-21.sdsc.optiputer.net
+                  - k8s-haosu-22.sdsc.optiputer.net
+                  - nautilus-ext-gpu01.fullerton.edu
+                  - nautilus-it-gpu06.fullerton.edu
+                  - nautilus02.hsrn.nyu.edu
+                  - node-1-1.sdsc.optiputer.net
+                  - nrp-01.laccd.edu
+                  - patternlab.calit2.optiputer.net
+                  - ren-gp-argo-01.madren.org
+                  - ry-gpu-15.sdsc.optiputer.net
+                  - ry-gpu-16.sdsc.optiputer.net
+                  - service-01.nrp.mghpcc.org
+                  - tusk-ps.sox.net
+                  - ucsd-nrp.cern.ch
               - key: topology.kubernetes.io/region
                 operator: In
                 values: ["us-west"]

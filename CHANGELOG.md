@@ -6,9 +6,9 @@
   names all profiles, a list of profiles, or the holds of each node record. A host that stays
   keeps its place in a list, because a reorder restarts the Pods of its manifest. Sync writes
   the lists to the registry file, and `check` fails when the file differs from its classes. We
-  approved the release of the stale holds, and the direct-ODM stage Jobs keep their `us-west`
-  preference, because they finish outside West. The proposed registry and its list diff wait
-  for our approval before the registry changes.
+  approved the release of the stale holds and the list diff. The registry now gives 45 nodes a
+  class: 24 Unusable, 12 Unstable, 5 GPU or driver, and 5 One workload. `nrp-01` has both
+  Unstable and GPU or driver. The 15 released nodes left the registry.
   [Classes](tmp/tasks/dev/node-classes-1222/README.md#proposed-registry)
 - The fixed `ihv-odm` image held the oblique Cd 2025-12-17 `_015` set to its tags. 0 of 56
   cameras are more than 20° from the tag attitude, the median whole rotation is 1.3° (34.4°

@@ -13,8 +13,13 @@ from tests.support.k8s_manifest_support import pod_spec_of
 
 ROOT = Path(__file__).parents[3]
 REGISTRY = json.loads((ROOT / "k8s/config/cluster-node-exclusions.json").read_text())
-# Any node that the registry holds from Splat GPU work serves as the faulty example.
-FAULTY = REGISTRY["process_policies"]["video-splat-gpu"]["exclusions"][0]["hostname"]
+# A node that the registry holds only from Splat GPU work serves as the faulty example. A node
+# of a class that dagster-runs avoids is off CPU stages too.
+FAULTY = next(
+    rule["hostname"]
+    for rule in REGISTRY["process_policies"]["video-splat-gpu"]["exclusions"]
+    if rule["hostname"] not in REGISTRY["profiles"]["dagster-runs"]
+)
 
 
 @pytest.mark.parametrize("declared_gpus", [None, "0", "2"])

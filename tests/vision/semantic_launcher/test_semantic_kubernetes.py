@@ -200,7 +200,9 @@ def test_gpu_jobs_avoid_the_hosts_that_the_published_list_names(
         {"key": "kubernetes.io/hostname", "operator": "NotIn", "values": sorted(hosts)},
     ]
 
-    registry["profiles"]["sam3-gpu"].append(added)
+    # The classes give the lists, so a new hold changes the list.
+    registry["nodes"][added] = {**registry["nodes"][added], "classes": ["unusable"]}
+    registry["nodes"][added].pop("holds", None)
     published = tmp_path / "cluster-node-exclusions.json.gz"
     published.write_bytes(gzip.compress(json.dumps(registry).encode()))
     monkeypatch.setenv("IHV_NODE_EXCLUSIONS_PATH", str(published))

@@ -147,8 +147,10 @@ def test_a_deployed_process_reads_the_published_list_again_for_each_job(tmp_path
     published.write_bytes(gzip.compress(json.dumps(registry).encode()))
     assert _excluded_hosts(constrain_job_nodes(job(), profiles=["dagster-runs"])) == set(runs)
 
+    # The classes give the lists, so a new hold changes the list.
     changed = deepcopy(registry)
-    changed["profiles"]["dagster-runs"].append(added)
+    changed["nodes"][added] = {**changed["nodes"][added], "classes": ["unusable"]}
+    changed["nodes"][added].pop("holds", None)
     published.write_bytes(gzip.compress(json.dumps(changed).encode()))
     assert _excluded_hosts(constrain_job_nodes(job(), profiles=["dagster-runs"])) == {
         *runs,

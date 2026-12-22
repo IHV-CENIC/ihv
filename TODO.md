@@ -55,14 +55,23 @@ done.
   - [x] Release the stale holds. We approved the releases on December 22. The direct-ODM stage
         Jobs keep their `us-west` preference, because they finish outside West.
         [Decisions](tmp/tasks/dev/node-classes-1222/README.md#decisions-on-december-22)
-  - [WAIT] Approve the list diff of the proposed registry. It adds the 24 Unusable nodes to
-    every profile and the 12 Unstable nodes to 29 profiles, and it removes only the releases
-    and `node-1-1` from the CPU-only `sam3-dirt`. Wait: our approval.
-    [Diff](tmp/tasks/dev/node-classes-1222/diff-1222.md)
-  - [ ] Write the proposal to the registry with `propose.py`, run `make cluster-nodes-sync`,
-        and update the tests that name old per-node lists. Add a test that each Unusable node
-        is in every profile. Commit, publish, and apply. The apply restarts the Pods of 9
-        database clusters, 20 Deployments, and 6 StatefulSets.
+  - [x] Approve the list diff of the proposed registry. It adds the 24 Unusable nodes to every
+        profile and the 12 Unstable nodes to 29 profiles, and it removes only the releases and
+        `node-1-1` from the CPU-only `sam3-dirt`. We approved it on December 22.
+        [Diff](tmp/tasks/dev/node-classes-1222/diff-1222.md)
+  - [x] Write the proposal to the registry with `propose.py`, run `make cluster-nodes-sync`,
+        and update the tests that name old per-node lists. A new test keeps each node off the
+        profiles of its class scope.
+  - [/] Publish and apply in stages: CronJobs, then Deployments, then StatefulSets, then the
+    databases one at a time after 19:40 UTC. The apply restarts the Pods of 9 database
+    clusters, 20 Deployments, and 6 StatefulSets.
+    [Rollout](tmp/tasks/dev/node-classes-1222/README.md#rollout)
+
+- [ ] Require `us-west` for the direct-ODM stages that read or write the West scratch claim in
+      bulk: the source download, the workspace upload, the metadata stage, and the CephFS
+      processor. The local stages and the full-resolution COG stage keep the preference. We
+      decided this on December 22, because an East Pod reads the claim about 4 times slower.
+      [Decision](tmp/tasks/dev/node-classes-1222/README.md#decisions-on-december-22)
 
 - [ ] Review each required `us-west` rule against our December 22 rule: a work Pod prefers
       `us-west`, and requires it only when its work needs West. About 30 manifests require it,

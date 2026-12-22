@@ -115,12 +115,14 @@ work Pod prefers `us-west`, and it can run in another region when West has no ro
 requires `us-west` only when its work needs West.
 
 - The direct-ODM stage Jobs keep their `us-west` preference, and no stage gets a requirement.
-  The CephFS stages run slower outside West, but they finish. On December 8 the East metadata
-  Pod read the West scratch claim in 4 hours 16 minutes, inside its 24-hour deadline. With
-  eight readers that read takes 9 minutes in West and 38 minutes in East
-  ([record](../../map/metadata-hash-phase-1208/README.md)). The local and COG stages work on
-  `emptyDir` and S3, so the region does not change their work. In the 7 days to December 22
-  every direct-ODM stage Job ran in `us-west`.
+  The CephFS stages run slower outside West, but they finish. Later that day we changed this
+  for the stages that read or write the scratch claim in bulk. An East read is about 4 times
+  slower, so those stages require `us-west`. A stage that moves little data keeps the
+  preference. On December 8 the East metadata Pod read the West scratch claim in 4 hours 16
+  minutes, inside its 24-hour deadline. With eight readers that read takes 9 minutes in West
+  and 38 minutes in East ([record](../../map/metadata-hash-phase-1208/README.md)). The local
+  and COG stages work on `emptyDir` and S3, so the region does not change their work. In the 7
+  days to December 22 every direct-ODM stage Job ran in `us-west`.
 - Nine other ODM Pods ran outside `us-west` that week: seven runs of the East ODM state backup
   CronJob, which belongs in East, and two one-off source reads. Our earlier count of nine stage
   Pods outside `us-west` was wrong.
@@ -168,5 +170,13 @@ The apply restarts the Pods of 8 CloudNativePG clusters, the Zalando TimescaleDB
 Dagster instance ConfigMap and the runner settings reach their Pods at the next Pod start or
 Job placement. The publish changes the Dagster Job placement at once.
 
-The proposal is not in the registry yet. A manifest apply for another reason would carry the
-lists, so the registry changes when we approve the diff, in one commit with its deploy.
+We approved the diff on December 22, and the proposal is now in the registry. The tests that
+named old per-node lists now name the classes, and a new test keeps each node off the profiles
+of its class scope.
+
+## Rollout
+
+The rollout publishes the registry, then applies the consumers in stages. Each stage starts
+with `kubectl diff`, which must show only list changes. The order is CronJobs, Deployments,
+StatefulSets, and then the databases one at a time. The database stage waits for 19:40 UTC,
+when `fiona8-1` meets the release rule. Evidence goes in [rollout/](rollout/).
