@@ -2,6 +2,12 @@
 
 ## 2026-12-22
 
+- Moved the pose gate and the heading offset of the catalog pose trials into
+  `ingestion/odm/image/`, with tests, and added a `--heading-check` command. It tests an
+  incremental reconstruction against the limits of a straightforward heading correction, which
+  come from the drift fits of 151 surveyed sets. The `ihv-odm` layer image copies both scripts
+  to `/opt/ihv-odm/`.
+  [Port plan](tmp/tasks/map/odm-production-port-1222/README.md#answers-of-december-22)
 - Updated the development tools from the first dependency audit: Prettier 3.10.3,
   markdownlint-cli2 0.25.0, and the `cryptography` bound to 51. Prettier changes no file,
   markdownlint finds no issue, and the TLS probe tests pass. New holds in

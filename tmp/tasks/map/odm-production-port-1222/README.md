@@ -134,11 +134,11 @@ covers only flat sets with a small offset.
 
 ## Work after the choice
 
-1. Add `pose_gate.py`, `heading_offset.py`, and a new `heading_check.py` (measurement and
-   limits) to `ingestion/odm/image/`, with tests. In the same change, point
+1. Add `pose_gate.py` with a new `--heading-check` command (measurement and limits) and
+   `heading_offset.py` to `ingestion/odm/image/`, with tests. In the same change, point
    `gen_catalog_trial.py` at the new paths so only one copy exists. The rendered trial
    manifests stay unchanged, because they are records with embedded copies.
-2. Copy the three scripts into the `ihv-odm` image, as
+2. Copy the two scripts into the `ihv-odm` image, as
    `ingestion/deploy/odm/k8s/Dockerfile.odm-layer` copies `patch_odm.py`, and publish it.
 3. Pin that digest as `DIRECT_ODM_PROCESS_IMAGE`, which the metadata Job also uses, and add it
    to the image pin report.

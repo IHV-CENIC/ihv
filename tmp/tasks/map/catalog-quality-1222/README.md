@@ -67,8 +67,8 @@ the gate says.
 All three failed. The gate measured only the image-top heading and the axis tilt, and an
 oblique camera can turn about its image x-axis and keep both values. So the gate counted few
 bad cameras. We added a whole-rotation test to
-[pose_gate.py](../catalog-pose-trial-1221/pose_gate.py): a camera is also bad when its whole
-rotation is more than 20° from the tag attitude.
+[pose_gate.py](../../../../ingestion/odm/image/pose_gate.py): a camera is also bad when its
+whole rotation is more than 20° from the tag attitude.
 
 | Set                  | Cameras | Over 20°, old gate | Over 20°, whole rotation | Median whole rotation |
 | -------------------- | ------: | -----------------: | -----------------------: | --------------------: |

@@ -690,7 +690,9 @@ done.
     by asset class only. On December 22 we chose a pinned `ihv-odm` for every direct Job, the
     recipe by default for nadir M3M multispectral sets, and a measured offset that production
     applies only within the limits of a straightforward correction, with a review flag
-    otherwise. Next: move the gate and offset scripts into `ingestion/odm/image/` with tests.
+    otherwise. The gate, the heading check, and the offset now live in `ingestion/odm/image/`
+    with tests, and the layer image copies them. Next: publish the image, then render the
+    recipe in the process script.
     [Port plan](../tmp/tasks/map/odm-production-port-1222/README.md#answers-of-december-22)
   - [x] Run the v3 gates on the `prior` orthophoto: 99% valid pixels on B North, and a G peak
         NCC of 0.7 or more in 90% of shots against the native G image. Done December 22:

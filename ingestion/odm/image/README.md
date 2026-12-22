@@ -45,9 +45,26 @@ and adjustable rig cameras, because OpenSfM 3.6.2 has no Python binding for thei
 The OPK frame fault matters only where OpenSfM uses the OPK: the start poses of triangulation
 and this prior. Incremental SfM, the production algorithm, uses neither.
 
+## Pose gate and heading offset
+
+The image also holds two scripts in `/opt/ihv-odm/` for the pose recipe of the direct ODM Jobs.
+The catalog pose trials embed the same files.
+
+| Script                                 | Command                                                   | Use                                                                                                                                                                                                          |
+| -------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [pose_gate.py](pose_gate.py)           | `python3 pose_gate.py WORKSPACE OUT.json`                 | Compares each G camera with its DJI tags and fits reconstructed minus tag heading against capture time. The gate passes with no camera 20° off, 95% within 3° of the time line, and 95% of band images kept. |
+| [pose_gate.py](pose_gate.py)           | `python3 pose_gate.py --heading-check WORKSPACE OUT.json` | Tests the incremental reconstruction for a straightforward heading correction and for a nadir set, and records the median offset.                                                                            |
+| [heading_offset.py](heading_offset.py) | `python3 heading_offset.py WORKSPACE/images.json DEGREES` | Turns each photo heading of the image database by the offset, recomputes its OPK, and keeps the tags as `images.tags.json`.                                                                                  |
+
+Both commands of `pose_gate.py` write their record and exit 0, and the caller reads `gate_pass`
+or `straightforward`. The limits of a straightforward correction and their evidence are in the
+[port plan](../../../tmp/tasks/map/odm-production-port-1222/README.md#limits-of-a-straightforward-correction).
+
 ## Checks
 
 - `tests/ingestion/odm/image/` runs each edit on small fixtures and checks the build context.
+  It also runs the gate, the heading check, and the offset on synthetic workspaces.
+- The build imports both scripts of `/opt/ihv-odm/` with the Python of the image.
 - The build self-test runs `compute_opk` at four longitudes. Each OPK must give the yaw back as
   the OpenSfM heading within 0.01°.
 - The build self-test also runs a synthetic nadir block in the image. Each shot with image data
