@@ -22,8 +22,8 @@ spec:
       image: nginx:1.30.9-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
       command: ["sh", "-c", "nginx -V 2>&1 | head -1 && nginx -t"]
       resources:
-        requests: {cpu: 100m, memory: 64Mi, ephemeral-storage: 64Mi}
-        limits: {cpu: 100m, memory: 64Mi, ephemeral-storage: 128Mi}
+        requests: { cpu: 100m, memory: 64Mi, ephemeral-storage: 64Mi }
+        limits: { cpu: 100m, memory: 64Mi, ephemeral-storage: 128Mi }
       volumeMounts:
         - name: config
           mountPath: /etc/nginx/nginx.conf

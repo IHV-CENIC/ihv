@@ -39,97 +39,97 @@ spec:
       affinity:
         nodeAffinity:
           preferredDuringSchedulingIgnoredDuringExecution:
-          - preference:
-              matchExpressions:
-              - key: topology.kubernetes.io/region
-                operator: In
-                values:
-                - us-west
-            weight: 100
+            - preference:
+                matchExpressions:
+                  - key: topology.kubernetes.io/region
+                    operator: In
+                    values:
+                      - us-west
+              weight: 100
       containers:
-      - image: nginx:1.30.7-alpine@sha256:caf4e1e032a20f9c3c5e28fc7f25ffd768ad8677b4975c54193075997b3a97e3
-        imagePullPolicy: IfNotPresent
-        livenessProbe:
-          failureThreshold: 3
-          httpGet:
-            path: /gateway-health
-            port: http
-            scheme: HTTP
-          periodSeconds: 10
-          successThreshold: 1
-          timeoutSeconds: 1
-        name: gateway
-        ports:
-        - containerPort: 8080
-          name: http
-          protocol: TCP
-        - containerPort: 1883
-          name: mqtt
-          protocol: TCP
-        - containerPort: 7070
-          name: edge
-          protocol: TCP
-        - containerPort: 5683
-          name: coap
-          protocol: UDP
-        readinessProbe:
-          failureThreshold: 3
-          httpGet:
-            path: /gateway-health
-            port: http
-            scheme: HTTP
-          periodSeconds: 5
-          successThreshold: 1
-          timeoutSeconds: 1
-        resources:
-          limits:
-            cpu: 250m
-            ephemeral-storage: 512Mi
-            memory: 256Mi
-          requests:
-            cpu: 250m
-            ephemeral-storage: 128Mi
-            memory: 256Mi
-        startupProbe:
-          failureThreshold: 30
-          httpGet:
-            path: /gateway-health
-            port: http
-            scheme: HTTP
-          periodSeconds: 5
-          successThreshold: 1
-          timeoutSeconds: 1
-        terminationMessagePath: /dev/termination-log
-        terminationMessagePolicy: File
-        volumeMounts:
-        - mountPath: /etc/nginx/nginx.conf
-          name: config
-          subPath: nginx.conf
+        - image: nginx:1.30.7-alpine@sha256:caf4e1e032a20f9c3c5e28fc7f25ffd768ad8677b4975c54193075997b3a97e3
+          imagePullPolicy: IfNotPresent
+          livenessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: /gateway-health
+              port: http
+              scheme: HTTP
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 1
+          name: gateway
+          ports:
+            - containerPort: 8080
+              name: http
+              protocol: TCP
+            - containerPort: 1883
+              name: mqtt
+              protocol: TCP
+            - containerPort: 7070
+              name: edge
+              protocol: TCP
+            - containerPort: 5683
+              name: coap
+              protocol: UDP
+          readinessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: /gateway-health
+              port: http
+              scheme: HTTP
+            periodSeconds: 5
+            successThreshold: 1
+            timeoutSeconds: 1
+          resources:
+            limits:
+              cpu: 250m
+              ephemeral-storage: 512Mi
+              memory: 256Mi
+            requests:
+              cpu: 250m
+              ephemeral-storage: 128Mi
+              memory: 256Mi
+          startupProbe:
+            failureThreshold: 30
+            httpGet:
+              path: /gateway-health
+              port: http
+              scheme: HTTP
+            periodSeconds: 5
+            successThreshold: 1
+            timeoutSeconds: 1
+          terminationMessagePath: /dev/termination-log
+          terminationMessagePolicy: File
+          volumeMounts:
+            - mountPath: /etc/nginx/nginx.conf
+              name: config
+              subPath: nginx.conf
       dnsPolicy: ClusterFirst
       restartPolicy: Always
       schedulerName: default-scheduler
       securityContext: {}
       terminationGracePeriodSeconds: 30
       volumes:
-      - configMap:
-          defaultMode: 420
-          name: thingsboard-native-gateway
-        name: config
+        - configMap:
+            defaultMode: 420
+            name: thingsboard-native-gateway
+          name: config
 status:
   availableReplicas: 2
   conditions:
-  - lastTransitionTime: "2026-08-21T00:13:44Z"
-    lastUpdateTime: "2026-11-20T09:43:11Z"
-    message: ReplicaSet "thingsboard-native-gateway-6bcb8c5865" has successfully progressed.
-    reason: NewReplicaSetAvailable
-    status: "True"
-    type: Progressing
-  - lastTransitionTime: "2026-12-20T00:26:51Z"
-    lastUpdateTime: "2026-12-20T00:26:51Z"
-    message: Deployment has minimum availability.
-    reason: MinimumReplicasAvailable
-    status: "True"
-    type: Available
+    - lastTransitionTime: "2026-08-21T00:13:44Z"
+      lastUpdateTime: "2026-11-20T09:43:11Z"
+      message: ReplicaSet "thingsboard-native-gateway-6bcb8c5865" has successfully progressed.
+      reason: NewReplicaSetAvailable
+      status: "True"
+      type: Progressing
+    - lastTransitionTime: "2026-12-20T00:26:51Z"
+      lastUpdateTime: "2026-12-20T00:26:51Z"
+      message: Deployment has minimum availability.
+      reason: MinimumReplicasAvailable
+      status: "True"
+      type: Available
   observedGeneration: 10
   readyReplicas: 2
   replicas: 2
