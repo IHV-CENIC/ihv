@@ -347,12 +347,14 @@ threads need a Slack app bot token with the `chat:write` scope:
 4. Set `SLACK_ALERT_CHANNEL` in the same Secret to the channel ID or name.
 
 When `SLACK_BOT_TOKEN` is set, the sender posts through `chat.postMessage` to
-`SLACK_ALERT_CHANNEL` and does not use `SLACK_WEBHOOK_URL`. Each alert identity then keeps one
+`SLACK_ALERT_CHANNEL`. `SLACK_WEBHOOK_URL` stays the switch: a blank value keeps Slack off,
+also with a bot token, so the probe copies stay silent. Each alert identity then keeps one
 Slack thread with the rules of "Email threads". The first post starts the thread, and the Slack
-channel record keeps its `ts`. A recovery and a digest reply in the thread. A failure that
-continues a thread also shows in the channel (`reply_broadcast`), so a re-fire is not hidden. A
-refused post prints the Slack error name, such as `not_in_channel`, and the next observation
-sends it again. A bot token without `SLACK_ALERT_CHANNEL` posts nothing and prints a warning.
+channel record keeps its `ts`. A failure or a digest that continues a thread also shows in the
+channel (`reply_broadcast`), as a new email brings its conversation back to the top of the
+inbox. A recovery stays in the thread. A refused post prints the Slack error name, such as
+`not_in_channel`, and the next observation sends it again. A bot token without
+`SLACK_ALERT_CHANNEL` posts nothing and prints a warning.
 
 Production alert containers load this Secret through an optional `envFrom` reference. Keep the
 webhook URL out of tracked manifests. Build and deploy the shared runtime after source changes.

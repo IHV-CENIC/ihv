@@ -428,6 +428,7 @@ def main() -> int:
 __all__ = [
     "DIGEST_HOURS",
     "DIGEST_TIMEZONE",
+    "DIGEST_TITLE",
     "STATE_KEY",
     "DigestRow",
     "DigestWindow",

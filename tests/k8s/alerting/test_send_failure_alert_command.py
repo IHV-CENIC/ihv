@@ -337,6 +337,8 @@ def test_alert_helper_keeps_one_incident_in_one_email_thread(
     subjects = {message["Subject"] for message in sent}
     assert subjects == {"[demo-ns] job/demo-job since Dec 20 10:04 PST"}
     first, recovery, refire = (str(message["Message-ID"]) for message in sent)
+    assert len({first, recovery, refire}) == 3
+    assert all(value.startswith("<") and value.endswith(">") for value in (first, refire))
     assert sent[0]["In-Reply-To"] is None and sent[0]["References"] is None
     assert (sent[1]["In-Reply-To"], sent[1]["References"]) == (first, first)
     assert (sent[2]["In-Reply-To"], sent[2]["References"]) == (

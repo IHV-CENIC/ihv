@@ -66,12 +66,39 @@ Secrets in `ihv-cenic` and `nrp-thingsboard` hold only `SLACK_WEBHOOK_URL`,
 `SLACK_ALERT_CHANNEL`, and `SLACK_WORKSPACE` (key names checked on December 22).
 
 `k8s/alerting/webhook.py` now has a second Slack route. When `SLACK_BOT_TOKEN` is set, it posts
-through `chat.postMessage` to `SLACK_ALERT_CHANNEL`. `threads.continues_thread` decides for
-email and Slack, so both follow one rule. The Slack channel record keeps `thread: {"ts"}` of
-the first post. A failure that continues a thread uses `reply_broadcast`, so a re-fire also
-shows in the channel. A recovery and a digest stay in the thread. Without a token, the webhook
-route is unchanged. The setup steps are in "Slack threads" in
+through `chat.postMessage` to `SLACK_ALERT_CHANNEL`. `SLACK_WEBHOOK_URL` stays the on and off
+switch, so a probe copy that blanks it stays silent with a token too.
+`threads.continues_thread` decides for email and Slack, so both follow one rule. The Slack
+channel record keeps `thread: {"ts"}` of the first post. A failure or a digest that continues a
+thread uses `reply_broadcast`, so it also shows in the channel. A recovery stays in the thread.
+Without a token, the webhook route is unchanged. The setup steps are in "Slack threads" in
 `k8s/FAILURE_LOGGING_IMPLEMENTATION.md`.
+
+## Review
+
+Two reviewers read the frozen diff of 89e55d26d and 1a2f2ed5f (sha256 `47e67359…`). Changes
+from their findings:
+
+- A recovery without a stored thread, such as an incident open at the rollout, now names the
+  recorded failure start in its subject, not the recovery time.
+- Slack digest replies use `reply_broadcast`, so a digest after the first still shows in the
+  channel.
+- A blank `SLACK_WEBHOOK_URL` keeps Slack off with a bot token.
+- The thread test checks that the three Message-ID values are distinct and well formed.
+  `deliver_alert` sets the Message-ID from the audit record before the send.
+- A Slack digest without `SLACK_ALERT_CHANNEL` prints one warning and changes no state.
+- Docstrings, `DIGEST_TITLE` in `__all__`, `Severity` types, and one shared route helper.
+
+Kept as they are, with the reason:
+
+- A recovery after the rollout does not rebuild the old `failed exit N` subject of a failure
+  sent before it. On December 22, the bridge state held one failing record.
+- Gmail keeps at most 100 messages in one conversation. Six digests a day start a new digest
+  conversation about every 17 days.
+- When the state write fails after SMTP accepts a failure, the thread is not stored, and the
+  next failure opens a second thread. The delivery order is unchanged, and the audit outbox
+  replays only the audit record.
+- A Slack error that does not clear, such as `invalid_auth`, gets the three digest attempts.
 
 ## Verification
 
@@ -84,6 +111,9 @@ tests failed on the old subjects. After the change:
 - `make lint` in a clean worktree at the email commit 89e55d26d: passed.
 - Slack, test first: the five tests in `tests/k8s/alerting/test_slack_threads.py` failed before
   the Web API route. After it, the same wider run passed with 2099 tests.
+- Review fixes, test first: the failure-start test, the blank-webhook test, and the digest
+  broadcast test failed before the fixes. After them, `tests/k8s/alerting` and the digest tests
+  passed with 168 tests.
 
 ## Rollout
 

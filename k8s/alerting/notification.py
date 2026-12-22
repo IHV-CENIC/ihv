@@ -145,7 +145,14 @@ def base_subject(context: AlertMessageContext, notification_kind: NotificationKi
 
 
 def opened_at(context: AlertMessageContext) -> datetime:
-    """Return the observation time of the context, or now when it is not a valid time."""
+    """Return the observation time of the context, or now when it is not a valid time.
+
+    Args:
+        context: Alert context whose ``observed_at`` names the event time.
+
+    Returns:
+        An aware UTC time.
+    """
 
     try:
         return parse_aware_rfc3339_utc(context.observed_at)

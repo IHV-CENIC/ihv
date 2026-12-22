@@ -7,7 +7,7 @@ Slack has two routes. An incoming webhook (``SLACK_WEBHOOK_URL``) posts each mes
 own. A bot token (``SLACK_BOT_TOKEN``) with the ``chat:write`` scope posts through the
 Slack Web API to ``SLACK_ALERT_CHANNEL``. That route gets the ``ts`` of each post, so it keeps
 each alert in one Slack thread with the rules of :mod:`k8s.alerting.threads`. The bot token
-takes precedence.
+takes precedence, and a blank ``SLACK_WEBHOOK_URL`` still turns Slack off.
 """
 
 from __future__ import annotations
@@ -96,20 +96,39 @@ def _post_json(url: str, payload: dict[str, Any], *, timeout: int, channel_name:
 
 
 class SlackApiError(OSError):
-    """The Slack Web API refused a post. ``code`` is its short error name."""
+    """The Slack Web API refused a post.
+
+    The message holds only the Slack error name, which matches ``[a-z_]{1,64}``. It never
+    holds the token, the channel, or other parts of the answer.
+
+    Attributes:
+        code: Slack error name, such as ``not_in_channel``, or ``unknown``.
+    """
 
     def __init__(self, code: str) -> None:
         super().__init__(f"Slack API error {code}")
         self.code = code
 
 
-def _slack_route() -> tuple[str, str]:
-    """Return the Slack endpoint and bot token. A bot token selects the Web API."""
+def _channel_route(channel_name: str, variable: str) -> tuple[str, str]:
+    """Return the endpoint and the Slack bot token of one channel.
 
-    token = os.environ.get("SLACK_BOT_TOKEN", "").strip()
-    if token:
+    The webhook URL turns each channel on or off, so a blank ``SLACK_WEBHOOK_URL`` keeps Slack
+    off even with a bot token. For Slack, a bot token then selects the Web API.
+
+    Args:
+        channel_name: ``webhook`` or ``slack``.
+        variable: Environment variable that holds the webhook URL of the channel.
+
+    Returns:
+        The endpoint, empty when the channel is off, and the bot token or an empty string.
+    """
+
+    url = os.environ.get(variable, "").strip()
+    token = os.environ.get("SLACK_BOT_TOKEN", "").strip() if channel_name == "slack" else ""
+    if url and token:
         return SLACK_API_URL, token
-    return os.environ.get("SLACK_WEBHOOK_URL", "").strip(), ""
+    return url, ""
 
 
 def _post_slack_message(payload: dict[str, Any], *, token: str, timeout: int) -> str:
@@ -154,7 +173,8 @@ def _slack_thread_fields(
 ) -> dict[str, Any]:
     """Return the ``thread_ts`` and ``reply_broadcast`` fields of the next Slack post.
 
-    A failure that continues a thread is also shown in the channel, so a re-fire is not hidden.
+    A failure or a digest that continues a thread is also shown in the channel, as a new email
+    brings its conversation back to the top of the inbox. A recovery stays in the thread.
     """
 
     thread_ts = slack_thread_ts(
@@ -170,7 +190,7 @@ def _slack_thread_fields(
     )
     if not thread_ts:
         return {}
-    return {"thread_ts": thread_ts, "reply_broadcast": kind == "failure"}
+    return {"thread_ts": thread_ts, "reply_broadcast": kind != "recovery"}
 
 
 def _record_slack_thread(
@@ -338,11 +358,7 @@ def notify_webhook(
     suppressing another channel.
     """
     for channel_name, variable in _WEBHOOK_CHANNELS:
-        url, bot_token = (
-            _slack_route()
-            if channel_name == "slack"
-            else (os.environ.get(variable, "").strip(), "")
-        )
+        url, bot_token = _channel_route(channel_name, variable)
         _notify_channel(
             context,
             state=state,
@@ -420,11 +436,7 @@ def notify_digest_webhooks(
         invalid_as_default=True,
     )
     for channel_name, variable in _WEBHOOK_CHANNELS:
-        url, bot_token = (
-            _slack_route()
-            if channel_name == "slack"
-            else (os.environ.get(variable, "").strip(), "")
-        )
+        url, bot_token = _channel_route(channel_name, variable)
         if not url:
             continue
         if channel_name == "slack":
@@ -495,7 +507,14 @@ def _notify_slack_digest(
 ) -> None:
     """Post one digest with the Slack Web API, as a reply in its thread when one is stored."""
 
-    channel = state.setdefault("slack", {"resources": {}}) if state is not None else {}
+    if not os.environ.get("SLACK_ALERT_CHANNEL", "").strip():
+        _warn_delivery_failure(
+            ValueError("SLACK_ALERT_CHANNEL is required with SLACK_BOT_TOKEN")
+        )
+        return
+    channel: dict[str, Any] = {}
+    if state is not None and state_owner is not None:
+        channel = state.setdefault("slack", {"resources": {}})
     fields = _slack_thread_fields(channel, context, "digest")
     ts = _post_digest(
         SLACK_API_URL,

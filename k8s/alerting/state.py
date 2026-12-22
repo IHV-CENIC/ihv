@@ -119,7 +119,17 @@ def status_record(
     resource_type: str,
     resource_name: str,
 ) -> dict[str, Any]:
-    """Return the stored record of one workload, or an empty record when there is none."""
+    """Return the stored record of one workload, or an empty record when there is none.
+
+    Args:
+        state: Alert state document.
+        namespace: Workload namespace.
+        resource_type: Workload kind.
+        resource_name: Workload name.
+
+    Returns:
+        The record itself, not a copy, or a new empty mapping.
+    """
 
     resources = state.get("resources")
     if not isinstance(resources, dict):

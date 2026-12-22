@@ -143,3 +143,15 @@ def test_a_record_without_a_thread_or_a_readable_time_opens_a_new_thread() -> No
             now=NOW,
         )
         assert thread == EmailThread(subject=f"{BASE} since Jul 2 05:53 PDT")
+
+
+def test_a_recovery_without_a_stored_thread_names_the_failure_start() -> None:
+    """Name the incident start, not the recovery time, for a record kept by an older sender."""
+
+    record = _record("failing", OPENED)
+
+    thread = plan_email_thread(
+        record, base_subject=BASE, severity="critical", kind="recovery", opened_at=NOW, now=NOW
+    )
+
+    assert thread == EmailThread(subject=f"{BASE} since Jul 2 05:53 PDT")

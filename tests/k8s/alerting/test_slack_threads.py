@@ -21,11 +21,14 @@ SLACK_KEY = '["test","cronjob","example"]'
 
 
 class _Response:
+    """One HTTP answer with a JSON body."""
+
     def __init__(self, status: int, body: dict[str, Any]) -> None:
         self.status = status
         self._body = json.dumps(body).encode()
 
     def read(self) -> bytes:
+        """Return the JSON body."""
         return self._body
 
     def __enter__(self) -> _Response:
@@ -43,6 +46,7 @@ class SlackApi:
         self.error = ""
 
     def open(self, request: Any, *, timeout: int) -> _Response:
+        """Record the request and answer with the next ts or the set error."""
         self.requests.append(request)
         if self.error:
             return _Response(200, {"ok": False, "error": self.error})
@@ -50,6 +54,7 @@ class SlackApi:
 
     @property
     def payloads(self) -> list[dict[str, Any]]:
+        """Return the JSON body of each request, in order."""
         return [json.loads(request.data) for request in self.requests]
 
 
@@ -125,6 +130,18 @@ def test_a_rejected_slack_post_names_the_error_and_is_sent_again(
     assert len(slack.requests) == 2 and "thread_ts" not in slack.payloads[-1]
 
 
+def test_a_blank_webhook_url_keeps_slack_off_with_a_bot_token(
+    slack: SlackApi, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Keep the webhook URL as the Slack switch, so a probe that blanks it stays silent."""
+    monkeypatch.setenv("SLACK_WEBHOOK_URL", "")
+    send_transition(FAILURE)
+    store = FileAlertStateStore(tmp_path / "digest-state.json")
+    webhook.notify_digest_webhooks(_digest_context(), state=store.load(), state_owner=store)
+
+    assert slack.requests == []
+
+
 def test_a_bot_token_without_a_channel_posts_nothing(
     slack: SlackApi, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -136,9 +153,8 @@ def test_a_bot_token_without_a_channel_posts_nothing(
     assert "SLACK_ALERT_CHANNEL" in capsys.readouterr().err
 
 
-def test_each_digest_continues_one_slack_thread(slack: SlackApi, tmp_path: Path) -> None:
-    """Stack warning digests in one Slack thread, as they stack in one email thread."""
-    context = AlertMessageContext(
+def _digest_context() -> AlertMessageContext:
+    return AlertMessageContext(
         namespace="nrp-thingsboard",
         resource_type="prometheus-alert-digest",
         resource_name="warning-alerts",
@@ -152,6 +168,11 @@ def test_each_digest_continues_one_slack_thread(slack: SlackApi, tmp_path: Path)
         body="Alert digest 07:00 PST: 2 warning alerts",
         severity="warning",
     )
+
+
+def test_each_digest_continues_one_slack_thread(slack: SlackApi, tmp_path: Path) -> None:
+    """Stack warning digests in one Slack thread, as they stack in one email thread."""
+    context = _digest_context()
     store = FileAlertStateStore(tmp_path / "digest-state.json")
     for _ in range(2):
         state = store.load()
@@ -159,5 +180,21 @@ def test_each_digest_continues_one_slack_thread(slack: SlackApi, tmp_path: Path)
 
     first, second = slack.payloads
     assert "thread_ts" not in first
-    assert (second["thread_ts"], second["reply_broadcast"]) == ("1700000000.000001", False)
+    assert (second["thread_ts"], second["reply_broadcast"]) == ("1700000000.000001", True)
     assert second["text"].startswith("[IHV Prometheus] Warning alert digest\n\n")
+
+
+def test_a_digest_without_a_slack_channel_posts_nothing(
+    slack: SlackApi,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Name the missing channel once, and leave the digest state unchanged."""
+    monkeypatch.delenv("SLACK_ALERT_CHANNEL")
+    store = FileAlertStateStore(tmp_path / "digest-state.json")
+    state = store.load()
+    webhook.notify_digest_webhooks(_digest_context(), state=state, state_owner=store)
+
+    assert slack.requests == [] and "slack" not in state
+    assert capsys.readouterr().err.count("SLACK_ALERT_CHANNEL") == 1

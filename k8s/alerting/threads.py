@@ -81,7 +81,11 @@ class EmailThread:
         )
 
     def to_record(self) -> dict[str, str]:
-        """Return the compact form stored in a transition-state record."""
+        """Return the compact form stored in a transition-state record.
+
+        Returns:
+            The subject and the first and last Message-ID, which :meth:`from_record` reads.
+        """
 
         return {
             "subject": self.subject,
@@ -108,7 +112,9 @@ class EmailThread:
         return cls(subject=str(subject), root_message_id=str(root), last_message_id=str(last))
 
 
-def new_email_thread(base_subject: str, *, severity: str, opened_at: datetime) -> EmailThread:
+def new_email_thread(
+    base_subject: str, *, severity: Severity, opened_at: datetime
+) -> EmailThread:
     """Return a thread with no messages and the subject that its severity selects.
 
     Args:
@@ -126,8 +132,8 @@ def new_email_thread(base_subject: str, *, severity: str, opened_at: datetime) -
     return EmailThread(subject=f"{base_subject} since {local:%b} {local.day} {local:%H:%M %Z}")
 
 
-def _recovered_recently(record: Mapping[str, Any], now: datetime) -> bool:
-    """Return whether the record shows a recovery less than the reopen window ago."""
+def _within_reopen_window(record: Mapping[str, Any], now: datetime) -> bool:
+    """Return whether the record is failing, or recovered less than the reopen window ago."""
 
     if record.get("status") == STATUS_FAILING:
         return True
@@ -141,7 +147,7 @@ def _recovered_recently(record: Mapping[str, Any], now: datetime) -> bool:
 
 
 def continues_thread(
-    record: Mapping[str, Any], *, severity: str, kind: str, now: datetime
+    record: Mapping[str, Any], *, severity: Severity, kind: str, now: datetime
 ) -> bool:
     """Return whether the next message of an identity continues its stored thread.
 
@@ -156,12 +162,14 @@ def continues_thread(
     """
 
     return (
-        kind == "recovery" or severity == SEVERITY_WARNING or _recovered_recently(record, now)
+        kind == "recovery"
+        or severity == SEVERITY_WARNING
+        or _within_reopen_window(record, now)
     )
 
 
 def slack_thread_ts(
-    record: Mapping[str, Any], *, severity: str, kind: str, now: datetime
+    record: Mapping[str, Any], *, severity: Severity, kind: str, now: datetime
 ) -> str:
     """Return the ``ts`` of the Slack thread that the next post replies to.
 
@@ -190,7 +198,7 @@ def plan_email_thread(
     record: Mapping[str, Any],
     *,
     base_subject: str,
-    severity: str,
+    severity: Severity,
     kind: str,
     opened_at: datetime,
     now: datetime,
@@ -202,7 +210,8 @@ def plan_email_thread(
         base_subject: Subject prefix and alert label, without a status word.
         severity: ``critical`` or ``warning``.
         kind: ``failure``, ``recovery``, or ``digest``.
-        opened_at: Aware time of the next message, used when it opens a thread.
+        opened_at: Aware time of the next message, used when it opens a thread. A recovery
+            without a stored thread uses the recorded failure start when it can.
         now: Aware current time, compared with the recorded recovery time.
 
     Returns:
@@ -212,6 +221,11 @@ def plan_email_thread(
     stored = EmailThread.from_record(record.get(THREAD_KEY))
     if stored is not None and continues_thread(record, severity=severity, kind=kind, now=now):
         return stored
+    if kind == "recovery" and record.get("status") == STATUS_FAILING:
+        try:
+            opened_at = parse_aware_rfc3339_utc(str(record.get("status_since", "")))
+        except ValueError:
+            pass
     return new_email_thread(base_subject, severity=severity, opened_at=opened_at)
 
 
