@@ -266,6 +266,6 @@ each held cluster showed only its 29 hostname lines: 27 added nodes and the 2 re
 
 A second diff of both was empty. The Label Studio WAL-G check of 21:11 UTC failed with a
 refused connection during that restart
-([log](rollout/stage5/label-studio-walg-check-2111.log)). The 21:11 alert-audit backup passed.
-`hub` and `proxy` still take their lists at their restarts at 02:00 and 03:00 UTC on
-December 23.
+([log](rollout/stage5/label-studio-walg-check-2111.log)). The next check, at 21:26 UTC, passed
+(`label-studio-postgres-walg-check-29966246`). The 21:11 alert-audit backup passed. `hub` and
+`proxy` still take their lists at their restarts at 02:00 and 03:00 UTC on December 23.
