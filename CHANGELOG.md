@@ -83,6 +83,10 @@
   north-east stretch, apart from short streaks near shadows. So we do not need the planned
   Poisson trial. The RGB product waits for our visual review of run 2.
   [Run 2 over the void](tmp/tasks/map/july3-surface-1220/README.md#run-2-of-the-full-trial-over-the-void-december-22)
+- The node exclusion review of December 22 kept all 22 rules that were due: 20 node records and
+  the two `video-splat-gpu` exclusions. Each node still had a fault, a taint that blocks a
+  probe, or no GPUs, or it was absent. `k8s-chase-ci-05` now also reports `GPUFailed`. The
+  rules are due again on December 29. [Review](tmp/tasks/dev/node-review-1222/README.md)
 
 ## 2026-12-21
 

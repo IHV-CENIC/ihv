@@ -270,7 +270,7 @@ done.
   for diagnostics. Keep each hold until its workload passes. Track exact CronJob ownership when
   qualifying natural runs.
   [Reviewer and ownership audit](tmp/tasks/dev/cron-integrity-2330-20261126-KHDsmC/README.md#cronjob-ownership)
-  Wait: the December 22, 23, 25, and 26 reviews in the subtasks.
+  Wait: the December 23, 25, 26, and 29 reviews in the subtasks.
   - [WAIT] Recheck `hcc-chase-shor-c4709`. On December 19 it had 14 not-Ready minutes in seven
     days, the last at 14:19 UTC on December 18.
     [December 19 review](tmp/tasks/dev/node-review-1219/README.md) Wait: December 23, when the
@@ -299,7 +299,10 @@ done.
     from January 2 to December 26.
     [Recheck](tmp/tasks/dev/alert-audit-1219/README.md#recheck-at-2300) Wait: its review date,
     December 26.
-  - [WAIT] Review the 22 other rules kept on December 15. Wait: their review date, December 22.
+  - [WAIT] Review the 22 rules kept on December 22. Each node still had a fault or a taint that
+    blocks a probe. `k8s-chase-ci-05` now also reports `GPUFailed`, and `k8s-chase-ci-01` still
+    has 0 GPUs. [December 22 review](tmp/tasks/dev/node-review-1222/README.md) Wait: their
+    review date, December 29.
   - [WAIT] Review the 11 records kept on December 18. Five nodes failed the time rule or had a
     fault. The other six keep holds whose workloads have no safe copy, or the TLS holds of
     `k8s-haosu-07`. [December 18 review](tmp/tasks/dev/node-review-1218/README.md) On December
