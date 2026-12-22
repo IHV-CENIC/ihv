@@ -322,6 +322,13 @@ done.
     blocks a probe. `k8s-chase-ci-05` now also reports `GPUFailed`, and `k8s-chase-ci-01` still
     has 0 GPUs. [December 22 review](tmp/tasks/dev/node-review-1222/README.md) Wait: their
     review date, December 29.
+  - [WAIT] Decide whether to keep the `monitoring` and `core-services` workloads off
+    `nautilus-it-gpu06.fullerton.edu`. TLS handshakes from that node to NRP S3 and the NRP
+    GitLab registry timed out at 07:08 and 09:27 UTC on December 22. Only the six WAL-G
+    archives avoid it. On December 22 the WAL receipt check and the central S3 artifact copy
+    failed there, and both passed on another node. The two profiles cover 41 targets.
+    [Check](tmp/tasks/dev/data-protection-check-1222/README.md#tls-from-fullerton-gpu-06) Wait:
+    our decision.
   - [WAIT] Review the 11 records kept on December 18. Five nodes failed the time rule or had a
     fault. The other six keep holds whose workloads have no safe copy, or the TLS holds of
     `k8s-haosu-07`. [December 18 review](tmp/tasks/dev/node-review-1218/README.md) On December
@@ -569,8 +576,11 @@ done.
   UTC found one failed Job. The East Dagster artifact copy stopped at its 20 GiB free-space
   guard, because the copy of the 74 GiB West claim had outgrown its 100 GiB claim. We expanded
   the East claim to 200 GiB. A manual copy then passed at 10:28 UTC with 157,871 verified
-  files. [Check](tmp/tasks/dev/data-protection-check-1221/README.md) Wait: the December 22 run,
-  after the Mac Studio backup at 09:20 UTC.
+  files. [Check](tmp/tasks/dev/data-protection-check-1221/README.md) The December 22 check at
+  09:25 UTC found 3 Jobs to review, and each passed on its next run. A planned database restart
+  failed one alert-audit backup. Fullerton GPU 06 cannot complete TLS to NRP S3, so the WAL
+  receipt check and the first central S3 copy failed there.
+  [Check](tmp/tasks/dev/data-protection-check-1222/README.md) Wait: the December 23 run.
 
 - [x] Deploy the bisync log change to the Mac Studio. From 12:15 to about 13:38 UTC on December
       20 one `IHV-UPLOAD` bisync run held the media-tree lock and changed no file. Media
@@ -582,16 +592,18 @@ done.
       start, one stats line, and its end 273 s later, and exited 0.
       [Deploy](tmp/tasks/dev/mac-deploy-1221/README.md)
 
-- [WAIT] Deploy the service-state backup read retry to the Mac Studio, with the bisync log
-  change above. On December 21 the primary broker saved during the 1.4 GB read, so the hash
-  check failed the backup at 09:20 UTC. The critical Mac watchdog alert then fires until the
-  next good run. `storage/macos/run-chirpstack-service-state-backup.sh` now reads the source up
-  to three times and logs the time of each run.
-  [Record](tmp/tasks/dev/service-state-backup-race-1221/README.md) We installed it and its
-  receipt writer with our approval at 00:24 UTC on December 22, without a manual run, because a
-  run also prunes the local and West copies. [Deploy](tmp/tasks/dev/mac-deploy-1221/README.md)
-  Wait: the scheduled run at 09:20 UTC on December 22, which must pass and clear the watchdog
-  alert.
+- [x] Deploy the service-state backup read retry to the Mac Studio, with the bisync log change
+      above. On December 21 the primary broker saved during the 1.4 GB read, so the hash check
+      failed the backup at 09:20 UTC. The critical Mac watchdog alert then fires until the next
+      good run. `storage/macos/run-chirpstack-service-state-backup.sh` now reads the source up
+      to three times and logs the time of each run.
+      [Record](tmp/tasks/dev/service-state-backup-race-1221/README.md) We installed it and its
+      receipt writer with our approval at 00:24 UTC on December 22, without a manual run,
+      because a run also prunes the local and West copies.
+      [Deploy](tmp/tasks/dev/mac-deploy-1221/README.md) The scheduled run at 09:20 UTC on
+      December 22 passed with no retry. The watchdog alert and both dead-man CronJobs cleared
+      at 09:36 UTC.
+      [Check](tmp/tasks/dev/data-protection-check-1222/README.md#mac-studio-service-state-backup)
 
 - [WAIT] Recover the full SRT sidecars of B-North clip 0005 from July 23,
   `DJI_20260723141823_0005_{D,F}_point187.SRT`. Both copies in

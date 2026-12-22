@@ -2,6 +2,11 @@
 
 ## 2026-12-22
 
+- The Mac Studio service-state backup passed its first scheduled run with the read retry, at
+  09:20 UTC on December 22. It read each source on the first try, and its West readback
+  matched. The critical Mac watchdog alert and both ChirpStack archive dead-man CronJobs
+  cleared at 09:36 UTC.
+  [Check](tmp/tasks/dev/data-protection-check-1222/README.md#mac-studio-service-state-backup)
 - The P July 24 DJI Mini cross-grid scene ran end to end on the December 20 Splat pins (run
   `20261221-p0724-v1`, profile `p-2026-07-24-mini-cross-grid`). COLMAP 4.2.1 on CUDA made three
   models (19, 93, and 15 images). The trainer ran 30,000 steps with a checkpoint every 5,000
