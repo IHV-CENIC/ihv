@@ -484,13 +484,11 @@ def test_pipeline_covers_catalog_and_publishes_on_request_from_the_default_branc
     config = yaml.safe_load((ROOT / ".gitlab-ci.yml").read_text())
     job = config["publish-review-image"]
     assert set(job["parallel"]["matrix"][0]["REVIEW_IMAGE"]) == set(pipeline.IMAGES)
-    assert config["workflow"]["rules"] == [
-        {
-            "if": "$CI_PIPELINE_SOURCE =~ /^(push|web|api)$/"
-            " && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH"
-        },
-        {"when": "never"},
-    ]
+    assert config["workflow"]["rules"][0] == {
+        "if": "$CI_PIPELINE_SOURCE =~ /^(push|web|api)$/"
+        " && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH"
+    }
+    assert config["workflow"]["rules"][-1] == {"when": "never"}
     assert job["resource_group"] == "review-image-builds"
     assert job["tags"] == ["ihv-review-images"]
     assert job["variables"]["BUILD_CONTEXT_UPLOAD_MODE"] == "local"
@@ -503,6 +501,7 @@ def test_pipeline_covers_catalog_and_publishes_on_request_from_the_default_branc
     assert job["after_script"][:2] == job["before_script"]
     assert "--reconcile" in job["after_script"][-1]
     assert job["rules"] == [
+        {"if": '$CI_PIPELINE_SOURCE == "schedule"', "when": "never"},
         {
             "if": '$CI_PIPELINE_SOURCE == "push"'
             ' && ($REVIEW_IMAGE_FILTER == null || $REVIEW_IMAGE_FILTER == "")',

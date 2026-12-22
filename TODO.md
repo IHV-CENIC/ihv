@@ -8,6 +8,16 @@ done.
 
 ### Urgent
 
+- [ ] Update the dependencies with known advisories in our images, and rebuild and roll out
+      each image. [Advisories](tmp/tasks/k8s/version-audit-1222/README.md#first-run)
+  - [ ] The Influx runtime pins `certifi` 2026.7.22, which trusts emSign roots with leaked
+        intermediate keys, and `urllib3` 2.7.0 with two high advisories. Fixed in 2026.10.18
+        and 2.8.0.
+  - [ ] The map auth service locks `better-auth` 1.7.14 with a high advisory, `hono` 4.13.14
+        with six, and `@hono/node-server` 2.1.5 with two. Fixed in 1.7.16, 4.13.26, and 2.1.6.
+  - [ ] The map frontend locks `vite` 8.3.5, whose development server allows remote code
+        execution when it listens on the network. Fixed in 8.3.7.
+
 - [WAIT] Confirm the first replacement writer Pod after a failure. Check that it gets the
   destination lock, loads the saved proofs, and continues with the next unproven batch. Record
   the lock wait. Wait: the next failed East writer Pod.
@@ -88,13 +98,23 @@ done.
         viewer runs nginx 1.30.9 from 20:43 UTC on December 22 and serves the same 18 files.
         [Rebuild](tmp/tasks/k8s/nginx-patch-1222/README.md#splat-review-rebuild)
 
-- [ ] Add a weekly dependency audit. Each dependency stays on its latest stable release, unless
-      a hold in `dev/config/version-holds.json` gives a reason and a review date. A GitLab
-      pipeline schedule runs the audit each Monday. It covers `pip-audit`, PyPI pins,
-      `npm audit` and `npm outdated`, third-party image tags, and install-script pins. The job
-      fails on an item that no hold covers. The first holds include the CVAT UI image, which
-      carries nginx 1.31.7 with 17 open CVEs.
-      [Plan](tmp/tasks/k8s/version-audit-1222/README.md#plan)
+- [WAIT] Add a weekly dependency audit. Each dependency stays on its latest stable release,
+  unless a hold in `dev/config/version-holds.json` gives a reason and a review date. Wait: our
+  approval to create the GitLab pipeline schedule.
+  [Plan](tmp/tasks/k8s/version-audit-1222/README.md#plan)
+  - [x] `python3 -m dev.tools.dependency_audit` checks image tags, PyPI pins and bounds, npm
+        direct dependencies, OSV advisories, and the ExifTool pin. It fails on a finding that
+        no hold covers. The `dependency-audit` CI job runs it with the environments of the
+        check image and keeps the report. [Usage](dev/README.md#dependency-audit)
+  - [WAIT] Create a pipeline schedule on `main` for each Monday at 15:00 UTC with the variable
+    `IHV_SCHEDULE=dependency-audit`. GitLab emails the owner of the schedule about a failed
+    pipeline. Wait: our approval.
+
+- [ ] Update or hold each open finding of the first dependency audit: 43 image updates in our
+      major lines, 9 newer major lines, 38 PyPI pins or bounds, and 26 npm direct dependencies.
+      The three holds keep the PostgreSQL and PostGIS major lines until March 22. The CVAT
+      server and UI images are behind v2.87.0.
+      [First run](tmp/tasks/k8s/version-audit-1222/README.md#first-run)
 
 - [ ] Add a watch for admin changes to our workloads. NRP admins can stop or change Pods that
       run vulnerable code, as one did to two nginx Deployments on November 20. A CronJob runs

@@ -1,0 +1,54 @@
+{
+  "images": {
+    "nginx": {
+      "stable": "even-minor",
+      "reason": "nginx stable releases use the even minor line, such as 1.30."
+    },
+    "ghcr.io/nginx/nginx-unprivileged": {
+      "stable": "even-minor",
+      "follows": "nginx",
+      "reason": "This copy of nginx must keep up with each nginx stable release."
+    },
+    "node": {
+      "stable": "even-major",
+      "reason": "Node.js long-term support releases use even major versions."
+    },
+    "ubuntu": {
+      "stable": "ubuntu-lts",
+      "reason": "Ubuntu long-term support releases are the April releases of even years."
+    }
+  },
+  "moved": {
+    "nginxinc/nginx-unprivileged": "ghcr.io/nginx/nginx-unprivileged"
+  },
+  "ignored_images": {
+    "ihv/chirpstack-local-archive": "Our local Compose file builds this image on the host.",
+    "ihv/mosquitto-archive": "Our local Compose file builds this image on the host."
+  },
+  "codenames": {
+    "buster": 10,
+    "bullseye": 11,
+    "bookworm": 12,
+    "trixie": 13
+  },
+  "holds": [
+    {
+      "kind": "image-major",
+      "name": "postgres",
+      "reason": "Our PostgreSQL clusters stay on their major version until we qualify an upgrade with pg_upgrade and a restore test.",
+      "review": "2027-03-22"
+    },
+    {
+      "kind": "image-major",
+      "name": "ghcr.io/cloudnative-pg/postgresql",
+      "reason": "Our PostgreSQL clusters stay on their major version until we qualify an upgrade with pg_upgrade and a restore test.",
+      "review": "2027-03-22"
+    },
+    {
+      "kind": "image-major",
+      "name": "postgis/postgis",
+      "reason": "The map database stays on PostgreSQL 18 with PostGIS 3.6 until we qualify an upgrade with pg_upgrade and a restore test.",
+      "review": "2027-03-22"
+    }
+  ]
+}

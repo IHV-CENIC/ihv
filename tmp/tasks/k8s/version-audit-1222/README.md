@@ -89,3 +89,43 @@ For nginx, the stable line is the even minor line, such as 1.30.
 
 4. **Later.** Read the NRP admin announcements from email and Slack, and link each one to the
    watch findings.
+
+## First run
+
+We ran `python3 -m dev.tools.dependency_audit` on our Mac at 21:00 UTC on December 22, with
+`.venv` and `map/.venv` as the Python environments. Every lookup answered, and the run took
+about 1 minute.
+
+| Kind            | Open | Held |
+| --------------- | ---- | ---- |
+| `image`         | 43   | 0    |
+| `image-major`   | 9    | 5    |
+| `image-source`  | 0    | 0    |
+| `pypi`          | 38   | 0    |
+| `npm`           | 26   | 0    |
+| `vulnerability` | 11   | 0    |
+| `exiftool`      | 0    | 0    |
+
+- The three holds keep the PostgreSQL and PostGIS major lines until March 22. The same images
+  are behind in their own lines: ThingsBoard runs PostgreSQL 16.9, and 16.16 is out.
+- `cvat/server` and `cvat/ui` v2.84.0 are behind v2.87.0, so the CVAT UI image is a finding and
+  not a hold. Its nginx 1.31.7 with 17 open CVEs is in the
+  [nginx patch record](../nginx-patch-1222/README.md#other-nginx-images).
+- The source check finds the move of the unprivileged nginx copy. The Docker Hub copy stops at
+  1.30.6 and nginx has 1.30.9.
+
+Advisories in files that our images install:
+
+| Package             | Version   | File                                        | Highest severity | Fixed in   |
+| ------------------- | --------- | ------------------------------------------- | ---------------- | ---------- |
+| `certifi`           | 2026.7.22 | `sensors/influxdb/runtime/requirements.txt` | Critical         | 2026.10.18 |
+| `urllib3`           | 2.7.0     | `sensors/influxdb/runtime/requirements.txt` | High             | 2.8.0      |
+| `hono`              | 4.13.14   | `map/better_auth/package-lock.json`         | Moderate (6)     | 4.13.26    |
+| `@hono/node-server` | 2.1.5     | `map/better_auth/package-lock.json`         | Moderate (2)     | 2.1.6      |
+| `better-auth`       | 1.7.14    | `map/better_auth/package-lock.json`         | High             | 1.7.16     |
+| `vite`              | 8.3.5     | `map/frontend/package-lock.json`            | Critical         | 8.3.7      |
+
+The certifi advisory covers emSign root certificates whose intermediate keys leaked. The vite
+advisory affects only a development server that listens on the network. The other five
+advisories are for distributions in our local environments: `django`, `filelock`, `pillow`,
+`pypdf`, and `tornado`. The CI job checks the environments of the check image instead.

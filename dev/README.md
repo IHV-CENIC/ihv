@@ -451,6 +451,47 @@ field of the scan, and their test checks each value. Other tests use
 `tests/support/image_pin_support.py` to require an image name, a version family such as Python
 3.14, and a digest. So an update changes deploy files and no test.
 
+## Dependency audit
+
+Each dependency stays on its newest stable release, unless a hold in
+`dev/config/version-holds.json` gives a reason and a review date.
+`python3 -m dev.tools.dependency_audit` compares our versions with their sources and reports
+these kinds of findings:
+
+| Kind            | Finding                                                                          |
+| --------------- | -------------------------------------------------------------------------------- |
+| `image`         | A newer tag of a third-party image in our major line, with the same variant      |
+| `image-major`   | A newer major line of that variant, such as PostgreSQL 19 for our 16.9           |
+| `image-source`  | An image name that moved, or an image whose newest tag lags the image it follows |
+| `pypi`          | A `==` pin or an upper bound that leaves out the newest stable PyPI release      |
+| `npm`           | A direct dependency whose locked version is behind the npm `latest` tag          |
+| `vulnerability` | An installed distribution, a `==` pin, or an npm lock entry with an OSV advisory |
+| `exiftool`      | The ExifTool pin is behind the newest CPAN production release                    |
+
+The image check reads the references of `dev.tools.image_pins` and lists the tags of each
+registry. A variant is the tag with each number and each Debian codename left out, so
+`3.14.7-slim-trixie` and `3.15.3-slim-trixie` are one variant. The `images` entries of the
+config name a stable line, such as the even minor line of nginx, and an upstream image to
+follow. The `codenames` entries give the Debian release of each codename. Add a codename there
+when Debian releases it as stable. OSV collects the PyPA and GitHub advisories that `pip-audit`
+and `npm audit` read.
+
+A hold names a `kind`, a `name`, a `reason`, a `review` date, and an optional `version`. It
+covers the findings of its kind and name, or only the one current version when it names one. A
+hold on a major line still lets the audit report each update in our line. An expired hold
+covers nothing and fails the audit. The command exits 1 when a finding has no hold, a hold
+expired, or a lookup failed. `--only KIND` runs one kind of check, and `--environment DIR` adds
+the installed distributions of a Python environment to the OSV check.
+
+```sh
+python3 -m dev.tools.dependency_audit --environment .venv --environment map/.venv \
+  --report /tmp/dependency-audit.json
+```
+
+A pipeline schedule with `IHV_SCHEDULE=dependency-audit` runs the `dependency-audit` job of
+`.gitlab-ci.yml` with the same command. That pipeline runs no other job, and the job keeps its
+report as an artifact for 90 days.
+
 ## GitLab HTTPS Push Helper
 
 Use `gitlab_push_https.sh` to push this repo to the NRP GitLab project over HTTPS. It uses a

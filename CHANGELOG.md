@@ -10,6 +10,17 @@
   Each cluster restarted once, and the Label Studio WAL-G check failed once during its restart.
   [Waiver](tmp/tasks/dev/node-classes-1222/README.md#waiver-for-fiona8-1)
 
+- Added a dependency audit, `python3 -m dev.tools.dependency_audit`. It compares third-party
+  image tags with their registries, PyPI pins and bounds with PyPI, npm direct dependencies
+  with the npm registry, and the ExifTool pin with CPAN. It also checks OSV advisories for our
+  pins, lock files, and installed distributions. A hold in `dev/config/version-holds.json` with
+  a reason and a review date covers a finding. The `dependency-audit` CI job runs only in a
+  pipeline schedule with `IHV_SCHEDULE=dependency-audit`, and the other jobs never run in a
+  schedule. The first run found 127 open findings. Eleven of them are packages with advisories,
+  among them `certifi` and `urllib3` in the Influx runtime and `better-auth` and `hono` in the
+  map auth service. [Usage](dev/README.md#dependency-audit)
+  [First run](tmp/tasks/k8s/version-audit-1222/README.md#first-run)
+
 - The public Splat review viewer now runs nginx 1.30.9. The new image serves the same 18 files
   as the old one, byte for byte. Its Dockerfile is now `splat/review/Dockerfile.review` with
   the source list `review-sources.list`, so the support image builder can build it without a
