@@ -2,6 +2,24 @@
 
 ## 2026-12-22
 
+- The fixed `ihv-odm` image held the oblique Cd 2025-12-17 `_015` set to its tags. 0 of 56
+  cameras are more than 20° from the tag attitude, the median whole rotation is 1.3° (34.4°
+  before), and the image x-axis sits 0.5° off level (20° to 30° before). The other 13 oblique
+  sets now run alone on that image in two waves. For Cd 2025-12-17 one combined run follows,
+  chosen on the measured footprints.
+  [Oblique trials](tmp/tasks/map/catalog-quality-1222/README.md#oblique-trials)
+- We decided every row of the sorting review. Moves wait for a step that updates the old path
+  in the catalog, the survey journal, the map provenance, and the survey policy. A Big route
+  flight splits by camera position into its routes: 38 of 62 flights split, and pieces under 5%
+  join the nearest remaining route. Photo grids over touching blocks go to combined folders,
+  videos split by segment, and 11 tour videos go to a new `TOURS/` folder. Stray images stay
+  with their set but do not count in block or route decisions.
+  [Decisions](tmp/tasks/map/catalog-quality-1222/sorting-review.md#decisions-of-december-22)
+- We copied the playable clip of each lost June 26 forward video into the sorted set of its
+  flight, and a full read matched the SHA-256 of each copy. The two recovery folders and the
+  I360 false start `20261017_105523_002` now have the review action `ignore`, so the nightly
+  review table stops listing them.
+  [Copy](tmp/tasks/map/june26-untrunc-1220/README.md#copy-to-the-sorted-sets)
 - The WAL-G receivers of Map PostGIS West and ThingsBoard native lost their stream when the
   primary ended the `wal-g` walsender after the CloudNativePG `wal_sender_timeout` of 5 s. A
   test with a paused `wal-g wal-receive` showed that WAL-G 3.0.10 sends `PGOPTIONS`, and that

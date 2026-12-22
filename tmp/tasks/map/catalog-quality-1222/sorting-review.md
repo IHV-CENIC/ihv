@@ -142,3 +142,78 @@ move.
 | `BLOCKS/Ce/2025-12-16/m3m/DJI_202512161206_006`    | Ce 53%, Cc 37%                 | Big 1, an oblique set on hold |
 | `BLOCKS/Ca/2026-07-23/m3m/DJI_202607231448_010`    | Ca 76%                         | C High PG                     |
 | `BLOCKS/Ca/2026-07-23/m3m/DJI_202607231521_011`    | Ca 85%                         | C High PG                     |
+
+## Decisions of December 22
+
+We decided each part of this review on December 22. No set has moved yet.
+
+1. **Path update before any move.** A move of a set that feeds a map waits for a step that
+   updates the old path in the catalog source record, the survey journal, the provenance of
+   each map (`source_inputs`), and the survey policy. The step runs only when the file lists of
+   the copy and the original match. It has a dry run first, and the moves go in batches.
+2. **Big route split by camera position.** Each capture goes whole (all its band images) to the
+   Big route that holds its camera. A capture outside every route goes to the nearest route. A
+   route with under 5% of a flight's captures joins the nearest remaining route. The four Big
+   routes do not overlap. Of the 62 Big flights, 38 split into two routes and 22 stay in one.
+   The two May 25 sets `_001` and `_004` have no MRK file and wait for image GPS. 28 flights
+   have a small piece, 72 captures in all, at most 2.4% of a flight. The smallest piece that
+   stays is 7.8%, so any limit from 3% to 7% gives the same folders.
+   [Counts per flight](route-split.json)
+3. **Rows of sections 3 and 4.** The table below gives each of the 43 rows. A photo grid that
+   covers touching blocks goes to a combined folder, as `P+Q` already does. A video splits by
+   segment, where a segment is one D and F file pair with its SRT. A photo set with two areas
+   that do not touch splits by capture. A video with no main block goes to a new `TOURS/`
+   folder. Stray images, such as transit, the flight home, or a few photos in another block,
+   stay with their set or piece. They do not count when we decide its block or route.
+4. **Section 5.** All 8 sorted block sets flew at 10 m to 38 m, under the 50 m route rule. They
+   stay where they are.
+5. **June 26 recovery folders.** They stay in place with the review action `ignore`. We copied
+   each playable clip into its sorted set.
+   [Recovery record](../june26-untrunc-1220/README.md#copy-to-the-sorted-sets)
+6. **I360 `20261017_105523_002`.** It stays unsorted with the review action `ignore`.
+
+| Date       | Set                    | Kind   | Decision                                      | Destination                   |
+| ---------- | ---------------------- | ------ | --------------------------------------------- | ----------------------------- |
+| 2026-02-08 | `DJI_202602081314_004` | photos | one block (our change: Cc with extra overlap) | `BLOCKS/Cc`                   |
+| 2026-02-08 | `DJI_202602081748_004` | video  | tour                                          | `TOURS/2026-02-08/m3m`        |
+| 2026-02-19 | `DJI_202602191239_001` | video  | tour                                          | `TOURS/2026-02-19/m3m`        |
+| 2026-02-19 | `DJI_202602191327_002` | video  | tour                                          | `TOURS/2026-02-19/m3m`        |
+| 2026-02-19 | `DJI_202602191352_003` | video  | tour                                          | `TOURS/2026-02-19/m3m`        |
+| 2026-03-14 | `DJI_202603141434_001` | video  | tour                                          | `TOURS/2026-03-14/m3m`        |
+| 2026-03-14 | `DJI_202603141533_002` | video  | tour                                          | `TOURS/2026-03-14/m3m`        |
+| 2026-03-14 | `DJI_202603141620_003` | video  | tour                                          | `TOURS/2026-03-14/m3m`        |
+| 2026-03-25 | `DJI_202603251241_001` | photos | one block                                     | `BLOCKS/F`                    |
+| 2026-03-25 | `DJI_202603251254_002` | photos | one block                                     | `BLOCKS/F`                    |
+| 2026-03-25 | `DJI_202603251450_001` | video  | tour                                          | `TOURS/2026-03-25/m3m`        |
+| 2026-04-29 | `DJI_202604291500_003` | video  | tour                                          | `TOURS/2026-04-29/m3m`        |
+| 2026-04-30 | `DJI_202604300952_004` | video  | tour                                          | `TOURS/2026-04-30/m3m`        |
+| 2026-05-20 | `DJI_202605201511_005` | video  | tour                                          | `TOURS/2026-05-20/m3m`        |
+| 2026-05-29 | `DJI_202605291338_005` | video  | split by segment                              | `BLOCKS/Cb` + `BLOCKS/H4`     |
+| 2026-06-03 | `DJI_202606031227_003` | video  | one block                                     | `BLOCKS/P`                    |
+| 2026-06-03 | `DJI_202606031317_004` | video  | one block                                     | `BLOCKS/F`                    |
+| 2026-06-03 | `DJI_202606031337_005` | video  | one block                                     | `BLOCKS/F`                    |
+| 2026-06-03 | `DJI_202606031532_007` | photos | nearest block (2 test photos)                 | `BLOCKS/I`                    |
+| 2026-06-05 | `DJI_202606051151_001` | photos | one block                                     | `UGCS/Ca-Cc`                  |
+| 2026-06-05 | `DJI_202606051241_003` | photos | combined folder                               | `BLOCKS/P+Q`                  |
+| 2026-06-10 | `DJI_202606101212_001` | video  | one block                                     | `BLOCKS/Ca`                   |
+| 2026-06-10 | `DJI_202606101239_002` | video  | split by segment                              | `BLOCKS/Cb` + `BLOCKS/Cc`     |
+| 2026-06-10 | `DJI_202606101303_003` | video  | one block                                     | `BLOCKS/B-North`              |
+| 2026-06-10 | `DJI_202606101320_004` | video  | one block                                     | `BLOCKS/P`                    |
+| 2026-06-10 | `DJI_202606101344_005` | video  | one block                                     | `BLOCKS/F`                    |
+| 2026-06-12 | `DJI_202606121036_001` | photos | one block                                     | `UGCS/Ca-Cc`                  |
+| 2026-06-12 | `DJI_202606121125_003` | photos | combined folder                               | `BLOCKS/P+Q`                  |
+| 2026-06-12 | `DJI_202606121152_004` | photos | split by capture                              | `BLOCKS/B-South` + `BLOCKS/F` |
+| 2026-06-17 | `DJI_202606171430_005` | video  | one block                                     | `BLOCKS/Ca`                   |
+| 2026-06-17 | `DJI_202606171459_006` | video  | one block                                     | `BLOCKS/Ca`                   |
+| 2026-06-17 | `DJI_202606171519_007` | video  | one block                                     | `BLOCKS/Cc`                   |
+| 2026-06-19 | `DJI_202606191245_001` | video  | split by segment                              | `BLOCKS/Cb` + `BLOCKS/Cc`     |
+| 2026-06-19 | `DJI_202606191316_002` | video  | one block                                     | `BLOCKS/Cc`                   |
+| 2026-06-19 | `DJI_202606191345_003` | video  | split by segment                              | `BLOCKS/B-North` + `BLOCKS/I` |
+| 2026-06-19 | `DJI_202606191438_004` | video  | one block                                     | `BLOCKS/P`                    |
+| 2026-06-26 | `DJI_202606261026_001` | none   | recovery folder                               | stays, marked `ignore`        |
+| 2026-06-26 | `DJI_202606261057_002` | none   | recovery folder                               | stays, marked `ignore`        |
+| 2026-06-26 | `DJI_202606261213_005` | video  | split by segment                              | `BLOCKS/B-North` + `BLOCKS/P` |
+| 2026-06-26 | `DJI_202606261243_006` | video  | split by segment                              | `BLOCKS/F` + `BLOCKS/P`       |
+| 2026-07-03 | `DJI_202607031213_003` | photos | combined folder                               | `BLOCKS/P+Q`                  |
+| 2026-07-12 | `DJI_202607121204_003` | photos | combined folder                               | `BLOCKS/P+Q`                  |
+| 2026-07-24 | `DJI_202607241301_016` | video  | one block                                     | `BLOCKS/H4`                   |

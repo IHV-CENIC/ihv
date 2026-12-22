@@ -702,12 +702,16 @@ done.
   Ca-Cc 2026-08-07 `_001` and Cd 2025-12-13 repair reruns on December 22. On December 22 we
   also chose to rerun the 14 oblique maps of the survey and put them on hold until then. The
   three oblique qualifiers failed: the prior held each oblique camera at the transpose of its
-  tag rotation, a sign fault that nadir rotations hide. Next: publish the fixed `ihv-odm`
-  image, rerun the Cd 2025-12-17 `_015` qualifier, and then run the other oblique sets. Combine
-  same-day sets of one block and one camera setting, but keep two sets apart when they overlap
-  by more than 50%, or by more than 20% while the second adds less than 20% new coverage. Wait:
-  the image build, our review of the Big joint map, and our choice of the production offset
-  mechanism. [Catalog survey](../tmp/tasks/map/catalog-heading-survey-1221/README.md),
+  tag rotation, a sign fault that nadir rotations hide. On the fixed image the Cd 2025-12-17
+  `_015` qualifier passed: 0 of 56 cameras over 20° from the tag, median 1.3° (34.4° before).
+  Each other oblique set now runs alone on that image, in two waves. For Cd 2025-12-17 we then
+  add one combined run, chosen on the measured footprints for the most coverage with the least
+  overlap. For other days, combine same-day sets of one block and one camera setting, but keep
+  two sets apart when they overlap by more than 50%, or by more than 20% while the second adds
+  less than 20% new coverage. Next: wave 2, then before and after views for our per-set
+  replacement decisions. Wait: the wave 1 trials, our review of the Big joint map, and our
+  choice of the production offset mechanism.
+  [Catalog survey](../tmp/tasks/map/catalog-heading-survey-1221/README.md),
   [trials](../tmp/tasks/map/catalog-pose-trial-1221/README.md),
   [holds](../tmp/tasks/map/catalog-quality-1222/README.md#holds-on-the-oblique-maps)
 
@@ -717,15 +721,20 @@ done.
   controls and the two replaced maps, then review the flagged maps. Wait: the sweep Pod.
   [Sweep](../tmp/tasks/map/catalog-quality-1222/README.md#row-and-hole-sweep)
 
-- [WAIT] Review the 69 unsorted sets that need a block decision, and the sorted tree for sets
-  to split or combine for whole-block coverage. On December 22 we approved moves of the
-  unsorted multispectral sets and a split of Big route sets into their routes. 24 unsorted Big
-  route flights feed 39 published maps, and the survey keys each source by its folder path, so
-  a move first needs a step that updates the catalog, journal, provenance, and policy paths.
-  The current splitter writes only to `BLOCKS/` folders. Wait: our decisions on each row of the
-  [sorting review](../tmp/tasks/map/catalog-quality-1222/sorting-review.md), on the path-update
-  step, and on the per-route split rule.
-  [Inputs](../tmp/tasks/map/catalog-quality-1222/README.md#sorting-review-inputs)
+- [/] Sort the 69 unsorted sets that need a block decision, and split the Big route sets into
+  their routes. On December 22 we decided every row of the
+  [sorting review](../tmp/tasks/map/catalog-quality-1222/sorting-review.md#decisions-of-december-22).
+  24 unsorted Big route flights feed 39 published maps, and the survey keys each source by its
+  folder path. So a move first needs a step that updates the old path in the catalog source
+  record, the survey journal, the map provenance, and the survey policy. The step runs only
+  when the file lists match, and it has a dry run first. A Big route flight splits by camera
+  position: a capture outside every route goes to the nearest route, and a route with under 5%
+  of the captures joins the nearest remaining route. A photo grid over touching blocks goes to
+  a combined folder. A video splits by segment, and a video with no main block goes to a new
+  `TOURS/` folder. Stray images stay with their set but do not count in block or route
+  decisions. The current splitter writes only to `BLOCKS/` folders. Next: build the path-update
+  step, then the route, segment, and `TOURS/` support in the sorter, then move in batches.
+  [Decisions](../tmp/tasks/map/catalog-quality-1222/README.md#sorting-decisions)
 
 - [SKIP] Qualify conditional replacement on the West S3 gateway after the storage owner deploys
   the Ceph fix. Verify that a matching ETag permits replacement and that two writers with the

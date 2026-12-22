@@ -98,8 +98,30 @@ image, the old module failed it at 57.9° and the fixed module passed at 0.000°
 checks passed with both. We stopped the two 0.5° trials. Their logs are in
 [../catalog-pose-trial-1221](../catalog-pose-trial-1221/).
 
-Next: publish the fixed `ihv-odm` image and run the Cd `_015` qualifier again with the 2°
-prior.
+Pipeline 99475 published the fixed image `ihv-odm@sha256:0da96a9c…` at 08:53 and passed lint,
+build, test, and titiler-cases. Its build log shows all seven self-test checks pass. The Cd
+`_015` qualifier ran again with the 2° prior on that image, from 08:53 to 09:09.
+
+| Cd 2025-12-17 `_015`          |  Old image | Fixed image |
+| ----------------------------- | ---------: | ----------: |
+| Cameras over 20° from the tag |   48 of 56 |     0 of 56 |
+| Median whole rotation         |      34.4° |        1.3° |
+| Largest whole rotation        |      60.2° |        2.5° |
+| Median image x-axis elevation | 20° to 30° |        0.5° |
+| Sparse points                 |     12,363 |      14,461 |
+| Pose gate bad cameras         |         10 |           0 |
+
+The fixed orthophoto covers 374 m² at 2.6 mm per pixel, so the set flew at about 5 m. The held
+map covered 402 m², so the footprints of the held maps give a fair size estimate.
+
+For the five Cd 2025-12-17 sets we decided to run each set alone, then one combined run that we
+choose on the measured footprints for the most coverage with the least overlap. On the held
+maps, `_011`/`_012` (65% overlap) and `_012`/`_013` (47% overlap, `_013` adds 15%) break the
+20% and 50% rule. `_015` overlaps `_014` by 23% and adds 2%, and it flew much lower.
+
+Wave 1 started at 09:46 on the fixed image: Cd `_011`, `_012`, `_013`, and `_014`, and H5
+`_010` and H2 `_003` again. Wave 2 runs the other seven sets: E `_001` and `_002`, Ce `_005`
+and `_006`, H4 2025-12-16 `_007` and `_008`, and H4 2026-01-07 `_001`.
 
 ## Sorting review inputs
 
@@ -124,3 +146,28 @@ A move of a set that feeds a published map needs new code first. The survey keys
 its folder path. A moved set would be qualified again, would come back as a duplicate product,
 and would fail registration with "Physical source identity collides with another URI". No code
 updates a source path after a move.
+
+## Sorting decisions
+
+We decided each part of the sorting review on December 22. The decisions and the destination of
+each row are in [sorting-review.md](sorting-review.md#decisions-of-december-22). In short:
+
+- A move waits for a path-update step for the catalog, the survey journal, the map provenance,
+  and the survey policy.
+- Big route flights split by camera position into their routes:
+  [counts per flight](route-split.json).
+- Photo grids over touching blocks go to combined folders. Videos split by segment. Tours go to
+  a new `TOURS/` folder.
+- Stray images stay with their set but do not count in block or route decisions.
+
+The review pages and their maps are local and not in Git. Each card drew the MRK capture
+positions, or the SRT positions of each video segment, over the PostGIS block outlines.
+
+Two decisions changed files on December 22. The recovery copy of the June 26 clips is in the
+[recovery record](../june26-untrunc-1220/README.md#copy-to-the-sorted-sets). Three rows of the
+live review decision sheet now have the action `ignore`: the two June 26 recovery folders and
+the I360 false start `20261017_105523_002`. The sheet is
+`/var/lib/map-ingestion/reports/unsorted-media-review-table-decisions.csv` on the
+`map-dagster-data-west-v1` volume, which the WebDAV Deployment mounts. We kept the earlier
+sheet beside it as `….csv.before-1222` (SHA-256 `1b4ef28d…`). The new sheet has SHA-256
+`5c2e62ea…`. The review table job drops rows with `ignore`.
