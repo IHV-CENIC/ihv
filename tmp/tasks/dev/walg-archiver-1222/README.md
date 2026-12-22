@@ -324,3 +324,10 @@ scheduled checks. Each receiver restarted once, and at 07:28 the six checks pass
 `nautilus-it-cpu07.fullerton.edu`, on the same site as gpu06. TimescaleDB passed in 230 s with
 no second read of any part: replay to `3B/A011BDA0` on timeline 84, and `timescaledb` opened
 with 1914 relations. So the fault belongs to gpu06, not to its site.
+
+At 09:56 UTC five WAL-G checks ran on `nautilus-it-gpu05.fullerton.edu` and failed with the
+same time-out. All six checks passed again at 10:11 UTC on other nodes. A probe at 10:24 UTC
+found the same TLS fault from gpu05 and gpu06, while a control Pod on
+`nautilus-it-cpu12.fullerton.edu` reached all three hosts.
+[Evidence](../data-protection-check-1222/README.md#tls-from-fullerton-gpu-05) So the profile
+`walg-archive` now holds gpu05 too.

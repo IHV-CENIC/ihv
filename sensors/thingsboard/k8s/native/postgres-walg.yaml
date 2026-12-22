@@ -66,6 +66,7 @@ spec:
                   - key: kubernetes.io/hostname
                     operator: NotIn
                     values: # node-exclusions: walg-archive
+                      - nautilus-it-gpu05.fullerton.edu
                       - nautilus-it-gpu06.fullerton.edu
       securityContext:
         runAsNonRoot: true
@@ -245,6 +246,7 @@ spec:
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: walg-archive
+                          - nautilus-it-gpu05.fullerton.edu
                           - nautilus-it-gpu06.fullerton.edu
           securityContext:
             runAsNonRoot: true
@@ -409,6 +411,7 @@ spec:
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: walg-archive
+                          - nautilus-it-gpu05.fullerton.edu
                           - nautilus-it-gpu06.fullerton.edu
           securityContext:
             runAsNonRoot: true
@@ -596,6 +599,7 @@ spec:
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: walg-archive
+                          - nautilus-it-gpu05.fullerton.edu
                           - nautilus-it-gpu06.fullerton.edu
           securityContext:
             runAsNonRoot: true

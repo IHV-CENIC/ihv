@@ -486,11 +486,12 @@ done.
           December 22 at 02:20 UTC with no restart: a receiver, a weekly base backup, and a
           15-minute check. The first base backup took 10.5 min, and the check passed at 02:38.
           [Production](tmp/tasks/dev/walg-archiver-1222/README.md#production)
-    - [/] Keep each WAL-G archive by our December 22 policy: a weekly base backup, at least 30
-      days of base backups and WAL, and a monthly check that restores the backups before it
+    - [WAIT] Keep each WAL-G archive by our December 22 policy: a weekly base backup, at least
+      30 days of base backups and WAL, and a monthly check that restores the backups before it
       deletes older ones. The purge also covers the 0.31 GB that the evicted first TimescaleDB
       backup left. The CVAT backup runs weekly since December 22 at 04:59 UTC, on Sunday at
-      09:17 UTC. [Retention](tmp/tasks/dev/walg-archiver-1222/README.md#retention)
+      09:17 UTC. [Retention](tmp/tasks/dev/walg-archiver-1222/README.md#retention) Wait: the
+      first purge reads of February 2 to 7.
       - [x] Add the CronJob `<archive>-retention` to each archive manifest: plan, restore in a
             scratch claim as large as the writer's data volume, then purge before the boundary.
             The six archives take days 2 to 7 of each month.
