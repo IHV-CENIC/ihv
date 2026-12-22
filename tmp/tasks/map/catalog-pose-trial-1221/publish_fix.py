@@ -1,13 +1,16 @@
 """Write the one-off Job that replaces one published ODM orthophoto with a trial map.
 
-Usage: python3 publish_fix.py SET OUT.yaml
+Usage: python3 publish_fix.py SET OUT.yaml [RUN]
+
+RUN names a later Job of the same set, such as r2, after a failed Job.
 
 With our per-set approvals of December 21 and 22, the Job runs these steps in one script and
 stops at the first failure:
 
 1. Copy every object of the published set prefix to the private archive prefix
    _backups/catalog-pose-fix-1221/<published prefix>, and check that the archive has the same
-   keys and sizes. An archive that exists and matches is kept. Any other archive stops the Job.
+   keys and sizes. A partial archive from a failed Job is completed with a copy-only sync. An
+   archive with a key or a size that the source does not have stops the Job.
 2. Convert the trial orthophoto to a COG with the options of the production full-resolution COG
    Job (ingestion/odm/direct/fullres_cog_jobs.py), and check its size and band count.
 3. Copy the trial ODM outputs to <published prefix>derivatives/odm-pose-1221/. The prefix must
@@ -114,13 +117,13 @@ listing "$P" > /work/source.tsv
 test -s /work/source.tsv
 if [ -n "$(S3 ls --recursive "s3://ihv-cenic/$A" | head -1)" ]; then
   listing "$A" > /work/archive.tsv
-  cmp /work/source.tsv /work/archive.tsv || {{ echo "archive exists and differs, stop"; exit 1; }}
-  echo "archive exists and matches"
-else
-  S3 cp --recursive --only-show-errors "s3://ihv-cenic/$P" "s3://ihv-cenic/$A"
-  listing "$A" > /work/archive.tsv
-  cmp /work/source.tsv /work/archive.tsv
+  if [ -n "$(comm -23 /work/archive.tsv /work/source.tsv | head -1)" ]; then echo "archive has keys or sizes that the source does not, stop"; exit 1; fi
+  echo "archive holds $(wc -l < /work/archive.tsv) of $(wc -l < /work/source.tsv) objects, copy the rest"
 fi
+# Without --delete, sync only copies. It skips an archive object of the same size that is newer than its source.
+S3 sync --only-show-errors "s3://ihv-cenic/$P" "s3://ihv-cenic/$A"
+listing "$A" > /work/archive.tsv
+cmp /work/source.tsv /work/archive.tsv
 echo "archive holds $(wc -l < /work/archive.tsv) objects, $(awk -F'\\t' '{{s+=$2}} END{{print s}}' /work/archive.tsv) bytes, same keys and sizes"
 S3 cp --only-show-errors /work/archive.tsv "s3://ihv-cenic/{ARCHIVE_ROOT}manifests/{key}.tsv"
 
@@ -170,6 +173,8 @@ def main() -> None:
     key, out = sys.argv[1], Path(sys.argv[2])
     spec = SETS[key]
     name = f"catalog-pose-publish-{key}-1221"
+    if len(sys.argv) > 3:
+        name += f"-{sys.argv[3]}"
     job = {
         "apiVersion": "batch/v1",
         "kind": "Job",
@@ -183,6 +188,13 @@ def main() -> None:
         },
         "spec": {
             "backoffLimit": 0,
+            # A node failure evicts the Pod with a DisruptionTarget condition. The Job then
+            # starts a new Pod, which resumes the archive. A script failure ends the Job.
+            "podFailurePolicy": {
+                "rules": [
+                    {"action": "Ignore", "onPodConditions": [{"type": "DisruptionTarget"}]}
+                ]
+            },
             # The archives hold 92 GB (Cd), 110 GB (Ca-Cc), and 224 GB (Big).
             "activeDeadlineSeconds": 21600,
             "template": {
