@@ -36,6 +36,17 @@
   Only then does it delete the backups and WAL older than the newest backup that is at least 30
   days old, and only while 4 or more backups remain. The six archives run on days 2 to 7 of
   each month. [Runbook](storage/recovery/walg/README.md#retention)
+- The WAL-G restore check skips the fsync of each extracted file and resumes a cut S3 read
+  (`WALG_TAR_DISABLE_FSYNC`, `WALG_S3_RANGE_BATCH_ENABLED`). One fsync per file on the Ceph
+  claim made the first tar part, about 1,300 catalog files, stream for more than two minutes,
+  and S3 cut the read each time. The runbook's Restore steps set the same two settings. All six
+  archives then passed the check, in 52 s to 230 s.
+  [Qualification](tmp/tasks/dev/walg-archiver-1222/README.md#qualification-of-the-monthly-run)
+- The registry profile `walg-archive` keeps the receivers and CronJobs of the six WAL-G
+  archives off `nautilus-it-gpu06.fullerton.edu`. From that node, TLS to NRP S3 and the NRP
+  registry timed out, and two TimescaleDB retention plans hung. Live since 07:28 UTC, when the
+  six checks passed.
+  [Node](tmp/tasks/dev/walg-archiver-1222/README.md#a-node-that-cannot-reach-nrp-s3)
 - The six WAL-G receivers run with `GOMAXPROCS=1` since 05:58 UTC, which stops their CPU
   throttling under the 120m limit.
   [Receiver CPU](tmp/tasks/dev/walg-archiver-1222/README.md#receiver-cpu)

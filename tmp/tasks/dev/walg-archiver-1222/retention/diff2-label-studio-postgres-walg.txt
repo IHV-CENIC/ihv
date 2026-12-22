@@ -1,0 +1,72 @@
+diff -u -N /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/LIVE-1577061114/batch.v1.CronJob.ihv-cenic.label-studio-postgres-walg-retention /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/MERGED-1445127125/batch.v1.CronJob.ihv-cenic.label-studio-postgres-walg-retention
+--- /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/LIVE-1577061114/batch.v1.CronJob.ihv-cenic.label-studio-postgres-walg-retention	2026-12-21 22:30:52
++++ /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/MERGED-1445127125/batch.v1.CronJob.ihv-cenic.label-studio-postgres-walg-retention	2026-12-21 22:30:52
+@@ -5,7 +5,7 @@
+     kubectl.kubernetes.io/last-applied-configuration: |
+       {"apiVersion":"batch/v1","kind":"CronJob","metadata":{"annotations":{},"labels":{"app.kubernetes.io/component":"retention","app.kubernetes.io/name":"label-studio-postgres-walg","app.kubernetes.io/part-of":"ihv-data-protection"},"name":"label-studio-postgres-walg-retention","namespace":"ihv-cenic"},"spec":{"concurrencyPolicy":"Forbid","failedJobsHistoryLimit":1,"jobTemplate":{"spec":{"activeDeadlineSeconds":7200,"backoffLimit":0,"podFailurePolicy":{"rules":[{"action":"Ignore","onPodConditions":[{"status":"True","type":"DisruptionTarget"}]}]},"template":{"metadata":{"labels":{"app.kubernetes.io/component":"retention","app.kubernetes.io/name":"label-studio-postgres-walg","app.kubernetes.io/part-of":"ihv-data-protection"}},"spec":{"activeDeadlineSeconds":7140,"affinity":{"nodeAffinity":{"requiredDuringSchedulingIgnoredDuringExecution":{"nodeSelectorTerms":[{"matchExpressions":[{"key":"topology.kubernetes.io/region","operator":"In","values":["us-west"]},{"key":"kubernetes.io/hostname","operator":"NotIn","values":["k8s-chase-ci-05.calit2.optiputer.net","hcc-chase-shor-c4705.unl.edu","nautilus02.hsrn.nyu.edu","ry-gpu-15.sdsc.optiputer.net","ry-gpu-16.sdsc.optiputer.net","nautilus-ext-gpu01.fullerton.edu","hcc-chase-shor-c4709.unl.edu","ucm-fiona01.ucmerced.edu","service-01.nrp.mghpcc.org"]}]}]}}},"automountServiceAccountToken":false,"containers":[{"command":["python3","-m","storage.recovery.walg.walg_retention","purge","--plan=/work/plan.json","--restore=/work/restore.txt"],"env":[{"name":"GOMAXPROCS","value":"1"},{"name":"WALG_COMPRESSION_METHOD","value":"lz4"},{"name":"WALG_S3_PREFIX","value":"s3://ihv-cenic/IHV/BACKUPS/walg/label-studio-postgres"},{"name":"AWS_ENDPOINT","value":"https://s3-east.nrp-nautilus.io"},{"name":"AWS_REGION","value":"us-east-1"},{"name":"AWS_S3_FORCE_PATH_STYLE","value":"true"},{"name":"AWS_ACCESS_KEY_ID","valueFrom":{"secretKeyRef":{"key":"AWS_ACCESS_KEY_ID","name":"s3-credentials"}}},{"name":"AWS_SECRET_ACCESS_KEY","valueFrom":{"secretKeyRef":{"key":"AWS_SECRET_ACCESS_KEY","name":"s3-credentials"}}},{"name":"WALG_RETAIN_MIN_BACKUPS","value":"4"}],"image":"gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-wal-g@sha256:563ebf5ccee37cd8838c68e072bf7d3ec52878e7b2f481f1a076211027365466","imagePullPolicy":"IfNotPresent","name":"purge","resources":{"limits":{"cpu":"120m","ephemeral-storage":"512Mi","memory":"300Mi"},"requests":{"cpu":"120m","ephemeral-storage":"512Mi","memory":"300Mi"}},"securityContext":{"allowPrivilegeEscalation":false,"capabilities":{"drop":["ALL"]},"readOnlyRootFilesystem":true},"volumeMounts":[{"mountPath":"/work","name":"work","readOnly":true},{"mountPath":"/tmp","name":"tmp"}]}],"imagePullSecrets":[{"name":"gitlab-registry-push"}],"initContainers":[{"command":["python3","-m","storage.recovery.walg.walg_retention","plan","--out=/work/plan.json","--check-file=/work/check-backup","--tools=/work/tools"],"env":[{"name":"GOMAXPROCS","value":"1"},{"name":"WALG_COMPRESSION_METHOD","value":"lz4"},{"name":"WALG_S3_PREFIX","value":"s3://ihv-cenic/IHV/BACKUPS/walg/label-studio-postgres"},{"name":"AWS_ENDPOINT","value":"https://s3-east.nrp-nautilus.io"},{"name":"AWS_REGION","value":"us-east-1"},{"name":"AWS_S3_FORCE_PATH_STYLE","value":"true"},{"name":"AWS_ACCESS_KEY_ID","valueFrom":{"secretKeyRef":{"key":"AWS_ACCESS_KEY_ID","name":"s3-credentials"}}},{"name":"AWS_SECRET_ACCESS_KEY","valueFrom":{"secretKeyRef":{"key":"AWS_SECRET_ACCESS_KEY","name":"s3-credentials"}}},{"name":"WALG_RETAIN_DAYS","value":"30"}],"image":"gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-wal-g@sha256:563ebf5ccee37cd8838c68e072bf7d3ec52878e7b2f481f1a076211027365466","imagePullPolicy":"IfNotPresent","name":"plan","resources":{"limits":{"cpu":"120m","ephemeral-storage":"512Mi","memory":"300Mi"},"requests":{"cpu":"120m","ephemeral-storage":"512Mi","memory":"300Mi"}},"securityContext":{"allowPrivilegeEscalation":false,"capabilities":{"drop":["ALL"]},"readOnlyRootFilesystem":true},"volumeMounts":[{"mountPath":"/work","name":"work"},{"mountPath":"/tmp","name":"tmp"}]},{"command":["/bin/sh","/work/tools/restore_check.sh"],"env":[{"name":"GOMAXPROCS","value":"1"},{"name":"RESTORE_WORK","value":"/work"},{"name":"RESTORE_SCRATCH","value":"/scratch"},{"name":"RESTORE_PG_BIN","value":"/usr/lib/postgresql/18/bin"},{"name":"RESTORE_WALG","value":"/work/tools/wal-g"},{"name":"WALG_COMPRESSION_METHOD","value":"lz4"},{"name":"WALG_S3_PREFIX","value":"s3://ihv-cenic/IHV/BACKUPS/walg/label-studio-postgres"},{"name":"AWS_ENDPOINT","value":"https://s3-east.nrp-nautilus.io"},{"name":"AWS_REGION","value":"us-east-1"},{"name":"AWS_S3_FORCE_PATH_STYLE","value":"true"},{"name":"AWS_ACCESS_KEY_ID","valueFrom":{"secretKeyRef":{"key":"AWS_ACCESS_KEY_ID","name":"s3-credentials"}}},{"name":"AWS_SECRET_ACCESS_KEY","valueFrom":{"secretKeyRef":{"key":"AWS_SECRET_ACCESS_KEY","name":"s3-credentials"}}}],"image":"gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-wal-g@sha256:563ebf5ccee37cd8838c68e072bf7d3ec52878e7b2f481f1a076211027365466","imagePullPolicy":"IfNotPresent","name":"restore","resources":{"limits":{"cpu":"1200m","ephemeral-storage":"1Gi","memory":"1200Mi"},"requests":{"cpu":"1200m","ephemeral-storage":"1Gi","memory":"1200Mi"}},"securityContext":{"allowPrivilegeEscalation":false,"capabilities":{"drop":["ALL"]},"readOnlyRootFilesystem":true},"volumeMounts":[{"mountPath":"/work","name":"work"},{"mountPath":"/scratch","name":"scratch"},{"mountPath":"/tmp","name":"tmp"}]}],"restartPolicy":"Never","securityContext":{"fsGroup":26,"runAsGroup":26,"runAsNonRoot":true,"runAsUser":26,"seccompProfile":{"type":"RuntimeDefault"}},"volumes":[{"emptyDir":{"sizeLimit":"512Mi"},"name":"work"},{"emptyDir":{"sizeLimit":"256Mi"},"name":"tmp"},{"ephemeral":{"volumeClaimTemplate":{"metadata":{"labels":{"app.kubernetes.io/component":"retention","app.kubernetes.io/name":"label-studio-postgres-walg"}},"spec":{"accessModes":["ReadWriteOnce"],"resources":{"requests":{"storage":"10Gi"}},"storageClassName":"rook-ceph-block"}}},"name":"scratch"}]}},"ttlSecondsAfterFinished":86400}},"schedule":"37 10 7 * *","startingDeadlineSeconds":3600,"successfulJobsHistoryLimit":1}}
+   creationTimestamp: "2026-12-22T06:12:12Z"
+-  generation: 1
++  generation: 2
+   labels:
+     app.kubernetes.io/component: retention
+     app.kubernetes.io/name: label-studio-postgres-walg
+@@ -244,6 +244,7 @@
+           schedulerName: default-scheduler
+           securityContext:
+             fsGroup: 26
++            fsGroupChangePolicy: OnRootMismatch
+             runAsGroup: 26
+             runAsNonRoot: true
+             runAsUser: 26
+@@ -257,21 +258,9 @@
+           - emptyDir:
+               sizeLimit: 256Mi
+             name: tmp
+-          - ephemeral:
+-              volumeClaimTemplate:
+-                metadata:
+-                  labels:
+-                    app.kubernetes.io/component: retention
+-                    app.kubernetes.io/name: label-studio-postgres-walg
+-                spec:
+-                  accessModes:
+-                  - ReadWriteOnce
+-                  resources:
+-                    requests:
+-                      storage: 10Gi
+-                  storageClassName: rook-ceph-block
+-                  volumeMode: Filesystem
+-            name: scratch
++          - name: scratch
++            persistentVolumeClaim:
++              claimName: label-studio-postgres-walg-retention-scratch
+       ttlSecondsAfterFinished: 86400
+   schedule: 37 10 7 * *
+   startingDeadlineSeconds: 3600
+diff -u -N /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/LIVE-1577061114/v1.PersistentVolumeClaim.ihv-cenic.label-studio-postgres-walg-retention-scratch /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/MERGED-1445127125/v1.PersistentVolumeClaim.ihv-cenic.label-studio-postgres-walg-retention-scratch
+--- /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/LIVE-1577061114/v1.PersistentVolumeClaim.ihv-cenic.label-studio-postgres-walg-retention-scratch	2026-12-21 22:30:51
++++ /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/MERGED-1445127125/v1.PersistentVolumeClaim.ihv-cenic.label-studio-postgres-walg-retention-scratch	2026-12-21 22:30:51
+@@ -0,0 +1,23 @@
++apiVersion: v1
++kind: PersistentVolumeClaim
++metadata:
++  creationTimestamp: "2026-12-22T06:30:51Z"
++  finalizers:
++  - kubernetes.io/pvc-protection
++  labels:
++    app.kubernetes.io/component: retention
++    app.kubernetes.io/name: label-studio-postgres-walg
++    app.kubernetes.io/part-of: ihv-data-protection
++  name: label-studio-postgres-walg-retention-scratch
++  namespace: ihv-cenic
++  uid: 02e8bcbc-c481-4007-9dd1-1eb27841cf7d
++spec:
++  accessModes:
++  - ReadWriteOnce
++  resources:
++    requests:
++      storage: 10Gi
++  storageClassName: rook-ceph-block
++  volumeMode: Filesystem
++status:
++  phase: Pending

@@ -1,0 +1,38 @@
+nvidia driver modules are not yet loaded, invoking runc directly
+06:59:50 fetch base_000000010000000000000008
+INFO: 2026/12/22 06:59:50.843333 Selecting the backup with name base_000000010000000000000008...
+INFO: 2026/12/22 06:59:50.843854 Backup to fetch will be searched in storages: [default]
+INFO: 2026/12/22 07:00:00.544662 Finished extraction of part_001.tar.lz4
+INFO: 2026/12/22 07:00:00.780711 Finished extraction of pg_control.tar.lz4
+INFO: 2026/12/22 07:00:00.780737 
+Backup extraction complete.
+07:00:00 replay from base_000000010000000000000008
+WARNING:  database "postgres" has a collation version mismatch
+DETAIL:  The database was created using collation version 2.31, but the operating system provides version 2.41.
+HINT:  Rebuild all objects in this database that use the default collation and run ALTER DATABASE postgres REFRESH COLLATION VERSION, or build PostgreSQL with the right library version.
+07:00:20 the server left recovery
+WARNING:  database "postgres" has a collation version mismatch
+DETAIL:  The database was created using collation version 2.31, but the operating system provides version 2.41.
+HINT:  Rebuild all objects in this database that use the default collation and run ALTER DATABASE postgres REFRESH COLLATION VERSION, or build PostgreSQL with the right library version.
+WARNING:  database "postgres" has a collation version mismatch
+DETAIL:  The database was created using collation version 2.31, but the operating system provides version 2.41.
+HINT:  Rebuild all objects in this database that use the default collation and run ALTER DATABASE postgres REFRESH COLLATION VERSION, or build PostgreSQL with the right library version.
+WARNING:  database "postgres" has a collation version mismatch
+DETAIL:  The database was created using collation version 2.31, but the operating system provides version 2.41.
+HINT:  Rebuild all objects in this database that use the default collation and run ALTER DATABASE postgres REFRESH COLLATION VERSION, or build PostgreSQL with the right library version.
+WARNING:  database "cvat" has a collation version mismatch
+DETAIL:  The database was created using collation version 2.31, but the operating system provides version 2.41.
+HINT:  Rebuild all objects in this database that use the default collation and run ALTER DATABASE cvat REFRESH COLLATION VERSION, or build PostgreSQL with the right library version.
+WARNING:  database "postgres" has a collation version mismatch
+DETAIL:  The database was created using collation version 2.31, but the operating system provides version 2.41.
+HINT:  Rebuild all objects in this database that use the default collation and run ALTER DATABASE postgres REFRESH COLLATION VERSION, or build PostgreSQL with the right library version.
+07:00:21 restore check passed
+backup=base_000000010000000000000008
+redo_done=0/A000168
+last_transaction=
+segments=4
+in_recovery=f
+timeline=2
+database=cvat relations=873
+database=postgres relations=415
+result=ok

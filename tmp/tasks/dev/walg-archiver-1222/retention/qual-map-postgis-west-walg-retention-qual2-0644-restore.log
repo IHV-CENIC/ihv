@@ -1,0 +1,47 @@
+06:44:28 fetch base_000000100000007500000014
+INFO: 2026/12/22 06:44:28.370281 Selecting the backup with name base_000000100000007500000014...
+INFO: 2026/12/22 06:44:28.370814 Backup to fetch will be searched in storages: [default]
+INFO: 2026/12/22 06:44:30.482773 Finished extraction of part_009.tar.lz4
+INFO: 2026/12/22 06:44:37.457420 Finished extraction of part_004.tar.lz4
+INFO: 2026/12/22 06:44:37.962749 Finished extraction of part_007.tar.lz4
+INFO: 2026/12/22 06:44:37.963105 Finished extraction of part_010.tar.lz4
+INFO: 2026/12/22 06:44:39.321831 Finished extraction of part_008.tar.lz4
+INFO: 2026/12/22 06:44:39.872217 Finished extraction of part_002.tar.lz4
+INFO: 2026/12/22 06:44:40.324048 Finished extraction of part_015.tar.lz4
+INFO: 2026/12/22 06:44:41.712493 Finished extraction of part_005.tar.lz4
+INFO: 2026/12/22 06:44:41.819365 Finished extraction of part_011.tar.lz4
+INFO: 2026/12/22 06:44:43.850394 Finished extraction of part_006.tar.lz4
+INFO: 2026/12/22 06:44:45.044498 Finished extraction of part_013.tar.lz4
+INFO: 2026/12/22 06:44:45.400581 Finished extraction of part_014.tar.lz4
+INFO: 2026/12/22 06:44:48.497355 Finished extraction of part_016.tar.lz4
+INFO: 2026/12/22 06:44:48.616115 Finished extraction of part_019.tar.lz4
+INFO: 2026/12/22 06:44:50.237408 Finished extraction of part_012.tar.lz4
+INFO: 2026/12/22 06:44:50.478022 Finished extraction of part_017.tar.lz4
+INFO: 2026/12/22 06:44:53.428224 Finished extraction of part_018.tar.lz4
+INFO: 2026/12/22 06:44:59.988285 Finished extraction of part_020.tar.lz4
+INFO: 2026/12/22 06:45:00.768959 Finished extraction of part_003.tar.lz4
+INFO: 2026/12/22 06:45:34.907870 Finished extraction of part_021.tar.lz4
+INFO: 2026/12/22 06:46:43.524532 Finished extraction of part_001.tar.lz4
+ERROR: 2026/12/22 06:46:43.524554 Extraction error in part_001.tar.lz4: extractOne: Interpret failed: copy failed: read object content from "default": unexpected EOF
+WARNING: 2026/12/22 06:46:43.524578 1 files failed to download: [part_001.tar.lz4]. Going to sleep and retry downloading them.
+WARNING: 2026/12/22 06:46:43.524585 retries left: 14
+INFO: 2026/12/22 06:49:30.043369 Finished extraction of part_001.tar.lz4
+ERROR: 2026/12/22 06:49:30.043392 Extraction error in part_001.tar.lz4: extractOne: Interpret failed: copy failed: read object content from "default": unexpected EOF
+WARNING: 2026/12/22 06:49:30.043415 1 files failed to download: [part_001.tar.lz4]. Going to sleep and retry downloading them.
+WARNING: 2026/12/22 06:49:30.043421 retries left: 13
+INFO: 2026/12/22 06:53:24.713091 Finished extraction of part_001.tar.lz4
+INFO: 2026/12/22 06:53:25.116121 Finished extraction of pg_control.tar.lz4
+INFO: 2026/12/22 06:53:25.116152 
+Backup extraction complete.
+06:53:25 replay from base_000000100000007500000014
+06:53:55 the server left recovery
+06:53:56 restore check passed
+backup=base_000000100000007500000014
+redo_done=75/33197150
+last_transaction=2026-12-22 06:49:51.907597+00
+segments=35
+in_recovery=f
+timeline=17
+database=ihv-cenic relations=1002
+database=postgres relations=415
+result=ok

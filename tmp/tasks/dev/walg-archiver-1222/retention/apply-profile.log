@@ -1,0 +1,77 @@
+07:21:59 wait for a window after a scheduled check
+07:27:06 window open, no check Job is active
+07:27:08 apply vision/label-studio/k8s/label-studio-postgres-walg.yaml at bd14909ad
+deployment.apps/label-studio-postgres-walg-receiver configured
+cronjob.batch/label-studio-postgres-walg-backup configured
+cronjob.batch/label-studio-postgres-walg-check configured
+persistentvolumeclaim/label-studio-postgres-walg-retention-scratch unchanged
+cronjob.batch/label-studio-postgres-walg-retention configured
+Waiting for deployment "label-studio-postgres-walg-receiver" rollout to finish: 0 of 1 updated replicas are available...
+deployment "label-studio-postgres-walg-receiver" successfully rolled out
+07:27:15 apply k8s/monitoring/alert-audit-postgres-walg.yaml at bd14909ad
+deployment.apps/ihv-alert-audit-postgres-walg-receiver configured
+cronjob.batch/ihv-alert-audit-postgres-walg-backup configured
+cronjob.batch/ihv-alert-audit-postgres-walg-check configured
+persistentvolumeclaim/ihv-alert-audit-postgres-walg-retention-scratch unchanged
+cronjob.batch/ihv-alert-audit-postgres-walg-retention configured
+Waiting for deployment "ihv-alert-audit-postgres-walg-receiver" rollout to finish: 0 of 1 updated replicas are available...
+deployment "ihv-alert-audit-postgres-walg-receiver" successfully rolled out
+07:27:26 apply vision/cvat/k8s/cvat-postgres-walg.yaml at bd14909ad
+deployment.apps/cvat-postgres-walg-receiver configured
+cronjob.batch/cvat-postgres-walg-backup configured
+cronjob.batch/cvat-postgres-walg-check configured
+persistentvolumeclaim/cvat-postgres-walg-retention-scratch unchanged
+cronjob.batch/cvat-postgres-walg-retention configured
+Waiting for deployment "cvat-postgres-walg-receiver" rollout to finish: 0 out of 1 new replicas have been updated...
+Waiting for deployment "cvat-postgres-walg-receiver" rollout to finish: 0 out of 1 new replicas have been updated...
+Waiting for deployment "cvat-postgres-walg-receiver" rollout to finish: 0 out of 1 new replicas have been updated...
+Waiting for deployment "cvat-postgres-walg-receiver" rollout to finish: 0 of 1 updated replicas are available...
+deployment "cvat-postgres-walg-receiver" successfully rolled out
+07:27:36 apply map/k8s/postgis-west-walg.yaml at bd14909ad
+deployment.apps/map-postgis-west-walg-receiver configured
+cronjob.batch/map-postgis-west-walg-backup configured
+cronjob.batch/map-postgis-west-walg-check configured
+persistentvolumeclaim/map-postgis-west-walg-retention-scratch unchanged
+cronjob.batch/map-postgis-west-walg-retention configured
+Waiting for deployment "map-postgis-west-walg-receiver" rollout to finish: 0 of 1 updated replicas are available...
+deployment "map-postgis-west-walg-receiver" successfully rolled out
+07:27:43 apply sensors/thingsboard/k8s/native/postgres-walg.yaml at bd14909ad
+deployment.apps/thingsboard-native-postgres-walg-receiver configured
+cronjob.batch/thingsboard-native-postgres-walg-backup configured
+cronjob.batch/thingsboard-native-postgres-walg-check configured
+persistentvolumeclaim/thingsboard-native-postgres-walg-retention-scratch unchanged
+cronjob.batch/thingsboard-native-postgres-walg-retention configured
+Waiting for deployment "thingsboard-native-postgres-walg-receiver" rollout to finish: 0 of 1 updated replicas are available...
+deployment "thingsboard-native-postgres-walg-receiver" successfully rolled out
+07:27:51 apply sensors/influxdb/runtime/timescaledb-walg.yaml at bd14909ad
+deployment.apps/thingsboard-timescaledb-walg-receiver configured
+cronjob.batch/thingsboard-timescaledb-walg-backup configured
+cronjob.batch/thingsboard-timescaledb-walg-check configured
+persistentvolumeclaim/thingsboard-timescaledb-walg-retention-scratch unchanged
+cronjob.batch/thingsboard-timescaledb-walg-retention configured
+Waiting for deployment "thingsboard-timescaledb-walg-receiver" rollout to finish: 0 out of 1 new replicas have been updated...
+Waiting for deployment "thingsboard-timescaledb-walg-receiver" rollout to finish: 0 out of 1 new replicas have been updated...
+Waiting for deployment "thingsboard-timescaledb-walg-receiver" rollout to finish: 0 out of 1 new replicas have been updated...
+Waiting for deployment "thingsboard-timescaledb-walg-receiver" rollout to finish: 0 of 1 updated replicas are available...
+deployment "thingsboard-timescaledb-walg-receiver" successfully rolled out
+07:28:00 settle 30 s, then run one check Job for each archive
+job.batch/label-studio-postgres-walg-check-img-0728 created
+job.batch/ihv-alert-audit-postgres-walg-check-img-0728 created
+job.batch/cvat-postgres-walg-check-img-0728 created
+job.batch/map-postgis-west-walg-check-img-0728 created
+job.batch/thingsboard-native-postgres-walg-check-img-0728 created
+job.batch/thingsboard-timescaledb-walg-check-img-0728 created
+job.batch/label-studio-postgres-walg-check-img-0728 condition met
+07:28:41 PASS label-studio-postgres-walg-check-img-0728
+job.batch/ihv-alert-audit-postgres-walg-check-img-0728 condition met
+07:28:43 PASS ihv-alert-audit-postgres-walg-check-img-0728
+job.batch/cvat-postgres-walg-check-img-0728 condition met
+07:28:44 PASS cvat-postgres-walg-check-img-0728
+job.batch/map-postgis-west-walg-check-img-0728 condition met
+07:28:46 PASS map-postgis-west-walg-check-img-0728
+job.batch/thingsboard-native-postgres-walg-check-img-0728 condition met
+07:28:47 PASS thingsboard-native-postgres-walg-check-img-0728
+job.batch/thingsboard-timescaledb-walg-check-img-0728 condition met
+07:28:49 PASS thingsboard-timescaledb-walg-check-img-0728
+07:28:50 done, no retention Job started
+exit=0

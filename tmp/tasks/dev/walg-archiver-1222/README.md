@@ -235,8 +235,8 @@ From 05:57:14 to 05:58:10 UTC, a script applied the six manifests as committed a
 between two scheduled checks. Each receiver got `GOMAXPROCS=1`, and the ThingsBoard native
 CronJobs got requests equal to their limits. Each receiver restarted once. At 05:58 one check
 Job for each archive passed: the slot was active and `reserved`, and `wal-verify` found no gap.
-All six receivers now run on `nautilus-it-cpu17.fullerton.edu`. [Script](receivers/apply.sh)
-[Log](receivers/apply.log) [Diffs](receivers/)
+At 05:58 all six receivers ran on `nautilus-it-cpu17.fullerton.edu`.
+[Script](receivers/apply.sh) [Log](receivers/apply.log) [Diffs](receivers/)
 
 ### Admission refused the scratch volume
 
@@ -254,3 +254,73 @@ the Pod sets `fsGroupChangePolicy: OnRootMismatch`. A standing claim keeps the f
 failed run, so `restore_check.sh` now removes them before the fetch. It also fails when a
 database does not open, and it stops the restored server when it ends early. A test gives one
 database a locale that the system lacks, and the script now fails on it.
+
+### Qualification of the monthly run
+
+We started Jobs from the six retention CronJobs in five rounds. No backup is 30 days old yet,
+so each run restored the newest backup and deleted nothing (`purge: none`). The first run with
+a boundary comes in February. [Jobs](retention/) [Watch logs](retention/watch.log)
+
+Round 1 started at 06:31 UTC on `563ebf5c`. CVAT, Map, alert audit, and Label Studio passed.
+The TimescaleDB plan stopped with `user: unknown userid 101`, because `ihv-wal-g` knows only
+UID 26. Commit `b7314d4f7` runs the Pod as UID 26 and only the Spilo restore step as 101:103.
+The run at 06:33 then passed its plan. Round 2 started at 06:44 on `51ceae1b`, and the four
+small archives passed again.
+
+### The restore stalled on the first tar part
+
+The ThingsBoard native and TimescaleDB restores read `part_001` five times each from 06:32, and
+each read ended with `read object content from "default": unexpected EOF`. The 17 other parts
+of ThingsBoard native, 3.3 GiB in all, finished within one minute. Map read `part_001` again
+once in round 1 and twice in round 2, and then passed.
+
+`part_001` holds the start of the data directory: `base/1`, `base/4`, `base/5`, and the catalog
+of the database. For ThingsBoard native, that is about 1,300 files and 39 MiB. WAL-G wrote one
+file each 0.1 s, because it calls fsync after each file on the Ceph block claim. So the part
+streamed for 2 min 15 s to 2 min 30 s, and S3 cut the read each time. WAL-G then reads the
+whole part again, so no attempt could finish.
+
+Commit `7f9c0f619` sets `WALG_TAR_DISABLE_FSYNC` and `WALG_S3_RANGE_BATCH_ENABLED` to `true` in
+each restore step. Both are WAL-G v3.0.10 settings. PostgreSQL syncs the data directory itself
+when recovery starts, and a cut read now resumes at its last byte. The runbook's Restore steps
+set the same two settings, because a real restore of these archives would stall in the same
+way. At 06:57 we stopped the two stalled Jobs. Their claims stay, and the next run removes the
+partial files. [Logs](retention/stalled-0631/) [Stop](retention/stalled-0631/delete.txt)
+
+Round 3 started at 06:59 on `7f9c0f619`. Five archives passed with no second read of any part:
+
+| Archive            | Run   | Replay end    | Timeline | Relations of the database |
+| ------------------ | ----- | ------------- | -------- | ------------------------- |
+| CVAT               | 57 s  | `0/A000168`   | 2        | `cvat` 873                |
+| Alert audit        | 52 s  | `16/95007AE8` | 6        | `ihv_alert_audit` 432     |
+| Label Studio       | 62 s  | `0/2500C440`  | 2        | `label_studio` 997        |
+| Map PostGIS West   | 101 s | `75/3517CA18` | 17       | `ihv-cenic` 1002          |
+| ThingsBoard native | 111 s | `8E/140A2388` | 12       | `thingsboard` 1755        |
+
+In round 2 the four small archives took 153 s to 584 s.
+
+### A node that cannot reach NRP S3
+
+The TimescaleDB runs of round 3 (06:59) and round 4 (07:06) both ran on
+`nautilus-it-gpu06.fullerton.edu`. In each, `wal-g backup-list` did not answer, and the plan
+stopped at its 300 s limit. At 07:06 the same command answered in 2 s from the receiver. From
+the plan container on gpu06, the TCP connection to `s3-east` opened in 0.14 s, but the TLS
+handshake timed out. TLS to `s3-west` and `gitlab-registry.nrp-nautilus.io` also timed out, and
+TLS to `github.com` took 0.07 s. [Probes](retention/gpu06-tls-probe.txt)
+
+The registry already kept gpu06 out of the CVAT backups after three failures on November 19. No
+list of the WAL-G workloads held it. The new profile `walg-archive` holds gpu06, and each
+receiver and CronJob of the six archives now reads it. A test checks that each Pod avoids every
+node of the profile.
+
+At 07:05:00 the ThingsBoard native receiver lost its replication stream with
+`receive message failed: unexpected EOF`. The container restarted at 07:05:01 and resumed from
+its slot. The primary `thingsboard-native-postgres-5` did not change, and the check at 07:11
+passed.
+
+From 07:27:08 to 07:28:00 a script applied the six manifests at `bd14909ad` between two
+scheduled checks. Each receiver restarted once, and at 07:28 the six checks passed.
+[Apply](retention/apply-profile.log) Round 5 started at 07:29 on
+`nautilus-it-cpu07.fullerton.edu`, on the same site as gpu06. TimescaleDB passed in 230 s with
+no second read of any part: replay to `3B/A011BDA0` on timeline 84, and `timescaledb` opened
+with 1914 relations. So the fault belongs to gpu06, not to its site.

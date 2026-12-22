@@ -1,0 +1,1 @@
+{"step": "plan", "ok": false, "error": "RetentionError: wal-g backup-list exited 1: ERROR: 2026/12/22 06:31:45.415627 user: unknown userid 101"}

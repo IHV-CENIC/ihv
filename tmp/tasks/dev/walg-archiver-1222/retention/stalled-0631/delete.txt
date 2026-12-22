@@ -1,0 +1,6 @@
+2026-12-22T06:57:10Z
+job.batch "thingsboard-native-postgres-walg-retention-qual-0631" deleted from nrp-thingsboard namespace
+job.batch "thingsboard-timescaledb-walg-retention-qual-0633" deleted from nrp-thingsboard namespace
+NAME                                                 STATUS   SIZE
+thingsboard-native-postgres-walg-retention-scratch   Bound    40Gi
+thingsboard-timescaledb-walg-retention-scratch       Bound    100Gi

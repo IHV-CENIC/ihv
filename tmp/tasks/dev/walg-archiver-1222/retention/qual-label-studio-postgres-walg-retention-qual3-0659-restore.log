@@ -1,0 +1,20 @@
+nvidia driver modules are not yet loaded, invoking runc directly
+06:59:50 fetch base_000000010000000000000023
+INFO: 2026/12/22 06:59:50.834792 Selecting the backup with name base_000000010000000000000023...
+INFO: 2026/12/22 06:59:50.835472 Backup to fetch will be searched in storages: [default]
+INFO: 2026/12/22 06:59:53.550715 Finished extraction of part_001.tar.lz4
+INFO: 2026/12/22 06:59:53.766675 Finished extraction of pg_control.tar.lz4
+INFO: 2026/12/22 06:59:53.766689 
+Backup extraction complete.
+06:59:53 replay from base_000000010000000000000023
+07:00:23 the server left recovery
+07:00:24 restore check passed
+backup=base_000000010000000000000023
+redo_done=0/2500C440
+last_transaction=2026-12-22 04:12:59.601478+00
+segments=4
+in_recovery=f
+timeline=2
+database=label_studio relations=997
+database=postgres relations=415
+result=ok

@@ -6,6 +6,8 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 commit=$1
+# With --checks-only, start no retention Job. A running one must keep its scratch claim alone.
+checks_only=${2:-}
 out=tmp/tasks/dev/walg-archiver-1222/retention
 log() { printf '%s %s\n' "$(date -u +%H:%M:%S)" "$*"; }
 
@@ -60,6 +62,10 @@ for entry in "${archives[@]}"; do
   kubectl -n "$ns" logs "job/$job" -c check >"$out/check-$name.log" 2>&1 || true
 done
 
+if [[ "$checks_only" == --checks-only ]]; then
+  log "done, no retention Job started"
+  exit 0
+fi
 log "start one retention Job for each archive"
 for entry in "${archives[@]}"; do
   read -r ns _ name <<<"$entry"

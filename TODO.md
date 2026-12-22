@@ -473,17 +473,20 @@ done.
             scratch claim as large as the writer's data volume, then purge before the boundary.
             The six archives take days 2 to 7 of each month.
             [Runbook](storage/recovery/walg/README.md#retention)
-      - [/] Apply the six CronJobs and run one Job from each. With no backup 30 days old, each
-        run restores the oldest backup and deletes nothing. On December 22 NRP admission
-        refused the `ephemeral` scratch volume, so each archive now has a standing scratch
-        claim. Next: apply the claims and run the six Jobs.
-        [Admission](tmp/tasks/dev/walg-archiver-1222/README.md#admission-refused-the-scratch-volume)
-      - [/] Fail the restore check when a database does not open, and remove the files of an
-        earlier run from the standing claim. `restore_check.sh` does both, and its tests pass.
-        Next: publish `ihv-wal-g` and move the pins before the first scheduled run on
-        January 2.
+      - [x] Apply the six CronJobs and run one Job from each. Done December 22: with standing
+            scratch claims, no fsync per extracted file, resumed S3 reads, and the node profile
+            `walg-archive`, each archive restored its newest backup and deleted nothing.
+            TimescaleDB took 230 s and opened `timescaledb 1914` relations.
+            [Qualification](tmp/tasks/dev/walg-archiver-1222/README.md#qualification-of-the-monthly-run)
+      - [x] Fail the restore check when a database does not open, and remove the files of an
+            earlier run from the standing claim. Done December 22: `ihv-wal-g` `51ceae1b`
+            carries both, and the six archives run it.
+      - [WAIT] Read the first purge of each archive in its run on February 2 to 7. Wait: no
+        backup is 30 days old before January 21, so the January runs delete nothing.
     - [ ] Run a TimescaleDB restore drill: copy `wal-g` into the Spilo image and restore the
-          newest backup in a scratch Pod. Compare row counts with the live database.
+          newest backup in a scratch Pod. Compare row counts with the live database. The
+          monthly retention check now restores in the Spilo image and opens each database: on
+          December 22 it replayed to `3B/A011BDA0` on timeline 84. Left: the row counts.
     - [WAIT] Move the four CloudNativePG archives to the WAL-G archiver before the operator
       reaches 1.31.0: ThingsBoard native, Map PostGIS West, alert audit, and Label Studio. On
       December 22 WAL-G started next to the barman archive of all four, with no restart, and
