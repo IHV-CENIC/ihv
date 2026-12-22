@@ -43,6 +43,7 @@ def _context() -> AlertMessageContext:
         pod_name="digest-pod",
         subject_prefix="[IHV Prometheus]",
         body=TEXT,
+        severity="warning",
     )
 
 
@@ -205,6 +206,25 @@ def test_send_digest_emails_first_then_posts_to_slack(delivery) -> None:
         '["nrp-thingsboard","prometheus-alert-digest","warning-alerts"]'
     ]
     assert record["last_reason"] == TITLE
+
+
+def test_each_digest_of_one_identity_continues_one_email_thread(delivery) -> None:
+    """Stack warning digests in one conversation, whatever their age."""
+    store = FileAlertStateStore(delivery["path"])
+    send_digest(DIGEST, state=store.load(), state_owner=store, record=_record)
+    state = store.load()
+    key = '["nrp-thingsboard","prometheus-alert-digest","warning-alerts"]'
+    state["resources"][key]["status_since"] = "2026-01-01T00:00:00+00:00"
+    store.write(state)
+    send_digest(DIGEST, state=store.load(), state_owner=store, record=_record)
+
+    first, second = delivery["sent"]
+    assert first["Subject"] == second["Subject"] == f"[{DIGEST.namespace}] {TITLE}"
+    assert first["In-Reply-To"] is None
+    assert second["In-Reply-To"] == second["References"] == first["Message-ID"]
+    assert _saved(delivery["path"])["resources"][key]["thread"]["last"] == str(
+        second["Message-ID"]
+    )
 
 
 def test_disabled_email_still_records_the_window(delivery, monkeypatch, capsys) -> None:

@@ -82,6 +82,8 @@ contains these files:
 - `k8s.alerting.state_kubernetes` - In-cluster CronJob annotation state backend
 - `k8s.alerting.state_runtime` - Selects the local file or Kubernetes annotation state store.
   Both stores have the same `load` and `write` methods
+- `k8s.alerting.threads` - Email thread rules: one subject for each alert incident, or one
+  generic subject for warnings
 - `k8s.alerting.notification` - Transition selection and SMTP message composition
 - `k8s.alerting.smtp` - SMTP configuration, security, authentication, and delivery
 - `k8s.alerting.delivery` - Audited send ordering that makes an accepted delivery recoverable

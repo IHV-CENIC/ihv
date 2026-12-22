@@ -44,12 +44,13 @@ done.
 
 ### Priority
 
-- [WAIT] Mirror the whole `ihv-cenic` bucket outside the West Ceph cluster. The bucket holds 21.0
-  TiB in 2.07 million current objects. Choose the target: the NRP HA pool, which keeps copies at
-  West, Central, and East, or a new versioned bucket on the East pool, which our keys reach now.
-  The NRP admins issue HA keys, and a full HA mirror needs about 105 TiB of raw disk. The copy
-  only adds files and never deletes. Wait: our choice of target, and HA keys from the NRP admins
-  if we choose HA. [Facts](tmp/tasks/map/source-path-update-1222/README.md#deletes-and-s3-versioning)
+- [WAIT] Mirror the whole `ihv-cenic` bucket outside the West Ceph cluster. The bucket holds
+  21.0 TiB in 2.07 million current objects. Choose the target: the NRP HA pool, which keeps
+  copies at West, Central, and East, or a new versioned bucket on the East pool, which our keys
+  reach now. The NRP admins issue HA keys, and a full HA mirror needs about 105 TiB of raw
+  disk. The copy only adds files and never deletes. Wait: our choice of target, and HA keys
+  from the NRP admins if we choose HA.
+  [Facts](tmp/tasks/map/source-path-update-1222/README.md#deletes-and-s3-versioning)
 
 - [WAIT] Stop the stream time-outs of the WAL-G receivers. Since 05:11 UTC on December 22 the
   Map PostGIS West receiver restarted 14 times, and the ThingsBoard native receiver 3 times,
@@ -137,20 +138,28 @@ done.
   the watch findings. Wait: our approval to start.
   [Plan](tmp/tasks/k8s/version-audit-1222/README.md#plan)
 
-- [ ] Make each alert one email thread and one Slack thread. A recovery mail now has another
-      subject than its failure, such as `... failed exit 1` and `... recovered` from
-      `k8s/alerting/notification.py`, so Gmail splits them. Some different alerts share one
-      subject, so they stack in one thread.
-  - [ ] Reuse the subject of the first notification of an alert on each repeat and on its
+<!-- working-on: Make each alert one email thread and one Slack thread -->
+
+- [/] Make each alert one email thread and one Slack thread. A recovery mail now has another
+  subject than its failure, such as `... failed exit 1` and `... recovered` from
+  `k8s/alerting/notification.py`, so Gmail splits them. Some different alerts share one
+  subject, so they stack in one thread.
+  - [x] Reuse the subject of the first notification of an alert on each repeat and on its
         recovery. Send `In-Reply-To` and `References` with the first `Message-ID`, because
-        Gmail threads on the subject and these headers. The alert audit database can keep the
-        first subject and `Message-ID` of each open alert.
-  - [ ] Choose the subject by severity. A critical alert gets a unique subject for each new
+        Gmail threads on the subject and these headers. The transition record keeps the thread
+        subject and the first and last `Message-ID`.
+        [Design](tmp/tasks/k8s/alert-threads-1222/README.md#design)
+  - [x] Choose the subject by severity. A critical alert gets a unique subject for each new
         alert, such as its start time, so separate alerts do not stack. A warning or lower uses
-        one shared subject for its alert name and target, so its alerts stack in one thread.
+        one shared subject for its alert name and target, so its alerts stack in one thread. A
+        critical failure less than 24 hours after its recovery continues its thread. The
+        warning digest has the subject `Warning alert digest`.
   - [ ] Mirror the threads in Slack. Our Slack sender uses an incoming webhook
         (`k8s/alerting/webhook.py`), which cannot reply in a thread. A thread needs a Slack app
         token with `chat:write` and the `ts` of the first post.
+  - [WAIT] Roll out the new sender in the failure-runtime image to the CronJobs of this
+    repository and the mcp repository, and to the Mac external monitor and archive watchdog.
+    Follow "Deployment Steps" in `k8s/FAILURE_LOGGING_IMPLEMENTATION.md`. Wait: our approval.
 
 - [x] Require `us-west` for the direct-ODM stages that read or write the West scratch claim in
       bulk: the source download, the workspace upload, the metadata stage, and the CephFS

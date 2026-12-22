@@ -96,7 +96,8 @@ def test_alert_helper_suppresses_repeated_failure_until_ok_transition(
 
     assert send_failure_alert.main(failure_argv) == 0
     assert len(sent_messages) == 1
-    assert sent_messages[0]["Subject"] == "[demo-ns] job/demo-job failed exit 7"
+    assert sent_messages[0]["Subject"] == "[demo-ns] job/demo-job since Jul 2 05:53 PDT"
+    assert sent_messages[0].get_content().startswith("job/demo-job failed exit 7\n")
     assert "Observed at: 2026-07-02T12:53:57Z" in sent_messages[0].get_content()
 
     assert send_failure_alert.main(failure_argv) == 0
@@ -306,5 +307,58 @@ def test_alert_helper_sends_recovery_when_enabled(
     )
 
     assert len(sent_messages) == 2
-    assert sent_messages[1]["Subject"] == "[demo-ns] job/demo-job recovered"
+    assert sent_messages[1]["Subject"] == sent_messages[0]["Subject"]
+    assert sent_messages[1].get_content().startswith("job/demo-job recovered\n")
     assert "Status: ok" in sent_messages[1].get_content()
+
+
+def test_alert_helper_keeps_one_incident_in_one_email_thread(
+    tmp_path: Path,
+    monkeypatch,
+) -> None:
+    """Reply to the first failure until the alert stays quiet for the reopen window."""
+
+    state_file = tmp_path / "alert-state.json"
+    sent: list[EmailMessage] = []
+    set_required_smtp_env(monkeypatch)
+    monkeypatch.setenv("SEND_RECOVERY_ALERTS", "1")
+    monkeypatch.setenv("FAILURE_ALERT_OBSERVED_AT", "2026-12-20T18:04:00Z")
+    monkeypatch.setattr(smtp, "send_message", lambda message, _: sent.append(message))
+    identity = ["job", "demo-job", "demo-ns", "--state-file", str(state_file)]
+
+    def send(status: str) -> None:
+        assert send_failure_alert.main([*identity, "--status", status]) == 0
+
+    send("failing")
+    send("failing")
+    send("ok")
+    send("failing")
+    assert len(sent) == 3
+    subjects = {message["Subject"] for message in sent}
+    assert subjects == {"[demo-ns] job/demo-job since Dec 20 10:04 PST"}
+    first, recovery, refire = (str(message["Message-ID"]) for message in sent)
+    assert sent[0]["In-Reply-To"] is None and sent[0]["References"] is None
+    assert (sent[1]["In-Reply-To"], sent[1]["References"]) == (first, first)
+    assert (sent[2]["In-Reply-To"], sent[2]["References"]) == (
+        recovery,
+        f"{first} {recovery}",
+    )
+    record = next(
+        iter(json.loads(state_file.read_text(encoding="utf-8"))["resources"].values())
+    )
+    assert record["thread"] == {
+        "subject": "[demo-ns] job/demo-job since Dec 20 10:04 PST",
+        "root": first,
+        "last": refire,
+    }
+
+    send("ok")
+    state = json.loads(state_file.read_text(encoding="utf-8"))
+    record = next(iter(state["resources"].values()))
+    record["status_since"] = "2026-12-01T00:00:00+00:00"
+    state_file.write_text(json.dumps(state), encoding="utf-8")
+    monkeypatch.setenv("FAILURE_ALERT_OBSERVED_AT", "2026-12-22T09:30:00Z")
+    send("failing")
+
+    assert sent[-1]["Subject"] == "[demo-ns] job/demo-job since Dec 22 01:30 PST"
+    assert sent[-1]["In-Reply-To"] is None and sent[-1]["References"] is None

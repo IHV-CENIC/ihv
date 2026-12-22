@@ -18,6 +18,7 @@ from common.values.time_helpers import utc_now_iso_offset as _utc_now_iso_offset
 DEFAULT_STATE_FILE = "/tmp/ihv-k8s-failure-alert-state.json"
 STATUS_FAILING = "failing"
 STATUS_OK = "ok"
+THREAD_KEY = "thread"
 
 
 def state_file_path(explicit_path: str) -> Path:
@@ -111,6 +112,22 @@ def resource_label(namespace: str, resource_type: str, resource_name: str) -> st
     return f"{resource_type}/{resource_name}"
 
 
+def status_record(
+    state: dict[str, Any],
+    *,
+    namespace: str,
+    resource_type: str,
+    resource_name: str,
+) -> dict[str, Any]:
+    """Return the stored record of one workload, or an empty record when there is none."""
+
+    resources = state.get("resources")
+    if not isinstance(resources, dict):
+        return {}
+    record = resources.get(resource_key(namespace, resource_type, resource_name), {})
+    return record if isinstance(record, dict) else {}
+
+
 def previous_status(
     state: dict[str, Any],
     *,
@@ -120,13 +137,9 @@ def previous_status(
 ) -> str:
     """Return the last recorded status for one workload, if present."""
 
-    resources = state.get("resources")
-    if not isinstance(resources, dict):
-        return ""
-    record = resources.get(resource_key(namespace, resource_type, resource_name), {})
-    if not isinstance(record, dict):
-        return ""
-    status = record.get("status")
+    status = status_record(
+        state, namespace=namespace, resource_type=resource_type, resource_name=resource_name
+    ).get("status")
     return status if isinstance(status, str) else ""
 
 
@@ -140,7 +153,7 @@ def record_status(
     exit_code: str,
     reason: str,
 ) -> None:
-    """Record the latest workload status and preserve its transition start time."""
+    """Record the latest workload status and keep its transition start time and thread."""
 
     resources = state.get("resources")
     if not isinstance(resources, dict):
@@ -165,6 +178,34 @@ def record_status(
         "last_exit_code": exit_code,
         "last_reason": reason,
     }
+    if isinstance(previous, dict) and THREAD_KEY in previous:
+        resources[key][THREAD_KEY] = previous[THREAD_KEY]
+
+
+def record_thread(
+    state: dict[str, Any],
+    *,
+    namespace: str,
+    resource_type: str,
+    resource_name: str,
+    thread: dict[str, str],
+) -> None:
+    """Store the message thread of one workload in its record.
+
+    Args:
+        state: Mutable state document. The workload must already have a status record.
+        namespace: Workload namespace.
+        resource_type: Workload kind.
+        resource_name: Workload name.
+        thread: Compact thread value, which :func:`record_status` keeps.
+
+    Raises:
+        KeyError: If the workload has no status record.
+    """
+
+    state["resources"][resource_key(namespace, resource_type, resource_name)][THREAD_KEY] = (
+        thread
+    )
 
 
 __all__ = [
@@ -172,12 +213,15 @@ __all__ = [
     "FileAlertStateStore",
     "STATUS_FAILING",
     "STATUS_OK",
+    "THREAD_KEY",
     "empty_state",
     "load_state",
     "previous_status",
     "record_status",
+    "record_thread",
     "resource_key",
     "resource_label",
     "state_file_path",
+    "status_record",
     "write_state",
 ]

@@ -152,7 +152,7 @@ def test_history_summary_counts_windows_minutes_and_firing_state() -> None:
 
 
 def test_render_uses_pacific_times_and_counts_critical_alerts() -> None:
-    """Write a clear subject, a still-firing marker, and the critical context line."""
+    """Keep one generic title, and put the window time and counts in the first line."""
     rows = digest.summarize_history(_history(), window=WINDOW, summaries=SUMMARIES)
     title, text = digest.render_digest(
         rows,
@@ -160,10 +160,10 @@ def test_render_uses_pacific_times_and_counts_critical_alerts() -> None:
         critical_now={"IHVWorkloadEvicted": 1, "IHVCronJobLastSuccessStale": 2},
     )
 
-    assert title == "Alert digest 07:00 PST: 3 warning alerts"
+    assert title == "Warning alert digest"
     lines = text.splitlines()
     assert lines[:4] == [
-        "IHV warning alert digest",
+        "Alert digest 07:00 PST: 3 warning alerts",
         "Window: 2026-12-03 03:00 PST to 2026-12-03 07:00 PST",
         "Warning alert series: 3. Still firing: 1.",
         "Critical alerts firing now: 3 (IHVCronJobLastSuccessStale 2, IHVWorkloadEvicted 1).",
@@ -188,7 +188,10 @@ def test_render_reports_capped_window_and_unknown_critical_count() -> None:
     title, text = digest.render_digest(
         rows, window=digest.DigestWindow(WINDOW.start, WINDOW.end, True), critical_now=None
     )
-    assert title == "Alert digest 07:00 PST: 1 warning alert"
+    assert (title, text.splitlines()[0]) == (
+        "Warning alert digest",
+        "Alert digest 07:00 PST: 1 warning alert",
+    )
     assert "Critical alerts firing now: unknown. The query failed." in text
     assert "The window is capped at 24 hours. Earlier alerts are not included." in text
 
@@ -314,8 +317,9 @@ def test_digest_sends_one_email_and_one_slack_post_then_skips_a_rerun(live) -> N
 
     assert len(live["messages"]) == 1
     message = live["messages"][0]
-    assert message["Subject"] == "[IHV Prometheus] Alert digest 07:00 PST: 3 warning alerts"
+    assert message["Subject"] == "[IHV Prometheus] Warning alert digest"
     body = message.get_content()
+    assert body.startswith("Alert digest 07:00 PST: 3 warning alerts\n")
     assert "1. IHVCronJobRunFailed in nrp-thingsboard" in body
     assert "Critical alerts firing now: 1 (IHVWorkloadEvicted 1)." in body
     assert [record["notificationKind"] for record in live["audits"]] == ["digest", "digest"]
@@ -326,7 +330,7 @@ def test_digest_sends_one_email_and_one_slack_post_then_skips_a_rerun(live) -> N
     assert len(live["slack"]) == 1
     slack = json.loads(live["slack"][0].data)
     assert slack["text"].startswith(
-        "[IHV Prometheus] Alert digest 07:00 PST: 3 warning alerts"
+        "[IHV Prometheus] Warning alert digest\n\nAlert digest 07:00 PST: 3 warning alerts\n"
     )
     assert slack["mrkdwn"] is False
     assert _saved_state(live)[digest.STATE_KEY] == {

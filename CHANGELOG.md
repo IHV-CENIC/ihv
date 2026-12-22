@@ -2,6 +2,13 @@
 
 ## 2026-12-22
 
+- Each alert now stays in one email conversation. A recovery and a failure less than 24 hours
+  after a recovery keep the subject of the first message and reply to the last message. A
+  critical alert has a subject unique to its incident, for example
+  `job/demo-job since Dec 22 13:05 PST`, and the status is the first body line. The warning
+  digest has the generic subject `Warning alert digest`, so all digests stack. The live senders
+  change after the failure-runtime rollout.
+  [Design](tmp/tasks/k8s/alert-threads-1222/README.md#design)
 - The generated files of the Big-3 2026-05-25 capture `DJI_202605251334_004` (the frames of one
   clip, an ExifTool dump, and two DJI data tracks, 12,635 files and 69.9 GB) moved from
   `IHV/SORTED/` to `IHV/EXPERIMENTS/video-frames-20260527/`. S3, both Mac Studio drives, and

@@ -20,7 +20,9 @@ def test_notification_policy_is_direct_without_command_exports() -> None:
 
     assert notification.__all__ == [
         "AlertMessageContext",
+        "base_subject",
         "build_message",
+        "opened_at",
         "select_notification_kind",
         "status_reason",
     ]
@@ -33,7 +35,9 @@ def test_notification_policy_is_direct_without_command_exports() -> None:
     assert "EmailMessage" not in command_source
     delivery_source = Path(alert_delivery.__file__).read_text(encoding="utf-8")
     assert "from k8s.alerting.notification import" in delivery_source
-    assert "_build_message(context, notification_kind, smtp_settings)" in delivery_source
+    assert (
+        "_build_message(context, notification_kind, smtp_settings, thread)" in delivery_source
+    )
     assert "def build_message(" not in delivery_source
     for cli_dependency in ("argparse", "os.environ", "print("):
         assert cli_dependency not in notification_source

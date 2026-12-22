@@ -224,6 +224,11 @@ Series that still fire come first. All times are Pacific. One line counts the cr
 that fire at run time by alert name. A failed count read prints "unknown" and does not stop the
 digest.
 
+Each digest has the subject `Warning alert digest` after the subject prefix. The first body
+line gives the window end time and the series count. A digest is a warning message, so all
+digests continue one email thread. See "Email threads" in
+[FAILURE_LOGGING_IMPLEMENTATION.md](../FAILURE_LOGGING_IMPLEMENTATION.md#email-threads).
+
 The email goes through the audited path with the notification kind `digest`. The state records
 the window end with the accepted email in one write. A failed Prometheus read or a failed email
 fails the Job and keeps the state. The next run sends the same window again. A failed Slack

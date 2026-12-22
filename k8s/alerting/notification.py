@@ -1,17 +1,30 @@
-"""Select Kubernetes failure-alert notifications and compose their messages."""
+"""Select Kubernetes failure-alert notifications and compose their messages.
+
+A subject holds no status word, so a failure, its repeats, and its recovery can share one
+email thread. The first body line gives the status, and a mail client shows it in the
+conversation list. :mod:`k8s.alerting.threads` selects the thread and its exact subject.
+"""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from email.message import EmailMessage
 from pathlib import Path
 from typing import Literal
 
+from common.values.time_helpers import parse_aware_rfc3339_utc
 from k8s.alerting.smtp import SmtpSettings
 from k8s.alerting.state import (
     STATUS_FAILING,
     STATUS_OK,
     resource_label,
+)
+from k8s.alerting.threads import (
+    SEVERITY_CRITICAL,
+    EmailThread,
+    Severity,
+    new_email_thread,
 )
 
 
@@ -35,6 +48,8 @@ class AlertMessageContext:
         pod_name: Pod that observed the workload status.
         subject_prefix: Exact operator-configured email subject prefix.
         body: Complete message text of a digest. Transitions leave it empty.
+        severity: ``critical`` for a subject unique to each incident, ``warning`` for one
+            generic subject that stacks.
     """
 
     namespace: str
@@ -48,6 +63,7 @@ class AlertMessageContext:
     pod_name: str
     subject_prefix: str
     body: str = ""
+    severity: Severity = SEVERITY_CRITICAL
 
 
 def status_reason(status: str, reason: str) -> str:
@@ -111,27 +127,69 @@ def _details_text(path_value: str) -> str:
     return content[-4000:]
 
 
+def base_subject(context: AlertMessageContext, notification_kind: NotificationKind) -> str:
+    """Return the subject prefix and alert name, without a status word or time.
+
+    Args:
+        context: Alert identity and subject prefix.
+        notification_kind: Selected failure, recovery, or digest notification.
+
+    Returns:
+        The digest title or the workload label after the configured prefix.
+    """
+
+    if notification_kind == "digest":
+        return f"{context.subject_prefix} {context.reason}"
+    label = resource_label(context.namespace, context.resource_type, context.resource_name)
+    return f"{context.subject_prefix} {label}"
+
+
+def opened_at(context: AlertMessageContext) -> datetime:
+    """Return the observation time of the context, or now when it is not a valid time."""
+
+    try:
+        return parse_aware_rfc3339_utc(context.observed_at)
+    except ValueError:
+        return datetime.now(UTC)
+
+
 def build_message(
     context: AlertMessageContext,
     notification_kind: NotificationKind,
     smtp_settings: SmtpSettings,
+    thread: EmailThread | None = None,
 ) -> EmailMessage:
     """Build the SMTP message for one selected status transition.
 
-    A digest uses its reason as the subject and its body as the text. The body is not cut to
-    the tail limit of stderr details.
+    A digest uses its body as the text. The body is not cut to the tail limit of stderr
+    details.
 
     Args:
         context: Workload identity, status, diagnostics, and observation values.
         notification_kind: Selected failure, recovery, or digest notification.
         smtp_settings: Validated sender and recipient envelope settings.
+        thread: Thread that gives the subject and reply headers. When omitted, the message
+            opens a new thread for the severity of ``context``.
 
     Returns:
-        Complete alert message ready for SMTP delivery.
+        Complete alert message ready for SMTP delivery, without its Message-ID.
     """
 
+    if thread is None:
+        thread = new_email_thread(
+            base_subject(context, notification_kind),
+            severity=context.severity,
+            opened_at=opened_at(context),
+        )
+    message = EmailMessage()
+    message["Subject"] = thread.subject
+    message["From"] = smtp_settings.from_address
+    message["To"] = smtp_settings.to_address
+    for name, value in thread.reply_headers().items():
+        message[name] = value
     if notification_kind == "digest":
-        return _digest_message(context, smtp_settings)
+        message.set_content(_digest_text(context))
+        return message
     label = resource_label(
         context.namespace,
         context.resource_type,
@@ -139,18 +197,16 @@ def build_message(
     )
     exit_code = f" exit {context.exit_code}" if context.exit_code else ""
     if notification_kind == "recovery":
-        subject = f"{context.subject_prefix} {label} recovered"
+        headline = f"{label} recovered"
         details = "The wrapped command completed successfully."
     else:
-        subject = f"{context.subject_prefix} {label} failed{exit_code}"
+        headline = f"{label} failed{exit_code}"
         details = _details_text(context.details_file)
-    message = EmailMessage()
-    message["Subject"] = subject
-    message["From"] = smtp_settings.from_address
-    message["To"] = smtp_settings.to_address
     message.set_content(
         "\n".join(
             [
+                headline,
+                "",
                 f"Namespace: {context.namespace}",
                 f"Target: {label}",
                 f"Status: {context.status}",
@@ -167,8 +223,8 @@ def build_message(
     return message
 
 
-def _digest_message(context: AlertMessageContext, smtp_settings: SmtpSettings) -> EmailMessage:
-    """Build one digest message with its full text and the sending Pod.
+def _digest_text(context: AlertMessageContext) -> str:
+    """Return the full digest text and the sending Pod.
 
     The body gives its own times in the digest time zone. The UTC observation time stays in
     the audit record only.
@@ -177,17 +233,14 @@ def _digest_message(context: AlertMessageContext, smtp_settings: SmtpSettings) -
     body = context.body
     if len(body) > _DIGEST_BODY_LIMIT:
         body = body[:_DIGEST_BODY_LIMIT] + "\n\nThe digest text was cut at its size limit."
-    message = EmailMessage()
-    message["Subject"] = f"{context.subject_prefix} {context.reason}"
-    message["From"] = smtp_settings.from_address
-    message["To"] = smtp_settings.to_address
-    message.set_content("\n".join([body, "", f"Pod: {context.pod_name}"]))
-    return message
+    return "\n".join([body, "", f"Pod: {context.pod_name}"])
 
 
 __all__ = [
     "AlertMessageContext",
+    "base_subject",
     "build_message",
+    "opened_at",
     "select_notification_kind",
     "status_reason",
 ]

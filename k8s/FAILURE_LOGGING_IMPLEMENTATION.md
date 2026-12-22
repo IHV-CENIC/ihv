@@ -286,6 +286,27 @@ Use isolated failure and recovery controls before a production rollout. Verify S
 and archive readback for both transitions. Check accepted-outbox retry without another SMTP
 send. Local fixture results do not establish production SMTP or archive availability.
 
+### Email threads
+
+Each alert identity keeps its messages in one email conversation. `k8s/alerting/threads.py`
+holds the rules, and `k8s/alerting/delivery.py` applies them.
+
+- A subject has no status word. The first body line gives the status, for example
+  `job/demo-job failed exit 7` or `job/demo-job recovered`.
+- A critical alert opens a thread with a subject unique to its first message, for example
+  `[ihv-cenic] job/demo-job since Dec 22 13:05 PST`. Two incidents never share a subject.
+- A recovery, and a failure less than 24 hours after a recovery, use the same subject. They
+  reply to the last message with `In-Reply-To` and `References`.
+- A failure 24 hours or more after the last recovery opens a new thread.
+- A warning message keeps one generic subject, and each message continues the same thread. The
+  Prometheus warning digest uses the subject `Warning alert digest`. Its first body line gives
+  the window time and the series count.
+
+All transition messages are critical. The digest sets the `warning` severity on its
+`AlertMessageContext`. The thread is stored in the `thread` field of the transition record: the
+subject and the first and last Message-ID. A status update keeps the field. A record without a
+thread, such as one written before this change, opens a new thread.
+
 ### Dashboard webhook alerts
 
 Set `FAILURE_ALERT_WEBHOOK_URL` to an HTTPS endpoint that accepts JSON with a 2xx response. Set

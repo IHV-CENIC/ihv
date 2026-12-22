@@ -1,0 +1,181 @@
+"""Choose the email thread of each alert message from its severity and stored record.
+
+A mail client such as Gmail puts messages in one conversation when they have the same subject
+and reply headers that link them. These rules use that behavior:
+
+* A critical alert opens a thread with a subject unique to its first message time, so two
+  incidents never stack. Its later messages reuse that subject and reply to the last message.
+* A warning alert, such as the warning digest, keeps one generic subject, and each message
+  continues the same thread.
+* A recovery always continues the thread of the failure it clears.
+* A critical alert that fires again less than :data:`REOPEN_WINDOW` after it recovered
+  continues the old thread. After that window, its next failure opens a new thread.
+
+This module holds policy only. :mod:`k8s.alerting.delivery` reads and stores the thread in the
+transition state, and :mod:`k8s.alerting.notification` writes the subject and headers.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+from typing import Any, Literal
+from zoneinfo import ZoneInfo
+
+from common.values.time_helpers import parse_aware_rfc3339_utc
+from k8s.alerting.state import STATUS_FAILING, STATUS_OK, THREAD_KEY
+
+
+Severity = Literal["critical", "warning"]
+SEVERITY_CRITICAL: Severity = "critical"
+SEVERITY_WARNING: Severity = "warning"
+REOPEN_WINDOW = timedelta(hours=24)
+THREAD_TIMEZONE = "America/Los_Angeles"
+
+
+@dataclass(frozen=True)
+class EmailThread:
+    """One email conversation: its subject and the messages it already holds.
+
+    Attributes:
+        subject: Exact subject of every message in the thread.
+        root_message_id: Message-ID of the first message, empty for a thread not sent yet.
+        last_message_id: Message-ID of the latest message, empty for a thread not sent yet.
+    """
+
+    subject: str
+    root_message_id: str = ""
+    last_message_id: str = ""
+
+    def reply_headers(self) -> dict[str, str]:
+        """Return the reply headers that link the next message to this thread.
+
+        Returns:
+            ``In-Reply-To`` and ``References`` for a thread with messages, else no headers.
+        """
+
+        if not self.last_message_id:
+            return {}
+        references = [self.root_message_id]
+        if self.last_message_id != self.root_message_id:
+            references.append(self.last_message_id)
+        return {"In-Reply-To": self.last_message_id, "References": " ".join(references)}
+
+    def after(self, message_id: str) -> EmailThread:
+        """Return this thread after one more message.
+
+        Args:
+            message_id: Message-ID of the message just sent in the thread.
+
+        Returns:
+            The thread with ``message_id`` as its latest message, and as its root when new.
+        """
+
+        return EmailThread(
+            subject=self.subject,
+            root_message_id=self.root_message_id or message_id,
+            last_message_id=message_id,
+        )
+
+    def to_record(self) -> dict[str, str]:
+        """Return the compact form stored in a transition-state record."""
+
+        return {
+            "subject": self.subject,
+            "root": self.root_message_id,
+            "last": self.last_message_id,
+        }
+
+    @classmethod
+    def from_record(cls, value: object) -> EmailThread | None:
+        """Read a stored thread, or return ``None`` when the value names no sent message.
+
+        Args:
+            value: The ``thread`` value of a transition-state record.
+
+        Returns:
+            The stored thread, or ``None`` for a missing or malformed value.
+        """
+
+        if not isinstance(value, Mapping):
+            return None
+        subject, root, last = (value.get(name) for name in ("subject", "root", "last"))
+        if not all(isinstance(part, str) and part for part in (subject, root, last)):
+            return None
+        return cls(subject=str(subject), root_message_id=str(root), last_message_id=str(last))
+
+
+def new_email_thread(base_subject: str, *, severity: str, opened_at: datetime) -> EmailThread:
+    """Return a thread with no messages and the subject that its severity selects.
+
+    Args:
+        base_subject: Subject prefix and alert label, without a status word.
+        severity: ``critical`` for a unique subject, ``warning`` for the generic subject.
+        opened_at: Aware time of the first message in the thread.
+
+    Returns:
+        A thread whose first message has no reply headers.
+    """
+
+    if severity == SEVERITY_WARNING:
+        return EmailThread(subject=base_subject)
+    local = opened_at.astimezone(ZoneInfo(THREAD_TIMEZONE))
+    return EmailThread(subject=f"{base_subject} since {local:%b} {local.day} {local:%H:%M %Z}")
+
+
+def _recovered_recently(record: Mapping[str, Any], now: datetime) -> bool:
+    """Return whether the record shows a recovery less than the reopen window ago."""
+
+    if record.get("status") == STATUS_FAILING:
+        return True
+    if record.get("status") != STATUS_OK:
+        return False
+    try:
+        since = parse_aware_rfc3339_utc(str(record.get("status_since", "")))
+    except ValueError:
+        return False
+    return now - since <= REOPEN_WINDOW
+
+
+def plan_email_thread(
+    record: Mapping[str, Any],
+    *,
+    base_subject: str,
+    severity: str,
+    kind: str,
+    opened_at: datetime,
+    now: datetime,
+) -> EmailThread:
+    """Select the thread of the next message for one alert identity.
+
+    Args:
+        record: Stored transition record of the identity, empty when there is none.
+        base_subject: Subject prefix and alert label, without a status word.
+        severity: ``critical`` or ``warning``.
+        kind: ``failure``, ``recovery``, or ``digest``.
+        opened_at: Aware time of the next message, used when it opens a thread.
+        now: Aware current time, compared with the recorded recovery time.
+
+    Returns:
+        The stored thread when the next message continues it, otherwise a new thread.
+    """
+
+    stored = EmailThread.from_record(record.get(THREAD_KEY))
+    if stored is not None and (
+        kind == "recovery" or severity == SEVERITY_WARNING or _recovered_recently(record, now)
+    ):
+        return stored
+    return new_email_thread(base_subject, severity=severity, opened_at=opened_at)
+
+
+__all__ = [
+    "REOPEN_WINDOW",
+    "SEVERITY_CRITICAL",
+    "SEVERITY_WARNING",
+    "THREAD_TIMEZONE",
+    "EmailThread",
+    "Severity",
+    "new_email_thread",
+    "plan_email_thread",
+]

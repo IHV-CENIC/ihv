@@ -198,14 +198,14 @@ Prometheus bridge, the external cluster monitor, and the ChirpStack watchdogs al
 it. It imports only `common/`, `k8s/runtime/`, and its own modules, so each caller can use it
 without an import cycle. `tests/k8s/alerting/test_package_direction.py` keeps that direction.
 
-Eight modules own the alert path: `k8s.alerting.state`, `k8s.alerting.state_runtime`,
-`k8s.alerting.notification`, `k8s.alerting.smtp`, `k8s.alerting.audit`,
+Nine modules own the alert path: `k8s.alerting.state`, `k8s.alerting.state_runtime`,
+`k8s.alerting.threads`, `k8s.alerting.notification`, `k8s.alerting.smtp`, `k8s.alerting.audit`,
 `k8s.alerting.delivery`, `k8s.alerting.send_failure_alert`, and `k8s.alerting.monitor`.
 
 They persist transition-aware workload state and select its local or Kubernetes backend. They
-compose notifications and run SMTP delivery. They retain the prepared/SMTP-accepted delivery
-audit and own the audited send ordering that survives a crash mid-delivery. They orchestrate
-optional wrapper alerts through separate direct owners.
+keep each alert in one email thread, compose notifications, and run SMTP delivery. They retain
+the prepared/SMTP-accepted delivery audit and own the audited send ordering that survives a
+crash mid-delivery. They orchestrate optional wrapper alerts through separate direct owners.
 
 Python monitors submit one typed `AlertTransition` request directly, while shell callers retain
 the stable command-line adapter. Local monitors also share file-backed state/recovery

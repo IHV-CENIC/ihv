@@ -32,6 +32,7 @@ from k8s.alerting.state import STATUS_OK, record_status
 from k8s.alerting.state_runtime import (
     AlertStateStore as _AlertStateStore,
 )
+from k8s.alerting.threads import SEVERITY_WARNING
 from k8s.alerting.webhook import (
     notify_digest_webhooks as _notify_digest_webhooks,
 )
@@ -50,7 +51,9 @@ class AlertDigest:
         namespace: Namespace of the digest owner. It is the default subject prefix.
         resource_type: Logical record type, such as ``prometheus-alert-digest``.
         resource_name: Logical record name, such as ``warning-alerts``.
-        title: Subject text after the prefix. It is also the record reason.
+        title: Subject text after the prefix. It is also the record reason. A digest is a
+            warning message, so each digest of one identity continues one email thread. Keep
+            the title the same for each digest, and put times and counts in ``text``.
         text: Complete plain message text.
     """
 
@@ -105,6 +108,7 @@ def send_digest(
         pod_name=os.environ.get("POD_NAME", "unknown"),
         subject_prefix=os.environ.get("ALERT_EMAIL_SUBJECT_PREFIX", f"[{digest.namespace}]"),
         body=digest.text,
+        severity=SEVERITY_WARNING,
     )
     record(state)
     if skipped is not None or audit_settings is None:

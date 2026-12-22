@@ -41,6 +41,7 @@ from k8s.monitoring.prometheus_alert_scope import AlertScope
 
 
 DIGEST_TIMEZONE = "America/Los_Angeles"
+DIGEST_TITLE = "Warning alert digest"
 DIGEST_HOURS = (3, 7, 11, 15, 19, 23)
 STATE_KEY = "prometheus_alert_digest"
 DEFAULT_STATE_OWNER_NAME = "ihv-prometheus-alert-digest"
@@ -265,6 +266,9 @@ def render_digest(
 ) -> tuple[str, str]:
     """Write the digest title and plain text with Pacific times.
 
+    The title is the same for each digest, so all digests stack in one email thread. The
+    first text line gives the window end time and the series count.
+
     Args:
         rows: Warning series summaries, in display order.
         window: Window that the digest covers.
@@ -277,10 +281,10 @@ def render_digest(
 
     count = len(rows)
     noun = "warning alert" if count == 1 else "warning alerts"
-    title = f"Alert digest {window.end.astimezone(_zone()):%H:%M %Z}: {count} {noun}"
+    headline = f"Alert digest {window.end.astimezone(_zone()):%H:%M %Z}: {count} {noun}"
     still_firing = sum(1 for row in rows if row.still_firing)
     lines = [
-        "IHV warning alert digest",
+        headline,
         f"Window: {_local(window.start)} to {_local(window.end)}",
         f"Warning alert series: {count}. Still firing: {still_firing}.",
         _critical_line(critical_now),
@@ -300,7 +304,7 @@ def render_digest(
         lines.append(
             f"   Firing windows: {row.windows}. Firing minutes: {row.firing_minutes}."
         )
-    return title, "\n".join(lines)
+    return DIGEST_TITLE, "\n".join(lines)
 
 
 def _rule_summaries(scope: AlertScope) -> dict[str, str]:
