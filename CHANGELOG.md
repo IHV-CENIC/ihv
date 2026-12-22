@@ -2,6 +2,11 @@
 
 ## 2026-12-22
 
+- A failed run of the map frontend Vitest gate now names each failed test, each suite error,
+  and the report totals in its message. On December 22 pipeline 99441 failed this gate with
+  only "JSON report written to" in its message, because the report stayed in a temporary folder
+  that CI does not keep. The next pipeline passed with no change to the frontend, so we cannot
+  name the failed test of that run.
 - We ran a TimescaleDB restore drill. A one-off Job restored the newest WAL-G backup of
   `thingsboard-timescaledb` in the Spilo image on the retention scratch claim, in under 3
   minutes, and held the server for queries. Every row count before 11:00 UTC matched the live
