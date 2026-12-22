@@ -205,3 +205,18 @@ The checks that read `MapApp.tsx`, the hooks, the stylesheet, `SensorControls.ts
 check the shared UI imports, so it also stays.
 
 Next: the field capture and Scout components, then the sensor components, then `MapApp`.
+
+## Part 5: the field capture and Scout components
+
+### GPS picker fix
+
+The `GpsCoordinatePicker` test found a fault. The field record form starts with blank latitude
+and longitude, and `Number("")` is 0. So the picker opened at 0° N, 0° E at zoom 15, in open
+ocean, until the browser gave a GPS position. If the user refused location access, the map
+stayed there. A blank field now counts as no coordinate, so the picker opens at the default
+vineyard center, and a cleared field keeps the marker in place.
+
+The picker test replaces `maplibre-gl` with fakes that record the map and marker calls. It
+checks the start position, a click and a drop, the lock in Scout mode, the marker after new
+form values, the reference layers on load, and the cleanup on unmount. Without the new guard,
+the test fails. The nine picker source-text checks in `test_field_capture.py` went with it.

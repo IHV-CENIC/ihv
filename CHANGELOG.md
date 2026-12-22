@@ -109,6 +109,11 @@
   replace 50 lines of source-text checks in `tests/map/frontend`. The catalog record tests and
   the new tests share one module of STAC item helpers.
   [Part 4](tmp/tasks/map/frontend-unit-tests-1221/README.md#part-4-the-map-controls)
+- The GPS picker of the field record form opened at 0° N, 0° E in open ocean while the form had
+  no coordinates, because `Number("")` is 0. It now opens at the default vineyard center, and a
+  cleared field keeps the marker in place. A new component test checks the picker with MapLibre
+  replaced by recording fakes.
+  [Fix](tmp/tasks/map/frontend-unit-tests-1221/README.md#gps-picker-fix)
 
 ## 2026-12-21
 

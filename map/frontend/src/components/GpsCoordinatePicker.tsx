@@ -69,6 +69,8 @@ function addReferenceLayers(map: maplibregl.Map): void {
 }
 
 function coordinateFromValues(latitude: string, longitude: string): Coordinate | null {
+  // Number("") is 0, so a blank field would put the marker at 0° N, 0° E.
+  if (!latitude.trim() || !longitude.trim()) return null;
   const nextLatitude = Number(latitude);
   const nextLongitude = Number(longitude);
   if (

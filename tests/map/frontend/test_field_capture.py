@@ -29,9 +29,6 @@ def test_field_workspace_uses_same_origin_auth_without_coupling_public_map_reque
     submission_uploads = (
         ROOT / "map/frontend/src/hooks/useFieldCaptureUploads.ts"
     ).read_text()
-    coordinate_picker = (
-        ROOT / "map/frontend/src/components/GpsCoordinatePicker.tsx"
-    ).read_text()
     capture_api = (ROOT / "map/frontend/src/fieldCaptureCaptureApi.ts").read_text()
     scout_controls = (ROOT / "map/frontend/src/components/ScoutModeControls.tsx").read_text()
     scout_mode = (ROOT / "map/frontend/src/hooks/useScoutMode.ts").read_text()
@@ -112,15 +109,6 @@ def test_field_workspace_uses_same_origin_auth_without_coupling_public_map_reque
     assert "Your records" in scout_records
     assert "ScoutRouteContext" in scout_route
     assert "Editable transcript" in submission
-    assert 'import * as maplibregl from "maplibre-gl"' in coordinate_picker
-    assert "new maplibregl.Marker({ draggable: !disabled })" in coordinate_picker
-    assert "window.maplibregl" not in coordinate_picker
-    assert 'marker.on("dragend"' in coordinate_picker
-    assert 'map.on("click"' in coordinate_picker
-    assert 'basemapStyle("street")' in coordinate_picker
-    assert 'data: "/boundaries.geojson"' in coordinate_picker
-    assert 'data: "/sensors.geojson"' in coordinate_picker
-    assert "No catalog imagery is active here" in coordinate_picker
 
 
 def test_account_card_delegates_lifecycle_to_direct_hook_owner() -> None:
