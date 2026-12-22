@@ -108,3 +108,18 @@ showed only the image line ([diff](map-frontend/diff.txt)). The rollout ran from
 21:01:34 UTC. The page, its script and style assets, `/splats/`, `/api/`, and `/stac/` returned
 200 on the Map hostname ([apply](map-frontend/apply.log)). `map-frontend/before.yaml` holds the
 earlier Deployment for a rollback.
+
+## Map frontend vite rollout
+
+Commit cef9bc953 locked `vite` 8.4.5 and the `better-auth` client 1.7.31 in the map frontend.
+Job 213486 of pipeline 99542 published
+`ihv-map-frontend@sha256:5f3f8e28f145b090763233f7bafa0c6ee9a37648b4ce6e0a9b40cdcb19f94ac4`.
+Since the build that ran before (a6190dd0d), only `map/frontend/package.json` and
+`map/frontend/package-lock.json` changed.
+
+`image_pins update` moved the pin in `map/k8s/map-frontend.yaml`. The diff against the cluster
+showed only the image line ([diff](map-frontend-vite/diff.txt)). We approved the rollout. It
+ran from 21:48:27 to 21:48:56 UTC, and the new Pod runs on `rci-tide-gpu-06.sdsu.edu`. The
+page, its 15 script, style, and icon files, `/splats/`, `/api/`, and `/stac/` returned 200 on
+the Map hostname ([apply](map-frontend-vite/apply.log)). `map-frontend-vite/before.yaml` holds
+the earlier Deployment for a rollback.

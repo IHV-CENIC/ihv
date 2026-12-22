@@ -21,10 +21,11 @@ done.
     4.13.14 with six, and `@hono/node-server` 2.1.5 with two. We locked 1.7.31, 4.13.28, and
     2.1.13 and published `ihv-map-better-auth@sha256:6abe504c…`, which
     `map/k8s/better-auth.yaml` now names. Wait: our approval to roll it out.
-  - [/] The map frontend locked `vite` 8.3.5, whose development server allows remote code
-    execution when it listens on the network. We locked 8.4.5. The alert session rolls out the
-    new image after our approval.
-    [Fixes](tmp/tasks/k8s/version-audit-1222/README.md#advisory-fixes)
+  - [x] The map frontend locked `vite` 8.3.5, whose development server allows remote code
+        execution when it listens on the network. We locked 8.4.5 and rolled out
+        `ihv-map-frontend@sha256:5f3f8e28…` at 21:48 UTC on December 22.
+        [Fixes](tmp/tasks/k8s/version-audit-1222/README.md#advisory-fixes)
+        [Rollout](tmp/tasks/k8s/nginx-patch-1222/README.md#map-frontend-vite-rollout)
 
 - [WAIT] Confirm the first replacement writer Pod after a failure. Check that it gets the
   destination lock, loads the saved proofs, and continues with the next unproven batch. Record

@@ -2,6 +2,10 @@
 
 ## 2026-12-22
 
+- The map frontend now runs the build with `vite` 8.4.5 and the `better-auth` client 1.7.31,
+  which we approved. The page, its 15 script, style, and icon files, `/splats/`, `/api/`, and
+  `/stac/` returned 200 after the rollout.
+  [Rollout](tmp/tasks/k8s/nginx-patch-1222/README.md#map-frontend-vite-rollout)
 - Each alert now stays in one email conversation. A recovery and a failure less than 24 hours
   after a recovery keep the subject of the first message and reply to the last message. A
   critical alert has a subject unique to its incident, for example
