@@ -73,7 +73,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: wal-receive
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-wal-g@sha256:563ebf5ccee37cd8838c68e072bf7d3ec52878e7b2f481f1a076211027365466
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-wal-g@sha256:51ceae1be10eeee14cc4f5a559a9d89361f479a15326a1f5c99751b90666b005
           imagePullPolicy: IfNotPresent
           command: [wal-g, wal-receive]
           env:
@@ -241,7 +241,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: backup
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-wal-g@sha256:563ebf5ccee37cd8838c68e072bf7d3ec52878e7b2f481f1a076211027365466
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-wal-g@sha256:51ceae1be10eeee14cc4f5a559a9d89361f479a15326a1f5c99751b90666b005
               imagePullPolicy: IfNotPresent
               command: [wal-g, backup-push]
               env:
@@ -393,7 +393,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: check
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-wal-g@sha256:563ebf5ccee37cd8838c68e072bf7d3ec52878e7b2f481f1a076211027365466
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-wal-g@sha256:51ceae1be10eeee14cc4f5a559a9d89361f479a15326a1f5c99751b90666b005
               imagePullPolicy: IfNotPresent
               command: [python3, -m, storage.recovery.walg.walg_archive_check]
               env:
@@ -572,7 +572,7 @@ spec:
               type: RuntimeDefault
           initContainers:
             - name: plan
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-wal-g@sha256:563ebf5ccee37cd8838c68e072bf7d3ec52878e7b2f481f1a076211027365466
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-wal-g@sha256:51ceae1be10eeee14cc4f5a559a9d89361f479a15326a1f5c99751b90666b005
               imagePullPolicy: IfNotPresent
               command:
                 - python3
@@ -691,7 +691,7 @@ spec:
                   mountPath: /tmp
           containers:
             - name: purge
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-wal-g@sha256:563ebf5ccee37cd8838c68e072bf7d3ec52878e7b2f481f1a076211027365466
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-wal-g@sha256:51ceae1be10eeee14cc4f5a559a9d89361f479a15326a1f5c99751b90666b005
               imagePullPolicy: IfNotPresent
               command:
                 - python3
