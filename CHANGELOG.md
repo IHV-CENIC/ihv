@@ -2,6 +2,10 @@
 
 ## 2026-12-22
 
+- Raised the speech image to NeMo 3.1.0, `huggingface-hub` 2.8.0, and `peft` 0.22.0. The set
+  resolves for PyTorch 2.13.0, passes `pip check`, and imports SALM. The record now groups the
+  52 open image findings for our choice.
+  [Batch 9](tmp/tasks/k8s/version-audit-1222/README.md#batch-9-speech-image)
 - Raised `hono` to 5.0.5 and `nodemailer` to 11.1.0 in the map auth service. The Node suite
   passes on a temporary PostgreSQL, and both `nodemailer` versions send the same SMTP message.
   The npm audit has no open finding.

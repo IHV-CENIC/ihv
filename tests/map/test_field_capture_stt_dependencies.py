@@ -28,27 +28,27 @@ def _wheel(directory, name, version, requirements=(), extras=()):
 
 
 def test_stt_install_resolves_nemo_and_adapter_pins_consistently(tmp_path):
-    """Backtrack datasets rather than downgrade Hub after resolving NeMo's graph."""
+    """Take the datasets release that allows the pinned Hub, not one that caps Hub below it."""
     wheels = tmp_path / "wheels"
     wheels.mkdir()
     for name, version in [
         ("fastapi", "0.141.1"),
         ("python-multipart", "0.0.32"),
         ("uvicorn", "0.52.3"),
-        ("huggingface-hub", "1.28.0"),
-        ("huggingface-hub", "1.31.0"),
+        ("huggingface-hub", "2.8.0"),
+        ("huggingface-hub", "2.9.0"),
     ]:
         _wheel(wheels, name, version, extras=("standard",) if name == "uvicorn" else ())
     _wheel(wheels, "datasets", "5.0.0", ("huggingface-hub>=0.25.0,<2.0",))
-    _wheel(wheels, "datasets", "5.1.0", ("huggingface-hub>=1.31.0,<3.0",))
+    _wheel(wheels, "datasets", "5.2.0", ("huggingface-hub>=1.31.0,<3.0",))
     _wheel(
         wheels,
         "nemo_toolkit",
-        "3.0.0",
+        "3.1.0",
         ('datasets>=3.2.0; extra == "asr"', "huggingface-hub>=0.24"),
         ("asr",),
     )
-    _wheel(wheels, "peft", "0.20.0", ("huggingface-hub>=0.25.0",))
+    _wheel(wheels, "peft", "0.22.0", ("huggingface-hub>=0.25.0",))
     environment = tmp_path / "venv"
     venv.EnvBuilder(with_pip=True).create(environment)
     source = Path("map/k8s/Dockerfile.field-capture-stt").read_text().replace("\\\n", " ")
@@ -86,8 +86,8 @@ def test_stt_install_resolves_nemo_and_adapter_pins_consistently(tmp_path):
         timeout=10,
     )
     assert json.loads(versions) == {
-        "datasets": "5.0.0",
-        "huggingface-hub": "1.28.0",
-        "nemo_toolkit": "3.0.0",
-        "peft": "0.20.0",
+        "datasets": "5.2.0",
+        "huggingface-hub": "2.8.0",
+        "nemo_toolkit": "3.1.0",
+        "peft": "0.22.0",
     }

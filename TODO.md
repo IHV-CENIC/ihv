@@ -177,8 +177,14 @@ done.
   - [x] Auth service majors: `hono` 5.0.5 and `nodemailer` 11.1.0 pass the Node suite on
         PostgreSQL and send the same SMTP message.
         [Batch 8](tmp/tasks/k8s/version-audit-1222/README.md#batch-8-auth-service-majors)
-  - [ ] Next batches: 50 open PyPI findings, 38 of them only in `vision/` files, and the image
-        tags. Each rollout waits for our approval.
+  - [x] Speech image: NeMo 3.1.0, `huggingface-hub` 2.8.0, and `peft` 0.22.0 resolve, pass
+        `pip check`, and import SALM. The model load waits for the rollout.
+        [Batch 9](tmp/tasks/k8s/version-audit-1222/README.md#batch-9-speech-image)
+  - [ ] Next PyPI batches: 46 open findings, 38 of them only in `vision/` files, `boto3` in
+        `Dockerfile.s3-mirror`, and seven pins of the Nerfstudio notebook image.
+  - [WAIT] Image findings: 52 open in three groups, the data services, the job tools, and the
+    build bases. `alpine/k8s` can go to 1.35 or 1.36, within one minor of the NRP server. Wait:
+    our choice of groups. [Images](tmp/tasks/k8s/version-audit-1222/README.md#image-findings)
 
 - [/] Add a watch for admin changes to our workloads. NRP admins can stop or change Pods that
   run vulnerable code, as one did to two nginx Deployments on November 20. A CronJob runs every

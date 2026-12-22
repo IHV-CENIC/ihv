@@ -443,6 +443,44 @@ sink. Both logged in, both were accepted, and both messages had the same headers
 The npm audit has no open finding and 1 held. The new auth image goes live with the pending
 advisory rollout, after we approve it.
 
+### Batch 9: speech image
+
+`map/k8s/Dockerfile.field-capture-stt` moves `nemo_toolkit[asr]` from 3.0.0 to 3.1.0,
+`huggingface-hub` from 1.28.0 to 2.8.0, `peft` from 0.20.0 to 0.22.0, `pip` to 26.3.1, and
+`setuptools` to 84.2.1. Our STT code calls only `SALM.from_pretrained` of NeMo.
+
+| Check                                                 | Result                                                                     |
+| ----------------------------------------------------- | -------------------------------------------------------------------------- |
+| pip resolve in `python:3.12-slim` with PyTorch 2.13.0 | 171 packages: `transformers` 5.27.1, `datasets` 5.2.0, `accelerate` 1.16.0 |
+| install with CPU PyTorch 2.13.0, then `pip check`     | no broken requirements                                                     |
+| import of `nemo.collections.speechlm2.models.SALM`    | passes with Hub 2.8.0, PEFT 0.22.0, Transformers 5.27.1, and NeMo 3.1.0    |
+| `tests/map/test_field_capture_stt_dependencies.py`    | passes with the new versions                                               |
+
+`transformers` 5.27.1 requires Hub 2.4 or later, and `datasets` 5.0.0 caps Hub below 2. The
+offline resolver test now checks that pip keeps Hub 2.8.0 and takes `datasets` 5.2.0. We did
+not load the 2.5B model, which needs a GPU. That check comes with the rollout of the new image,
+after we approve it.
+
+The PyPI audit has 46 open findings and 7 held. 38 are only in `vision/` files. The other 8 are
+`boto3` in `Dockerfile.s3-mirror` and seven pins of the Nerfstudio notebook image.
+
+### Image findings
+
+The image part of the audit has 52 open findings and 5 held. An image update changes a manifest
+or a Dockerfile, and each changed manifest goes live only with an apply that we approve. So the
+findings wait for our choice of groups:
+
+| Group         | Findings | Images                                                                                                                                                           |
+| ------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Data services | 21       | ThingsBoard 4.4, InfluxDB 2.10, Qdrant 1.21, CVAT 2.87, PostgreSQL 16 patches, PostGIS 3.7, Spilo, ZooKeeper, Valkey, TiTiler, STAC API, GDAL, the GitLab runner |
+| Job tools     | 8        | `rclone` 1.76.1 in 19 manifests, the AWS CLI 2.44.7 in 19, `alpine/k8s`, `busybox`, `curl`, `alpine/git`, `skopeo`, and `alpine`                                 |
+| Build bases   | 23       | Python 3.15, Node.js, CUDA, PyTorch, Rust, Debian, Ubuntu, the Jupyter notebook bases, COLMAP, and FFmpeg                                                        |
+
+The NRP API server runs v1.35.12, and `kubectl` supports one minor version on each side. So
+`alpine/k8s` can move from 1.34.9 to 1.35.12 or 1.36, but not to the newest 1.38.0. The data
+services need a planned upgrade each. The job tools change no stored data, but each of their
+CronJobs takes a new image only when we apply it.
+
 ## Admin change watch
 
 [`k8s/monitoring/admin_change_watch.py`](../../../../k8s/monitoring/admin_change_watch.py) has
