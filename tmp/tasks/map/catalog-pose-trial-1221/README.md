@@ -422,10 +422,54 @@ UI.
 
 The Big-1 to Big-4 2026-07-27 product joins three cross-block folders (7,748 four-band files,
 1,937 shots). `trial-big-0727-joint-pose-1221` needs the full profile (32 CPU, 320 GiB) in
-us-west and waits for a free node. The Cd 2025-12-13 contribution repair joins the `_003` and
-`_004` folders (2,416 files, the same 604 shots as the clean `images` product).
-`trial-cd1213-repair-pose-1221` runs with the balanced profile and reached reconstruction at
-22:00 PT.
+us-west. It waited about 2 h for a node and reached reconstruction at 00:33 PT on December 22.
+
+### Cd 2025-12-13 contribution repair
+
+The product joins the `_003` and `_004` folders (2,416 files, the same 604 shots as the clean
+`images` product). `trial-cd1213-repair-pose-1221` ran with the balanced profile and no offset,
+because the tags of this flight do not drift. It finished at 00:24 PT on December 22 (sparse
+3,188 s, dense 6,488 s, [process log](trial-cd1213-repair-pose-1221-process.log)). All 604
+shots are within 3° of the time line (RMS 0.57°), and the median tilt gap is 0.62°. The
+published repair map has 40 bad cameras of 602.
+
+[compare_onto.py](compare_onto.py) now renders a source without a NIR band in true color, so
+the RGB `images` map can be the control, and `--fine` sets the crop resolution. Row direction
+from 30 m tiles at 10 cm ([row_angle_cd1213.txt](row_angle_cd1213.txt)):
+
+| Map              | Row direction | Tile RMS | Tile deviation max |
+| ---------------- | ------------: | -------: | -----------------: |
+| `images` control |        +31.0° |     1.6° |               4.7° |
+| Published repair |        +29.6° |     4.6° |              13.3° |
+| Rerun            |        +30.8° |     2.4° |               6.8° |
+| `_003` folder    |        +30.6° |     3.3° |               8.2° |
+
+The spacing measure gives 1.07 m on the color infrared renders and 2.12 m on the RGB control.
+The vine rows and the cover crop both show bright in NIR, so the spectrum peaks at half the row
+spacing. In three 12 m crops at 1 cm, the published repair map tears into warped triangles, and
+the rerun has whole rows that match the control.
+
+The published prefix holds the COG (13,263,780,890 bytes) and the old ODM outputs in
+`derivatives/odm/` (4,970 objects, 78.3 GB). The publish Job replaces only the COG.
+
+### Ca-Cc 2026-08-07 `_001` result
+
+`trial-cacc-0807-001-pose-1221-w` finished at 00:38 PT on December 22 (sparse 3,714 s, dense
+9,309 s, [process log](trial-cacc-0807-001-pose-1221-w-process.log)). It keeps 485 of 487
+shots, every camera is within 3° of the set median, and the median tilt gap is 0.29°. This Job
+ran the median gate, which is the stricter test for a set whose tags do not drift far. Row
+direction from 30 m tiles at 10 cm ([row_angle_cacc0807.txt](row_angle_cacc0807.txt)):
+
+| Map            | Row direction | Tile RMS | Valid tiles | Spacing |
+| -------------- | ------------: | -------: | ----------: | ------: |
+| July 3 control |        +28.2° |     0.6° |          47 | 2.128 m |
+| Published      |        +27.2° |     2.2° |          35 | 2.136 m |
+| Rerun          |        +29.4° |     0.7° |          46 | 2.098 m |
+
+The published map has four holes and long smears. The rerun is whole and as even as the
+control, but it sits 1.2° off the control and its spacing is 1.4% shorter. The flight has no
+RTK. The published prefix holds the COG (21,973,070,162 bytes) and the old ODM outputs, 4,002
+objects and 110 GB in all.
 
 ## Review page
 
