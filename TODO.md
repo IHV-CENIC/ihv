@@ -160,9 +160,14 @@ done.
         one shared subject for its alert name and target, so its alerts stack in one thread. A
         critical failure less than 24 hours after its recovery continues its thread. The
         warning digest has the subject `Warning alert digest`.
-  - [ ] Mirror the threads in Slack. Our Slack sender uses an incoming webhook
+  - [x] Mirror the threads in Slack. Our Slack sender uses an incoming webhook
         (`k8s/alerting/webhook.py`), which cannot reply in a thread. A thread needs a Slack app
-        token with `chat:write` and the `ts` of the first post.
+        token with `chat:write` and the `ts` of the first post. With `SLACK_BOT_TOKEN` set, the
+        sender now posts through `chat.postMessage` and keeps the thread `ts`.
+        [Slack](tmp/tasks/k8s/alert-threads-1222/README.md#slack)
+  - [WAIT] Create the Slack app, and add its bot token as `SLACK_BOT_TOKEN` to the
+    `ihv-failure-slack` Secrets in `ihv-cenic` and `nrp-thingsboard`. Follow "Slack threads" in
+    `k8s/FAILURE_LOGGING_IMPLEMENTATION.md`. Wait: our Slack app and its token.
   - [WAIT] Roll out the new sender in the failure-runtime image to the CronJobs of this
     repository and the mcp repository, and to the Mac external monitor and archive watchdog.
     Follow "Deployment Steps" in `k8s/FAILURE_LOGGING_IMPLEMENTATION.md`. Wait: our approval.

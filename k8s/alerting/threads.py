@@ -11,8 +11,10 @@ and reply headers that link them. These rules use that behavior:
 * A critical alert that fires again less than :data:`REOPEN_WINDOW` after it recovered
   continues the old thread. After that window, its next failure opens a new thread.
 
-This module holds policy only. :mod:`k8s.alerting.delivery` reads and stores the thread in the
-transition state, and :mod:`k8s.alerting.notification` writes the subject and headers.
+A Slack thread follows the same rules with the ``ts`` of its first post. This module holds
+policy only. :mod:`k8s.alerting.delivery` reads and stores the email thread in the transition
+state, and :mod:`k8s.alerting.notification` writes the subject and headers.
+:mod:`k8s.alerting.webhook` keeps the Slack thread in the Slack channel state.
 """
 
 from __future__ import annotations
@@ -138,6 +140,52 @@ def _recovered_recently(record: Mapping[str, Any], now: datetime) -> bool:
     return now - since <= REOPEN_WINDOW
 
 
+def continues_thread(
+    record: Mapping[str, Any], *, severity: str, kind: str, now: datetime
+) -> bool:
+    """Return whether the next message of an identity continues its stored thread.
+
+    Args:
+        record: Stored transition record of the identity, empty when there is none.
+        severity: ``critical`` or ``warning``.
+        kind: ``failure``, ``recovery``, or ``digest``.
+        now: Aware current time, compared with the recorded recovery time.
+
+    Returns:
+        ``True`` for a recovery, a warning, or a critical failure within the reopen window.
+    """
+
+    return (
+        kind == "recovery" or severity == SEVERITY_WARNING or _recovered_recently(record, now)
+    )
+
+
+def slack_thread_ts(
+    record: Mapping[str, Any], *, severity: str, kind: str, now: datetime
+) -> str:
+    """Return the ``ts`` of the Slack thread that the next post replies to.
+
+    Args:
+        record: Stored Slack channel record of the identity, empty when there is none.
+        severity: ``critical`` or ``warning``.
+        kind: ``failure``, ``recovery``, or ``digest``.
+        now: Aware current time, compared with the recorded recovery time.
+
+    Returns:
+        The stored thread ``ts``, or an empty string when the post starts a new thread.
+    """
+
+    stored = record.get(THREAD_KEY)
+    ts = stored.get("ts") if isinstance(stored, Mapping) else None
+    if (
+        isinstance(ts, str)
+        and ts
+        and continues_thread(record, severity=severity, kind=kind, now=now)
+    ):
+        return ts
+    return ""
+
+
 def plan_email_thread(
     record: Mapping[str, Any],
     *,
@@ -162,9 +210,7 @@ def plan_email_thread(
     """
 
     stored = EmailThread.from_record(record.get(THREAD_KEY))
-    if stored is not None and (
-        kind == "recovery" or severity == SEVERITY_WARNING or _recovered_recently(record, now)
-    ):
+    if stored is not None and continues_thread(record, severity=severity, kind=kind, now=now):
         return stored
     return new_email_thread(base_subject, severity=severity, opened_at=opened_at)
 
@@ -176,6 +222,8 @@ __all__ = [
     "THREAD_TIMEZONE",
     "EmailThread",
     "Severity",
+    "continues_thread",
     "new_email_thread",
     "plan_email_thread",
+    "slack_thread_ts",
 ]

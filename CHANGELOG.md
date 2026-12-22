@@ -9,6 +9,10 @@
   digest has the generic subject `Warning alert digest`, so all digests stack. The live senders
   change after the failure-runtime rollout.
   [Design](tmp/tasks/k8s/alert-threads-1222/README.md#design)
+- The alert sender can now keep each alert in one Slack thread with the same rules. It posts
+  through the Slack Web API when the `ihv-failure-slack` Secret has a `SLACK_BOT_TOKEN`. Until
+  we add that token, Slack posts stay on the incoming webhook without threads.
+  [Slack](tmp/tasks/k8s/alert-threads-1222/README.md#slack)
 - The generated files of the Big-3 2026-05-25 capture `DJI_202605251334_004` (the frames of one
   clip, an ExifTool dump, and two DJI data tracks, 12,635 files and 69.9 GB) moved from
   `IHV/SORTED/` to `IHV/EXPERIMENTS/video-frames-20260527/`. S3, both Mac Studio drives, and

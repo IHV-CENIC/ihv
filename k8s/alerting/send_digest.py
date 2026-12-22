@@ -132,7 +132,7 @@ def send_digest(
             state_owner=state_owner,
         )
         print(f"Alert digest sent to {recipient}.", file=sys.stderr)
-    _notify_digest_webhooks(context)
+    _notify_digest_webhooks(context, state=state, state_owner=state_owner)
 
 
 __all__ = ["AlertDigest", "send_digest"]

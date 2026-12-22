@@ -65,6 +65,14 @@ its own post. A thread needs a Slack app bot token with `chat:write`. The `ihv-f
 Secrets in `ihv-cenic` and `nrp-thingsboard` hold only `SLACK_WEBHOOK_URL`,
 `SLACK_ALERT_CHANNEL`, and `SLACK_WORKSPACE` (key names checked on December 22).
 
+`k8s/alerting/webhook.py` now has a second Slack route. When `SLACK_BOT_TOKEN` is set, it posts
+through `chat.postMessage` to `SLACK_ALERT_CHANNEL`. `threads.continues_thread` decides for
+email and Slack, so both follow one rule. The Slack channel record keeps `thread: {"ts"}` of
+the first post. A failure that continues a thread uses `reply_broadcast`, so a re-fire also
+shows in the channel. A recovery and a digest stay in the thread. Without a token, the webhook
+route is unchanged. The setup steps are in "Slack threads" in
+`k8s/FAILURE_LOGGING_IMPLEMENTATION.md`.
+
 ## Verification
 
 Test first: `tests/k8s/alerting/test_threads.py` failed on the missing module, and three sender
@@ -73,6 +81,9 @@ tests failed on the old subjects. After the change:
 - `pytest tests/k8s/alerting tests/k8s/monitoring/test_prometheus_alert_digest.py`: 160 passed.
 - `pytest -n 8 tests/k8s tests/sensors/chirpstack tests/storage/scripts/mac_watchdog`: all
   passed after `k8s/alerting/threads.py` joined the failure-runtime asset list.
+- `make lint` in a clean worktree at the email commit 89e55d26d: passed.
+- Slack, test first: the five tests in `tests/k8s/alerting/test_slack_threads.py` failed before
+  the Web API route. After it, the same wider run passed with 2099 tests.
 
 ## Rollout
 

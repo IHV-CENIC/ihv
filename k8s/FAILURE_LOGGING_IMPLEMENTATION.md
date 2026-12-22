@@ -335,6 +335,25 @@ and exit code. It does not send captured log bodies or generic webhook bearer to
 keeps separate transition state from SMTP and the generic webhook. Failed sends remain eligible
 for retry at the next observation. `SEND_RECOVERY_ALERTS` controls recovery messages.
 
+#### Slack threads
+
+An incoming webhook does not return the `ts` of its post, so it cannot start a thread. Slack
+threads need a Slack app bot token with the `chat:write` scope:
+
+1. Create a Slack app in the workspace, and give its bot the `chat:write` scope.
+2. Install the app, and invite it to the alert channel.
+3. Add the bot token as `SLACK_BOT_TOKEN` to the `ihv-failure-slack` Secret in `ihv-cenic` and
+   `nrp-thingsboard`.
+4. Set `SLACK_ALERT_CHANNEL` in the same Secret to the channel ID or name.
+
+When `SLACK_BOT_TOKEN` is set, the sender posts through `chat.postMessage` to
+`SLACK_ALERT_CHANNEL` and does not use `SLACK_WEBHOOK_URL`. Each alert identity then keeps one
+Slack thread with the rules of "Email threads". The first post starts the thread, and the Slack
+channel record keeps its `ts`. A recovery and a digest reply in the thread. A failure that
+continues a thread also shows in the channel (`reply_broadcast`), so a re-fire is not hidden. A
+refused post prints the Slack error name, such as `not_in_channel`, and the next observation
+sends it again. A bot token without `SLACK_ALERT_CHANNEL` posts nothing and prints a warning.
+
 Production alert containers load this Secret through an optional `envFrom` reference. Keep the
 webhook URL out of tracked manifests. Build and deploy the shared runtime after source changes.
 The 2026-09-08 release configured 15 production CronJobs in `ihv-cenic` and `nrp-thingsboard`.
