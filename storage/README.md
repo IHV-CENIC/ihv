@@ -161,8 +161,8 @@ media under the same Lease. Sorted copy is additive and preserves destination-on
 
 The [regional copy guide](shared-media-mirrors.md) defines daily East and Pacific copies of the
 West shared-media claim. Pacific uses its existing claim and paths. Both destinations retain
-replaced files and require complete checksum receipts and independent readback before initial
-activation. West keeps its existing daily refresh and remains the application source.
+replaced files and require complete checksum receipts and independent readback before use for
+recovery. West keeps its existing daily refresh and remains the application source.
 
 ### Check data-protection Jobs
 

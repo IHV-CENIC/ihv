@@ -153,6 +153,7 @@ def test_pacific_uses_existing_claim_and_both_regional_schedules_are_daily():
         cron = manifest_resource(
             Path(f"storage/k8s/ihv-data-cephfs-{region}-mirror.yaml"), "CronJob"
         )
+        assert cron["spec"]["suspend"] is False
         assert cron["spec"]["schedule"] == "13 10 * * *"
         assert cron["spec"]["timeZone"] == "Etc/UTC"
         assert cron["spec"]["concurrencyPolicy"] == "Forbid"

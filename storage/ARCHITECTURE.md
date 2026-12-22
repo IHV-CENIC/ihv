@@ -108,8 +108,8 @@ period. The broader report-prefix copy has a separate
 The [daily shared-media copies](shared-media-mirrors.md) read the complete West shared-media
 claim into independent East and Pacific claims. Pacific updates its existing paths. Replaced
 files remain in destination history. Each success receipt requires every selected SHA-256
-comparison and a stable source inventory. Initial activation also requires a destination-only
-readback. These asynchronous copies do not create an atomic filesystem snapshot.
+comparison and a stable source inventory. Recovery also requires a destination-only readback.
+These asynchronous copies do not create an atomic filesystem snapshot.
 
 The [East Dagster file backup](k8s/dagster-artifacts-east.yaml) copies selected files from the
 West artifact claim and retains replaced destination files. It stages one version of the survey

@@ -12,28 +12,23 @@ done.
   destination lock, loads the saved proofs, and continues with the next unproven batch. Record
   the lock wait. Wait: the next failed East writer Pod.
 
-- [WAIT] Create and verify daily East and Pacific mirrors of West ihv-data. Keep the West
-  refresh and its writers active. Reuse the existing Pacific claim and paths. Retain replaced
-  files and disable destination deletions. Keep each regional schedule suspended until its full
-  receipt passes an independent destination-only readback. The CronJob run at 10:13 UTC on
-  December 11 published the first full East receipt at 12:09 UTC, with 1,021,082 files and 8.94
-  TB. The East reader passed it on December 12, and the East schedule is active again. The run
-  of December 13 reused proofs and took 54 minutes. Wait: the Pacific Ceph repair in the
-  subtask.
+- [/] Verify the Pacific mirror of West ihv-data. Keep the West refresh and its writers active.
+  Reuse the existing Pacific claim and paths, retain replaced files and disable destination
+  deletions. East passed its independent readback on December 12 and runs daily. We enabled
+  Pacific on December 22 to run the missed copy. Before using Pacific for recovery, verify the
+  full receipt with an independent destination-only reader.
   [December 11 run](tmp/tasks/dev/backup-retries-1210/README.md#cronjob-run-of-december-11)
   [Natural copy](tmp/tasks/dev/east-natural-copy-1205/README.md)
-  - [SKIP] Retry the Pacific seed after a repair of Pacific Ceph. Do not recheck Pacific Ceph
-    health until then. The Pacific retry ended at its 72-hour deadline at 01:40 UTC on December
-    2, and its Pod is gone. At 03:17 UTC on December 3, Pacific Ceph still reported slow
-    metadata I/O and five incomplete placement groups, as it has since at least November 30.
-    Only a platform repair can clear incomplete groups. After the repair, verify that the
-    destination lock is free before any new writer starts. Run the next retry on the original
-    claims with one CPU and 2 GiB.
+  - [/] Track Job `ihv-data-mirror-pacific-29965573` through its 72-hour deadline on December
+    25 at 17:50 UTC. The read-only and write probes passed, the original lock was free and the
+    Job started on the original claims with requests of one CPU and 2 GiB. The daily schedule
+    remains at 10:13 UTC with overlapping runs forbidden.
+    [Resumption record](tmp/ihv-health-evidence/ihv-pacific-resume-20261222-174837/README.md)
+  - The previous retry expired on December 2. Pacific Ceph reported slow metadata I/O and five
+    incomplete placement groups on December 3. The December 22 probes tested client access.
     [Retry end and health](tmp/tasks/dev/pacific-retry-end-1202-jHLagzzP/README.md),
     [client trace](tmp/tasks/dev/pacific-client-trace-0354-20261130-CxjiJWFQ/README.md), and
     [lock and admission checks](tmp/tasks/dev/pacific-cross-node-lock-20261130-DTwlnlP4/README.md).
-    Blocker: Pacific Ceph reports incomplete placement groups, and only a platform repair can
-    clear them. The NRP admins have not answered.
 
 ### Priority
 

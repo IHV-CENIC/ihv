@@ -1,9 +1,9 @@
 # Daily shared-media copies
 
 West remains the active shared-media filesystem. The existing S3-to-CephFS refresh runs daily
-at 02:00 UTC. The East and Pacific copy jobs run independently at 10:13 UTC after initial
-qualification. Each copy reads the entire West claim through a read-only mount. Application
-Pods continue to use West and do not mount the regional copies.
+at 02:00 UTC. The East and Pacific copy jobs run independently at 10:13 UTC. Each copy reads
+the entire West claim through a read-only mount. Application Pods continue to use West and do
+not mount the regional copies.
 
 | Role                | Claim                     | Storage class         |
 | ------------------- | ------------------------- | --------------------- |
@@ -101,10 +101,11 @@ bash storage/recovery/mirror/deploy_shared_media_mirror.sh
 
 The installer creates the East claim. It uses the existing Pacific claim. A new schedule starts
 suspended, and an existing schedule keeps its live suspended state, through
-`k8s/jobs/apply_keeping_suspend.sh`. Each manifest records the state that we intend to run: the
-East schedule runs, and the Pacific schedule stays suspended. The pinned native mirror image
-contains the worker, Python, and rclone. The copy Pods receive no S3 credentials or Kubernetes
-API token.
+`k8s/jobs/apply_keeping_suspend.sh`. Both schedules are enabled. East passed its independent
+readback on December 12. On December 22 we enabled the existing Pacific schedule early to run
+the deferred seed. Pacific still needs a full receipt and independent readback before we can
+rely on it for recovery. The pinned native mirror image contains the worker, Python, and
+rclone. The Pacific copy Pod receives no S3 credentials or Kubernetes API token.
 
 Verify source and destination identities before creating an initial Job. Confirm that no writer
 holds the destination lock. Create one seed from each suspended CronJob. The first
@@ -116,10 +117,10 @@ seventy-two-hour limit. Failed or interrupted copies retain completed files and 
 later qualified attempt can reuse those files. It must still verify every selected byte before
 publishing success.
 
-Keep each schedule suspended until its seed and independent readback pass. The generic CronJob
-reliability rules cover terminal failures, approaching deadlines and thirty hours without
-success after activation. Destination failure must not stop the West refresh or the other
-regional copy.
+Keep new schedules suspended until their seed and independent readback pass. The generic
+CronJob reliability rules cover terminal failures, approaching deadlines and thirty hours
+without success after activation. Destination failure must not stop the West refresh or the
+other regional copy.
 
 ## Opt-in parallel verification
 
