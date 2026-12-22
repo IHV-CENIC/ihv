@@ -128,8 +128,8 @@ index.
 
 ## Code index and orphan report
 
-We keep facts about our Python and TypeScript code in JSON Lines files, so a script or `grep`
-can read them. Run both commands from the repository root:
+We keep facts about our Python, TypeScript, and shell code in JSON Lines files, so a script or
+`grep` can read them. Run both commands from the repository root:
 
 ```sh
 python3 -m dev.analysis.code_index
@@ -164,12 +164,13 @@ stay blank, so its line numbers count the lines of its code cells.
   version is not its own.
 
 The index resolves a name through imports, re-exports, `self`, and our base classes. It also
-reads module names, Python paths, `module:name` targets, and `from X import Y` lines in the
-configured text files, such as Dockerfiles, manifests, shell scripts, and Makefiles. A name in
-a text file can start in the folder of that file or in a folder above it, because a container
-often runs from the folder of its code. Such a folder match counts only when each part of the
-name resolves, so the file name `dagster.yaml` does not name the package `ingestion.dagster`. A
-text file names modules and symbols, so a name in it never becomes a `?.name` callee.
+reads module names, Python and shell paths, `module:name` targets, and `from X import Y` lines
+in the configured text files, such as Dockerfiles, manifests, shell scripts, and Makefiles. A
+name in a text file can start in the folder of that file or in a folder above it, because a
+container often runs from the folder of its code. Such a folder match counts only when each
+part of the name resolves, so the file name `dagster.yaml` does not name the package
+`ingestion.dagster`. A text file names modules and symbols, so a name in it never becomes a
+`?.name` callee.
 
 A tracked symlink to a folder is a second name for that folder, as Python imports through it.
 `vision/label_studio` names `vision/label-studio/tools`, so `vision.label_studio.tiles`
@@ -209,14 +210,36 @@ exports count as used, as Vite uses the default export of its config. A configur
 without a `tsconfig.json`, an entry file outside the projects, and a file that does not parse
 are failures of the index.
 
+With `shell`, `dev/analysis/shell_symbols.py` reads each tracked `.sh` file and each tracked
+file without a suffix whose first line runs a shell, such as `.githooks/pre-commit`. A script
+is a module, and its path is its ID, such as `k8s/jobs/manifest_rendering.sh`. Each function is
+a symbol of the kind `function`, such as
+`k8s/jobs/manifest_rendering.sh:render_placeholder_template`. The comment lines above a
+function are its `docstring`, and the first comment lines of a script belong to the module. A
+script that Git keeps with the executable mode runs as a program. The reader skips the braces
+in quotes, substitutions, and here-documents. A function body that does not end is a failure of
+the index.
+
+A path that ends in `.sh` names a script, as a path that ends in `.py` names a module. A path
+in the argument of `source` or `.` is an `import`. So is the path of a ShellCheck directive
+such as `# shellcheck source=./lib.sh`, because it names the script that `source "${lib}"`
+loads. Another path is a `call`. A path after `${here}/` or `$(dirname "$0")/` names a script
+beside the caller first. A Python string, a Dockerfile, or a manifest that names a script
+reaches it in the same way. A word that names a function is a `call`, also in a string such as
+`trap 'cleanup' EXIT`. The function is the one in the same script. Else it is in the scripts
+that the script sources, and else in another script that sourcing links to it, because a
+library can call a function of the script that loads it. A script stays a text file, so its
+Python references keep the caller `text:<path>`. The duplicate report does not compare shell
+functions.
+
 `orphans` writes `orphans.jsonl`. An entrypoint of production code is a module with a
-`__main__` guard, a module that does work on import, or a module or symbol that a text file
-names. The entrypoints of the test suite are the files that pytest collects, with the test
-names that the settings list. A test class also runs the test methods that it inherits. A
-framework calls some functions by itself, such as a function with the decorator `app.get`, a
-`pytest_*` hook, or `setup_method`, and the settings list them. A TypeScript class reaches its
-`constructor`. Each record names the outermost symbol of an orphan tree and counts the
-`members` below it:
+`__main__` guard, a module that does work on import, an executable shell script, or a module or
+symbol that a text file names. The entrypoints of the test suite are the files that pytest or
+Vitest collects and the `test_*.sh` scripts that `make test` runs, with the test names that the
+settings list. A test class also runs the test methods that it inherits. A framework calls some
+functions by itself, such as a function with the decorator `app.get`, a `pytest_*` hook, or
+`setup_method`, and the settings list them. A TypeScript class reaches its `constructor`. Each
+record names the outermost symbol of an orphan tree and counts the `members` below it:
 
 - `unreachable`: no entrypoint reaches the symbol.
 - `test-only`: only the test suite reaches this production code.

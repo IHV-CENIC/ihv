@@ -397,6 +397,8 @@ def _source_block(symbol: Mapping[str, Any], lines: Sequence[str], limit: int) -
     fence, comment = "python", "#"
     if symbol["language"] == "typescript":
         fence, comment = PurePosixPath(symbol["file"]).suffix.removeprefix("."), "//"
+    elif symbol["language"] == "shell":
+        fence = "bash"
     shown = lines[:limit]
     more = len(lines) - len(shown)
     note = f"\n{comment} ... {more} more lines" if more > 0 else ""

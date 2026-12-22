@@ -9,18 +9,20 @@ dir = "tmp/analysis"
 
 [files]
 # The languages that the index reads. Without this setting it reads Python only.
-# "typescript" adds the projects of [typescript].
-languages = ["python", "typescript"]
+# "typescript" adds the projects of [typescript]. "shell" adds the tracked shell scripts.
+languages = ["python", "typescript", "shell"]
 
 # A file is a test file when a folder in its path has one of these names, or when its name
 # matches test_files. Pytest collects the Python files that match test_files. Vitest collects
-# the TypeScript files that match them under map/frontend/test.
+# the TypeScript files that match them under map/frontend/test. `make test` runs the shell
+# scripts that match them under tests.
 test_dirs = ["tests"]
-test_files = ["test_*.py", "*_test.py", "conftest.py", "*.test.ts", "*.test.tsx"]
+test_files = ["test_*.py", "*_test.py", "conftest.py", "*.test.ts", "*.test.tsx", "test_*.sh"]
 
-# Tracked files other than Python whose module names, Python paths, `module:name` targets,
-# and `from X import Y` lines start code. Documents only describe code, so they are left out.
-# The index reads notebooks as Python modules, so they are not text files.
+# Tracked files other than Python whose module names, Python and shell paths, `module:name`
+# targets, and `from X import Y` lines start code. Documents only describe code, so they are
+# left out. The index reads notebooks as Python modules, so they are not text files. A shell
+# script stays a text file when "shell" is a language, so its Python references do not change.
 text_files = [
   "*Dockerfile*",
   "*Makefile",

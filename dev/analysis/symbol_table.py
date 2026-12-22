@@ -15,9 +15,10 @@ such as ``pkg.mod:Class.method``. A reference names its target as a candidate:
   tracked symlink to a folder resolves in that folder, as Python imports through the link.
   A path through such a link names the file in that folder too.
 - a symbol ID with more attributes, such as ``pkg.mod:Class.attr``
-- a path that ends in ``.py``, which names the module of a tracked file. A relative path
-  names the file beside the code or text that holds it, when that file exists. Else the
-  longest tracked suffix of the path decides, and a bare file name must name one module.
+- a path that ends in ``.py`` or ``.sh``, which names the module of a tracked file. The
+  ID of a shell module is its path, such as ``k8s/jobs/run.sh``. A relative path names the
+  file beside the code or text that holds it, when that file exists. Else the longest
+  tracked suffix of the path decides, and a bare file name must name one module.
 - ``?.name``, an attribute of an object of unknown type, which can be any symbol with that name
 - ``<type>?.<attributes>``, such as ``pkg.mod.Box?.size``, the attributes of a value whose
   annotation names a type, such as the parameter ``box: Box``. When the type resolves to one
@@ -48,19 +49,19 @@ _TYPED = "?."
 _FROM_IMPORT = re.compile(r"\bfrom\s+([A-Za-z_][\w.]*)\s+import\s+\(?([\w\s,]+)")
 _TARGET = re.compile(r"(?<![\w.:])([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*):([A-Za-z_]\w*(?:\.\w+)*)")
 _DOTTED = re.compile(r"(?<![\w.])[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+")
-_PATH = re.compile(r"[\w./-]*\w\.py\b")
+_PATH = re.compile(r"[\w./-]*\w\.(?:py|sh)\b")
 
 
 def text_candidates(text: str) -> set[str]:
-    """Return the module names, symbol targets, and Python paths that ``text`` names.
+    """Return the module names, symbol targets, and script paths that ``text`` names.
 
     Args:
         text: Any text, such as a shell command, a YAML value, or a Python string literal.
 
     Returns:
         Dotted names, such as ``pkg.mod`` and ``pkg.mod.name`` from ``from pkg.mod import
-        name`` or ``pkg.mod:name``, and paths that end in ``.py``. The table drops each
-        candidate that names nothing in the repository.
+        name`` or ``pkg.mod:name``, and paths that end in ``.py`` or ``.sh``. The table
+        drops each candidate that names nothing in the repository.
     """
 
     candidates: set[str] = set()
@@ -72,7 +73,9 @@ def text_candidates(text: str) -> set[str]:
             if words:
                 candidates.add(f"{module}.{words[0]}")
     candidates.update(f"{match[1]}.{match[2]}" for match in _TARGET.finditer(text))
-    candidates.update(name for name in _DOTTED.findall(text) if not name.endswith(".py"))
+    candidates.update(
+        name for name in _DOTTED.findall(text) if not name.endswith((".py", ".sh"))
+    )
     candidates.update(_PATH.findall(text))
     return candidates
 
@@ -202,7 +205,7 @@ class SymbolTable:
         type_candidate, typed, chain = candidate.partition(_TYPED)
         if typed:
             return self._typed_targets(type_candidate, chain.split("."), kind, importer)
-        if candidate.endswith(".py"):
+        if candidate.endswith((".py", ".sh")):
             return [(module, kind) for module in self._modules_for_path(candidate, importer)]
         found, rest = self.resolve(candidate, importer=importer)
         if found is None:

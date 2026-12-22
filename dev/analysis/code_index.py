@@ -5,7 +5,10 @@ setting of ``dev/analysis/analysis.toml`` selects the languages. For Python, the
 reads the tracked first-party Python files that ``dev.tools.python_sources`` selects, the
 code cells of the tracked notebooks, the tracked text files that the settings name, and the
 imports of the tracked Python files of each configured dependent repository. For TypeScript,
-``dev.analysis.typescript_symbols`` reads the tracked files of each configured project.
+``dev.analysis.typescript_symbols`` reads the tracked files of each configured project. For
+shell, ``dev.analysis.shell_symbols`` reads the tracked scripts. Their paths resolve in the
+symbol table, so a Python string, a text file, or a script that names a script reaches it.
+A script also stays a text file, so its Python references keep the caller ``text:<path>``.
 A notebook is a module that runs from top to bottom. The index leaves out its IPython code:
 each line that starts with ``%`` or ``!``, and each cell whose ``%%`` cell magic runs
 another language, such as ``%%bash``. The body of ``%%time`` and other Python cell magics
@@ -15,7 +18,8 @@ cells. The command writes three files to the output folder of that configuration
 
 - ``symbols.jsonl``: one record for each module, class, function, and method. A TypeScript
   record has the same fields, the language ``typescript``, and also the kinds ``variable``
-  and ``type``.
+  and ``type``. A shell record has the language ``shell``: a script is a ``module`` with
+  its path as ID, and each of its functions is a ``function``.
 - ``references.jsonl``: one record for each reference from a caller to a callee. The
   records with the kind ``call`` are the call graph.
 - ``manifest.json``: the schema version, the commit, the counts, and the files that did
@@ -28,7 +32,7 @@ from __future__ import annotations
 
 import ast
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 import json
 import os
@@ -50,6 +54,7 @@ from dev.analysis.records import (
     write_jsonl,
 )
 from dev.analysis.settings import AnalysisConfig, matches
+from dev.analysis.shell_symbols import read_shell, shell_calls
 from dev.analysis.symbol_table import SymbolTable, text_candidates
 from dev.analysis.typescript_symbols import index_typescript
 from dev.tools.python_source_facts import module_name
@@ -57,6 +62,8 @@ from dev.tools.python_sources import tracked_python_paths, tracked_source_paths
 
 
 _WORD = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+# A name with dots, dashes, or colons, such as a script ``run.sh`` or a shell function.
+_LONG_WORD = re.compile(r"[A-Za-z_][\w.:-]*\w")
 # IPython cell magics whose cell body is Python.
 _PYTHON_CELL_MAGICS = frozenset({"%%time", "%%timeit", "%%capture", "%%prun"})
 
@@ -118,13 +125,24 @@ def build_index(root: Path, config: AnalysisConfig) -> CodeIndex:
             row["source_hash"] = source_hash(lines[row["start_line"] - 1 : row["end_line"]])
         symbols.extend(facts.symbols)
         raw_references.extend((file, reference) for reference in facts.references)
-    table = SymbolTable(symbols, links=_folder_links(root))
+    shell = read_shell(root, config) if "shell" in config.languages else None
+    # Only the scripts join the table: a shell function is never a Python attribute.
+    scripts = [row for row in shell.symbols if row["kind"] == "module"] if shell else []
+    table = SymbolTable([*symbols, *scripts], links=_folder_links(root))
     for row in symbols:
         if row["kind"] == "class":
             row["bases"] = table.resolved_bases(row["symbol_id"])
     references = _references(table, raw_references)
-    references.extend(_text_references(root, config, table))
+    references.extend(_text_references(root, config, table, shell.sources if shell else {}))
     references.extend(_dependent_references(root, config, table, failures))
+    if shell is not None:
+        script_references = _references(table, shell.paths)
+        imports = [ref for ref in script_references if ref["kind"] == "import"]
+        references.extend(script_references)
+        references.extend(shell_calls(shell.symbols, shell.words, imports))
+        symbols.extend(shell.symbols)
+        failures.extend(shell.failures)
+        sources.update(shell.sources)
     if "typescript" in config.languages:
         typescript = index_typescript(root, config)
         symbols.extend(typescript.symbols)
@@ -241,13 +259,14 @@ def _reference_record(
 
 
 def _text_references(
-    root: Path, config: AnalysisConfig, table: SymbolTable
+    root: Path, config: AnalysisConfig, table: SymbolTable, scripts: Collection[str] = ()
 ) -> list[dict[str, Any]]:
     """Resolve the module names, paths, and imports in the configured text files.
 
     Each reference has the kind ``text``. An attribute that the table cannot resolve does
     not become a ``?.name`` callee, because a text file names modules and symbols, not
-    the attributes of objects.
+    the attributes of objects. In the indexed ``scripts``, a path that ends in ``.sh`` is
+    left out, because the script and its functions are the callers of that path.
     """
 
     references: list[dict[str, Any]] = []
@@ -257,6 +276,8 @@ def _text_references(
         seen: set[str] = set()
         for number, line in enumerate(text.splitlines(), start=1):
             for candidate in sorted(text_candidates(line)):
+                if file in scripts and candidate.endswith(".sh"):
+                    continue
                 for callee, _ in table.targets(candidate, "text", importer=text_caller(file)):
                     if attribute_name(callee) is None and callee not in seen:
                         seen.add(callee)
@@ -375,15 +396,18 @@ def _count_mentions(
     """Set ``mentions``: how often each symbol's name appears in other tracked files.
 
     The count leaves out the decisions log, because its reasons name the orphans that it
-    decides.
+    decides. A name with dots, dashes, or colons, such as ``run.sh``, counts as one word.
     """
 
     names = {row["name"] for row in symbols}
+    long_names = {name for name in names if not _WORD.fullmatch(name)}
     total: Counter[str] = Counter()
     own_counts: dict[str, Counter[str]] = {}
     exclude = (*config.mention_exclude, config.decisions_path.as_posix())
     for file, text in _tracked_texts(root, config, ("*",), exclude, sources):
         counts = Counter(word for word in _WORD.findall(text) if word in names)
+        if long_names:
+            counts.update(word for word in _LONG_WORD.findall(text) if word in long_names)
         total.update(counts)
         if file in sources:
             own_counts[file] = counts

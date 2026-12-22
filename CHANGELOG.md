@@ -2,6 +2,14 @@
 
 ## 2026-12-22
 
+- The code index reads our shell scripts when `languages` names `shell`, as it now does. A
+  script is a module with its path as ID, and each function is `path:name`. A path in `source`,
+  a ShellCheck `source=` directive, a Python string, or a text file reaches the script that it
+  names, and a word that names a function resolves through the scripts that `source` links. An
+  executable script and a `test_*.sh` test script are entrypoints. The index reads 185 scripts
+  with 326 functions, and the orphan report adds 15 shell candidates. The 58 Python and
+  TypeScript orphans stay the same.
+  [Shell index](tmp/tasks/dev/code-analysis-1220/README.md#shell-index)
 - The splat-trainer depth prior reads a relative overlay path under the scene folder, as the
   sky loss does. It read it from the working folder, but the trainer does not run from the
   scene folder. The depth install test now runs with an absolute path and with `input/depth`.

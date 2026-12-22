@@ -153,8 +153,8 @@ done.
       held 74 of 100 GiB, and fails below 15 GiB free. The Prometheus rule
       `IHVCephFSFreeSpaceLow` still covers only `ihv-data-cephfs-west-v1`.
       [Check](tmp/tasks/dev/data-protection-check-1221/README.md#east-dagster-artifact-copy)
-- [/] Finish the code analysis pipeline in `dev/analysis/`.
-  [Record](tmp/tasks/dev/code-analysis-1220/README.md)
+- [WAIT] Finish the code analysis pipeline in `dev/analysis/`.
+  [Record](tmp/tasks/dev/code-analysis-1220/README.md) Wait: the overlay receipt check below.
   - [x] Write the symbol index, the reference graph, and the orphan report as JSON Lines.
   - [x] Add review batches and a decisions log, so that a later run does not review a settled
         orphan again.
@@ -238,7 +238,10 @@ done.
   - [x] Split `dev/analysis/python_symbols.py` by ownership: the scope rules and symbol IDs go
         to `python_scopes.py`, and the facts of syntax nodes go to `python_syntax.py`.
         [Record](tmp/tasks/dev/code-analysis-1220/README.md#split-of-the-python-reader)
-  - [ ] Index our shell scripts: their functions, and the scripts and functions that they call.
+  - [x] Index our shell scripts: their functions, and the scripts and functions that they call.
+        The index reads 185 scripts with 326 functions and resolves 1,003 function calls. The
+        orphan report adds 15 shell candidates for the next Analysis refresh.
+        [Shell index](tmp/tasks/dev/code-analysis-1220/README.md#shell-index)
   - [x] Close the index gaps of the December 20 review: resolve a decorator name through its
         import, such as `@fixture`, and accept a folder match in a text file only for a name
         that looks like code. Read the files that the mcp repository imports from us as

@@ -398,17 +398,23 @@ def test_a_typescript_code_hash_ignores_format_and_comments(
 def test_the_index_reads_only_python_by_default(
     tmp_path: Path, git_repository: GitRepository
 ) -> None:
-    """Leave the TypeScript projects out unless ``languages`` names TypeScript."""
+    """Leave TypeScript projects and shell scripts out unless ``languages`` names them."""
 
     settings = tmp_path / "analysis.toml"
     text = (Path(__file__).parents[3] / "dev/analysis/analysis.toml").read_text()
-    settings.write_text(text.replace('languages = ["python", "typescript"]\n', ""))
+    line = 'languages = ["python", "typescript", "shell"]\n'
+    assert line in text
+    settings.write_text(text.replace(line, ""))
+    files = {
+        **WEB_FILES,
+        "web/build.sh": "#!/bin/bash\nbuild() {\n  npm run build\n}\nbuild\n",
+    }
 
     config = replace(load_config(settings), dependents=())
-    index = build_index(git_repository(tmp_path / "repo", WEB_FILES), config)
+    index = build_index(git_repository(tmp_path / "repo", files), config)
 
     assert config.languages == ("python",)
-    assert not any(row["language"] == "typescript" for row in index.symbols)
+    assert not any(row["language"] in {"typescript", "shell"} for row in index.symbols)
 
 
 def test_a_typescript_file_that_does_not_parse_is_a_failure(
@@ -430,11 +436,11 @@ def test_a_language_without_a_reader_stops_the_settings(tmp_path: Path) -> None:
 
     settings = tmp_path / "analysis.toml"
     text = (Path(__file__).parents[3] / "dev/analysis/analysis.toml").read_text()
-    settings.write_text(
-        text.replace('languages = ["python", "typescript"]', 'languages = ["python", "shell"]')
-    )
+    line = 'languages = ["python", "typescript", "shell"]'
+    assert line in text
+    settings.write_text(text.replace(line, 'languages = ["python", "ruby"]'))
 
-    with pytest.raises(ValueError, match="unknown languages: shell"):
+    with pytest.raises(ValueError, match="unknown languages: ruby"):
         load_config(settings)
 
 

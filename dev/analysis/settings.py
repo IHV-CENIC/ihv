@@ -17,7 +17,7 @@ from dev.tools.python_maintainability import CrossNameThresholds
 
 DEFAULT_CONFIG = Path(__file__).with_name("analysis.toml")
 # The languages that the index can read.
-LANGUAGES = ("python", "typescript")
+LANGUAGES = ("python", "typescript", "shell")
 
 
 @dataclass(frozen=True)
@@ -47,7 +47,7 @@ class AnalysisConfig:
         output_dir: Folder for the generated files, relative to the repository root.
         test_dirs: A file is a test file when a folder of its path has one of these names.
         test_files: A file is a test file when its name matches one of these patterns.
-            Pytest collects these files, so they are the entrypoints of the test suite.
+            A test runner collects these files, so they are the entrypoints of the test suite.
         languages: The languages that the index reads, from ``LANGUAGES``. The default is
             Python only.
         typescript_projects: Folders with a ``tsconfig.json`` whose TypeScript files the
@@ -114,7 +114,7 @@ class AnalysisConfig:
         )
 
     def is_test_entry(self, path: str) -> bool:
-        """Return whether pytest collects a repository-relative path."""
+        """Return whether a test runner collects a repository-relative path."""
 
         return matches(PurePosixPath(path).name, self.test_files)
 

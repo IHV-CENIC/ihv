@@ -189,7 +189,11 @@ def test_text_candidates_read_targets_imports_dotted_names_and_paths() -> None:
 
 
 def test_a_folder_match_in_a_text_file_must_name_code_to_its_last_part() -> None:
-    """Drop ``dagster.yaml`` and ``run.sh``, which name files, but keep ``shim.create``."""
+    """Drop ``dagster.yaml`` and ``run.sh``, which name files, but keep ``shim.create``.
+
+    A name with a top package keeps its other parts as attributes. A name that ends in
+    ``.sh`` is the path of a script, so it names no Python module.
+    """
 
     table = _table(
         {
@@ -204,9 +208,10 @@ def test_a_folder_match_in_a_text_file_must_name_code_to_its_last_part() -> None
     assert table.targets("shim.create", "text", importer="text:vision/cvat/Dockerfile") == [
         ("vision.cvat.shim:create", "text")
     ]
-    assert table.targets("vision.cvat.run.sh", "text", importer="text:ci.yaml") == [
+    assert table.targets("vision.cvat.run.yaml", "text", importer="text:ci.yaml") == [
         ("vision.cvat.run", "read")
     ]
+    assert table.targets("vision.cvat.run.sh", "text", importer="text:ci.yaml") == []
 
 
 def test_a_typed_attribute_resolves_through_its_class_or_stays_unknown() -> None:

@@ -1352,3 +1352,67 @@ fixed that.
 Later on December 21, unit tests in `map/frontend/test/catalog/mapCatalogRecords.test.ts`
 replaced `verify_catalog_restore.cjs`, and we removed the script. See the
 [frontend unit test record](../../map/frontend-unit-tests-1221/README.md).
+
+## Shell index
+
+December 22, 2026. The analysis session handed this subtask to us. With `shell` in the
+`languages` setting, `dev/analysis/shell_symbols.py` reads 185 tracked scripts: each `.sh` file
+and `.githooks/pre-commit`, which has a Bash shebang and no suffix. The other 22 tracked `.sh`
+files are task records under `tmp/` and lint-excluded archives, which the Python index also
+leaves out.
+
+A script is a module whose ID is its path, because two scripts share a stem with a Python
+module. Each of the 326 functions is `path:name`. Git keeps 105 scripts with the executable
+mode, so they are entrypoints. Only the scripts join the symbol table, so a shell function name
+never becomes a Python `?.name` target.
+
+The reader scans each line with a stack of quotes and substitutions. A quote inside `$(...)`
+starts a new level, as Bash reads `"$(dirname "$0")"`. The first run failed on 20 scripts. A
+here-string `<<<"${x}"` looked like the here-document `<<"${x}"` at its second `<`, and the
+reader then took the rest of the file as the body. After the fix, no script fails.
+
+| Reference                                        | Count |
+| ------------------------------------------------ | ----- |
+| Function calls that resolve                      | 1,003 |
+| Of those, calls to a function of another file    | 593   |
+| Script paths that a script runs                  | 120   |
+| `import` references from `source` and directives | 289   |
+| Python strings that name a script                | 650   |
+| Text files that name a script                    | 139   |
+
+Most libraries load through a variable, such as `source "${build_context_sh}"`. Each such line
+has a ShellCheck directive `# shellcheck source=./splat_image_build_context.sh` above it, so
+the directive is an `import`. Before that, `configure_splat_image_build_context` and four other
+used functions were orphans. The 14 script paths that resolve to nothing name installed copies
+on the Mac Studio, container paths, and an optional site file.
+
+A word that names a function in an unrelated script stays unresolved. The 148 such words are
+commands, such as `rclone`, `mount`, and `log`, in scripts that do not load the script that
+defines a function with that name.
+
+`make test` runs `tests/**/test_*.sh`, so `test_*.sh` joined `test_files`. Two shell test
+scripts were orphans before that change.
+
+| Check                                    | Result                                                                                                    |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `tests/dev/analysis`                     | 146 passed, with 12 new shell tests                                                                       |
+| Mutations of the reader                  | 7 of 7 caught: relative path, directive, loader tier, here-string, nested quote, definition name, comment |
+| Orphans of a HEAD worktree without shell | 58                                                                                                        |
+| Orphans with shell                       | 73: the same 58 records, and 15 shell candidates                                                          |
+
+The 15 shell candidates go to the next Analysis refresh:
+
+- 8 unreachable scripts that run by hand: 5 backup-lock probes in
+  `storage/diagnostics/backup_lock/`, `ingestion/diagnostics/legacy_sorting/run-inventory.sh`,
+  `k8s/diagnostics/cron_alerts/read-transfer-files.sh`, and `storage/macos/mirror.sh`.
+- 2 test-only scripts: `splat/scripts/submit_nerfstudio_viewer_job.sh` and
+  `dev/scripts/gitlab_push_https.sh`.
+- 5 unreachable functions: `persist_current_k8s_failure_logs_if_enabled`,
+  `run_colmap_pair_matching`, `load_yaml_env_if_present`,
+  `build_node_avoidance_affinity_block`, and the `rclone` shim in
+  `resume_regional_s3_report_copy.sh`. The sourced copy script calls that shim, and the index
+  cannot read that script.
+
+A Python test that runs a function through `bash -c` reaches the script, but not the function,
+because a Python string names no shell function. The duplicate report does not compare shell
+functions.

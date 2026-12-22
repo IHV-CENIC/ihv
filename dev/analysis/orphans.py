@@ -7,14 +7,15 @@ These are the entrypoints of production code:
 
 - the modules with a ``__main__`` guard, the modules that do work on import, and the
   ``__main__.py`` files
+- the shell scripts that Git keeps with the executable mode
 - the modules and symbols that a configured text file names, or that a Python file of a
   dependent repository imports
 - the configured ``modules`` and ``symbols``
 
 These are the entrypoints of the test suite:
 
-- the files that pytest collects
-- the test files with a ``__main__`` guard or work on import
+- the files that a test runner collects: pytest, Vitest, or ``make test`` for shell scripts
+- the test files with a ``__main__`` guard or work on import, and the executable test scripts
 - the text files of the test folders
 
 Production code that only a test file reaches belongs to the test suite. This is also true
