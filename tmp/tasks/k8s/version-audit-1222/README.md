@@ -129,3 +129,29 @@ The certifi advisory covers emSign root certificates whose intermediate keys lea
 advisory affects only a development server that listens on the network. The other five
 advisories are for distributions in our local environments: `django`, `filelock`, `pillow`,
 `pypdf`, and `tornado`. The CI job checks the environments of the check image instead.
+
+## Advisory fixes
+
+| Image                 | Commit      | Change                                                                        |
+| --------------------- | ----------- | ----------------------------------------------------------------------------- |
+| `ihv-influx-runtime`  | `6ccb7f7ff` | `certifi` 2026.11.20 and `urllib3` 2.8.1                                      |
+| `ihv-map-better-auth` | `7862e1b23` | `better-auth` 1.7.31, `hono` 4.13.28, `@hono/node-server` 2.1.13, `pg` 8.23.1 |
+| `ihv-map-frontend`    | `cef9bc953` | `vite` 8.4.5 and the `better-auth` client 1.7.31                              |
+
+Pipeline 99539 published the Influx runtime at 21:27 UTC on December 22 as
+`ihv-influx-runtime@sha256:0e31506294b474f6e865388f4322d5df2efffa779d86942dfb3771ddd740d5cd`. A
+verify Pod (UID `3c3109b3-5753-4fad-ab13-714c953ba2d2`) found `certifi` 2026.11.20, `urllib3`
+2.8.1, and `influxdb-client` 1.50.0, and `pip check` passed. The new CA bundle has 113
+certificates, against 121 before. It drops the emSign ECC Root CA C3 and G3 and the emSign Root
+CA C1, and keeps the emSign Root CA G1. A server-side diff of each of the seven manifests in
+`nrp-thingsboard` changes only the image: six CronJobs and the bridge Deployment.
+
+npm audit finds no advisory in the auth service lock or the frontend lock. The auth Deployment
+runs `node src/migrate.js` in an init container before each start. Between better-auth 1.7.14
+and 1.7.31, the core table definitions and the schema files of our three plugins (`admin`,
+`genericOAuth`, and `jwt`) are the same, so the migration has nothing to add. The Node suite
+passed against PostgreSQL with no skips, which includes the fresh and legacy schema flows.
+
+Pipeline 99541, the auth publish, was canceled when pipeline 99542 started, because a new
+pipeline on `main` cancels the pending jobs of an older one. We retried its job as 213487 after
+the frontend job of 99542 started.

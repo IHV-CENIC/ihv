@@ -12,13 +12,19 @@ done.
 
 - [/] Update the dependencies with known advisories in our images, and rebuild and roll out
   each image. [Advisories](tmp/tasks/k8s/version-audit-1222/README.md#first-run)
-  - [ ] The Influx runtime pins `certifi` 2026.7.22, which trusts emSign roots with leaked
-        intermediate keys, and `urllib3` 2.7.0 with two high advisories. Fixed in 2026.10.18
-        and 2.8.0.
-  - [ ] The map auth service locks `better-auth` 1.7.14 with a high advisory, `hono` 4.13.14
-        with six, and `@hono/node-server` 2.1.5 with two. Fixed in 1.7.16, 4.13.26, and 2.1.6.
-  - [ ] The map frontend locks `vite` 8.3.5, whose development server allows remote code
-        execution when it listens on the network. Fixed in 8.3.7.
+  - [WAIT] The Influx runtime pinned `certifi` 2026.7.22, which trusts emSign roots with leaked
+    intermediate keys, and `urllib3` 2.7.0 with two high advisories. We pinned 2026.11.20 and
+    2.8.1 and published `ihv-influx-runtime@sha256:0e315062…`, which the seven manifests now
+    name. Wait: our approval to apply the six CronJobs and to roll out the bridge, which pauses
+    until the new Pod resumes from its watermark.
+  - [/] The map auth service locked `better-auth` 1.7.14 with a high advisory, `hono` 4.13.14
+    with six, and `@hono/node-server` 2.1.5 with two. We locked 1.7.31, 4.13.28, and 2.1.13.
+    Next: publish the image, pin it in `map/k8s/better-auth.yaml`, and roll it out after our
+    approval.
+  - [/] The map frontend locked `vite` 8.3.5, whose development server allows remote code
+    execution when it listens on the network. We locked 8.4.5. The alert session rolls out the
+    new image after our approval.
+    [Fixes](tmp/tasks/k8s/version-audit-1222/README.md#advisory-fixes)
 
 - [WAIT] Confirm the first replacement writer Pod after a failure. Check that it gets the
   destination lock, loads the saved proofs, and continues with the next unproven batch. Record
