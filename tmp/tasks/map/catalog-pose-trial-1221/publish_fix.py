@@ -2,21 +2,24 @@
 
 Usage: python3 publish_fix.py SET OUT.yaml
 
-With our per-set approvals of December 21 and 22, the Job runs these steps in one script and stops at the first
-failure:
+With our per-set approvals of December 21 and 22, the Job runs these steps in one script and
+stops at the first failure:
 
 1. Copy every object of the published set prefix to the private archive prefix
    _backups/catalog-pose-fix-1221/<published prefix>, and check that the archive has the same
    keys and sizes. An archive that exists and matches is kept. Any other archive stops the Job.
 2. Convert the trial orthophoto to a COG with the options of the production full-resolution COG
    Job (ingestion/odm/direct/fullres_cog_jobs.py), and check its size and band count.
-3. Copy the trial ODM outputs to <published prefix>derivatives/odm-pose-1221/. The prefix must be
-   empty, so no object is overwritten. The old derivatives/odm/ stays.
+3. Copy the trial ODM outputs to <published prefix>derivatives/odm-pose-1221/. The prefix must
+   be empty, so no object is overwritten. The old derivatives/odm/ stays.
 4. Copy the COG over <published prefix>odm_orthophoto.cog.tif, then check the stored size and
    read the public COG back over HTTPS.
 
 The catalog record, the STAC item, and the TiTiler cache change in separate steps.
 """
+
+# The Job script below and the published prefixes are long shell lines and S3 keys.
+# ruff: noqa: E501
 
 import shlex
 import sys
@@ -170,12 +173,18 @@ def main() -> None:
     job = {
         "apiVersion": "batch/v1",
         "kind": "Job",
-        "metadata": {"name": name, "namespace": "ihv-cenic",
-                     "labels": {"app.kubernetes.io/name": "catalog-pose-publish",
-                                "app.kubernetes.io/component": "map-trial"}},
+        "metadata": {
+            "name": name,
+            "namespace": "ihv-cenic",
+            "labels": {
+                "app.kubernetes.io/name": "catalog-pose-publish",
+                "app.kubernetes.io/component": "map-trial",
+            },
+        },
         "spec": {
             "backoffLimit": 0,
-            "activeDeadlineSeconds": 21600,  # archives of 92 GB (Cd), 110 GB (Ca-Cc), 224 GB (Big)
+            # The archives hold 92 GB (Cd), 110 GB (Ca-Cc), and 224 GB (Big).
+            "activeDeadlineSeconds": 21600,
             "template": {
                 "metadata": {"labels": {"app.kubernetes.io/name": "catalog-pose-publish"}},
                 "spec": {
@@ -184,27 +193,43 @@ def main() -> None:
                     "securityContext": {"seccompProfile": {"type": "RuntimeDefault"}},
                     "imagePullSecrets": [{"name": "gitlab-registry-push"}],
                     "nodeSelector": {"topology.kubernetes.io/region": "us-west"},
-                    "containers": [{
-                        "name": "publish",
-                        "image": IMAGE,
-                        "command": ["/bin/bash", "-c"],
-                        "args": [script(key, spec["published"], spec["trial"])],
-                        "env": [{"name": "AWS_EC2_METADATA_DISABLED", "value": "true"},
+                    "containers": [
+                        {
+                            "name": "publish",
+                            "image": IMAGE,
+                            "command": ["/bin/bash", "-c"],
+                            "args": [script(key, spec["published"], spec["trial"])],
+                            "env": [
+                                {"name": "AWS_EC2_METADATA_DISABLED", "value": "true"},
                                 {"name": "GDAL_CACHEMAX", "value": "8192"},
-                                {"name": "GDAL_DISABLE_READDIR_ON_OPEN", "value": "EMPTY_DIR"}],
-                        "envFrom": [{"secretRef": {"name": "s3-credentials"}}],
-                        "resources": {
-                            # /work is an emptyDir, which counts against this limit.
-                            "requests": {"cpu": "8", "memory": "32Gi", "ephemeral-storage": "40Gi"},
-                            "limits": {"cpu": "8", "memory": "32Gi", "ephemeral-storage": "48Gi"},
-                        },
-                        "securityContext": {"allowPrivilegeEscalation": False},
-                        "volumeMounts": [{"name": "west", "mountPath": "/west", "readOnly": True},
-                                         {"name": "work", "mountPath": "/work"}],
-                    }],
+                                {"name": "GDAL_DISABLE_READDIR_ON_OPEN", "value": "EMPTY_DIR"},
+                            ],
+                            "envFrom": [{"secretRef": {"name": "s3-credentials"}}],
+                            "resources": {
+                                # /work is an emptyDir, which counts against this limit.
+                                "requests": {
+                                    "cpu": "8",
+                                    "memory": "32Gi",
+                                    "ephemeral-storage": "40Gi",
+                                },
+                                "limits": {
+                                    "cpu": "8",
+                                    "memory": "32Gi",
+                                    "ephemeral-storage": "48Gi",
+                                },
+                            },
+                            "securityContext": {"allowPrivilegeEscalation": False},
+                            "volumeMounts": [
+                                {"name": "west", "mountPath": "/west", "readOnly": True},
+                                {"name": "work", "mountPath": "/work"},
+                            ],
+                        }
+                    ],
                     "volumes": [
-                        {"name": "west", "persistentVolumeClaim": {"claimName": CLAIM,
-                                                                    "readOnly": True}},
+                        {
+                            "name": "west",
+                            "persistentVolumeClaim": {"claimName": CLAIM, "readOnly": True},
+                        },
                         {"name": "work", "emptyDir": {"sizeLimit": "40Gi"}},
                     ],
                 },
