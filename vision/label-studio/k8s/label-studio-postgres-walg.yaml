@@ -485,12 +485,32 @@ spec:
               emptyDir:
                 sizeLimit: 256Mi
 ---
+# Scratch space of the monthly restore check. NRP admission refuses ephemeral volumes, so this
+# claim stays between runs. It is as large as the writer's data volume, so a restore always
+# fits. Ceph allocates only the blocks that a restore writes, and the next restore reuses them.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: label-studio-postgres-walg-retention-scratch
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/name: label-studio-postgres-walg
+    app.kubernetes.io/component: retention
+    app.kubernetes.io/part-of: ihv-data-protection
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: rook-ceph-block
+  resources:
+    requests:
+      storage: 10Gi
+---
 # Monthly retention by our December 22 policy: keep at least 30 days of base backups and WAL,
 # and restore before anything goes. plan picks the boundary, the newest backup older than 30
 # days, or the oldest backup while none is that old. restore fetches that backup into a scratch
 # claim, replays every archived segment after it, and queries the restored server. purge then
 # runs wal-g delete before the boundary, only when the replay passed the newest backup's stop
-# point and at least 4 backups remain. The scratch claim goes with the Pod.
+# point and at least 4 backups remain. The scratch claim stays between runs, and the restore
+# empties it at the start and the end.
 apiVersion: batch/v1
 kind: CronJob
 metadata:
@@ -560,6 +580,8 @@ spec:
             runAsUser: 26
             runAsGroup: 26
             fsGroup: 26
+            # The claim stays between runs. Change its owner only when the root differs.
+            fsGroupChangePolicy: OnRootMismatch
             seccompProfile:
               type: RuntimeDefault
           initContainers:
@@ -742,17 +764,5 @@ spec:
               emptyDir:
                 sizeLimit: 256Mi
             - name: scratch
-              ephemeral:
-                volumeClaimTemplate:
-                  metadata:
-                    labels:
-                      app.kubernetes.io/name: label-studio-postgres-walg
-                      app.kubernetes.io/component: retention
-                  spec:
-                    accessModes: [ReadWriteOnce]
-                    storageClassName: rook-ceph-block
-                    # As large as the writer's data volume, so a restore always fits. Ceph
-                    # allocates only the blocks that the restore writes.
-                    resources:
-                      requests:
-                        storage: 10Gi
+              persistentVolumeClaim:
+                claimName: label-studio-postgres-walg-retention-scratch

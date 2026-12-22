@@ -473,12 +473,15 @@ done.
             scratch claim as large as the writer's data volume, then purge before the boundary.
             The six archives take days 2 to 7 of each month.
             [Runbook](storage/recovery/walg/README.md#retention)
-      - [ ] Apply the six CronJobs and run one Job from each. With no backup 30 days old, each
-            run restores the oldest backup and deletes nothing. Next: apply them from the
-            pushed commit.
-      - [ ] Fail the restore check when a database does not open. Today `restore_check.sh`
-            writes an empty `relations=` count and still passes. This needs a new `ihv-wal-g`
-            image before the first scheduled run on January 2.
+      - [/] Apply the six CronJobs and run one Job from each. With no backup 30 days old, each
+        run restores the oldest backup and deletes nothing. On December 22 NRP admission
+        refused the `ephemeral` scratch volume, so each archive now has a standing scratch
+        claim. Next: apply the claims and run the six Jobs.
+        [Admission](tmp/tasks/dev/walg-archiver-1222/README.md#admission-refused-the-scratch-volume)
+      - [/] Fail the restore check when a database does not open, and remove the files of an
+        earlier run from the standing claim. `restore_check.sh` does both, and its tests pass.
+        Next: publish `ihv-wal-g` and move the pins before the first scheduled run on
+        January 2.
     - [ ] Run a TimescaleDB restore drill: copy `wal-g` into the Spilo image and restore the
           newest backup in a scratch Pod. Compare row counts with the live database.
     - [WAIT] Move the four CloudNativePG archives to the WAL-G archiver before the operator

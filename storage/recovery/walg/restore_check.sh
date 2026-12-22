@@ -7,7 +7,8 @@
 #
 # Environment:
 #   RESTORE_WORK       directory that holds check-backup (input) and restore.txt (output)
-#   RESTORE_SCRATCH    empty scratch directory for the data directory
+#   RESTORE_SCRATCH    scratch directory for the data directory. The script first removes the
+#                      files that an earlier run left there.
 #   RESTORE_PG_BIN     directory with postgres, pg_ctl, pg_isready, and psql
 #   RESTORE_WALG       wal-g binary (default: wal-g)
 #   RESTORE_PRELOAD    shared_preload_libraries of the restored server (default: none)
@@ -37,6 +38,23 @@ rm -f "$out" "${out}.partial"
 note() {
 	printf '%s %s\n' "$(date -u +%H:%M:%S)" "$*"
 }
+fail() {
+	note "$*"
+	exit 1
+}
+
+# Stop the restored server when the script ends early, so it never outlives the check.
+server=
+stop_server() {
+	if [ -n "$server" ] && kill -0 "$server" 2>/dev/null; then
+		"${bin}/pg_ctl" -D "$data" -m fast -w stop >/dev/null 2>&1 || kill "$server" 2>/dev/null || true
+	fi
+}
+trap stop_server EXIT
+
+# The scratch claim stays between runs. A failed run leaves its files, and a full backup needs
+# an empty data directory, so remove only the files that this script writes.
+rm -rf "$data" "$socket" "$log" "$conf" "${scratch}/pg_hba.conf" "${scratch}/pg_ident.conf"
 
 note "fetch ${backup}"
 "$walg" backup-fetch "$data" "$backup"
@@ -76,9 +94,8 @@ polls=0
 # leaves recovery. pg_isready exits 0 only then.
 until "${bin}/pg_isready" -q -h "$socket" -U "$superuser" -d postgres; do
 	if ! kill -0 "$server" 2>/dev/null; then
-		note "the server stopped during the replay"
 		tail -n 40 "$log"
-		exit 1
+		fail "the server stopped during the replay"
 	fi
 	polls=$((polls + 1))
 	if [ $((polls % 60)) -eq 0 ]; then
@@ -93,20 +110,34 @@ last_transaction=$(sed -n 's/.*last completed transaction was at log time \(.*\)
 query() {
 	"${bin}/psql" -X -A -t -v ON_ERROR_STOP=1 -h "$socket" -U "$superuser" -d "$1" -c "$2" </dev/null
 }
+# A failed query fails the check. A database that the restore image cannot open, for example
+# for a missing locale, must not pass as a database with no relations.
+in_recovery=$(query postgres 'SELECT pg_is_in_recovery()') ||
+	fail "the restored server refused a query"
+[ "$in_recovery" = f ] || fail "the restored server is still in recovery"
+timeline=$(query postgres 'SELECT timeline_id FROM pg_control_checkpoint()') ||
+	fail "the restored server refused a query"
+databases=$(query postgres "SELECT datname FROM pg_database WHERE datallowconn AND NOT datistemplate ORDER BY 1") ||
+	fail "the restored server refused a query"
 {
 	printf 'backup=%s\n' "$backup"
 	printf 'redo_done=%s\n' "$redo_done"
 	printf 'last_transaction=%s\n' "$last_transaction"
 	printf 'segments=%s\n' "$(grep -c 'restored log file' "$log" || true)"
-	printf 'in_recovery=%s\n' "$(query postgres 'SELECT pg_is_in_recovery()')"
-	printf 'timeline=%s\n' "$(query postgres 'SELECT timeline_id FROM pg_control_checkpoint()')"
-	query postgres "SELECT datname FROM pg_database WHERE datallowconn AND NOT datistemplate ORDER BY 1" |
-		while IFS= read -r database; do
-			printf 'database=%s relations=%s\n' "$database" "$(query "$database" 'SELECT count(*) FROM pg_class')"
-		done
+	printf 'in_recovery=%s\n' "$in_recovery"
+	printf 'timeline=%s\n' "$timeline"
 } >"${out}.partial"
+while IFS= read -r database; do
+	relations=$(query "$database" 'SELECT count(*) FROM pg_class') ||
+		fail "database ${database} does not open"
+	case "$relations" in
+	'' | *[!0-9]*) fail "database ${database} gave no relation count" ;;
+	esac
+	printf 'database=%s relations=%s\n' "$database" "$relations" >>"${out}.partial"
+done <<DATABASES
+${databases}
+DATABASES
 "${bin}/pg_ctl" -D "$data" -m fast -w stop >/dev/null
-grep -q '^in_recovery=f$' "${out}.partial"
 printf 'result=ok\n' >>"${out}.partial"
 mv "${out}.partial" "$out"
 rm -rf "$data"

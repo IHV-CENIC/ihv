@@ -25,6 +25,11 @@ set -eu
 case "$1" in
 backup-fetch)
 	test "$3" = "$FAKE_BACKUP_NAME"
+	# A full backup needs an empty destination.
+	if [ -d "$2" ] && [ -n "$(ls -A "$2")" ]; then
+		echo "destination $2 is not empty" >&2
+		exit 1
+	fi
 	mkdir -p "$2"
 	cp -R "$FAKE_BACKUP_DIR"/. "$2"/
 	;;
@@ -51,6 +56,40 @@ def _run(*command: str | Path, **kwargs) -> str:
     ).stdout
 
 
+def _restore_env(archive: dict[str, object], backup: str) -> tuple[dict[str, str], Path, Path]:
+    """Return the script environment and the work and scratch directories of one run."""
+    root = Path(str(archive["root"]))
+    walg = root / "wal-g"
+    walg.write_text(FAKE_WALG)
+    walg.chmod(0o755)
+    work, scratch = root / "work", root / "scratch"
+    work.mkdir(exist_ok=True)
+    scratch.mkdir(exist_ok=True)
+    (work / "check-backup").write_text(f"{backup}\n")
+    env = {
+        **os.environ,
+        "RESTORE_WORK": str(work),
+        "RESTORE_SCRATCH": str(scratch),
+        "RESTORE_PG_BIN": str(archive["bindir"]),
+        "RESTORE_WALG": str(walg),
+        "FAKE_BACKUP_NAME": "base_000000010000000000000002",
+        "FAKE_BACKUP_DIR": str(archive["backup"]),
+        "FAKE_ARCHIVE": str(archive["wal"]),
+    }
+    return env, work, scratch
+
+
+def _restore(env: dict[str, str], timeout: int = 180) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        ["sh", str(retention.RESTORE_SCRIPT)],
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=timeout,
+        check=False,
+    )
+
+
 def _psql(bindir: Path, socket: Path, sql: str, database: str = "postgres") -> str:
     return _run(
         bindir / "psql", "-X", "-At", "-h", socket, "-U", "postgres", "-d", database, "-c", sql
@@ -58,8 +97,13 @@ def _psql(bindir: Path, socket: Path, sql: str, database: str = "postgres") -> s
 
 
 @pytest.fixture
-def archive() -> Iterator[dict[str, object]]:
-    """Archive a small database: a base backup, rows after it, and every WAL segment."""
+def archive(request: pytest.FixtureRequest) -> Iterator[dict[str, object]]:
+    """Archive a small database: a base backup, rows after it, and every WAL segment.
+
+    With the parameter ``"broken-locale"``, the archive also holds a database whose collation
+    names a locale that the operating system lacks, so the restored server refuses it.
+    """
+    broken_locale = getattr(request, "param", None) == "broken-locale"
     bindir = postgres_bin_dir()
     with tempfile.TemporaryDirectory(prefix="ihv-rc-", dir="/tmp") as root_name:
         root = Path(root_name)
@@ -102,6 +146,14 @@ def archive() -> Iterator[dict[str, object]]:
                     break
                 time.sleep(0.1)
             _psql(bindir, socket, "CREATE DATABASE app")
+            if broken_locale:
+                _psql(bindir, socket, "CREATE DATABASE moved")
+                _psql(
+                    bindir,
+                    socket,
+                    "UPDATE pg_database SET datcollate = 'xx_XX.IHV-MISSING'"
+                    " WHERE datname = 'moved'",
+                )
             _psql(
                 bindir,
                 socket,
@@ -222,3 +274,32 @@ def test_restore_check_fails_when_the_backup_cannot_be_fetched(archive) -> None:
 
     assert completed.returncode != 0
     assert not (work / "restore.txt").exists()
+
+
+def test_restore_check_removes_the_files_of_an_earlier_run(archive) -> None:
+    """Start from an empty data directory when a failed run left its files in the claim."""
+    env, work, scratch = _restore_env(archive, "base_000000010000000000000002")
+    for leftover in ("pgdata", "socket"):
+        (scratch / leftover).mkdir()
+        (scratch / leftover / "left-by-an-earlier-run").write_text("x\n")
+    (scratch / "postgres.log").write_text("an earlier log\n")
+
+    completed = _restore(env)
+
+    assert completed.returncode == 0, completed.stdout + completed.stderr
+    assert retention.read_restore((work / "restore.txt").read_text())["result"] == "ok"
+    assert "an earlier log" not in (scratch / "postgres.log").read_text()
+
+
+@pytest.mark.parametrize("archive", ["broken-locale"], indirect=True)
+def test_restore_check_fails_when_a_database_does_not_open(archive) -> None:
+    """Fail with no result file, and stop the server, when a database refuses connections."""
+    env, work, scratch = _restore_env(archive, "base_000000010000000000000002")
+
+    completed = _restore(env)
+
+    assert completed.returncode != 0, completed.stdout
+    assert "database moved does not open" in completed.stdout + completed.stderr
+    assert not (work / "restore.txt").exists()
+    # The trap stopped the restored server, so its data directory has no lock file.
+    assert not (scratch / "pgdata" / "postmaster.pid").exists()

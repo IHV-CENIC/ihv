@@ -237,3 +237,20 @@ CronJobs got requests equal to their limits. Each receiver restarted once. At 05
 Job for each archive passed: the slot was active and `reserved`, and `wal-verify` found no gap.
 All six receivers now run on `nautilus-it-cpu17.fullerton.edu`. [Script](receivers/apply.sh)
 [Log](receivers/apply.log) [Diffs](receivers/)
+
+### Admission refused the scratch volume
+
+At 06:12 UTC a script applied the six manifests at `4a9ba4c9a`. Each receiver restarted once on
+`563ebf5c`, and at 06:14 the six checks passed. [Apply](retention/apply.log)
+
+At 06:14 the six qualification Jobs could not create a Pod. The NRP Gatekeeper policy
+`psp-volume-types` refuses the `ephemeral` volume type. It admits `persistentVolumeClaim`,
+`emptyDir`, `configMap`, `secret`, `projected`, `downwardAPI`, `image`, and `nfs`. We deleted
+the six Jobs, which had no Pod and no claim. [Events](retention/qual-0613-admission-denied.txt)
+[Delete](retention/qual-0613-delete.txt)
+
+So each archive now has a standing claim `<archive>-retention-scratch` of the same size, and
+the Pod sets `fsGroupChangePolicy: OnRootMismatch`. A standing claim keeps the files of a
+failed run, so `restore_check.sh` now removes them before the fetch. It also fails when a
+database does not open, and it stops the restored server when it ends early. A test gives one
+database a locale that the system lacks, and the script now fails on it.

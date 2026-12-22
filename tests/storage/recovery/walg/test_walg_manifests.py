@@ -92,16 +92,19 @@ def _shared(workload: dict[str, Any]) -> dict[str, Any]:
 
 @pytest.mark.parametrize("name", sorted(MANIFESTS))
 def test_each_archive_has_a_receiver_backup_check_and_retention(name: str) -> None:
-    """Declare the receiver Deployment, then the backup, check, and retention CronJobs."""
+    """Declare the receiver, backup, check, scratch claim, and retention, in that order."""
     workloads = _workloads(name)
 
     assert [(w["kind"], key) for key, w in workloads.items()] == [
         ("Deployment", f"{name}-receiver"),
         ("CronJob", f"{name}-backup"),
         ("CronJob", f"{name}-check"),
+        ("PersistentVolumeClaim", f"{name}-retention-scratch"),
         ("CronJob", f"{name}-retention"),
     ]
-    receiver, backup, check, _ = workloads.values()
+    receiver, backup, check = (
+        workloads[f"{name}-{kind}"] for kind in ("receiver", "backup", "check")
+    )
     assert _container(receiver)["command"] == ["wal-g", "wal-receive"]
     assert _container(backup)["command"] == ["wal-g", "backup-push"]
     assert _container(check)["command"] == [
@@ -114,7 +117,10 @@ def test_each_archive_has_a_receiver_backup_check_and_retention(name: str) -> No
 @pytest.mark.parametrize("name", sorted(MANIFESTS))
 def test_all_three_workloads_use_one_image_database_slot_and_archive(name: str) -> None:
     """Share the pinned image, connection, slot, archive, mounts, and volumes."""
-    receiver, backup, check, _ = _workloads(name).values()
+    workloads = _workloads(name)
+    receiver, backup, check = (
+        workloads[f"{name}-{kind}"] for kind in ("receiver", "backup", "check")
+    )
 
     images = {_container(w)["image"] for w in (receiver, backup, check)}
     assert len(images) == 1
@@ -292,9 +298,13 @@ def test_the_restore_runs_the_major_version_of_the_writer(name: str) -> None:
 
 @pytest.mark.parametrize("name", sorted(MANIFESTS))
 def test_the_scratch_claim_fits_the_writer_data_volume(name: str) -> None:
-    """Size the scratch claim at least as large as the writer's data volume."""
+    """Mount a standing West claim at least as large as the writer's data volume.
+
+    NRP admission refuses the ephemeral volume type, so the claim stays between runs.
+    """
     (scratch,) = [v for v in _pod(_retention(name))["volumes"] if v["name"] == "scratch"]
-    claim = scratch["ephemeral"]["volumeClaimTemplate"]["spec"]
+    claim_name = scratch["persistentVolumeClaim"]["claimName"]
+    claim = _workloads(name)[claim_name]["spec"]
     if name in CNPG_WRITERS:
         writer = _cluster(name)["spec"]["storage"]["size"]
     else:
@@ -335,3 +345,13 @@ def test_a_retention_run_has_bounded_time_and_resources(name: str) -> None:
         resources = step["resources"]
         assert resources["requests"] == resources["limits"]
         assert set(resources["limits"]) == {"cpu", "memory", "ephemeral-storage"}
+
+
+@pytest.mark.parametrize("name", sorted(MANIFESTS))
+def test_retention_uses_only_volume_types_that_nrp_admits(name: str) -> None:
+    """Use only the volume types that the NRP psp-volume-types policy admits."""
+    admitted = {"configMap", "emptyDir", "persistentVolumeClaim", "projected", "secret"}
+
+    for volume in _pod(_retention(name))["volumes"]:
+        assert set(volume) - {"name"} <= admitted, volume
+    assert _pod(_retention(name))["securityContext"]["fsGroupChangePolicy"] == "OnRootMismatch"

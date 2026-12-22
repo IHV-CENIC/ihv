@@ -71,9 +71,10 @@ month on its own day, in three steps:
 1. `plan` lists the base backups. The boundary is the newest backup that finished 30 or more
    days ago. When no backup is that old, there is no boundary. Then `plan` picks the oldest
    backup for the restore check, and nothing goes.
-2. `restore` runs `restore_check.sh`. It fetches the backup into a scratch claim as large as
-   the writer's data volume and replays every archived segment after it. Then it counts the
-   relations of each database and writes `restore.txt`. The claim goes with the Pod.
+2. `restore` runs `restore_check.sh`. It fetches the backup into the claim
+   `<archive>-retention-scratch` and replays every archived segment after it. Then it counts
+   the relations of each database and writes `restore.txt`. It fails when a database does not
+   open, for example for a locale that the restore image lacks.
 3. `purge` runs `wal-g delete before <boundary> --confirm`. It refuses unless all of these are
    true:
    - The restore passed.
@@ -84,6 +85,11 @@ month on its own day, in three steps:
 `plan` and `restore` are init containers, so a failed step stops the run before `purge`. A
 failed run pages through `IHVCronJobRunFailed`. A month with no successful run pages through
 `IHVCronJobLastSuccessStale` after 33 days.
+
+The scratch claim stays between runs, because NRP admission refuses the `ephemeral` volume
+type. Each claim is as large as the writer's data volume, so a restore always fits. The script
+first removes the files that an earlier run left, and a passed run empties the claim. Ceph
+keeps the blocks that a restore wrote, and the next restore reuses them.
 
 The WAL-G binary needs glibc 2.34 or later. It runs in Ubuntu 22.04 and Debian 12 and 13
 images. It does not run in Debian 11 images, or in Alpine images, which use musl. So `restore`

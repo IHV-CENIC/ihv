@@ -26,11 +26,11 @@
   check before older backups go.
   [Retention](tmp/tasks/dev/walg-archiver-1222/README.md#retention)
 - Each WAL-G archive has a monthly CronJob `<archive>-retention`. It restores one backup into a
-  scratch claim, replays the archived WAL after it, and counts the relations of each database.
+  standing scratch claim as large as the writer's data volume, replays the archived WAL after
+  it, and counts the relations of each database. A database that does not open fails the check.
   Only then does it delete the backups and WAL older than the newest backup that is at least 30
   days old, and only while 4 or more backups remain. The six archives run on days 2 to 7 of
-  each month, and all six use `ihv-wal-g` `563ebf5c`.
-  [Runbook](storage/recovery/walg/README.md#retention)
+  each month. [Runbook](storage/recovery/walg/README.md#retention)
 - The six WAL-G receivers run with `GOMAXPROCS=1` since 05:58 UTC, which stops their CPU
   throttling under the 120m limit.
   [Receiver CPU](tmp/tasks/dev/walg-archiver-1222/README.md#receiver-cpu)
