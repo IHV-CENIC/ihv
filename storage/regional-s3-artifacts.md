@@ -78,6 +78,39 @@ kubectl -n ihv-cenic patch cronjob regional-s3-artifacts-central --type merge -p
 kubectl -n ihv-cenic patch cronjob regional-s3-artifacts-east --type merge -p '{"spec":{"suspend":false}}'
 ```
 
+## Whole-bucket mirror in East
+
+On December 22 we chose to mirror the whole West `ihv-cenic` bucket in East. That day we made
+the private bucket `ihv-cenic-mirror` in the East pool, with versioning `Enabled`, no bucket
+policy, and no lifecycle rule. The mirror has its own bucket, because the East `ihv-cenic`
+bucket holds objects that only East writes.
+
+The CronJob in [s3-bucket-mirror-east.yaml](k8s/s3-bucket-mirror-east.yaml) runs
+[s3_bucket_mirror.sh](recovery/mirror/s3_bucket_mirror.sh) from the `ihv-s3-mirror` image:
+
+1. It stops unless the mirror bucket has versioning `Enabled`.
+2. `rclone copy` copies each new or changed West object. It never deletes, so the mirror keeps
+   the objects that West deletes. Versioning keeps the older copy of each object that West
+   replaces. The copy compares sizes and MD5 ETags. A multipart object has no MD5 ETag, so the
+   copy compares only its size.
+3. `rclone check --one-way` compares every West object with the mirror. The run fails on any
+   difference, or when fewer than `MIN_SOURCE_OBJECTS` objects match.
+
+The mirror holds current objects only, not the older versions in West. It writes over HTTPS,
+because the traffic crosses regions. To restore, copy the needed keys from `ihv-cenic-mirror`
+back to West.
+
+The CronJob stays suspended until a Job from it seeds the mirror. The first copy moves about 21
+TiB, so the Job deadline is five days. Later runs copy only new and changed objects.
+
+```bash
+kubectl apply -f storage/k8s/s3-bucket-mirror-east.yaml
+kubectl -n ihv-cenic create job --from=cronjob/s3-bucket-mirror-east s3-bucket-mirror-east-seed
+kubectl -n ihv-cenic patch cronjob s3-bucket-mirror-east --type merge -p '{"spec":{"suspend":false}}'
+```
+
+Run the patch only after the seed Job passes.
+
 ## September 30 evidence and limits
 
 West held 17,251 compute-log objects totaling 47,234,723 bytes and two approval archives

@@ -151,6 +151,7 @@ rules:
       - map-postgis-west-walg-retention
       - regional-s3-artifacts-central
       - regional-s3-artifacts-east
+      - s3-bucket-mirror-east
     verbs: [get]
   - apiGroups: [postgresql.cnpg.io]
     resources: [clusters]

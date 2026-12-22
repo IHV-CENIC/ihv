@@ -128,7 +128,7 @@ def test_runtime_code_is_initialized_before_consumers() -> None:
                         assert all(m["name"] in volumes for m in c.get("volumeMounts", [])), (
                             path
                         )
-    assert count == 21
+    assert count == 22
 
 
 def test_runtime_image_makes_copied_shell_entrypoints_executable(tmp_path: Path) -> None:

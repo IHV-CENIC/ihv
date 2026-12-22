@@ -51,13 +51,11 @@ done.
 
 ### Priority
 
-- [WAIT] Mirror the whole `ihv-cenic` bucket outside the West Ceph cluster. The bucket holds
-  21.0 TiB in 2.07 million current objects. Choose the target: the NRP HA pool, which keeps
-  copies at West, Central, and East, or a new versioned bucket on the East pool, which our keys
-  reach now. The NRP admins issue HA keys, and a full HA mirror needs about 105 TiB of raw
-  disk. The copy only adds files and never deletes. Wait: our choice of target, and HA keys
-  from the NRP admins if we choose HA.
-  [Facts](tmp/tasks/map/source-path-update-1222/README.md#deletes-and-s3-versioning)
+- [/] Mirror the whole `ihv-cenic` bucket outside the West Ceph cluster, in the private,
+  versioned East bucket `ihv-cenic-mirror`. The CronJob `s3-bucket-mirror-east` copies without
+  deletes and checks every West object. Next: run the seed Job (about 21 TiB, up to five days),
+  and enable the daily schedule after it passes.
+  [Mirror](storage/regional-s3-artifacts.md#whole-bucket-mirror-in-east)
 
 - [WAIT] Stop the stream time-outs of the WAL-G receivers. Since 05:11 UTC on December 22 the
   Map PostGIS West receiver restarted 14 times, and the ThingsBoard native receiver 3 times,

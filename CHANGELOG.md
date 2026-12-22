@@ -2,6 +2,12 @@
 
 ## 2026-12-22
 
+- The West `ihv-cenic` bucket gets a whole-bucket mirror in the East pool.
+  `storage/recovery/mirror/s3_bucket_mirror.sh` in the `ihv-s3-mirror` image copies every West
+  object to the private, versioned East bucket `ihv-cenic-mirror` with `rclone copy`, which
+  never deletes, then checks every West object one way. The CronJob `s3-bucket-mirror-east`
+  stays suspended until its seed Job passes.
+  [Mirror](storage/regional-s3-artifacts.md#whole-bucket-mirror-in-east)
 - Raised the barman pins of the Map PostGIS archive image: `barman` 3.21.0, `boto3` and
   `botocore` 1.45.7, `s3transfer` 0.19.5, `urllib3` 2.8.1, and `python-dateutil` 4.0.0, which
   needs `tzdata` in place of `six`. Each wheel keeps its hash. The new image needs the tag
