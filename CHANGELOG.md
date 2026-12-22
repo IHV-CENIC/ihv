@@ -130,6 +130,12 @@
   add the dialog methods and the `ResizeObserver` that jsdom lacks, and read state updates for
   five tests.
   [Part 6](tmp/tasks/map/frontend-unit-tests-1221/README.md#part-6-the-sensor-splat-timeline-and-index-components)
+- The map page and the field workspace, `MapApp` and `FieldCaptureWorkspace`, have component
+  tests in Vitest. Fakes stand in for their hooks and child components and record what each
+  page gives them. The 35 new tests caught all 43 one-line breaks of the two pages, and they
+  replace 37 lines of source-text checks in `tests/map/frontend`. Each component in `src` and
+  `src/components` now has a component test, and the suite has 394 tests in 45 files.
+  [Part 7](tmp/tasks/map/frontend-unit-tests-1221/README.md#part-7-the-map-page-and-the-field-workspace)
 
 ## 2026-12-21
 

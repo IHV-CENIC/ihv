@@ -175,7 +175,6 @@ def test_react_vite_frontend_keeps_the_static_deployment_contract() -> None:
     assert 'from "@/components/ui/accordion"' in controls
     assert 'from "@/components/ui/button"' in app
     assert 'from "@/components/ui/checkbox"' in controls
-    assert "TimelineControl" in app
     assert not (ROOT / "map/frontend/src/components/ui/slider.tsx").exists()
     assert "onValueChange" not in app
     assert "Show all dates" not in app

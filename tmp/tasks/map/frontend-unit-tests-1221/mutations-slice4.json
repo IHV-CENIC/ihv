@@ -1,0 +1,303 @@
+[
+  {
+    "file": "src/MapApp.tsx",
+    "old": "id === \"sensors\" ? sensorsVisible : layerDisplay.isVisible(id);",
+    "new": "layerDisplay.isVisible(id);",
+    "test": "test/MapApp.test.tsx",
+    "name": "sensor layer not from switch"
+  },
+  {
+    "file": "src/MapApp.tsx",
+    "old": "if (id === \"sensors\") setSensorsVisible(visible);",
+    "new": "if (false) setSensorsVisible(visible);",
+    "test": "test/MapApp.test.tsx",
+    "name": "sensor visibility to display"
+  },
+  {
+    "file": "src/MapApp.tsx",
+    "old": "\"scout\",\n        \"boundaries\",\n",
+    "new": "\"boundaries\",\n",
+    "test": "test/MapApp.test.tsx",
+    "name": "bulk skips Scout"
+  },
+  {
+    "file": "src/MapApp.tsx",
+    "old": "...datasets.filter((dataset) => dataset.enabled).map((dataset) => dataset.layerId),",
+    "new": "...datasets.map((dataset) => dataset.layerId),",
+    "test": "test/MapApp.test.tsx",
+    "name": "bulk includes disabled layers"
+  },
+  {
+    "file": "src/MapApp.tsx",
+    "old": "operation === \"all\" ? true : operation === \"none\" ? false : !current,",
+    "new": "operation === \"all\" ? true : operation === \"none\" ? false : current,",
+    "test": "test/MapApp.test.tsx",
+    "name": "invert keeps sensors"
+  },
+  {
+    "file": "src/MapApp.tsx",
+    "old": "onViewportChange: setViewport,",
+    "new": "onViewportChange: () => undefined,",
+    "test": "test/MapApp.test.tsx",
+    "name": "viewport not stored"
+  },
+  {
+    "file": "src/MapApp.tsx",
+    "old": "boundariesVisible: layerDisplay.isVisible(\"boundaries\"),",
+    "new": "boundariesVisible: true,",
+    "test": "test/MapApp.test.tsx",
+    "name": "boundaries always shown"
+  },
+  {
+    "file": "src/MapApp.tsx",
+    "old": "setOverlayCardPosition(\"activeLayers\", { x: 12, y: 12 });",
+    "new": "setOverlayCardPosition(\"activeLayers\", { x: 0, y: 0 });",
+    "test": "test/MapApp.test.tsx",
+    "name": "card reset to corner"
+  },
+  {
+    "file": "src/MapApp.tsx",
+    "old": "onClearChartedDevices={() => setChartedDevices(new Map())}",
+    "new": "onClearChartedDevices={() => undefined}",
+    "test": "test/MapApp.test.tsx",
+    "name": "rings never cleared"
+  },
+  {
+    "file": "src/MapApp.tsx",
+    "old": "onClick={() => setBasemapMenuOpen((open) => !open)}",
+    "new": "onClick={() => setBasemapMenuOpen(true)}",
+    "test": "test/MapApp.test.tsx",
+    "name": "basemap toggle only opens"
+  },
+  {
+    "file": "src/MapApp.tsx",
+    "old": "aria-pressed={basemap === key}",
+    "new": "aria-pressed={false}",
+    "test": "test/MapApp.test.tsx",
+    "name": "current basemap not pressed"
+  },
+  {
+    "file": "src/MapApp.tsx",
+    "old": "setBasemap(key);\n                      setBasemapMenuOpen(false);",
+    "new": "setBasemap(key);",
+    "test": "test/MapApp.test.tsx",
+    "name": "basemap menu stays open"
+  },
+  {
+    "file": "src/MapApp.tsx",
+    "old": "{overlayExpanded(\"overlay:active-layers-visible\", true) ? (",
+    "new": "{overlayExpanded(\"overlay:active-layers-visible\", false) ? (",
+    "test": "test/MapApp.test.tsx",
+    "name": "card hidden by default"
+  },
+  {
+    "file": "src/MapApp.tsx",
+    "old": "onClick={() => setOverlayExpanded(\"overlay:active-layers-visible\", false)}",
+    "new": "onClick={() => setOverlayExpanded(\"overlay:active-layers-visible\", true)}",
+    "test": "test/MapApp.test.tsx",
+    "name": "hide button shows"
+  },
+  {
+    "file": "src/MapApp.tsx",
+    "old": "{dates.length ? (",
+    "new": "{true ? (",
+    "test": "test/MapApp.test.tsx",
+    "name": "timeline without dates"
+  },
+  {
+    "file": "src/MapApp.tsx",
+    "old": "onClose={() => setSensorHistoryFocus(undefined)}",
+    "new": "onClose={() => setSensorHistoryFocus(null)}",
+    "test": "test/MapApp.test.tsx",
+    "name": "history never closes"
+  },
+  {
+    "file": "src/MapApp.tsx",
+    "old": "overlayFromChart(current, chart, sensorOverlay.overlay),",
+    "new": "current,",
+    "test": "test/MapApp.test.tsx",
+    "name": "chart not shared"
+  },
+  {
+    "file": "src/MapApp.tsx",
+    "old": "blocksShaded: Boolean(sensorOverlay.blocks),",
+    "new": "blocksShaded: false,",
+    "test": "test/MapApp.test.tsx",
+    "name": "blocks never shaded"
+  },
+  {
+    "file": "src/MapApp.tsx",
+    "old": "helpOpen: vegetationHelpOpen,",
+    "new": "helpOpen: false,",
+    "test": "test/MapApp.test.tsx",
+    "name": "scale control not told"
+  },
+  {
+    "file": "src/MapApp.tsx",
+    "old": "onOpenChange={setVegetationHelpOpen}",
+    "new": "onOpenChange={() => undefined}",
+    "test": "test/MapApp.test.tsx",
+    "name": "guide never closes"
+  },
+  {
+    "file": "src/MapApp.tsx",
+    "old": "hasChartedDevices={chartedDevices.size > 0}",
+    "new": "hasChartedDevices={false}",
+    "test": "test/MapApp.test.tsx",
+    "name": "rings action hidden"
+  },
+  {
+    "file": "src/MapApp.tsx",
+    "old": "href=\"/field-capture\"",
+    "new": "href=\"/workspace\"",
+    "test": "test/MapApp.test.tsx",
+    "name": "workspace link wrong"
+  },
+  {
+    "file": "src/MapApp.tsx",
+    "old": "{sensorHistoryFocus !== undefined ? (",
+    "new": "{sensorHistoryFocus ? (",
+    "test": "test/MapApp.test.tsx",
+    "name": "unfocused history hidden"
+  },
+  {
+    "file": "src/MapApp.tsx",
+    "old": "setVisible={(visible) => layerDisplay.setVisibility(\"scout\", visible)}",
+    "new": "setVisible={(visible) => layerDisplay.setVisibility(\"boundaries\", visible)}",
+    "test": "test/MapApp.test.tsx",
+    "name": "Scout switch wrong layer"
+  },
+  {
+    "file": "src/FieldCaptureWorkspace.tsx",
+    "old": "note: typeof saved?.note === \"boolean\" ? saved.note : true,",
+    "new": "note: true,",
+    "test": "test/FieldCaptureWorkspace.test.tsx",
+    "name": "saved note ignored"
+  },
+  {
+    "file": "src/FieldCaptureWorkspace.tsx",
+    "old": "records: typeof saved?.records === \"boolean\" ? saved.records : true,",
+    "new": "records: saved?.records ?? true,",
+    "test": "test/FieldCaptureWorkspace.test.tsx",
+    "name": "bad saved value kept"
+  },
+  {
+    "file": "src/FieldCaptureWorkspace.tsx",
+    "old": "return () => document.body.classList.remove(\"field-capture-page\");",
+    "new": "return () => undefined;",
+    "test": "test/FieldCaptureWorkspace.test.tsx",
+    "name": "body class kept"
+  },
+  {
+    "file": "src/FieldCaptureWorkspace.tsx",
+    "old": "window.localStorage.setItem(WORKSPACE_PANELS_KEY, JSON.stringify(panels));",
+    "new": "void panels;",
+    "test": "test/FieldCaptureWorkspace.test.tsx",
+    "name": "panels not saved"
+  },
+  {
+    "file": "src/FieldCaptureWorkspace.tsx",
+    "old": "if (scoutMode.isActive) {",
+    "new": "if (false) {",
+    "test": "test/FieldCaptureWorkspace.test.tsx",
+    "name": "sign-out during Scout"
+  },
+  {
+    "file": "src/FieldCaptureWorkspace.tsx",
+    "old": "setCaptureSessionId(null);\n    await refetch();",
+    "new": "await refetch();",
+    "test": "test/FieldCaptureWorkspace.test.tsx",
+    "name": "Scout session kept"
+  },
+  {
+    "file": "src/FieldCaptureWorkspace.tsx",
+    "old": "setActionError(result.error.message || \"Unable to sign out.\");",
+    "new": "setActionError(\"Unable to sign out.\");",
+    "test": "test/FieldCaptureWorkspace.test.tsx",
+    "name": "sign-out message lost"
+  },
+  {
+    "file": "src/FieldCaptureWorkspace.tsx",
+    "old": "if (result.error) {",
+    "new": "if (false) {",
+    "test": "test/FieldCaptureWorkspace.test.tsx",
+    "name": "failed sign-out ignored"
+  },
+  {
+    "file": "src/FieldCaptureWorkspace.tsx",
+    "old": "setCaptureSessionId(capture.session_id);",
+    "new": "setCaptureSessionId(null);",
+    "test": "test/FieldCaptureWorkspace.test.tsx",
+    "name": "session not kept"
+  },
+  {
+    "file": "src/FieldCaptureWorkspace.tsx",
+    "old": "error instanceof Error ? error.message : \"Could not start field capture.\",",
+    "new": "\"Could not start field capture.\",",
+    "test": "test/FieldCaptureWorkspace.test.tsx",
+    "name": "start message lost"
+  },
+  {
+    "file": "src/FieldCaptureWorkspace.tsx",
+    "old": "      setIsStartingCapture(false);\n",
+    "new": "",
+    "test": "test/FieldCaptureWorkspace.test.tsx",
+    "name": "start stays busy"
+  },
+  {
+    "file": "src/FieldCaptureWorkspace.tsx",
+    "old": "disabled={isStartingCapture}",
+    "new": "disabled={false}",
+    "test": "test/FieldCaptureWorkspace.test.tsx",
+    "name": "double start"
+  },
+  {
+    "file": "src/FieldCaptureWorkspace.tsx",
+    "old": "session.user.role?.split(\",\").some((role) => role.trim() === \"admin\") || false",
+    "new": "session.user.role === \"admin\"",
+    "test": "test/FieldCaptureWorkspace.test.tsx",
+    "name": "listed admin role missed"
+  },
+  {
+    "file": "src/FieldCaptureWorkspace.tsx",
+    "old": "{session.user.name || session.user.email}",
+    "new": "{session.user.name}",
+    "test": "test/FieldCaptureWorkspace.test.tsx",
+    "name": "no email fallback"
+  },
+  {
+    "file": "src/FieldCaptureWorkspace.tsx",
+    "old": "trackedPosition={scoutMode.latestPosition}",
+    "new": "trackedPosition={null}",
+    "test": "test/FieldCaptureWorkspace.test.tsx",
+    "name": "position not passed"
+  },
+  {
+    "file": "src/FieldCaptureWorkspace.tsx",
+    "old": "<FieldCaptureAccountCard onAuthenticated={refreshSession} />",
+    "new": "<FieldCaptureAccountCard onAuthenticated={async () => {}} />",
+    "test": "test/FieldCaptureWorkspace.test.tsx",
+    "name": "sign-in not refetched"
+  },
+  {
+    "file": "src/FieldCaptureWorkspace.tsx",
+    "old": "onOpenChange={(open) => setPanels((current) => ({ ...current, note: open }))}",
+    "new": "onOpenChange={(open) => setPanels((current) => ({ ...current, records: open }))}",
+    "test": "test/FieldCaptureWorkspace.test.tsx",
+    "name": "note toggles records"
+  },
+  {
+    "file": "src/FieldCaptureWorkspace.tsx",
+    "old": "currentUserId={session.user.id}",
+    "new": "currentUserId={session.user.email}",
+    "test": "test/FieldCaptureWorkspace.test.tsx",
+    "name": "records get email"
+  },
+  {
+    "file": "src/FieldCaptureWorkspace.tsx",
+    "old": "href=\"/\"",
+    "new": "href=\"/map\"",
+    "test": "test/FieldCaptureWorkspace.test.tsx",
+    "name": "close link wrong"
+  }
+]

@@ -62,8 +62,6 @@ def test_topbar_labels_and_accordion_triggers_match_the_workspace_control() -> N
     app = (ROOT / "map/frontend/src/MapApp.tsx").read_text()
     styles = read_stylesheet()
 
-    assert 'aria-label="Open Scout workspace"' in app
-    assert "Workspace" in app
     assert "Field workspace" not in app
     assert ".workspace-link {" in styles
     assert ".topbar-menu .panel-heading {" in styles
@@ -150,19 +148,13 @@ def test_react_frontend_keeps_persistence_and_drag_stack_contracts() -> None:
     assert 'from "../uiState"' not in catalog_records
     assert "}, [initialUiState]);" in catalog
     assert "reorderedDatasetItems" in dataset_ordering
-    assert "ActiveLayerStack" in app
-    assert 'cardId="activeLayers"' in app
     assert (
         "const enabledDatasetCount = datasets.filter(({ enabled }) => enabled).length;"
         in app_state
     )
-    assert 'overlayExpanded("overlay:active-layers-visible", true)' in app
-    assert 'aria-label="Hide active layers"' in app
     assert "map.moveLayer(dataset.layerId, beforeLayerId)" in catalog_sync
-    assert "BASEMAPS" in app
     assert "map.setStyle(basemapStyle(basemap))" in runtime
     assert "setStyleRevision((revision) => revision + 1)" in runtime
-    assert 'aria-label="Choose basemap"' in app
     assert "Street" in basemap
     assert "Topo" in basemap
     assert "Satellite" in basemap
@@ -185,7 +177,6 @@ def test_react_frontend_keeps_persistence_and_drag_stack_contracts() -> None:
 
 def test_react_frontend_can_group_and_sort_the_imagery_browser() -> None:
     """Keep grouping independent from persisted map draw order and layer selection."""
-    app = (ROOT / "map/frontend/src/MapApp.tsx").read_text()
     app_state = (ROOT / "map/frontend/src/hooks/useMapAppState.ts").read_text()
     selection_list = (
         ROOT / "map/frontend/src/components/DatasetSelectionList.tsx"
@@ -195,9 +186,6 @@ def test_react_frontend_can_group_and_sort_the_imagery_browser() -> None:
     state_schema = (ROOT / "map/frontend/src/uiStateSchema.ts").read_text()
     styles = read_stylesheet()
 
-    assert "imageryGrouping" in app
-    assert "imagerySort" in app
-    assert "imagerySortDirection" in app
     assert 'initialUiState.imageryGrouping || "type"' in app_state
     assert 'initialUiState.imagerySort || "date"' in app_state
     assert 'initialUiState.imagerySortDirection || "ascending"' in app_state
@@ -254,7 +242,6 @@ def test_react_frontend_supports_extended_indices_and_rgb_vari_rendering() -> No
     assert "initialUiState.rgbRenderingByDatasetId" in catalog_records
     assert "rgbRenderingByDatasetId" in state_schema
     assert "rgbRenderingByDatasetId" in state_snapshot
-    assert "VegetationIndexHelpDialog" in app
     assert 'aria-label="Open vegetation index guide"' not in app
     assert 'setAttribute("aria-label", "Open vegetation index guide")' in vegetation_scale
     assert 'aria-controls", "vegetation-index-help"' in vegetation_scale

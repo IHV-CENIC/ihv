@@ -12,7 +12,6 @@ ROOT = Path(__file__).parents[3]
 def test_field_workspace_uses_same_origin_auth_without_coupling_public_map_requests() -> None:
     """Keep private authentication failures isolated from public map loading."""
     entrypoint = (ROOT / "map/frontend/src/main.tsx").read_text()
-    workspace = (ROOT / "map/frontend/src/FieldCaptureWorkspace.tsx").read_text()
     account_card = (
         ROOT / "map/frontend/src/components/FieldCaptureAccountCard.tsx"
     ).read_text()
@@ -40,8 +39,6 @@ def test_field_workspace_uses_same_origin_auth_without_coupling_public_map_reque
 
     assert 'window.location.pathname === "/field-capture"' in entrypoint
     assert 'fetch("/api/auth/token", { credentials: "include" })' in auth_client
-    assert "createCaptureSession" in workspace
-    assert "FieldCaptureAccountCard" in workspace
     assert "authClient.signIn.social" in account_hook
     assert "authClient.signUp.email" in account_hook
     assert "authClient.signIn.email" in account_hook
@@ -59,15 +56,9 @@ def test_field_workspace_uses_same_origin_auth_without_coupling_public_map_reque
     assert 'credentials: "omit"' in catalog_requests
     assert "location /field-capture-api/" in nginx_conf
     assert 'proxy_set_header Cookie "";' in nginx_conf
-    assert "FieldCaptureSubmissionForm" in workspace
-    assert "Start a Scout session" in workspace
-    assert 'document.body.classList.add("field-capture-page")' in workspace
-    assert "Sign out" in workspace
     assert "navigator.geolocation.getCurrentPosition" in submission_location
     assert "createCaptureEvent" in submission_hook
     assert "uploadCaptureMedia" in submission_uploads
-    assert "Standalone field note" in workspace
-    assert "WorkspaceSection" in workspace
     assert '"/sessions"' in capture_api
     assert '"/events"' in capture_api
     assert '"/media/presign"' in capture_api
@@ -87,8 +78,6 @@ def test_field_workspace_uses_same_origin_auth_without_coupling_public_map_reque
     ):
         assert media_owner not in scout_mode
     assert "media-src 'self' blob: https:" in (ROOT / "map/frontend/index.html").read_text()
-    assert "ScoutRecordsPanel" in workspace
-    assert "currentUserId={session.user.id}" in workspace
     assert "listScoutRecords" in scout_records_hook
     assert "scoutMediaDownload" in scout_records_hook
     assert "scoutRouteContext" in scout_records_hook
@@ -103,7 +92,6 @@ def test_account_card_delegates_lifecycle_to_direct_hook_owner() -> None:
     account_hook = (ROOT / "map/frontend/src/hooks/useFieldCaptureAccount.ts").read_text()
 
     assert 'from "./components/FieldCaptureAccountCard"' in workspace
-    assert "<FieldCaptureAccountCard onAuthenticated={refreshSession} />" in workspace
     assert 'from "../hooks/useFieldCaptureAccount"' in account_card
     assert "useFieldCaptureAccount(onAuthenticated)" in account_card
     assert "authClient.useSession()" in workspace

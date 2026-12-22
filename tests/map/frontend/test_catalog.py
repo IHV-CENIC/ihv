@@ -97,14 +97,11 @@ def test_react_frontend_retains_boundary_and_sensor_map_behavior() -> None:
     assert '"text-font": ["Open Sans Italic", "Arial Unicode MS Regular"]' in reference_layers
     assert "as any" not in reference_sync
     assert 'new maplibregl.ScaleControl({ maxWidth: 120, unit: "metric" })' in runtime
-    assert "useMapVegetationScaleControl" in app
     assert "MapScaleLegend" not in app
     assert 'map.addControl(control, "bottom-left")' in vegetation_scale
     assert '"maplibregl-ctrl map-vegetation-scale-control"' in vegetation_scale
     assert "container.hidden = !visible" in vegetation_scale
     assert "map.hasControl(control)" in vegetation_scale
-    assert "<MapOverlayCard" in app
-    assert "overlayCardPositions" in app
     assert "linear-gradient(" in styles
     assert ".maplibregl-ctrl-bottom-left .map-vegetation-scale-control" in styles
     assert "clear: none;" in styles
@@ -169,9 +166,6 @@ def test_react_frontend_uses_focused_public_map_utility_owners() -> None:
     assert 'from "./hooks/useMapCatalogLayerSync"' in app
     assert 'from "./hooks/useMapReferenceLayerSync"' in app
     assert 'from "./hooks/useInitialMapFit"' in app
-    assert "useMapCatalogLayerSync({" in app
-    assert "useMapReferenceLayerSync({" in app
-    assert "useInitialMapFit({" in app
     assert 'from "../mapFeatureState"' in initial_fit
     assert 'from "../mapSensorPresentation"' in reference_sync
     assert 'from "../mapCatalogRaster"' in catalog_sync

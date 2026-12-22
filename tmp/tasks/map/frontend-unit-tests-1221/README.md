@@ -316,4 +316,52 @@ and a 55th change for the same guard in the history dialog. The tests then caugh
 The import checks in `test_catalog.py` and the shared UI import checks in `test_deployment.py`
 stay.
 
-Next: `MapApp` and `FieldCaptureWorkspace`.
+## Part 7: the map page and the field workspace
+
+December 22, 2026. We gave the two page components, `MapApp` and `FieldCaptureWorkspace`,
+component tests in Vitest. The suite now has 45 files and 394 tests, up from 43 files and 359
+tests in Part 6. Each component in `src` and `src/components` now has a component test. Only
+the `main.tsx` entry point and the `components/ui` primitives have none.
+
+| Component               | Tests | What the tests check                                                                                                                                                                                                                                                                                                                                                                                                |
+| ----------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `MapApp`                | 18    | The brand, the workspace link, and the menu order, the saved basemap and viewport, the state each map hook gets, the block shading for map clicks, the menu and Scout layer state, the active layers card and its place, the visibility routes and the bulk actions, the basemap menu, the timeline, the sensor history from the menu or a map click, the chart overlay, the device rings, and the vegetation guide |
+| `FieldCaptureWorkspace` | 17    | The session check, the account card and the next session read, the user name or email, the map link, the body class, the Scout start and its failures, the panel state and its storage, the admin role, and the sign-out and its failures                                                                                                                                                                           |
+
+Both pages join hooks and child components that have their own tests. The `MapApp` test
+replaces its nine hooks and eleven child components with fakes. Each fake child records its
+props and shows its title, its action, and its children. Each fake hook records its arguments.
+The tests check what the page gives each part, then call the recorded callbacks and check the
+page state that follows. The `FieldCaptureWorkspace` test replaces the auth client, the capture
+API, Scout mode, and four child components, and keeps the real `WorkspaceSection`. A deferred
+promise holds the Scout start open, so the test can check the busy button.
+
+### Slice 4 mutation check
+
+Of the [43 changes](mutations-slice4.json), 24 in `MapApp` and 19 in `FieldCaptureWorkspace`,
+the first run caught 41 ([result](mutations-slice4-first-run.json)). Both misses were in
+`MapApp`:
+
+- A change made the sensor layer read its state from the layer display, not from the sensor
+  switch. The fake layer display also showed the sensor layer as visible, so both sources gave
+  the same answer. The routing test now gives the layer display a different answer.
+- A change made the basemap button only open its menu. The test now clicks the button a second
+  time and checks that the menu closes.
+
+The tests then caught all 43.
+
+### Map page and field workspace source-text checks we removed
+
+- `test_field_capture.py`: ten checks of the workspace text, such as `createCaptureSession`,
+  the Scout start label, the body class, and `currentUserId`, and the check of the account card
+  callback. The checks that the workspace calls `authClient.useSession()` and
+  `authClient.signOut()` stay.
+- `test_catalog.py`: the scale control hook, `MapOverlayCard`, the saved card places, and the
+  three hook call checks. The import checks and the check that `MapApp` does not use
+  `MapScaleLegend` stay.
+- `test_deployment.py`: the check that `MapApp` names `TimelineControl`.
+- `test_interactions.py`: twelve checks of the workspace link, the active layers card, the
+  basemap menu, the imagery sort state, and `VegetationIndexHelpDialog`. The header and menu
+  class checks, the import checks, and the checks for removed text stay.
+- `test_splat_catalog.py`: the `<SplatControls` check. The test now checks only that the hook
+  loads the catalog once and marks the menu unavailable when the import fails.
