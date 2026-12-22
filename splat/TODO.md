@@ -1055,10 +1055,11 @@ done.
         `insufficient_core_support` when its selected views support fewer than 100 points in
         its core. On H4 the hold stops 31 of 242 trainable cells.
         [Record](../tmp/tasks/splat/core-support-1213/README.md)
-  - [ ] Profile shared per-frame RGB caches across overlapping patches. On H4, 211 trainable
-        patches select 14,347 views of 1,408 distinct frames, so a shared cache could avoid 90%
-        of the decodes. A CPU allocation builds the cache, so the saving is CPU time and space.
-        [Record](../tmp/tasks/splat/rgb-cache-reuse-1213/README.md)
+  - [WAIT] Profile shared per-frame RGB caches across overlapping patches. On H4, 211 trainable
+    patches select 14,347 views of 1,408 distinct frames, so a shared cache could avoid 90% of
+    the decodes. A CPU allocation builds the cache, so the saving is CPU time and space.
+    [Record](../tmp/tasks/splat/rgb-cache-reuse-1213/README.md) Wait: visual quality comes
+    first, our decision of December 15.
 
 - [WAIT] Count distinct physical captures when applying training-seed admission to i360 cube
   faces. Preserve the three-capture minimum and split isolation. Qualify the pinned worker on

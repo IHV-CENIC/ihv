@@ -200,9 +200,9 @@ done.
   imports it in `sam3/model_builder.py`. At 19:58 UTC on December 10, `main` is still
   `931158ed`. At 03:22 UTC on December 13, `main` at `e5c4f025` still imports it.
 
-- [/] Deploy [Label Studio Community](https://labelstud.io/) on Nautilus for the YOLO
+- [WAIT] Deploy [Label Studio Community](https://labelstud.io/) on Nautilus for the YOLO
   annotation workflow. On December 20 we chose a pilot, compared with CVAT on the same images.
-  [Decisions](../tmp/tasks/dev/decisions-1220/README.md)
+  [Decisions](../tmp/tasks/dev/decisions-1220/README.md) Wait: the annotation pilot below.
   - [x] Select and pin stable application and Helm chart versions. Configure persistent
         storage, PostgreSQL, HTTPS, authentication, resource limits, and backup/restore. Label
         Studio 1.23.2 runs from plain manifests in West at
@@ -230,8 +230,8 @@ done.
         one live click returned a `leaf` polygon of 75 points. Box and text prompts pass the
         unit tests. `vision/README.md` documents the start, stop, and GPU use.
         [Backend test](../tmp/tasks/yolo/label-studio-pilot-1220/README.md#sam3-ml-backend)
-  - [/] Run a representative annotation pilot. Verify mask editing, separate instances, label
-    mapping, and COCO/Ultralytics YOLO segmentation exports through a training data load.
+  - [WAIT] Run a representative annotation pilot. Verify mask editing, separate instances,
+    label mapping, and COCO/Ultralytics YOLO segmentation exports through a training data load.
     Record any mask-to-polygon conversion and edition limits. Preserve existing CVAT tasks and
     annotations. Try one live box prompt and one live text prompt. Tasks 2 to 13 hold 12 images
     of three seed flights. Live clicks and boxes answered 12 of 12. Each answer now gets its
@@ -241,6 +241,7 @@ done.
     the same labels. Click polygons cover canopy patches, not one leaf, and the smallest
     cluster gives 1 mask pixel at 640 px.
     [Annotation pilot](../tmp/tasks/yolo/label-studio-pilot-1220/README.md#annotation-pilot)
+    Wait: the subtasks below.
     - [x] Rerun the live text prompts on image `af07d249`. Text prompts answered 1 of 12 on the
           old image, because the concept post-processing ran out of GPU memory. On December 21
           they answered 10 of 12 with 12 to 103 `leaf` polygons each, and the shim logged no
