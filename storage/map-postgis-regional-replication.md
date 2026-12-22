@@ -114,51 +114,50 @@ use the West standby.
 
 ## WAL archive
 
-The West writer archives WAL and base backups to
-`s3://ihv-cenic/IHV/BACKUPS/cnpg-wal/map-postgis-west-recovery-20261002` on the East S3
-endpoint. A ready standby takes each base backup. If no standby is ready, the primary takes it.
-The `backup` section has no `retentionPolicy`, because each deletion of an archived object
-needs our approval.
+Our WAL-G archiver archives the West writer to
+`s3://ihv-cenic/IHV/BACKUPS/walg/map-postgis-west-recovery-20261002` on East S3. A receiver
+Deployment streams WAL over the replication slot `ihv_walg_archive`. A CronJob takes a base
+backup each week, and another CronJob checks the archive every 15 minutes. Each month a CronJob
+restores one backup. Only after that restore passes does it delete the backups and WAL older
+than 30 days. See [`postgis-west-walg.yaml`](../map/k8s/postgis-west-walg.yaml) and the
+[WAL-G runbook](recovery/walg/README.md).
 
-The writer keeps only 2 GB of WAL for its copies. From December 16 the East copy also reads
-this archive through the `barmanObjectStore` of its writer source, so it can catch up after a
-longer outage. After a 26-hour outage it restored 308 segments from the archive. The archive
-source only reads. A copy reads the archive Secret only after its instance restarts. The
-Pacific copy runs the archive image from December 20. Its writer source in the repository has
-the same `barmanObjectStore` from December 20, and we apply it at the copy's next coordinated
-restart. Until then it catches up only through streaming.
+On December 22, 2026 we removed the in-tree barman archive (`spec.backup.barmanObjectStore`)
+from the writer. CloudNativePG 1.31.0 removes that archive. We also retired the daily barman
+base backup `map-postgis-west-base-daily` and the CronJob `ihv-wal-archive-receipt-check`.
 
-On December 7 a drill cluster in East recovered from the first base backup, `20261207T185512`.
-Its rows matched West in each compared table. The only difference was skipped Dagster sensor
-ticks, which West deleted at their age limit of 7 days after the drill's recovery point.
+The old barman objects stay under
+`s3://ihv-cenic/IHV/BACKUPS/cnpg-wal/map-postgis-west-recovery-20261002`. Nothing deletes them,
+and nothing adds to them. A restore to a point before December 22, 2026 still reads them with
+the barman-cloud tools of the writer image. We keep the writer and copy images unchanged,
+because a change of image restarts the database.
 
-The admission warning of CloudNativePG 1.29.2 says that version 1.31.0 removes in-tree
-archiving. Qualify the namespace replacement before an upgrade to 1.31.0. Without a `backup`
-section, the archive command succeeds and stores nothing. `IHVMapPostgresWALArchiveFailing`
-cannot see that case, because each attempt succeeds. The CronJob
-[`ihv-wal-archive-receipt-check`](k8s/wal-archive-receipt-check.yaml) sees it, because it
-compares the newest object in the archive path with the last archive time of the primary. The
-metric `cnpg_collector_pg_wal_archive_status` with `value="ready"` counts the WAL files that
-wait for upload. A hung archive command fails nothing, so `IHVMapPostgresWALArchiveFailing`
-also pages when a file waits for ten minutes and the writer archived nothing for 30 minutes.
+The regional copies stream only. A copy cannot hold a slot on its source. The writer keeps 2 GB
+of WAL by `wal_keep_size`. A copy that falls behind by more than that needs a new base backup
+from the writer. From December 16 to December 22 the East copy also read the barman archive
+through its writer source. After a 26-hour outage it restored 308 segments from that archive.
+On December 22 we removed the barman entries from the writer sources of the copies.
+
+On December 7 a drill cluster in East recovered from the first barman base backup,
+`20261207T185512`. Its rows matched West in each compared table. The only difference was
+skipped Dagster sensor ticks, which West deleted at their age limit of 7 days after the drill's
+recovery point.
+
+With no barman store, the archive command of CloudNativePG succeeds and stores nothing. So
+`pg_stat_archiver` keeps moving, and `IHVMapPostgresWALArchiveFailing` cannot see an archive
+gap. The WAL-G check is the archive proof now. It makes sure that a receiver holds the slot,
+and it runs `wal-g wal-verify`. A failed check pages through `IHVCronJobRunFailed`.
 
 ### WAL archive after a promotion
 
-A promoted regional recovery cluster archives no WAL until these steps are complete:
+A promoted regional recovery cluster has no archive until we add it to WAL-G. WAL-G runs in its
+own Pods, so the cluster needs no image change and no restart. Do the steps in
+[Add a database](recovery/walg/README.md#add-a-database) with these changes:
 
-1. If the cluster runs the base image, change its `imageName` to the West writer image. The
-   base image has no barman-cloud tools. This change restarts the instance.
-2. Add the `backup` section of the West writer. End its `destinationPath` with the name of the
-   promoted cluster, so that its WAL stays apart from the West WAL.
-3. Change the `service` filter of `IHVMapPostgresWALArchiveFailing` to the metrics Service of
-   the promoted cluster, for example `map-postgis-east-metrics`.
-4. Change the entry of the cluster in `WAL_ARCHIVES` of `ihv-wal-archive-receipt-check` to the
-   promoted cluster. Use its name, `destinationPath`, and metrics Service.
-5. Find the first archived segment in the first `Archived WAL file` message of the primary log.
-6. Run `CHECKPOINT` on each instance. Then make sure that `redo_wal_file` in
-   `pg_control_checkpoint()` is the first archived segment or a later one.
-7. Take the first base backup. A base backup that begins before the first archived segment
-   cannot start a restore.
+1. Copy [`postgis-west-walg.yaml`](../map/k8s/postgis-west-walg.yaml), and point its connection
+   at the promoted cluster.
+2. End `WALG_S3_PREFIX` with the name of the promoted cluster, so that its WAL stays apart from
+   the West WAL.
 
 ## Complete logical recovery
 

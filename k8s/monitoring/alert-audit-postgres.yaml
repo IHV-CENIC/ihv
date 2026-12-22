@@ -112,23 +112,6 @@ spec:
   walStorage:
     storageClass: rook-ceph-block
     size: 5Gi
-  # Archive WAL off-region. No retentionPolicy: removing archived objects needs approval.
-  backup:
-    barmanObjectStore:
-      destinationPath: s3://ihv-cenic/IHV/BACKUPS/cnpg-wal-trial/ihv-alert-audit-postgres
-      endpointURL: https://s3-east.nrp-nautilus.io
-      s3Credentials:
-        accessKeyId:
-          name: s3-credentials
-          key: AWS_ACCESS_KEY_ID
-        secretAccessKey:
-          name: s3-credentials
-          key: AWS_SECRET_ACCESS_KEY
-      wal:
-        compression: gzip
-        maxParallel: 2
-      data:
-        compression: gzip
   # Both names permit a guarded return from East. West remains the global primary.
   replica:
     primary: ihv-alert-audit-postgres

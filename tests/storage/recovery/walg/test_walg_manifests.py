@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+import subprocess
 from typing import Any
 
 import pytest
@@ -411,3 +412,45 @@ def test_every_workload_avoids_the_nodes_that_cannot_reach_nrp_s3(name: str) -> 
                 for host in expression["values"]
             }
             assert avoid <= excluded, workload_name
+
+
+def _tracked_manifests() -> list[Path]:
+    listed = subprocess.run(
+        ["git", "ls-files", "-z", "--", "*.yaml", "*.yml"],
+        cwd=ROOT,
+        capture_output=True,
+        check=True,
+    ).stdout.decode()
+    return [ROOT / name for name in listed.split("\0") if name and not name.startswith("tmp/")]
+
+
+def test_no_cloudnativepg_manifest_uses_the_barman_archive() -> None:
+    """Keep each CloudNativePG Cluster and backup schedule off the in-tree barman archive.
+
+    CloudNativePG 1.31.0 removes it. WAL-G archives the four Clusters that used it.
+    """
+    users = []
+    for path in _tracked_manifests():
+        text = path.read_text(encoding="utf-8", errors="replace")
+        if "postgresql.cnpg.io" not in text:
+            continue
+        for document in yaml.safe_load_all(text):
+            if not isinstance(document, dict) or document.get("kind") not in {
+                "Cluster",
+                "ScheduledBackup",
+            }:
+                continue
+            spec = document.get("spec") or {}
+            name = f"{path.relative_to(ROOT)}:{document['metadata']['name']}"
+            if (spec.get("backup") or {}).get("barmanObjectStore") is not None:
+                users.append(name)
+            if any(
+                "barmanObjectStore" in source for source in spec.get("externalClusters", [])
+            ):
+                users.append(name)
+            if document["kind"] == "ScheduledBackup" and spec.get("method") in {
+                None,
+                "barmanObjectStore",
+            }:
+                users.append(name)
+    assert users == []

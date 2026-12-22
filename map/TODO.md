@@ -34,8 +34,9 @@ done.
       December 15 its Pod could not start on `service-01.nrp.mghpcc.org`, because the node
       reported `too many open files in system`. On December 16 we excluded `service-01`, and
       the copy runs on `service-02`. The writer had removed the WAL that the copy needed, so
-      its writer source now reads the writer's WAL archive too. It restored 5.2 GB of WAL from
-      the archive, and it has streamed again since 23:52 UTC, with no map PostgreSQL alert.
+      its writer source then read the writer's barman WAL archive too, until December 22. It
+      restored 5.2 GB of WAL from the archive, and it has streamed again since 23:52 UTC, with
+      no map PostgreSQL alert.
       [Move](../tmp/tasks/map/east-copy-exclude-service01-1216/README.md)
   - [WAIT] Add `service-01` back to the East copy in
     `k8s/postgis-regional-recovery-20261116.yaml`, so that the copy has two nodes again. Wait:
@@ -44,10 +45,9 @@ done.
     UTC on December 18 such a Pod did not start: runc failed with
     `pipe2: too many open files in system`, while the node reported Ready.
     [Canary](../tmp/tasks/map/service01-canary-1218/events-full.txt)
-  - [WAIT] Give the Pacific copy `map-postgis-pacific-recovery-20261116` the writer's WAL
-    archive as a second source, as the East copy has. It runs the base image without
-    barman-cloud, so it needs the writer image too, and that change restarts it. Wait: the next
-    coordinated restart of the Pacific copy.
+  - [SKIP] Give the Pacific copy `map-postgis-pacific-recovery-20261116` the writer's WAL
+    archive as a second source, as the East copy had. Blocker: CloudNativePG no longer archives
+    with barman since December 22, 2026. WAL-G archives the writer.
 
 - [x] Shorten the silent hash phase of the ODM metadata stage, and log its progress. On
       December 8 the March 26 metadata Pod read 1,808 images (17 GB) two times from the West

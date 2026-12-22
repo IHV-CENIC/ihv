@@ -129,22 +129,9 @@ spec:
       sslRootCert:
         name: map-postgis-native-ca
         key: tls.crt
-    # The writer keeps only 2 GB of WAL. After a longer outage, this copy reads the rest
-    # from the writer's archive. It only reads the archive and never writes to it.
+    # The writer keeps 2 GB of WAL and holds no slot for this copy. After a longer
+    # outage, the copy needs a new base backup from the writer.
     - name: map-postgis-west-recovery-20261002
-      barmanObjectStore:
-        destinationPath: s3://ihv-cenic/IHV/BACKUPS/cnpg-wal/map-postgis-west-recovery-20261002
-        endpointURL: https://s3-east.nrp-nautilus.io
-        s3Credentials:
-          accessKeyId:
-            name: s3-credentials
-            key: AWS_ACCESS_KEY_ID
-          secretAccessKey:
-            name: s3-credentials
-            key: AWS_SECRET_ACCESS_KEY
-        serverName: map-postgis-west-recovery-20261002
-        wal:
-          maxParallel: 2
       connectionParameters:
         host: map-postgis-west-recovery-20261002-rw.ihv-cenic.svc
         user: streaming_replica
@@ -357,22 +344,9 @@ spec:
       sslRootCert:
         name: map-postgis-native-ca
         key: tls.crt
-    # The writer keeps only 2 GB of WAL. After a longer outage, this copy reads the rest
-    # from the writer's archive. It only reads the archive and never writes to it.
+    # The writer keeps 2 GB of WAL and holds no slot for this copy. After a longer
+    # outage, the copy needs a new base backup from the writer.
     - name: map-postgis-west-recovery-20261002
-      barmanObjectStore:
-        destinationPath: s3://ihv-cenic/IHV/BACKUPS/cnpg-wal/map-postgis-west-recovery-20261002
-        endpointURL: https://s3-east.nrp-nautilus.io
-        s3Credentials:
-          accessKeyId:
-            name: s3-credentials
-            key: AWS_ACCESS_KEY_ID
-          secretAccessKey:
-            name: s3-credentials
-            key: AWS_SECRET_ACCESS_KEY
-        serverName: map-postgis-west-recovery-20261002
-        wal:
-          maxParallel: 2
       connectionParameters:
         host: map-postgis-west-recovery-20261002-rw.ihv-cenic.svc
         user: streaming_replica

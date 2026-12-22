@@ -133,23 +133,13 @@ def test_east_copy_runs_on_any_east_node_outside_the_registry_profile():
 @pytest.mark.parametrize(
     "copy", ["map-postgis-east-recovery-20261116", "map-postgis-pacific-recovery-20261116"]
 )
-def test_copy_reads_the_wal_that_the_writer_no_longer_keeps(copy):
-    """Let each regional copy catch up from the writer's WAL archive after a long outage."""
-    writer = manifest_resource(
-        manifest_documents(ROOT / "postgis-west-recovery-20261002.yaml"), "Cluster"
-    )
-    archive = writer["spec"]["backup"]["barmanObjectStore"]
+def test_copy_streams_from_the_writer_with_no_archive_source(copy):
+    """Let each regional copy stream from the writer, with no barman archive to read."""
     documents = manifest_documents(ROOT / "postgis-regional-recovery-20261116.yaml")
     cluster = manifest_resource(documents, "Cluster", copy)
     sources = {source["name"]: source for source in cluster["spec"]["externalClusters"]}
     source = sources[cluster["spec"]["replica"]["source"]]
-    assert source["barmanObjectStore"] == {
-        "destinationPath": archive["destinationPath"],
-        "endpointURL": archive["endpointURL"],
-        "s3Credentials": archive["s3Credentials"],
-        "serverName": writer["metadata"]["name"],
-        "wal": {"maxParallel": 2},
-    }
+    assert "barmanObjectStore" not in source
     assert source["connectionParameters"]["sslmode"] == "verify-full"
 
 

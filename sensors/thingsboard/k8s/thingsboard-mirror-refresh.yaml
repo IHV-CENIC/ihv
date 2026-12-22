@@ -75,7 +75,8 @@ metadata:
     app.kubernetes.io/part-of: thingsboard-native
 spec:
   # After the 02:30 UTC base backup of the West primary.
-  schedule: "40 4 * * *"
+  # Twice a day, so each mirror needs about 12 hours of the WAL that the primary keeps.
+  schedule: "40 4,16 * * *"
   suspend: false
   concurrencyPolicy: Forbid
   startingDeadlineSeconds: 3600

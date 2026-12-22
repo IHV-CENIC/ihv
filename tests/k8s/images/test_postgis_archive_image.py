@@ -93,23 +93,10 @@ def test_west_writer_runs_the_published_archive_image_with_its_version_tag():
     )
 
 
-def test_west_writer_archives_wal_to_east_and_never_deletes_archived_objects():
-    """Archive West writer WAL to East with no retention policy, and only from the writer."""
-    (writer,) = _clusters(WRITER)
-    backup = writer["spec"]["backup"]
-    # A retention policy lets CloudNativePG delete archived objects without approval.
-    assert "retentionPolicy" not in backup
-    store = backup["barmanObjectStore"]
-    assert store["destinationPath"] == (
-        "s3://ihv-cenic/IHV/BACKUPS/cnpg-wal/map-postgis-west-recovery-20261002"
-    )
-    assert store["endpointURL"] == "https://s3-east.nrp-nautilus.io"
-    assert store["s3Credentials"] == {
-        "accessKeyId": {"name": "s3-credentials", "key": "AWS_ACCESS_KEY_ID"},
-        "secretAccessKey": {"name": "s3-credentials", "key": "AWS_SECRET_ACCESS_KEY"},
-    }
-    assert store["wal"] == {"compression": "gzip", "maxParallel": 2}
-    assert store["data"] == {"compression": "gzip"}
-    # The regional replicas stream from the writer. Only the writer archives.
-    for cluster in _clusters(REPLICAS):
+def test_west_writer_and_replicas_have_no_backup_section():
+    """Archive the West writer with WAL-G, not with the barman archive of CloudNativePG.
+
+    CloudNativePG 1.31.0 removes that archive. Its old objects in East stay as they are.
+    """
+    for cluster in _clusters(WRITER) + _clusters(REPLICAS):
         assert "backup" not in cluster["spec"], cluster["metadata"]["name"]

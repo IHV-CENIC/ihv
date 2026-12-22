@@ -282,36 +282,49 @@ removed the Pacific Pod at 17:12 UTC and the South-East Pod at 17:34 UTC. Each c
 position `84/70008980` and the South-East data at `84/7400CDD0`, or a little later. Each
 Cluster owns its claims, so deleting a Cluster deletes them. Each deletion needs our approval.
 
-The fresh mirror is the WAL archive and the daily base backups of the West primary. See the
-[WAL archive](../sensors/thingsboard/k8s/native/README.md#wal-archive). The regional alerts no
-longer watch the two mirrors. Their metrics Services stay, and they have no target while the
-copies are hibernated.
+The fresh mirror is the WAL-G archive of the West primary, with its WAL and weekly base
+backups. See the [WAL archive](../sensors/thingsboard/k8s/native/README.md#wal-archive) and the
+[WAL-G runbook](recovery/walg/README.md). The regional alerts no longer watch the two mirrors.
+Their metrics Services stay, and they have no target while the copies are hibernated.
 
-The primary keeps 2048 MB of WAL (`wal_keep_size`) and holds no slot for the mirrors. At 8 MB
-of WAL a minute, that is about 4 hours. So the source cluster of each mirror also names the
-West WAL archive. A woken mirror restores the older WAL from the archive and then streams from
-the primary. On December 13 Pacific woke for one minute, restored nine segments from the
-archive, and streamed again with 0 lag.
+The mirrors stream only. A copy cannot hold a slot on its source. The primary keeps 4 GB of WAL
+(`wal_keep_size: 4GB`). At the December 2026 rate of about 288 segments (4.6 GB) a day, that is
+about 21 hours. The refresh runs twice a day, so it streams about 12 hours of WAL. A mirror
+that falls behind by more than the primary keeps needs a new base backup from the primary.
+
+Until December 22, 2026 the source cluster of each mirror also named the barman archive of the
+West primary. On December 13 Pacific woke for one minute, restored nine segments from that
+archive, and streamed again with 0 lag. On December 22 we removed that barman source from
+[`regional_postgres.py`](../sensors/thingsboard/regional_postgres.py) and the generated
+[`postgres-replicas.yaml`](../sensors/thingsboard/k8s/regional/postgres-replicas.yaml).
 
 The readiness probe of each mirror uses the CloudNativePG `streaming` strategy with a
 `maximumLag` of 16Mi. A woken mirror is Ready only when it streams within 16 MiB of the
 primary. The CronJob `thingsboard-mirror-refresh` in
 [thingsboard-mirror-refresh.yaml](../sensors/thingsboard/k8s/thingsboard-mirror-refresh.yaml)
-wakes each mirror once a day, waits until it is Ready, and hibernates it again. It leaves a
-mirror alone that someone else woke. We apply it with the next failure runtime move.
+wakes each mirror twice a day, at 04:40 and 16:40 UTC, waits until it is Ready, and hibernates
+it again. It leaves a mirror alone that someone else woke. We apply it with the next failure
+runtime move.
 
 To fail over in South-East or Pacific:
 
-1. Create a new cluster in the region, for example `thingsboard-postgres-pacific-recovery`,
-   with the placement, storage class, and database settings of the regional copy. Replace its
-   `bootstrap` and `externalClusters` with the archive source below. The East drill cluster
+1. To use the mirror itself, set `cnpg.io/hibernation: "off"` on it. It streams from the
+   primary if the primary is up and still keeps the WAL that the mirror needs. Before a
+   promotion, check that its replay position has reached the position of the primary. If the
+   primary is down, the mirror has the data up to its last refresh.
+2. To recover data after the last refresh, restore the WAL-G archive of the West primary. See
+   [Restore](recovery/walg/README.md#restore) in the WAL-G runbook.
+3. To recover a point before December 22, 2026 from the old barman archive, create a new
+   cluster in the region. An example name is `thingsboard-postgres-pacific-recovery`. Give it
+   the placement, storage class, and database settings of the regional copy. Replace its
+   `bootstrap` and `externalClusters` with the barman source below. The East drill cluster
    `thingsboard-wal-drill-east` recovered with the same source on December 7.
-2. To use the mirror itself, set `cnpg.io/hibernation: "off"` on it. It replays the archive,
-   and then it streams from the primary if the primary is up. Before a promotion, check that
-   its replay position has reached the last archived WAL. If the archive is not available, use
-   step 1.
-3. Before clients use a promoted copy, do the steps in
+4. Before clients use a promoted copy, do the steps in
    [WAL archive after a promotion](../sensors/thingsboard/k8s/native/README.md#wal-archive-after-a-promotion).
+
+The barman source below reads only the old barman objects. They hold no WAL after December 22,
+2026, so a recovery from them stops before that date. The source uses the in-tree barman
+settings, which CloudNativePG 1.31.0 removes.
 
 ```yaml
 bootstrap:

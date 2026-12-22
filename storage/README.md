@@ -48,23 +48,34 @@ deployment, verification, and recovery commands.
 
 ## PostgreSQL base backups
 
-The [daily schedules](k8s/cnpg-daily-base-backups.yaml) use the CloudNativePG controller clock.
-The expected UTC start times are 11:45 for alert-audit, 12:30 for ThingsBoard, and 14:00 for
-Map PostGIS. Check the first generated Backup timestamps to confirm them. A healthy standby
-takes the backup when available. All three clusters keep their existing East S3 destinations.
+Our WAL-G archiver archives the four CloudNativePG clusters: ThingsBoard native
+(`thingsboard-native-postgres`), Map PostGIS West (`map-postgis-west-recovery-20261002`), alert
+audit (`ihv-alert-audit-postgres`), and Label Studio (`label-studio-postgres`). The
+[WAL-G runbook](recovery/walg/README.md) lists each archived database, its schedules, and the
+restore steps.
 
-We keep every base backup and WAL segment indefinitely, as we decided on December 19, 2026.
-Automatic expiry stays off, and no cluster sets `retentionPolicy`, so CloudNativePG deletes no
-archived object. Each deletion needs our approval. A restore can target any point after the
-first usable base backup of its cluster. Restores from fresh backups passed for all three
-clusters in December 2026. The archive grows by each daily base backup and its WAL, with no
-limit.
+For each cluster, a receiver Deployment streams WAL over the replication slot
+`ihv_walg_archive`. A CronJob takes a base backup each week. Another CronJob checks the archive
+every 15 minutes. Each month a CronJob restores one backup. Only after that restore passes does
+it delete the backups and WAL older than 30 days.
 
-The admission warning of CloudNativePG 1.29.2 says that version 1.31.0 removes the in-tree
-archiver. The replacement must run with namespace permissions. An isolated WAL-G Job streamed
-WAL, wrote a base backup to a separate East S3 prefix, and restored to a named point. Qualify
-failover, replication-slot WAL limits, and recovery in the production cluster layout before
-changing an archive writer.
+On December 22, 2026 we removed the in-tree barman archive (`spec.backup.barmanObjectStore`)
+from these four clusters. CloudNativePG 1.31.0 removes that archive. We also retired the four
+daily barman base backups (`*-base-daily`) and the CronJob `ihv-wal-archive-receipt-check`. The
+Python module of that CronJob stays in the alert-audit-backup image until the next rebuild of
+that image.
+
+The old barman objects stay under `s3://ihv-cenic/IHV/BACKUPS/cnpg-wal/` and
+`s3://ihv-cenic/IHV/BACKUPS/cnpg-wal-trial/`. Nothing deletes them, and nothing adds to them. A
+restore to a point before December 22, 2026 still reads them with the barman-cloud tools of the
+current database images. We keep those images unchanged, because a change of image restarts the
+database. Barman restores from fresh backups passed for alert audit, ThingsBoard, and Map
+PostGIS in December 2026.
+
+With no barman store, the archive command of CloudNativePG succeeds and stores nothing. So
+`pg_stat_archiver` keeps moving, and it is no proof of the archive. The WAL-G check is the
+archive proof now. It makes sure that a receiver holds the slot, and it runs
+`wal-g wal-verify`.
 
 ## Closed legacy recovery
 

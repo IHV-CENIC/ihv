@@ -11,8 +11,8 @@ import yaml
 from k8s.nodes.cluster_node_exclusions import load_manifest
 
 REGIONS = ("east", "south-east", "pacific")
-# These copies keep their claims as data mirrors with no running Pod. Failover recovers from
-# the WAL archive and base backups of the West primary.
+# These copies keep their claims as data mirrors with no running Pod. Their refresh, twice a
+# day, streams the WAL that the West primary keeps by its wal_keep_size.
 HIBERNATED_REGIONS = ("south-east", "pacific")
 # The East copy may run on any us-east node outside this registry profile.
 EAST_EXCLUSION_PROFILE = "monitoring"
@@ -31,8 +31,8 @@ def replica_manifest(
 
     Returns:
         A Cluster using source-compatible settings and existing replication credentials. A
-        region in ``HIBERNATED_REGIONS`` gets the CloudNativePG hibernation annotation, the
-        West WAL archive as a second WAL source, a streaming readiness probe, and no PDB.
+        region in ``HIBERNATED_REGIONS`` gets the CloudNativePG hibernation annotation, a
+        streaming readiness probe, and no PDB.
 
     Raises:
         ValueError: The requested region is not supported.
@@ -161,16 +161,6 @@ def replica_manifest(
         "sslRootCert": {"name": source + "-ca", "key": "ca.crt"},
     }
     if region in HIBERNATED_REGIONS:
-        # The primary keeps about 4 hours of WAL, so a woken mirror reads older WAL from the
-        # West archive before it streams again.
-        archive = common["backup"]["barmanObjectStore"]
-        source_cluster["barmanObjectStore"] = {
-            "destinationPath": archive["destinationPath"],
-            "endpointURL": archive["endpointURL"],
-            "s3Credentials": deepcopy(archive["s3Credentials"]),
-            "serverName": source,
-            "wal": {"maxParallel": archive["wal"]["maxParallel"]},
-        }
         # The Pod is Ready only when the mirror streams within one WAL segment of the primary.
         # The daily refresh (sensors/thingsboard/mirror_refresh.py) waits for that.
         spec["probes"] = {"readiness": {"type": "streaming", "maximumLag": "16Mi"}}

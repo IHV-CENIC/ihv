@@ -64,26 +64,27 @@ def _copy_secret(tmp_path: Path, source: dict[str, Any]) -> subprocess.Completed
     )
 
 
-def test_primary_archives_wal_to_east_without_deleting_archived_objects():
-    """Archive WAL and base backups to the East bucket, and delete no archived object.
+def _megabytes(size: str) -> int:
+    units = {"MB": 1, "GB": 1024, "Mi": 1, "Gi": 1024}
+    return int(size[:-2]) * units[size[-2:]]
 
-    A ``retentionPolicy`` would let CloudNativePG delete archived objects, and each deletion
-    needs our approval.
+
+def test_primary_keeps_the_wal_of_one_refresh_interval_for_the_hibernated_mirrors():
+    """Keep more WAL than one 12-hour refresh interval, so a woken mirror streams again.
+
+    The mirrors hold no slot on the primary, and CloudNativePG keeps no barman archive. In
+    December 2026 a day was about 288 segments of 16 MB.
     """
-    backup = yaml.safe_load((NATIVE / "00-postgres.yaml").read_text())["spec"]["backup"]
-    assert backup["target"] == "prefer-standby"
-    assert "retentionPolicy" not in backup
-    store = backup["barmanObjectStore"]
-    assert store["destinationPath"] == (
-        "s3://ihv-cenic/IHV/BACKUPS/cnpg-wal/thingsboard-native-postgres"
+    spec = yaml.safe_load((NATIVE / "00-postgres.yaml").read_text())["spec"]
+    assert "backup" not in spec
+    parameters = spec["postgresql"]["parameters"]
+    keep = _megabytes(parameters["wal_keep_size"])
+    # 18 hours: the 12-hour interval, the refresh itself, and a margin for busier hours.
+    assert keep >= 288 * 16 * 18 // 24
+    # The kept WAL and one checkpoint distance fit on the WAL volume.
+    assert keep + _megabytes(parameters["max_wal_size"]) <= _megabytes(
+        spec["walStorage"]["size"]
     )
-    assert store["endpointURL"] == "https://s3-east.nrp-nautilus.io"
-    assert store["s3Credentials"] == {
-        "accessKeyId": {"name": ARCHIVE_SECRET, "key": "AWS_ACCESS_KEY_ID"},
-        "secretAccessKey": {"name": ARCHIVE_SECRET, "key": "AWS_SECRET_ACCESS_KEY"},
-    }
-    assert store["wal"] == {"compression": "gzip", "maxParallel": 2}
-    assert store["data"] == {"compression": "gzip"}
 
 
 def test_regional_replicas_have_no_backup_section():

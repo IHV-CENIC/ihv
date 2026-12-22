@@ -155,64 +155,62 @@ This stack check still tests full health.
 
 ## WAL archive
 
-The West cluster archives WAL and base backups to
-`s3://ihv-cenic/IHV/BACKUPS/cnpg-wal/thingsboard-native-postgres` on the East S3 endpoint. A
-recovery reads them with the server name `thingsboard-native-postgres`. The manifest uses the
-in-tree `barmanObjectStore` settings. A ready standby takes each base backup. If no standby is
-ready, the primary takes it. The manifest sets no `retentionPolicy`, so CloudNativePG deletes
-no archived object. Each deletion needs our approval.
+Our WAL-G archiver archives the West cluster to
+`s3://ihv-cenic/IHV/BACKUPS/walg/thingsboard-native-postgres` on East S3. The receiver
+Deployment `thingsboard-native-postgres-walg-receiver` streams WAL over the replication slot
+`ihv_walg_archive`. The CronJob `thingsboard-native-postgres-walg-backup` takes a base backup
+each week. The CronJob `thingsboard-native-postgres-walg-check` checks the archive every 15
+minutes. Each month `thingsboard-native-postgres-walg-retention` restores one backup. Only
+after that restore passes does it delete the backups and WAL older than 30 days. See
+[`postgres-walg.yaml`](postgres-walg.yaml) and the
+[WAL-G runbook](../../../../storage/recovery/walg/README.md).
 
-See the [daily base backup schedule](../../../../storage/README.md#postgresql-base-backups),
-the retention rule, and the plan for a namespace-owned archive writer. The admission warning of
-CloudNativePG 1.29.2 says that version 1.31.0 removes in-tree archiving. If CloudNativePG stops
-reading the in-tree settings, its archive command does nothing and reports success, as it did
-before the manifest had a `backup` section. The failure alert cannot see that case. The CronJob
-[`ihv-wal-archive-receipt-check`](../../../../storage/k8s/wal-archive-receipt-check.yaml) sees
-it. Every 15 minutes it compares the newest object in the archive path with the last archive
-time of the primary. A failed run pages.
+On December 22, 2026 we removed the in-tree barman archive (`spec.backup.barmanObjectStore`)
+from the manifest. CloudNativePG 1.31.0 removes that archive. We also retired the daily barman
+base backup `thingsboard-native-postgres-base-daily` and the CronJob
+`ihv-wal-archive-receipt-check`.
+
+The old barman objects stay under
+`s3://ihv-cenic/IHV/BACKUPS/cnpg-wal/thingsboard-native-postgres`. Nothing deletes them, and
+nothing adds to them. A recovery to a point before December 22, 2026 reads them with the server
+name `thingsboard-native-postgres` and the barman-cloud tools of the current image. We keep the
+image unchanged, because a change of image restarts the database.
 
 Run `sync_wal_archive_secret.sh` before the first apply, and again after the keys in
 `ihv-cenic/s3-credentials` change. It copies the two S3 keys into `thingsboard-wal-archive-s3`
-and prints no key value.
+and prints no key value. The WAL-G Pods read their S3 keys from this Secret.
 
-To take a base backup, create a `Backup` object for the cluster `thingsboard-native-postgres`
-with `method: barmanObjectStore`. A backup on a standby starts at the last restartpoint of that
-standby, which can be 15 minutes old. The first archived segment is the segment in the first
-`Archived WAL file` message in the primary log after the apply. Before the first base backup,
-do these steps:
+To take a base backup now, run
+`kubectl create job <name> --from=cronjob/thingsboard-native-postgres-walg-backup`.
 
-1. Run `CHECKPOINT` on the primary.
-2. Run `CHECKPOINT` on each standby.
-3. On each standby, make sure that `redo_wal_file` in `pg_control_checkpoint()` is the first
-   archived segment or a later one.
+In the old barman archive, the first base backup `20261207T173712` started one segment before
+the first archived segment. No recovery can use it, and we deleted it on December 19, 2026. The
+second base backup `20261207T183640` ended at 19:15:08 UTC on December 7, 2026. On that day a
+drill cluster in East recovered from it. Its rows matched the West rows up to the last segment
+that it replayed. A barman recovery target must be after that time. An earlier target finds no
+base backup that ended before it, so the recovery stops.
 
-On December 7, 2026 the first base backup `20261207T173712` started one segment before the
-first archived segment. No recovery can use it, and we deleted it on December 19, 2026. The
-second base backup `20261207T183640` ended at 19:15:08 UTC. On that day a drill cluster in East
-recovered from it, and its rows matched the West rows up to the last segment that it replayed.
-A recovery target must be after that time. An earlier target finds no base backup that ended
-before it, so the recovery stops.
+With no barman store, the archive command of CloudNativePG succeeds and stores nothing. So
+`pg_stat_archiver` keeps moving, and `IHVThingsBoardWALArchiveFailing` cannot see an archive
+gap. The WAL-G check is the archive proof now. It makes sure that a receiver holds the slot,
+and it runs `wal-g wal-verify`. A failed check pages through `IHVCronJobRunFailed`.
 
-`IHVThingsBoardWALArchiveFailing` pages when the newest archive attempt on the primary failed
-and the primary archived no segment for ten minutes. While archiving fails, WAL stays on its 10
-GiB volume. On December 7, 2026 the database wrote about 8 MB of WAL a minute, so the free
-space would fill in about 17 hours. The metric `cnpg_collector_pg_wal_archive_status` with
-`value="ready"` counts the WAL files that wait for upload. A hung archive command fails
-nothing, so the alert also pages when a file waits for ten minutes and the primary archived
-nothing for 30 minutes.
+While the receiver is down, the slot keeps WAL on the 10 GiB WAL volume up to
+`max_slot_wal_keep_size`. Past that limit the archive has a gap, and only a new base backup
+starts a new chain. See
+[When the check fails](../../../../storage/recovery/walg/README.md#when-the-check-fails).
 
 ### WAL archive after a promotion
 
-The regional copies run the same image as the West cluster, so they have the barman-cloud
-tools. A promoted copy archives no WAL until these steps are complete:
+A promoted copy has no archive until we add it to WAL-G. WAL-G runs in its own Pods, so the
+copy needs no image change and no restart. Do the steps in
+[Add a database](../../../../storage/recovery/walg/README.md#add-a-database) with these
+changes:
 
-1. Add the `backup` section of the West cluster. End its `destinationPath` with the name of the
-   promoted copy, so that its WAL stays apart from the West WAL.
-2. Change the `service` filter of `IHVThingsBoardWALArchiveFailing` to the metrics Service of
-   the promoted copy, for example `thingsboard-postgres-east-metrics`.
-3. Change the entry of the cluster in `WAL_ARCHIVES` of `ihv-wal-archive-receipt-check` to the
-   promoted copy. Use its name, `destinationPath`, namespace, and metrics Service.
-4. Before the first base backup, do the `CHECKPOINT` steps above.
+1. Copy [`postgres-walg.yaml`](postgres-walg.yaml), and point its connection at the promoted
+   copy.
+2. End `WALG_S3_PREFIX` with the name of the promoted copy, so that its WAL stays apart from
+   the West WAL.
 
 ## West stateful placement
 

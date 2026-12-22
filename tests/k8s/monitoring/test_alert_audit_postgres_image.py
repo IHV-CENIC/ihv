@@ -48,14 +48,9 @@ def test_west_cluster_runs_the_published_archive_image_with_its_version_tag() ->
     )
 
 
-def test_west_cluster_archives_wal_and_never_deletes_archived_objects() -> None:
-    """Archive gzip WAL to the IHV backup bucket with no retention policy to delete objects."""
-    backup = _cluster_spec()["backup"]
-    store = backup["barmanObjectStore"]
-    assert store["destinationPath"].startswith("s3://ihv-cenic/IHV/BACKUPS/")
-    assert store["wal"]["compression"] == "gzip"
-    # A retention policy lets CloudNativePG delete archived objects without approval.
-    assert "retentionPolicy" not in backup
+def test_west_cluster_has_no_backup_section() -> None:
+    """Archive the West cluster with WAL-G, not with the barman archive of CloudNativePG."""
+    assert "backup" not in _cluster_spec()
 
 
 def test_east_mirror_runs_the_west_archive_image_and_data_owner() -> None:

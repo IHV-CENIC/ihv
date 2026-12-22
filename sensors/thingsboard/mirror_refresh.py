@@ -1,8 +1,9 @@
 """Wake each hibernated ThingsBoard mirror, wait until it streams, and hibernate it again.
 
 The South-East and Pacific CloudNativePG copies are hibernated data mirrors. The West primary
-keeps about 4 hours of WAL and holds no slot for them, so each mirror reads older WAL from the
-West archive when it wakes. Each mirror's readiness probe uses the ``streaming`` strategy, so
+holds no slot for them, and it keeps about 21 hours of WAL by its ``wal_keep_size``. The
+refresh runs twice a day, so a woken mirror streams again. A mirror that slept longer than the
+kept WAL needs a new base backup. Each mirror's readiness probe uses the ``streaming`` strategy, so
 its Pod is Ready only when it streams from the primary within the configured lag.
 
 A refresh marks the Cluster with ``REFRESH_MARK`` while the mirror is awake. A later run then
@@ -52,7 +53,7 @@ class RefreshSettings:
 
     Attributes:
         ready_timeout_seconds: Longest wait for the woken mirror to stream again. A day of WAL
-            is about 11 GB, and the archive restore reads two segments at a time.
+            was about 4.6 GB in December 2026.
         sleep_timeout_seconds: Longest wait for the Pod to go away after the hibernation.
         poll_seconds: Time between two reads of the Pod state.
     """

@@ -76,7 +76,7 @@ spec:
       maintenance_work_mem: 256MB
       work_mem: 16MB
       wal_compression: "on"
-      wal_keep_size: 2048MB
+      wal_keep_size: 4GB
       max_slot_wal_keep_size: 4GB
       checkpoint_timeout: 15min
       max_wal_size: 4GB
@@ -169,7 +169,7 @@ spec:
       maintenance_work_mem: 256MB
       work_mem: 16MB
       wal_compression: "on"
-      wal_keep_size: 2048MB
+      wal_keep_size: 4GB
       max_slot_wal_keep_size: 4GB
       checkpoint_timeout: 15min
       max_wal_size: 4GB
@@ -201,19 +201,6 @@ spec:
       sslRootCert:
         name: thingsboard-native-postgres-ca
         key: ca.crt
-      barmanObjectStore:
-        destinationPath: s3://ihv-cenic/IHV/BACKUPS/cnpg-wal/thingsboard-native-postgres
-        endpointURL: https://s3-east.nrp-nautilus.io
-        s3Credentials:
-          accessKeyId:
-            name: thingsboard-wal-archive-s3
-            key: AWS_ACCESS_KEY_ID
-          secretAccessKey:
-            name: thingsboard-wal-archive-s3
-            key: AWS_SECRET_ACCESS_KEY
-        serverName: thingsboard-native-postgres
-        wal:
-          maxParallel: 2
 ---
 apiVersion: postgresql.cnpg.io/v1
 kind: Cluster
@@ -278,7 +265,7 @@ spec:
       maintenance_work_mem: 256MB
       work_mem: 16MB
       wal_compression: "on"
-      wal_keep_size: 2048MB
+      wal_keep_size: 4GB
       max_slot_wal_keep_size: 4GB
       checkpoint_timeout: 15min
       max_wal_size: 4GB
@@ -310,16 +297,3 @@ spec:
       sslRootCert:
         name: thingsboard-native-postgres-ca
         key: ca.crt
-      barmanObjectStore:
-        destinationPath: s3://ihv-cenic/IHV/BACKUPS/cnpg-wal/thingsboard-native-postgres
-        endpointURL: https://s3-east.nrp-nautilus.io
-        s3Credentials:
-          accessKeyId:
-            name: thingsboard-wal-archive-s3
-            key: AWS_ACCESS_KEY_ID
-          secretAccessKey:
-            name: thingsboard-wal-archive-s3
-            key: AWS_SECRET_ACCESS_KEY
-        serverName: thingsboard-native-postgres
-        wal:
-          maxParallel: 2
