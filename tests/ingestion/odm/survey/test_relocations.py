@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from ingestion.odm.survey.relocations import SourceRelocations
+from ingestion.odm.survey.relocations import SourceRelocations, capture_unit
 
 UNSORTED = "IHV_UPLOAD/_unsorted/M3M/DJI_202606291149_001/"
 OTHER = "IHV_UPLOAD/_unsorted/M3M/DJI_202606291224_002/"
@@ -328,4 +328,63 @@ def test_folder_sidecar_copies_that_differ_cannot_regroup():
             ],
             [_inventory(BIG_12, NAMES + FLIGHT)],
             at=LATER,
+        )
+
+
+# Real names from each camera in the bucket, with the capture that each file belongs to.
+@pytest.mark.parametrize(
+    "name, unit",
+    [
+        ("DJI_20260601122348_0001_D_point1.LRF", "DJI_20260601122348_0001"),
+        ("._DJI_20260601122348_0001_D_point1.MP4", "DJI_20260601122348_0001"),
+        ("VID_20260417_150715_00_005.insv", "I360_20260417_150715_005"),
+        ("LRV_20260417_150715_01_005.lrv", "I360_20260417_150715_005"),
+        ("._VID_20260706_110818_00_001.insv", "I360_20260706_110818_001"),
+        ("VID_20260609_125239_00_033-004.insv", "I360_20260609_125239_033"),
+        ("LRV_20260524_183643_01_008.lrv.pb", "I360_20260524_183643_008"),
+        ("VID_20260524_163114_00_005.insv.thumb696x440", "I360_20260524_163114_005"),
+        ("VID_20250828_125403_00_002(1).mp4", "I360_20250828_125403_002"),
+        ("photo-1151_singular_display_fullPicture.heic", "GLASSES_photo-1151"),
+        ("photo-1151_singular_display_fullPicture.xmp", "GLASSES_photo-1151"),
+        ("od_photo-1806_singular_display_fullPicture.xmp", "GLASSES_photo-1806"),
+        ("video-5429_singular_display.mov", "GLASSES_video-5429"),
+        ("20260723_092348_7c7d017a.mp4", "20260723_092348_7c7d017a"),
+        ("IMG_1482.MOV", "IMG_1482"),
+        ("IMG_1482.xmp", "IMG_1482"),
+        ("IMG_E1482.HEIC", "IMG_1482"),
+        ("DSC00147.ARW", "DSC00147"),
+        ("DSC00147.HIF", "DSC00147"),
+        ("DJI_202606291149_001_Timestamp.MRK", None),
+        ("all_metadata.json", None),
+        ("._.DS_Store", None),
+        ("Iron Horse vine row insta360 16-9.mp4", None),
+    ],
+)
+def test_each_camera_names_the_capture_of_its_companion_files(name, unit):
+    """Files of one capture share a unit. A file without one is a folder sidecar."""
+    assert capture_unit(name) == unit
+
+
+I360 = "IHV/SORTED/BLOCKS/B-North/2026-04-17/i360/"
+FIRST_360 = ["VID_20260417_150715_00_005.insv", "LRV_20260417_150715_01_005.lrv"]
+NEXT_360 = ["VID_20260417_151502_00_006.insv", "LRV_20260417_151502_01_006.lrv"]
+
+
+def test_a_360_preview_cannot_leave_its_video():
+    """The LRV preview of an Insta360 video moves with the video, like a DJI SRT."""
+    together = SourceRelocations().record(
+        [_inventory(I360, FIRST_360 + NEXT_360)],
+        [_inventory(I360 + "a/", FIRST_360), _inventory(I360 + "b/", NEXT_360)],
+        at=AT,
+    )
+    assert together.first_seen_key(I360 + "b/" + NEXT_360[1]) == I360 + NEXT_360[1]
+
+    with pytest.raises(ValueError, match="I360_20260417_150715_005 is split across pieces"):
+        SourceRelocations().record(
+            [_inventory(I360, FIRST_360 + NEXT_360)],
+            [
+                _inventory(I360 + "a/", FIRST_360[:1] + NEXT_360),
+                _inventory(I360 + "b/", FIRST_360[1:]),
+            ],
+            at=AT,
         )

@@ -23,7 +23,7 @@ from typing import Any
 from common.io.json_helpers import load_json_object_if_exists, write_json_object_atomically
 from ingestion.catalog.source_folders import current_folder_uris
 from ingestion.odm.survey.relocations import SourceRelocations
-from ingestion.odm.survey.source_inventory import source_inventory
+from ingestion.odm.survey.source_inventory import capture_subfolders, source_inventory
 from ingestion.workflows.pipeline import update_dataset_record
 
 _SETTLED = frozenset({"qualified", "held", "absent"})
@@ -185,6 +185,14 @@ def update_capture_paths(
             p: source_inventory(client, p, bucket=bucket, include_empty=True)
             for p in receipt["originals"] + receipt["pieces"]
         }
+        for prefix in listed:
+            # Files in a subfolder, such as video frames, would stay behind unchecked.
+            nested = capture_subfolders(client, prefix, bucket=bucket)
+            if nested:
+                raise ValueError(
+                    f"{prefix} has subfolders, such as {nested[0]}. The step checks only "
+                    "the files of a capture folder."
+                )
         old = [listed[p] for p in receipt["originals"]]
         new = [listed[p] for p in receipt["pieces"]]
         # Check the copies on their own first, so that a rerun checks them again.

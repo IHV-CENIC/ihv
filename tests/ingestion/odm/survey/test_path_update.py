@@ -178,8 +178,14 @@ def test_a_second_apply_changes_nothing(split):
             "Unfinished map",
         ),
         (lambda s: s["bucket"].objects.pop(BIG_2 + MRK), "must be in every piece"),
+        (
+            lambda s: s["bucket"].objects.update(
+                {UNSORTED + "DJI_20260629115001_0001_F_point0_frames/frame_0001.tif": (9, "f")}
+            ),
+            "has subfolders",
+        ),
     ],
-    ids=["unsettled", "unknown", "unfinished-map", "lost-sidecar"],
+    ids=["unsettled", "unknown", "unfinished-map", "lost-sidecar", "subfolder"],
 )
 def test_a_refused_update_writes_nothing(split, change, reason):
     """Each refusal leaves the ledger and the catalog as they were."""

@@ -144,6 +144,26 @@ its media. We counted the files in 209 real capture folders.
   folders have flight sidecars. Each piece must hold an identical copy, and the ledger reads
   the copies back as one first-seen file. A regroup refuses copies that differ.
 - The step lists 0-byte files too, because three real SRT files are empty.
+- The other cameras in the bucket follow the same rule. An Insta360 capture is
+  `<date>_<time>_<number>`, with both lens streams, the LRV preview, `.pb` and thumbnail files,
+  split parts, and MP4 exports. A Meta glasses photo or video keeps its XMP. An iPhone image
+  keeps its Live Photo MOV, edited copy, and XMP. A Sony ARW keeps its HIF.
+- A file that no rule names counts as a folder sidecar. A split must copy it into every piece,
+  so the ledger refuses a split that would leave it behind. Two hand-named Insta360 exports are
+  such files now.
+- The step refuses a folder with subfolders, because the inventory lists only direct files. One
+  Big-3 capture of 2026-05-25 has a `_frames/` subfolder with 12,632 video frames.
+- Some companions are in other folders of a card upload, such as the Insta360 `.pb` files in
+  `MISC/Camera01/` and the DJI THM and SCR files in `MISC/THM/<flight>/`. The sorter must put
+  them in the capture folder before the path update.
+
+## Deletes and S3 versioning
+
+On December 22 we read the bucket settings. Versioning is on, no lifecycle rule expires old
+versions, and there is no object lock. A plain delete adds a delete marker, and we can restore
+the last version. A delete that names a version ID removes that version for good. The executors
+must never send a version ID. Versioning does not protect against a loss of the Ceph cluster,
+so a delete still needs a verified copy and the OK for each folder.
 
 ## Slice 3: the path-update step
 
@@ -174,7 +194,8 @@ its media. We counted the files in 209 real capture folders.
 ## Open after slice 3
 
 - Slice 4: the executors call the step after all copies pass and before any delete. They wait
-  for `deletion_ready`. The review move copies and checks a whole set first.
+  for `deletion_ready` and check that bucket versioning is on. The review move copies and
+  checks a whole set first.
 - The sorter needs route and segment splits and the `TOURS/` folder. It copies folder sidecars
   into every piece.
 - Combines need processing groups.

@@ -47,17 +47,37 @@ def _single_part(etag: str) -> bool:
 
 # A DJI capture file name starts with the capture time and index, after an optional hidden or
 # AppleDouble mark: band images, a D and F video pair, SRTs, THM, SCR, and recovered copies.
-_CAPTURE_FILE = re.compile(r"\.?_?(DJI_\d{14}_\d{4})_")
+# Each rule finds the capture of a file in its name, for each camera in the bucket. The
+# optional "." or "._" start matches hidden files and macOS AppleDouble copies.
+_CAPTURE_RULES = (
+    # DJI: images, bands, SRT, LRF, THM, SCR, rebuilt clips, and .trinf files.
+    (re.compile(r"\.?_?(DJI_\d{14}_\d{4})_"), "{0}"),
+    # Insta360: both lens streams, the LRV preview, .pb and thumbnail files, split parts, and
+    # MP4 exports. The stream number changes inside one capture, so it is not in the unit.
+    (re.compile(r"\.?_?(?:PRO_)?(?:VID|LRV|IMG)_(\d{8}_\d{6})_\d{2}_(\d{3})"), "I360_{0}_{1}"),
+    # Meta glasses: the photo or video and its XMP, with or without the od_ start.
+    (re.compile(r"\.?_?(?:od_)?(photo|video)-(\d+)_singular_display"), "GLASSES_{0}-{1}"),
+    (re.compile(r"\.?_?(\d{8}_\d{6}_[0-9a-f]{8})\."), "{0}"),
+    # iPhone: the HEIC, the Live Photo MOV, the edited copy, and the XMP or AAE sidecar.
+    (re.compile(r"\.?_?IMG_E?(\d{4})(?=[._])"), "IMG_{0}"),
+    # Sony: the ARW raw file and its HIF or JPG copy.
+    (re.compile(r"\.?_?DSC(\d{5})(?=\.)"), "DSC{0}"),
+)
 
 
 def capture_unit(name: str) -> str | None:
     """Return the capture that a file belongs to, or None for a folder sidecar.
 
     Files of one capture must stay in one folder. A folder sidecar, such as the flight MRK,
-    the PPK files, or a note, belongs to the whole folder, so each piece keeps a copy.
+    the PPK files, or a note, belongs to the whole folder, so each piece keeps a copy. A file
+    that no rule names is a folder sidecar too, so a split must copy it into every piece and
+    can never leave it behind.
     """
-    match = _CAPTURE_FILE.match(name)
-    return match.group(1) if match else None
+    for pattern, unit in _CAPTURE_RULES:
+        match = pattern.match(name)
+        if match:
+            return unit.format(*match.groups())
+    return None
 
 
 def _same_copy(old_size: int, old_etag: str, size: int, etag: str) -> str | None:

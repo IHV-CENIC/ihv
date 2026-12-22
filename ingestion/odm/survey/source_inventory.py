@@ -31,26 +31,43 @@ def source_inventory(
     note must move with its capture.
     """
     prefix = prefix.rstrip("/") + "/"
+    objects = [
+        dict(key=o["Key"], size=o["Size"], etag=o["ETag"])
+        for page in _pages(client, prefix, bucket)
+        for o in page.get("Contents", [])
+        if o["Size"] or include_empty
+    ]
+    return _inventory(prefix, objects, bucket)
+
+
+def capture_subfolders(client: Any, prefix: str, *, bucket: str) -> list[str]:
+    """Return the subfolders of a capture folder, which its inventory does not list.
+
+    A capture folder can hold derived files in a subfolder, such as the frames of a video.
+    """
+    prefix = prefix.rstrip("/") + "/"
+    return [
+        p["Prefix"]
+        for page in _pages(client, prefix, bucket)
+        for p in page.get("CommonPrefixes", [])
+    ]
+
+
+def _pages(client: Any, prefix: str, bucket: str) -> list[dict[str, Any]]:
+    """Return the bounded delimiter listing pages of one physical capture folder."""
     if not is_physical_source_prefix(prefix):
         raise ValueError("A physical DJI capture prefix is required")
-    objects: list[dict[str, Any]] = []
+    pages: list[dict[str, Any]] = []
     token: str | None = None
     for _ in range(30):
         args = dict(Bucket=bucket, Prefix=prefix, Delimiter="/", MaxKeys=1000)
         if token:
             args["ContinuationToken"] = token
-        page = client.list_objects_v2(**args)
-        objects.extend(
-            dict(key=o["Key"], size=o["Size"], etag=o["ETag"])
-            for o in page.get("Contents", [])
-            if o["Size"] or include_empty
-        )
-        if not page.get("IsTruncated"):
-            break
-        token = page["NextContinuationToken"]
-    else:
-        raise ValueError("Physical source inventory exceeds the page bound")
-    return _inventory(prefix, objects, bucket)
+        pages.append(client.list_objects_v2(**args))
+        if not pages[-1].get("IsTruncated"):
+            return pages
+        token = pages[-1]["NextContinuationToken"]
+    raise ValueError("Physical source inventory exceeds the page bound")
 
 
 def _inventory(prefix: str, objects: list[dict[str, Any]], bucket: str) -> dict[str, Any]:

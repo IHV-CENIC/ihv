@@ -2,6 +2,11 @@
 
 ## 2026-12-22
 
+- The relocation ledger now keeps the companion files of each camera with their capture: the
+  Insta360 LRV preview, `.pb`, and thumbnail files, Meta glasses and iPhone XMP files, iPhone
+  Live Photo MOV files, and Sony HIF copies. A file that no rule names must be copied into
+  every piece. The path-update step refuses a folder with subfolders, such as video frames.
+  [Design](tmp/tasks/map/source-path-update-1222/README.md#sidecar-files-stay-with-their-media)
 - A path-update step now records a verified move or split of a survey capture. A dry run checks
   the file lists, the sidecar files, and the survey journal, and lists each catalog change. An
   applied run writes the ledger, the source and map records with their STAC items, and a
