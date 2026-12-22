@@ -2,6 +2,12 @@
 
 ## 2026-12-22
 
+- A newer pipeline on `main` now cancels only the check jobs of an older pipeline. The CI file
+  sets `workflow:auto_cancel:on_new_commit: interruptible` and marks the four check jobs
+  `interruptible`. On December 22 later pipelines canceled six requested image publishes,
+  three of them in pipelines started through the API. GitLab counts a publish that waits for
+  the `review-image-builds` resource group as not started, so the default mode canceled it.
+  The weekly dependency audit stays non-interruptible. [Push](GIT.md#push)
 - The dependency audit now reads every tracked requirements file, hashed ones too, and the
   versioned words of each `pip install` command in a tracked Dockerfile. Before, it read only
   files named `requirements*.txt` and missed pins such as `rasterio` in `Dockerfile.dagster`.

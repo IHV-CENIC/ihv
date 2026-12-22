@@ -79,5 +79,5 @@ glab ci run -b main --variables-env REVIEW_IMAGE_FILTER:odm
 ```
 
 Start it after the push of the change. The `publish-review-image` job builds and pushes
-`ihv-odm` with `k8s/images/build_support_image_in_k8s.sh`. A newer push pipeline cancels a
-publish job of a push pipeline while it waits for the build slot.
+`ihv-odm` with `k8s/images/build_support_image_in_k8s.sh`. A newer pipeline on `main` does not
+cancel it.

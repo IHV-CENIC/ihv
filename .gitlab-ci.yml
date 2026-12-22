@@ -1,5 +1,10 @@
-# A pipeline schedule runs only the job that its IHV_SCHEDULE variable names.
+# A pipeline schedule runs only the job that its IHV_SCHEDULE variable names. A newer pipeline on
+# main cancels only interruptible jobs, which are the checks of an older commit. An image publish
+# waits for the review-image-builds lock, and GitLab counts a waiting job as not started, so the
+# default mode let a later push cancel a requested publish.
 workflow:
+  auto_cancel:
+    on_new_commit: interruptible
   rules:
     - if: "$CI_PIPELINE_SOURCE =~ /^(push|web|api)$/ && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH"
     - if: '$CI_PIPELINE_SOURCE == "schedule" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $IHV_SCHEDULE == "dependency-audit"'
@@ -11,6 +16,7 @@ stages: [check, publish]
 # drop the in-cluster API address, so a test cannot reach the cluster API.
 .check:
   stage: check
+  interruptible: true
   rules:
     - if: '$CI_PIPELINE_SOURCE == "schedule"'
       when: never
@@ -56,6 +62,7 @@ test:
 # same command in the same pinned TiTiler image.
 titiler-cases:
   stage: check
+  interruptible: true
   rules:
     - if: '$CI_PIPELINE_SOURCE == "schedule"'
       when: never
@@ -75,6 +82,7 @@ titiler-cases:
 # that no hold in dev/config/version-holds.json covers, and keeps its report as an artifact.
 dependency-audit:
   extends: .check
+  interruptible: false
   rules:
     - if: '$CI_PIPELINE_SOURCE == "schedule" && $IHV_SCHEDULE == "dependency-audit"'
   timeout: 20m

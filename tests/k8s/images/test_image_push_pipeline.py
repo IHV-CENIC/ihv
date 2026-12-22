@@ -518,6 +518,29 @@ def test_pipeline_covers_catalog_and_publishes_on_request_from_the_default_branc
     assert config["stages"] == ["check", "publish"]
 
 
+def test_a_newer_pipeline_cancels_old_checks_but_never_an_image_publish():
+    """Let a later push stop the checks of an older commit but never its image publish.
+
+    A publish job waits for the review-image-builds lock, and GitLab counts a waiting job as
+    not started. In the default auto-cancel mode a later push on main then canceled the whole
+    older pipeline, its requested publish too (December 22).
+    """
+    config = yaml.safe_load((ROOT / ".gitlab-ci.yml").read_text())
+    assert config["workflow"]["auto_cancel"] == {"on_new_commit": "interruptible"}
+
+    def interruptible(name: str) -> bool:
+        job = config[name]
+        return job.get(
+            "interruptible", config.get(job.get("extends", ""), {}).get("interruptible", False)
+        )
+
+    for name in ("lint", "build", "test", "titiler-cases"):
+        assert interruptible(name) is True, name
+    # The weekly audit and the image publish run to the end once a pipeline asks for them.
+    assert interruptible("dependency-audit") is False
+    assert interruptible("publish-review-image") is False
+
+
 def test_project_runner_keeps_management_and_publication_permissions_separate():
     """Split runner and builder accounts, scope both to the namespace, and lock the runner."""
     values, runner = load_runner()

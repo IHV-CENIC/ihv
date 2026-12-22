@@ -62,10 +62,9 @@ while we work. Keep their work safe:
   matrix publishes nothing. To publish each catalog image, start a pipeline on `main` from the
   Run pipeline form. Content tags decide which images need a build.
   [k8s/README.md](k8s/README.md) explains the pipeline.
-- GitLab cancels a publish job that still waits for the `review-image-builds` resource group
-  when a newer push pipeline starts on `main`. Other sessions push often, so after our push we
-  start the publish as its own pipeline:
-  `glab ci run -b main --variables-env REVIEW_IMAGE_FILTER:<name>`.
+- A newer pipeline on `main` cancels only the check jobs of an older one. A requested image
+  publish runs to the end, also while it waits for the `review-image-builds` resource group, so
+  the push route above is enough when other sessions push after us.
 - Do not push with `-o ci.skip`. It skips the checks too.
 - A push can carry the committed work of other sessions on `main`. That is expected.
 - When the push fails because `origin/main` moved, fetch it, rebase our commit onto it, run the
