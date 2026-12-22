@@ -2,6 +2,12 @@
 
 ## 2026-12-22
 
+- The map frontend, the Splat review viewer, and the local compose frontend now build on
+  `ghcr.io/nginx/nginx-unprivileged:1.30.9-alpine3.24`. They used nginx 1.30.4, which has 22
+  open CVEs. Docker Hub stopped `nginxinc/nginx-unprivileged` at 1.30.6 on October 19, and the
+  nginx project now publishes it on GitHub and public ECR. The new base keeps user 101 and
+  port 8080. [Record](tmp/tasks/k8s/nginx-patch-1222/README.md#other-nginx-images)
+
 - The ThingsBoard gateway and the Influx read proxy now run `nginx:1.30.9-alpine`, the stable
   build of December 9. Another NRP account had moved them on November 20 to 1.30.7 and 1.31.9,
   which still had 7 open CVEs. The repo now pins the gateway image and holds the proxy image in

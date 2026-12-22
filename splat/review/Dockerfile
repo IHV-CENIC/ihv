@@ -14,7 +14,7 @@ COPY splat/review/index.html splat/review/review-catalog.css splat/review/review
      splat/review/seed-reference-overlay.js splat/review/public/direction-trials.js \
      splat/review/public/bnorth-0713-sky-v1.jpg /viewer/
 
-FROM nginxinc/nginx-unprivileged:1.30.4-alpine3.24@sha256:44e36330f74d4f3a1d4e222acca9e23b401fb87811a7597024502bb759c4dd49
+FROM ghcr.io/nginx/nginx-unprivileged:1.30.9-alpine3.24@sha256:b21a4fb0c5ab736b3f6f6f268d1b99880a1e5b3d45bab58791280ec317aaa25d
 
 COPY --chown=101:101 --from=build /viewer/ /usr/share/nginx/html/splats/
 COPY --chown=101:101 splat/review/nginx.conf /etc/nginx/conf.d/default.conf
