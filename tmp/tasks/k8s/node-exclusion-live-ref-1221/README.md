@@ -61,3 +61,60 @@ Gatekeeper did not block the gate. We deleted the Pod at 00:24 UTC.
   Their own Pods would have no gate and a static list. An alert would fire on a Pod gated for
   more than 2 minutes.
 - Each manifest no longer shows its effective host list. The ConfigMap and the registry do.
+
+## Deploy, December 22
+
+On December 22 we chose two parts that need no new controller: (A) an alert on the node that
+each Pod runs on, and (B) restart CronJobs that set the current lists. The scheduling gate
+stays a later option. All times are UTC.
+
+### A: placement alert
+
+- At 04:57, `make cluster-nodes-deploy` ran from a clean worktree at `2ea160611`. It published
+  both ConfigMaps `ihv-node-exclusions` and created PrometheusRule
+  `ihv-node-exclusion-placement` in `nrp-thingsboard`. [Log](deploy/deploy.log)
+- Pipeline 99373 published
+  `ihv-operations@sha256:d848c258fde21d47f67e57016d222291bdf1e2b78c5130c43eb1fd65bee67b49`. We
+  pinned it in `k8s/monitoring/cluster-node-review.yaml` and applied the CronJob at 05:05.
+- Job `ihv-cluster-node-review-1222` passed. It checked 81 consumers and found no drift, no
+  absent consumer, and no review due. [Log](deploy/review-job.log)
+
+### B: restart CronJobs
+
+API pipeline 99376 at `0419ab22f` published
+`ihv-failure-runtime@sha256:94a67d782a00c8b562c4bf441e0dc25bcbd149f12fdc07b0ced312414bd9af7e`.
+Of its inputs, only `k8s/nodes/current_exclusions.py`,
+`k8s/nodes/restart_with_current_exclusions.sh`, `k8s/nodes/live_drift.py`, and the Dockerfile
+changed after `f58b4a4bc`, the source of `c4ffff29`.
+
+The probes in [runtime/probes/](runtime/probes/) turn off every alert channel. They ran from
+05:32 to 05:36.
+
+| Probe                               | Result                                                                                                                                                                                                          |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bash, `wrapper-race-probe-94a6`     | The same lines as on `c4ffff29`. 200 failure runs left 0 temp files. [Log](runtime/probes/bash-94a6-log.txt)                                                                                                    |
+| rclone, `keys-probe-rclone-94a6`    | The command saw no S3 key and got `TERM`, and the delete took 7 s. The bundle holds the same four files as on `c4ffff29`. [Readback](runtime/probes/rclone-94a6-readback.txt)                                   |
+| Python, `keys-probe-python-94a6`    | The command saw no S3 key and got `TERM`, and the delete took 14 s. The bundle holds the same four files with the same sizes as on `c4ffff29`. [Readback](runtime/probes/python-94a6-readback.txt)              |
+| Archive, `archive-probe-94a6`       | One sweep from the CronJob template, without its owner, archived 2 dead-man Jobs and completed. [Log](runtime/probes/archive-94a6-log.txt)                                                                      |
+| Exclusions, `exclusions-probe-94a6` | A Job from the `jhub-proxy-restart` template read Deployment `proxy` through `k8s.nodes.current_exclusions` and printed `[]`: 0 lists to set. It patched nothing. [Log](runtime/probes/exclusions-94a6-log.txt) |
+
+So `94a67d78` qualifies, and `QUALIFIED_RUNTIME_IMAGE` names it.
+
+- `image_pins update` moved 40 references in 31 files. The image and node tests passed 456.
+  [Pins](runtime/rollout/pins-update.txt) [Tests](runtime/receipts/rollout-image-tests.txt)
+- From 05:39:52, [apply_runtime_pin.py](runtime/rollout/apply_runtime_pin.py) applied 26
+  CronJobs and the Deployment `ihv-purpleair-sync`, each after `kubectl diff` showed only its
+  image lines. The Deployment rolled to `k8s-chase-ci-07.calit2.optiputer.net`.
+  [Report](runtime/rollout/report.txt) [Applies](runtime/rollout/apply.txt)
+- The script held `jhub-proxy-restart`, `jhub-hub-restart`, `ihv-purpleair-sync-restart`, and
+  `map-dagster-restart`, because they also take change B. Their diffs showed only the B lines:
+  the restart step, the `/registry` mount, the ConfigMap volume, and the image. We applied the
+  four files by 05:41:25. Their Roles and ServiceAccounts stayed unchanged.
+  [Diffs](runtime/rollout/) [Applies](runtime/rollout/restart-apply.txt)
+- At 05:41:43, `kubectl set image` moved the init container of `ihv-sort-unsorted-nightly`. A
+  server dry run showed only that image line. [Log](runtime/rollout/sorter-set-image.log)
+- The same script then applied `ihv-mcp-restart` and `qdrant-restart` from `mcp` commit
+  `0d62083`. [Applies](runtime/rollout/mcp-apply.txt)
+
+After the applies, 36 live objects run `94a67d78`, and none runs `c4ffff29`.
+[Live](runtime/rollout/live-after.txt)

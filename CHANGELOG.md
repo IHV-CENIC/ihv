@@ -22,14 +22,18 @@
   `map-dagster-daemon` set each node list of their workload to the published registry in the
   same patch as the restart. They mount ConfigMap `ihv-node-exclusions`, and
   `k8s/nodes/current_exclusions.py` gives a test and a replace for each list that differs. A
-  registry change then reaches these workloads at their next scheduled restart.
+  registry change then reaches these workloads at their next scheduled restart. Failure runtime
+  `94a67d78` carries the step. It passed the probes, and from 05:39 UTC 36 live objects run it.
   [Node exclusions](k8s/config/README.md)
+  [Rollout](tmp/tasks/k8s/node-exclusion-live-ref-1221/README.md#b-restart-cronjobs)
 - The node exclusion registry now drives an alert on actual placement. `IHVPodOnExcludedNode`
   fires when one of our Pods runs for 15 minutes on a node that the current profile of its
   owner excludes. `make cluster-nodes-sync` writes the rule from the registry and the consumer
   index. The node review's drift step reports an old list as info and fails only for an absent
-  consumer or a failed read. On December 22 the rule found no Pod on an excluded node.
+  consumer or a failed read. On December 22 the rule found no Pod on an excluded node, and the
+  node review on `ihv-operations` `d848c258` found no drift in 81 consumers.
   [Rule](k8s/monitoring/cluster-node-placement-alerts.yaml)
+  [Deploy](tmp/tasks/k8s/node-exclusion-live-ref-1221/README.md#a-placement-alert)
 - ThingsBoard native, Map PostGIS West, alert audit, and Label Studio archive their WAL with
   our WAL-G archiver since 03:58 and 04:14 UTC, next to their barman archives. No database
   restarted. Each has a receiver on the slot `ihv_walg_archive`, a weekly base backup, and a

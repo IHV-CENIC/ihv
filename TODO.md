@@ -73,19 +73,22 @@ done.
       objects, one object at a time. The drift report then found no drift in 81 consumers.
       [Record](tmp/tasks/k8s/node-restarts-1222/README.md)
 
-- [/] Give the node exclusions one live reference, so that a registry change needs no restart
-  of each consumer. Namespace access closes node labels, webhooks, and policy mutators. On
-  December 22 we chose two parts that need no new controller.
-  [Design and probe](tmp/tasks/k8s/node-exclusion-live-ref-1221/README.md)
-  - [/] Alert on the node that each Pod runs on: `IHVPodOnExcludedNode` fires when one of our
-    Pods runs for 15 minutes on a node that the current profile of its owner excludes. The node
-    review reports an old list as info and fails only for an absent consumer or a failed read.
-    Next: publish `ihv-operations`, pin it in the node review, and run
-    `make cluster-nodes-deploy`.
-  - [/] Let the restart CronJobs of `proxy`, `hub`, `ihv-purpleair-sync`, and the Dagster
-    services set each list of their workload from ConfigMap `ihv-node-exclusions`. Each replace
-    follows a test of the old value in the restart patch. Next: publish the failure runtime,
-    pin it in the four restart CronJobs, and apply them.
+- [x] Give the node exclusions one live reference, so that a registry change needs no restart
+      of each consumer. Namespace access closes node labels, webhooks, and policy mutators. On
+      December 22 we chose two parts that need no new controller, and both are live.
+      [Design, probe, and deploy](tmp/tasks/k8s/node-exclusion-live-ref-1221/README.md)
+  - [x] Alert on the node that each Pod runs on: `IHVPodOnExcludedNode` fires when one of our
+        Pods runs for 15 minutes on a node that the current profile of its owner excludes. The
+        node review reports an old list as info and fails only for an absent consumer or a
+        failed read. On December 22 the rule went live, and the node review on `ihv-operations`
+        `d848c258` found no drift in 81 consumers.
+        [Deploy](tmp/tasks/k8s/node-exclusion-live-ref-1221/README.md#a-placement-alert)
+  - [x] Let the restart CronJobs of `proxy`, `hub`, `ihv-purpleair-sync`, and the Dagster
+        services set each list of their workload from ConfigMap `ihv-node-exclusions`. Each
+        replace follows a test of the old value in the restart patch. Failure runtime
+        `94a67d78` passed the probes, and 36 live objects run it, the four restart CronJobs
+        included.
+        [Rollout](tmp/tasks/k8s/node-exclusion-live-ref-1221/README.md#b-restart-cronjobs)
   - [SKIP] Add the current lists to gated Pods with a namespace controller. Blocker: on
     December 22 we chose the alert and the restart CronJobs instead. The gate stays a later
     option, and operator-built database Pods cannot carry it.
