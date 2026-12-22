@@ -2,6 +2,13 @@
 
 ## 2026-12-22
 
+- The ThingsBoard gateway and the Influx read proxy now run `nginx:1.30.9-alpine`, the stable
+  build of December 9. Another NRP account had moved them on November 20 to 1.30.7 and 1.31.9,
+  which still had 7 open CVEs. The repo now pins the gateway image and holds the proxy image in
+  its patch, so an apply no longer rolls the gateway back to 1.28.0. Both configurations passed
+  `nginx -t` on the new image before the rollout.
+  [Record](tmp/tasks/k8s/nginx-patch-1222/README.md)
+
 - The relocation ledger now keeps the companion files of each camera with their capture: the
   Insta360 LRV preview, `.pb`, and thumbnail files, Meta glasses and iPhone XMP files, iPhone
   Live Photo MOV files, and Sony HIF copies. A file that no rule names must be copied into

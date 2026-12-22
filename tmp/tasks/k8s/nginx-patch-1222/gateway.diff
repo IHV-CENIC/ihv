@@ -1,0 +1,24 @@
+diff -u -N /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/LIVE-3511638295/apps.v1.Deployment.nrp-thingsboard.thingsboard-native-gateway /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/MERGED-2056838819/apps.v1.Deployment.nrp-thingsboard.thingsboard-native-gateway
+--- /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/LIVE-3511638295/apps.v1.Deployment.nrp-thingsboard.thingsboard-native-gateway	2026-12-22 12:18:40
++++ /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/MERGED-2056838819/apps.v1.Deployment.nrp-thingsboard.thingsboard-native-gateway	2026-12-22 12:18:40
+@@ -5,9 +5,9 @@
+     deployment.kubernetes.io/revision: "8"
+     kubectl.kubernetes.io/last-applied-configuration: |
+       {"apiVersion":"apps/v1","kind":"Deployment","metadata":{"annotations":{},"labels":{"app.kubernetes.io/part-of":"thingsboard-native"},"name":"thingsboard-native-gateway","namespace":"nrp-thingsboard"},"spec":{"replicas":2,"selector":{"matchLabels":{"app":"thingsboard-native-gateway"}},"template":{"metadata":{"labels":{"app":"thingsboard-native-gateway","app.kubernetes.io/part-of":"thingsboard-native","thingsboard.io/role":"gateway"}},"spec":{"containers":[{"image":"nginx:1.28.0-alpine@sha256:30f1c0d78e0ad60901648be663a710bdadf19e4c10ac6782c235200619158284","imagePullPolicy":"IfNotPresent","livenessProbe":{"httpGet":{"path":"/gateway-health","port":"http"},"periodSeconds":10},"name":"gateway","ports":[{"containerPort":8080,"name":"http"},{"containerPort":1883,"name":"mqtt"},{"containerPort":7070,"name":"edge"},{"containerPort":5683,"name":"coap","protocol":"UDP"}],"readinessProbe":{"httpGet":{"path":"/gateway-health","port":"http"},"periodSeconds":5},"resources":{"limits":{"cpu":"250m","ephemeral-storage":"512Mi","memory":"256Mi"},"requests":{"cpu":"250m","ephemeral-storage":"128Mi","memory":"256Mi"}},"startupProbe":{"failureThreshold":30,"httpGet":{"path":"/gateway-health","port":"http"},"periodSeconds":5},"volumeMounts":[{"mountPath":"/etc/nginx/nginx.conf","name":"config","subPath":"nginx.conf"}]}],"volumes":[{"configMap":{"name":"thingsboard-native-gateway"},"name":"config"}]}}}}
+-    nrp.ai/username: http://cilogon.org/serverA/users/34552731
++    nrp.ai/username: http://cilogon.org/serverE/users/415358
+   creationTimestamp: "2026-08-21T00:13:43Z"
+-  generation: 10
++  generation: 11
+   labels:
+     app.kubernetes.io/part-of: thingsboard-native
+   name: thingsboard-native-gateway
+@@ -47,7 +47,7 @@
+                 - us-west
+             weight: 100
+       containers:
+-      - image: nginx:1.30.7-alpine@sha256:caf4e1e032a20f9c3c5e28fc7f25ffd768ad8677b4975c54193075997b3a97e3
++      - image: nginx:1.30.9-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
+         imagePullPolicy: IfNotPresent
+         livenessProbe:
+           failureThreshold: 3

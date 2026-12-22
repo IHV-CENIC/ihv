@@ -48,8 +48,9 @@ standby reconciler with `DRY_RUN=true` for its first check. Call watchdog checks
 reporting functions when testing without sending alerts.
 
 The bridge and standby-reconciliation job prefer West compute. The standby database retains its
-independent regional placement. The read proxy has a separate scheduling patch that preserves
-its existing configuration, resources, and host-spread preference.
+independent regional placement. The read proxy has a separate patch for its placement and its
+nginx image. The patch preserves its existing configuration, resources, and host-spread
+preference.
 
 Apply the manifests individually:
 

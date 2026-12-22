@@ -1,0 +1,76 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: thingsboard-native-gateway
+  namespace: nrp-thingsboard
+  labels:
+    app.kubernetes.io/part-of: thingsboard-native
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: thingsboard-native-gateway
+  template:
+    metadata:
+      labels:
+        app: thingsboard-native-gateway
+        app.kubernetes.io/part-of: thingsboard-native
+        thingsboard.io/role: gateway
+    spec:
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            preference:
+              matchExpressions:
+              - key: topology.kubernetes.io/region
+                operator: In
+                values:
+                - us-west
+      containers:
+      - name: gateway
+        image: nginx:1.30.9-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
+        imagePullPolicy: IfNotPresent
+        ports:
+        - name: http
+          containerPort: 8080
+        - name: mqtt
+          containerPort: 1883
+        - name: edge
+          containerPort: 7070
+        - name: coap
+          containerPort: 5683
+          protocol: UDP
+        startupProbe:
+          httpGet:
+            path: /gateway-health
+            port: http
+          periodSeconds: 5
+          failureThreshold: 30
+        readinessProbe:
+          httpGet:
+            path: /gateway-health
+            port: http
+          periodSeconds: 5
+        livenessProbe:
+          httpGet:
+            path: /gateway-health
+            port: http
+          periodSeconds: 10
+        resources:
+          requests:
+            cpu: 250m
+            memory: 256Mi
+            ephemeral-storage: 128Mi
+          limits:
+            cpu: 250m
+            memory: 256Mi
+            ephemeral-storage: 512Mi
+        volumeMounts:
+        - name: config
+          mountPath: /etc/nginx/nginx.conf
+          subPath: nginx.conf
+      volumes:
+      - name: config
+        configMap:
+          name: thingsboard-native-gateway

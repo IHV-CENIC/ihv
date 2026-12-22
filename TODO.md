@@ -66,10 +66,24 @@ done.
     at their 02:00 and 03:00 UTC restarts. Wait: `fiona8-1` meets the release rule at 23:24 UTC
     on December 23. [Release](tmp/tasks/dev/node-classes-1222/README.md#release-of-fiona8-1)
 
-- [ ] Decide the nginx image of `thingsboard-native-gateway`. Another NRP account changed it
-      live on November 20 from 1.28.0 to 1.30.7, and the repo still has 1.28.0. An apply of
-      `sensors/thingsboard/k8s/native/04-application.yaml` would roll it back.
-      [Record](tmp/tasks/dev/node-classes-1222/README.md#rollout)
+- [x] Patch the nginx of `thingsboard-native-gateway` and `influx-read-proxy`. Another NRP
+      account moved them live on November 20 to 1.30.7 and 1.31.9, after the nginx security
+      release of November 18. Both still had 7 open CVEs, and the repo pin of the gateway was
+      1.28.0. Both run `nginx:1.30.9-alpine` from 20:19 UTC on December 22, and the repo holds
+      that pin. [Record](tmp/tasks/k8s/nginx-patch-1222/README.md)
+
+- [/] Move the map frontend, the Splat review viewer, and the local compose frontend to
+  `ghcr.io/nginx/nginx-unprivileged:1.30.9-alpine3.24`. They run nginx 1.30.4 with 22 open
+  CVEs, and Docker Hub stopped `nginxinc/nginx-unprivileged` at 1.30.6.
+  [Record](tmp/tasks/k8s/nginx-patch-1222/README.md#other-nginx-images)
+
+- [ ] Add an image version audit and run it each month. One report lists each third-party image
+      whose registry has a newer patch or minor release. A second report lists each live
+      workload in `ihv-cenic` and `nrp-thingsboard` whose image differs from the repo, or that
+      has no repo manifest. Then add a monthly Maintenance item that runs both reports and
+      reads the security advisories of our public services, such as nginx, CVAT, and
+      ThingsBoard. The first case is the CVAT UI image, which carries nginx 1.31.7 with 17 open
+      CVEs. [Record](tmp/tasks/k8s/nginx-patch-1222/README.md#other-nginx-images)
 
 - [x] Require `us-west` for the direct-ODM stages that read or write the West scratch claim in
       bulk: the source download, the workspace upload, the metadata stage, and the CephFS
