@@ -1,0 +1,2 @@
+INFO: 2026/12/22 01:00:47.379870 Backup will be pushed to storage: default
+ERROR: 2026/12/22 01:00:47.517355 ERROR: permission denied to examine "data_directory" (SQLSTATE 42501)

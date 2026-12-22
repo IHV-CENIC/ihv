@@ -1,0 +1,14 @@
+== t2 backup-2 2026-12-22T01:11:01Z
+job.batch/walg-qual-1222-backup-2 created
+job status 1/ at 2026-12-22T01:11:25Z
+INFO: 2026/12/22 01:11:16.282214 Streaming remote backup
+INFO: 2026/12/22 01:11:16.282249 Adding data directory
+INFO: 2026/12/22 01:11:17.828202 Finishing backup
+INFO: 2026/12/22 01:11:17.828219 If wal-g hangs during this step, please Postgres log file for details.
+INFO: 2026/12/22 01:11:17.828397 Updating metadata
+INFO: 2026/12/22 01:11:17.828409 Uploading metadata
+INFO: 2026/12/22 01:11:19.594094 Wrote backup with name base_000000010000000000000007
+INFO: 2026/12/22 01:11:19.594117 WAL journal counting mode is disabled: option is disabled
+INFO: 2026/12/22 01:11:28.642093 List backups from storages: [default]
+backup_name                   modified             wal_file_name            storage_name start_time           finish_time          hostname                      data_dir                        pg_version start_lsn finish_lsn is_permanent
+base_000000010000000000000007 2026-12-22T01:11:18Z 000000010000000000000007 default      2026-12-22T01:11:13Z 2026-12-22T01:11:17Z walg-qual-1222-backup-2-7c7zl /var/lib/postgresql/data/pgdata 180007     0/7000028 0/7000120  false

@@ -1,0 +1,17 @@
+Run a set of specified checks to ensure WAL storage health.
+
+Usage:
+wal-g wal-verify [flags]
+
+Flags:
+      --backup-name string   Verify WAL starting from the specified backup.
+  -h, --help                 help for wal-verify
+      --json                 Show output in JSON format.
+      --lsn string           Verify WAL for the specified lsn. Works only in conjunction with the "--timeline" flag.
+      --timeline uint32      Verify WAL for the specified timeline. Works only in conjunction with the "--lsn" flag.
+
+Global Flags:
+      --config string   config file (default is $HOME/.walg.json, can also be set via WALG_CONFIG_PATH env var)
+      --turbo           Ignore all kinds of throttling defined in config
+
+To get the complete list of all global flags, run: 'wal-g flags'

@@ -1,0 +1,8 @@
+scale receiver to 1 at 01:45:44
+deployment.apps/walg-qual-1222-receiver scaled
+NAME                                       PHASE     READY   RESTARTS   WAIT
+walg-qual-1222-receiver-6b5ffb7994-ztrxw   Running   false   4          CrashLoopBackOff
+--- log
+2026-12-22T01:47:06.552337885Z ERROR: 2026/12/22 01:47:06.552051 can't scan into dest[1] (col: restart_lsn): cannot scan NULL into *string
+--- previous
+2026-12-22T01:47:06.552337885Z ERROR: 2026/12/22 01:47:06.552051 can't scan into dest[1] (col: restart_lsn): cannot scan NULL into *string

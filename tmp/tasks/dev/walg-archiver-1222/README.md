@@ -52,3 +52,42 @@ One archiver serves every layout, and it restarts no database:
 
 `storage/recovery/walg/Dockerfile.wal-g` runs `install_walg.py`, which checks both hashes. The
 native image catalog, the CI matrix, and the build script name the `wal-g` component.
+
+Pipeline 99346 (commit `a9aef706c`) passed every job. Publish job 213004 pushed
+`ihv-wal-g@sha256:4e27f2fd432495acd2dc0f33072342f6f9a35fbb10753e48b893dc71e29de060`
+([log](receipts/publish-213004.log)).
+
+## Qualification
+
+We made the throwaway West cluster `walg-qual-1222` from [cluster.yaml](qual/cluster.yaml) at
+00:54. It has 2 instances, our PostgreSQL 18.7 alert-audit image, slot sync, and
+`max_slot_wal_keep_size = 256MB`. It has no backup section. The receiver Deployment
+([receiver.yaml](qual/receiver.yaml)) connects to the `-rw` Service as `streaming_replica` with
+the client certificate and `verify-full`. [render.py](qual/render.py) makes the backup and
+restore Jobs from the receiver spec. [step.sh](qual/step.sh) drives each SQL and WAL-G step.
+
+| Test                                 | Result                                                                                                                                                                                                                                                                                                    | Log                                                                                                              |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| T1 stream                            | Pass. The receiver made the slot `ihv_walg_archive` itself. Segments reached East S3 in seconds.                                                                                                                                                                                                          | [t1-t2](qual/t1-t2.log)                                                                                          |
+| T2 remote base backup                | Pass after a grant. The first run failed with `permission denied to examine "data_directory"`. After `GRANT pg_read_all_settings TO streaming_replica`, `base_000000010000000000000007` took 4 s.                                                                                                         | [backup-1](qual/backup-1.log), [grant](qual/grant.log), [t2](qual/t2.log)                                        |
+| T3 slot sync                         | Pass. The standby got a copy of the slot at `0/9000000`.                                                                                                                                                                                                                                                  | [t3](qual/t3.log)                                                                                                |
+| T4 failover, no probe                | Pass, 4 min late. We deleted the primary at 01:12:33, and `-2` became primary on timeline 2 at 01:12:42. The old primary's walsender held the receiver until its smart shutdown ended at 01:16:34. The receiver then restarted once and sent the rest. No WAL was lost.                                   | [t4](qual/t4-failover.log), [previous](qual/receiver-previous.log)                                               |
+| T4b failover, liveness probe         | Pass in 79 s. The probe asks the `-rw` Service whether the slot is active. We deleted the primary at 01:31:39, and `-1` became primary on timeline 3. The kubelet killed the stale receiver at 01:32:55, and the new one sent `00000003.history` at 01:33:02.                                             | [t4b](qual/t4b-failover.log), [events](qual/t4b-receiver-events.log), [previous](qual/t4b-receiver-previous.log) |
+| T5 `wal-verify`                      | Pass. Integrity and timeline are OK on timelines 1 to 3.                                                                                                                                                                                                                                                  | [t4-t5](qual/t4-t5.log), [t4b-t5](qual/t4b-t5.log)                                                               |
+| T6 restore                           | Pass. The restore to the latest WAL gave rows 1 to 5 on timeline 3. The restore to `qual_rp2` stopped at the restore point with rows 1 to 4.                                                                                                                                                              | [latest](qual/t6-restore.log), [qual_rp2](qual/t6-restore-rp2.log)                                               |
+| T7 receiver outage past the slot cap | Pass with manual repair. We stopped the receiver at 01:42:50 and wrote about 500 MB of WAL. The checkpoint at 01:45:10 marked the slot `lost` (`wal_removed`). The receiver then failed in a loop with `cannot scan NULL into *string`. We dropped the slot at 01:47:41, and the receiver made a new one. | [outage](qual/t7-outage.log), [back](qual/t7-receiver-back.log), [recover](qual/t7-recover.log)                  |
+| T7 recovery                          | Pass. `base_00000003000000000000003D` took 30 s. A full `wal-verify` showed `FAILURE` with segments 13 to 3B missing. From backup 3 it showed `OK`. The restore from backup 3 gave rows 1 to 8 on timeline 4.                                                                                             | [verify](qual/t7-verify-from-backup-3.log), [restore](qual/t7-restore.log)                                       |
+
+### What production needs
+
+1. The replication role needs `pg_read_all_settings` for the remote base backup.
+2. The receiver needs the liveness probe. Without it, a failover delays the archive until the
+   old primary stops.
+3. A lost slot stops the archive until we drop the slot and take a new base backup. The check
+   CronJob must fail when the slot is not active or its `wal_status` is not `reserved`. It must
+   also run `wal-verify --backup-name` from the newest backup. A full check shows the gap until
+   we delete the older backups.
+4. On CloudNativePG, the standby copy of a lost slot stays `reserved` at its old position until
+   we drop the slot on the primary.
+5. Our manifests name the pull secret `gitlab-registry-push`. The qualification named
+   `gitlab-registry-pull`, which does not exist. The image pulled without it.

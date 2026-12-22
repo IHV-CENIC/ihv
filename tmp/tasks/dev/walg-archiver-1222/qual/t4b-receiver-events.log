@@ -1,0 +1,9 @@
+TIME                   REASON                            MSG
+<nil>                  Scheduled                         Successfully assigned ihv-cenic/walg-qual-1222-receiver-6b5ffb7994-b4q7b to pas.reno.net.internet2.edu
+2026-12-22T01:41:04Z   FailedToRetrieveImagePullSecret   Unable to retrieve some image pull secrets (gitlab-registry-pull); attempting to pull the image may not succeed.
+2026-12-22T01:29:56Z   AddedInterface                    Add eth0 [10.244.161.35/32 fdf0:17b3:c3ec:1f79:10:0:9:d18c/128] from k8s-pod-network
+2026-12-22T01:32:55Z   Pulled                            Container image "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-wal-g@sha256:4e27f2fd432495acd2dc0f33072342f6f9a35fbb10753e48b893dc71e29de060" already present on machine and can be accessed by the pod
+2026-12-22T01:32:55Z   Created                           Container created
+2026-12-22T01:32:55Z   Started                           Container started
+2026-12-22T01:32:55Z   Unhealthy                         Liveness probe failed: 
+2026-12-22T01:32:55Z   Killing                           Container wal-receive failed liveness probe, will be restarted

@@ -1,0 +1,49 @@
+scale receiver to 0 at 01:42:50
+deployment.apps/walg-qual-1222-receiver scaled
+pod/walg-qual-1222-receiver-6b5ffb7994-b4q7b condition met
+at 2026-12-22T01:42:53Z primary=walg-qual-1222-1
+timeline 3
+lsn 0/13000060 file 000000030000000000000013
+slot _cnpg_walg_qual_1222_2 active=true wal_status=reserved restart_lsn=0/13000060 safe_bytes=553648032
+slot ihv_walg_archive active=false wal_status=reserved restart_lsn=0/13000000 safe_bytes=553648032
+churn 200 #1 at 01:42:57
+CREATE TABLE
+INSERT 0 200000
+DELETE 200000
+0/21081CA0
+lsn 0/22000000 file 000000030000000000000022
+slot _cnpg_walg_qual_1222_2 active=true wal_status=reserved restart_lsn=0/22000000 safe_bytes=553648128
+slot ihv_walg_archive active=false wal_status=reserved restart_lsn=0/13000000 safe_bytes=301989888
+churn 200 #2 at 01:43:21
+NOTICE:  relation "qual_churn" already exists, skipping
+CREATE TABLE
+INSERT 0 200000
+DELETE 200000
+0/311CC8C8
+lsn 0/32231868 file 000000030000000000000032
+slot _cnpg_walg_qual_1222_2 active=true wal_status=reserved restart_lsn=0/322419A8 safe_bytes=551282264
+slot ihv_walg_archive active=false wal_status=reserved restart_lsn=0/13000000 safe_bytes=31188568
+checkpoint at 01:44:12
+CHECKPOINT
+at 2026-12-22T01:44:29Z primary=walg-qual-1222-1
+timeline 3
+lsn 0/3258A000 file 000000030000000000000032
+slot _cnpg_walg_qual_1222_2 active=true wal_status=reserved restart_lsn=0/3258A000 safe_bytes=547840000
+slot ihv_walg_archive active=false wal_status=reserved restart_lsn=0/13000000 safe_bytes=27746304
+ihv_walg_archive|reserved||0/13000000
+churn 100 #3 at 01:44:41
+NOTICE:  relation "qual_churn" already exists, skipping
+CREATE TABLE
+INSERT 0 100000
+DELETE 100000
+0/3A59F008
+checkpoint at 01:45:10
+CHECKPOINT
+at 2026-12-22T01:45:28Z primary=walg-qual-1222-1
+timeline 3
+lsn 0/3B50E348 file 00000003000000000000003B
+slot _cnpg_walg_qual_1222_2 active=true wal_status=reserved restart_lsn=0/3B50E348 safe_bytes=548347064
+slot ihv_walg_archive active=false wal_status=lost restart_lsn=- safe_bytes=-
+ihv_walg_archive|lost|wal_removed|
+standby walg-qual-1222-2:
+ihv_walg_archive|reserved||0/13000000

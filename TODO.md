@@ -421,10 +421,16 @@ done.
     December 22 we chose one design for each database: a `wal-g wal-receive` Deployment on a
     replication slot, a daily remote `wal-g backup-push`, and a check CronJob. It restarts no
     database. [Record](tmp/tasks/dev/walg-archiver-1222/README.md)
-    - [ ] Build an `ihv-wal-g` image with WAL-G v3.0.10 pinned by SHA-256.
-    - [ ] Qualify it on a West CloudNativePG cluster with the production layout: failover to a
+    - [x] Build an `ihv-wal-g` image with WAL-G v3.0.10 pinned by SHA-256. Pipeline 99346
+          published
+          `ihv-wal-g@sha256:4e27f2fd432495acd2dc0f33072342f6f9a35fbb10753e48b893dc71e29de060`.
+    - [x] Qualify it on a West CloudNativePG cluster with the production layout: failover to a
           new timeline, a receiver outage up to `max_slot_wal_keep_size`, `wal-verify`, and a
-          point-in-time restore across the timeline.
+          point-in-time restore across the timeline. Done December 22 on `walg-qual-1222`:
+          every test passed. A liveness probe cut the failover delay from 4 min to 79 s.
+          [Qualification](tmp/tasks/dev/walg-archiver-1222/README.md#qualification)
+    - [WAIT] Delete the qualification cluster `walg-qual-1222`, its claims, and the S3 prefix
+      `IHV/BACKUPS/walg-qualification/walg-qual-1222`. Wait: our approval of each object.
     - [ ] Turn on the archiver for CVAT PostgreSQL West.
     - [ ] Turn on the archiver for TimescaleDB West, with a permanent Patroni slot.
 

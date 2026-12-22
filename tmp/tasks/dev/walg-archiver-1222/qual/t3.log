@@ -1,0 +1,16 @@
+== t3 2026-12-22T01:11:36Z
+INSERT 0 1
+000000010000000000000008
+0/80002A0
+-- standby slots
+ihv_walg_archive restart_lsn=0/9000000 active=false
+standby replay 0/9000060
+at 2026-12-22T01:12:17Z primary=walg-qual-1222-1
+timeline 1
+lsn 0/9000060 file 000000010000000000000009
+slot _cnpg_walg_qual_1222_2 active=true wal_status=reserved restart_lsn=0/9000060 safe_bytes=553648032
+slot ihv_walg_archive active=true wal_status=reserved restart_lsn=0/9000000 safe_bytes=553648032
+obj  66169  2026-12-22 01:05:19.936 +0000 UTC 000000010000000000000005.lz4 sMVK4ZL-wuTkP-KdGhPpsklV7ZDDOfS LATEST
+obj  66945  2026-12-22 01:11:14.938 +0000 UTC 000000010000000000000006.lz4 wsLBXiLtal8EUjiIIOs2NNSRW7VhCdd LATEST
+obj  66133  2026-12-22 01:11:17.044 +0000 UTC 000000010000000000000007.lz4 A7mon4aQNyBu.zMCBJ4pf5nmnLQ4Q08 LATEST
+obj  66480  2026-12-22 01:11:41.259 +0000 UTC 000000010000000000000008.lz4 ufwVmJeu-122u-s2hlPEWvipGfywbRo LATEST

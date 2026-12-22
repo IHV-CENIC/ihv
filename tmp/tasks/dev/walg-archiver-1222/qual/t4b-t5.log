@@ -1,0 +1,39 @@
+at 2026-12-22T01:41:56Z primary=walg-qual-1222-1
+timeline 3
+lsn 0/12000000 file 000000030000000000000012
+slot _cnpg_walg_qual_1222_2 active=true wal_status=reserved restart_lsn=0/12000000 safe_bytes=553648128
+slot ihv_walg_archive active=true wal_status=reserved restart_lsn=0/12000000 safe_bytes=553648128
+INSERT 0 1
+000000030000000000000012
+0/12000768
+obj  68278  2026-12-22 01:18:11.532 +0000 UTC 00000002000000000000000B.lz4         V0IBE1a8cdPbuiFZ2RXTnEAsRtokML2 LATEST
+obj  66131  2026-12-22 01:18:15.949 +0000 UTC 00000002000000000000000C.lz4         up4tz-ocmyY3ncb1AeT5Nnv1stPT5R6 LATEST
+obj  66166  2026-12-22 01:23:17.757 +0000 UTC 00000002000000000000000D.lz4         n6aMf-wyQVO8hyEIjsSyAbn04M4ZuhN LATEST
+obj  66489  2026-12-22 01:32:59.468 +0000 UTC 00000002000000000000000E.lz4         -rUpJ.Iv0Ze0ZcSh9HtTcG9nYFXjd8x LATEST
+obj  66109  2026-12-22 01:33:00.475 +0000 UTC 00000002000000000000000F.lz4         4ixVkTwB2PbKwUhQHzwJRaL85z-8YXR LATEST
+obj  66009  2026-12-22 01:33:01.541 +0000 UTC 000000020000000000000010.partial.lz4 23xmJa.fo7SdPYwyX3MfeB6FfFEB.hP LATEST
+obj  88     2026-12-22 01:33:02.51 +0000 UTC  00000003.history.lz4                 Wo8ZOPH1nGOhkmtVIj1J40Y3dEESZLQ LATEST
+obj  70549  2026-12-22 01:36:53.341 +0000 UTC 000000030000000000000010.lz4         EQhXhPvjmkHt0AQNNM0C33kIfgXPbnM LATEST
+obj  66134  2026-12-22 01:41:53.716 +0000 UTC 000000030000000000000011.lz4         03oN09k60wJgOvaHskrMmFsvdEgJukI LATEST
+obj  67762  2026-12-22 01:42:05.785 +0000 UTC 000000030000000000000012.lz4         hTHu0-hA65RPSxCKYdVMzaQSOGB2MaL LATEST
+INFO: 2026/12/22 01:42:26.143390 Current WAL segment: 000000030000000000000013
+INFO: 2026/12/22 01:42:26.760788 Building check runner: integrity
+[wal-verify] integrity check status: OK
+[wal-verify] integrity check details:
++-----+--------------------------+--------------------------+----------------+--------+
+| TLI | START                    | END                      | SEGMENTS COUNT | STATUS |
++-----+--------------------------+--------------------------+----------------+--------+
+|   1 | 000000010000000000000007 | 000000010000000000000009 |              3 |  FOUND |
+|   2 | 00000002000000000000000A | 00000002000000000000000F |              6 |  FOUND |
+|   3 | 000000030000000000000010 | 000000030000000000000012 |              3 |  FOUND |
++-----+--------------------------+--------------------------+----------------+--------+
+[wal-verify] timeline check status: OK
+[wal-verify] timeline check details:
+Highest timeline found in storage: 3
+Current cluster timeline: 3
+INFO: 2026/12/22 01:42:27.148690 Detected earliest available backup: base_000000010000000000000007
+INFO: 2026/12/22 01:42:27.148731 Running the check: integrity
+INFO: 2026/12/22 01:42:27.148824 Building check runner: timeline
+INFO: 2026/12/22 01:42:27.148828 Running the check: timeline
+WARNING: 2026/12/22 01:42:27.148852 Could not parse the timeline Id from 00000001000000000000000A.partial.lz4. Skipping...
+WARNING: 2026/12/22 01:42:27.148865 Could not parse the timeline Id from 000000020000000000000010.partial.lz4. Skipping...

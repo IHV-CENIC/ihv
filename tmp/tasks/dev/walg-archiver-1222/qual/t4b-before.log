@@ -1,0 +1,5 @@
+at 2026-12-22T01:31:21Z primary=walg-qual-1222-2
+timeline 2
+lsn 0/E000000 file 00000002000000000000000E
+slot _cnpg_walg_qual_1222_1 active=true wal_status=reserved restart_lsn=0/E000000 safe_bytes=553648128
+slot ihv_walg_archive active=true wal_status=reserved restart_lsn=0/E000000 safe_bytes=553648128

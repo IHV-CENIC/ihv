@@ -1,0 +1,3 @@
+deployment.apps/walg-qual-1222-receiver configured
+Waiting for deployment "walg-qual-1222-receiver" rollout to finish: 0 of 1 updated replicas are available...
+deployment "walg-qual-1222-receiver" successfully rolled out
