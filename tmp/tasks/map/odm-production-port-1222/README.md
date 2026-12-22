@@ -161,13 +161,22 @@ covers only flat sets with a small offset.
 ## Progress
 
 - Step 1 is in commit `3f11b7dbe`.
-- Step 2: the first `ihv-odm` build of December 22 was one change behind. We added the image
-  database test to the heading check after it started, so we canceled job 213561 and publish
-  again from the next commit.
-- Step 4 is written and tested in our working tree. It goes into the commit of the step 3 pin,
-  because the stock image has no `/opt/ihv-odm/`. A retry puts `images.tags.json` back as
-  `images.json` before the measurement pass, so the offset applies once. Exit 90 is a failed
+- Step 2: we canceled the first build of December 22, job 213561, because we added the image
+  database test to the heading check after it started. Job 213575 of pipeline 99567 built
+  commit `e536de24a` and published
+  `ihv-odm@sha256:0e719caf1388dfa416c27806c0f32227e86c7569e809f4abcd62f17ffb82022f` at 22:45
+  UTC.
+- Step 3: `DIRECT_ODM_PROCESS_IMAGE` in `ingestion/odm/direct/batch_process_job.py` pins that
+  digest, so the metadata Job and each processor run it. The image pin report lists it.
+- Step 4: `ingestion/odm/direct/pose_recipe.py` renders the recipe for a multispectral
+  processor on prepared metadata. An orthophoto recovery entry reuses its reconstruction, so it
+  runs no recipe, and `pose_recipe: on` is refused there. A retry puts `images.tags.json` back
+  as `images.json` before the measurement pass, so the offset applies once. Exit 90 is a failed
   gate, 91 a heading check that needs review, and 92 dense stages that changed the sparse
-  files.
-- Step 5: a new `test_pose_recipe.py` runs the rendered steps with a stand-in `python3` and
-  checks the processor script order.
+  files. The processor Job has `backoffLimit: 0`, and only we start a retry, so a review stop
+  runs once.
+- Step 5: `tests/ingestion/odm/direct/test_pose_recipe.py` runs the rendered steps with a
+  stand-in `python3` and checks the processor script order. The metadata admission test now
+  expects the `ihv-odm` image. 809 tests of `tests/ingestion/odm` pass.
+- Steps 6 and 7 wait for our approval: the Dagster image rollout after we coordinate the
+  restart, and one small nadir qualification set.

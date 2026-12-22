@@ -668,7 +668,7 @@ done.
         We did not review it, because the choice no longer depends on it.
         [Heading check](../tmp/tasks/map/aug7-heading-check-1221/README.md),
         [layer image record](../tmp/tasks/map/odm-heading-layer-1221/README.md#dense-trials)
-  - [/] Put the DJI roll fix, the OPK frame fix with the 2° rotation prior, and the
+  - [WAIT] Put the DJI roll fix, the OPK frame fix with the 2° rotation prior, and the
     triangulation setting (3° minimum ray angle, threshold 0.06) into the production direct ODM
     path for triangulation runs, with tests. `gen_trial.py` patches ODM 3.6.2 `photo.py` and
     the OpenSfM config only inside trial Jobs, and production chooses options only by asset
@@ -691,8 +691,10 @@ done.
     recipe by default for nadir M3M multispectral sets, and a measured offset that production
     applies only within the limits of a straightforward correction, with a review flag
     otherwise. The gate, the heading check, and the offset now live in `ingestion/odm/image/`
-    with tests, and the layer image copies them. Next: publish the image, then render the
-    recipe in the process script.
+    with tests, and the layer image copies them. Every direct Job now pins
+    `ihv-odm@sha256:0e719caf…`, and a multispectral processor on prepared metadata runs the
+    recipe. Wait: our approval to roll out the Dagster image, after we coordinate the restart,
+    and to qualify one small nadir set.
     [Port plan](../tmp/tasks/map/odm-production-port-1222/README.md#answers-of-december-22)
   - [x] Run the v3 gates on the `prior` orthophoto: 99% valid pixels on B North, and a G peak
         NCC of 0.7 or more in 90% of shots against the native G image. Done December 22:

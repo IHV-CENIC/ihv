@@ -184,6 +184,20 @@ images and writes a decision file in the workspace.
 [ODM_DELAY_REVIEW.md](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/map/ODM_DELAY_REVIEW.md)
 records the limits, completed-set measurements, and live verification still needed.
 
+Direct-ODM metadata and processor Jobs run the `ihv-odm` image: ODM 3.6.2 with our patches and
+the pose scripts of the [ODM image](../ingestion/odm/image/README.md). Multispectral processors
+on the metadata preflight path run the pose recipe of the catalog pose trials. The opensfm
+stage runs first with incremental SfM, and `pose_gate.py --heading-check` tests that
+reconstruction against the DJI tags. A nadir set, with a median gimbal pitch of −80° or lower,
+then gets the measured heading offset, a triangulation pass that holds each camera near its
+corrected tag rotation, and the pose gate. An oblique set keeps the incremental reconstruction.
+The `pose_recipe` field of an approved entry, `auto`, `on`, or `off`, changes that choice for
+one set after our review. The processor stops with exit 91 when the heading correction is not
+straightforward, with exit 90 when the gate fails, and with exit 92 when the dense stages
+change the sparse reconstruction. The
+[port plan](../tmp/tasks/map/odm-production-port-1222/README.md#limits-of-a-straightforward-correction)
+records the limits and their evidence.
+
 Multispectral jobs process aligned bands together and retain
 `--radiometric-calibration camera`. The installed ODM 3.6.2 code uses DJI horizontal irradiance
 metadata when present with this mode. Keep automatic primary-band selection until a source

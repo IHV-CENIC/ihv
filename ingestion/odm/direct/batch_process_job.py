@@ -29,7 +29,8 @@ from ingestion.kubernetes.kubernetes_job_manifest import (
 )
 from common.values.text_values import identifier_slug as _identifier_slug
 
-DIRECT_ODM_PROCESS_IMAGE = "docker.io/opendronemap/odm:3.6.2@sha256:a96f56dbc4f775e352fb2b3acc472bb59f456c0948a699eb1c433659dccfbdf7"  # noqa: E501
+# ODM 3.6.2 with our patches and the pose scripts of ingestion/odm/image, built from e536de24a.
+DIRECT_ODM_PROCESS_IMAGE = "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-odm@sha256:0e719caf1388dfa416c27806c0f32227e86c7569e809f4abcd62f17ffb82022f"  # noqa: E501
 
 
 def build_direct_odm_job(

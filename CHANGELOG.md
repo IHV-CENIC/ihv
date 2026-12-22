@@ -2,12 +2,19 @@
 
 ## 2026-12-22
 
+- Every direct ODM Job now pins `ihv-odm@sha256:0e719caf…`, ODM 3.6.2 with our patches and the
+  pose scripts. A multispectral processor on prepared metadata runs the pose recipe: the
+  heading check of the incremental reconstruction, and for a nadir set the measured heading
+  offset, a triangulation pass with the 2° rotation prior, and the pose gate. It stops with
+  exit 91 when the correction needs our review. The recipe goes live with the next Dagster
+  image, which waits for our approval.
+  [Port progress](tmp/tasks/map/odm-production-port-1222/README.md#progress)
 - A newer pipeline on `main` now cancels only the check jobs of an older pipeline. The CI file
   sets `workflow:auto_cancel:on_new_commit: interruptible` and marks the four check jobs
-  `interruptible`. On December 22 later pipelines canceled six requested image publishes,
-  three of them in pipelines started through the API. GitLab counts a publish that waits for
-  the `review-image-builds` resource group as not started, so the default mode canceled it.
-  The weekly dependency audit stays non-interruptible. [Push](GIT.md#push)
+  `interruptible`. On December 22 later pipelines canceled six requested image publishes, three
+  of them in pipelines started through the API. GitLab counts a publish that waits for the
+  `review-image-builds` resource group as not started, so the default mode canceled it. The
+  weekly dependency audit stays non-interruptible. [Push](GIT.md#push)
 - The dependency audit now reads every tracked requirements file, hashed ones too, and the
   versioned words of each `pip install` command in a tracked Dockerfile. Before, it read only
   files named `requirements*.txt` and missed pins such as `rasterio` in `Dockerfile.dagster`.
