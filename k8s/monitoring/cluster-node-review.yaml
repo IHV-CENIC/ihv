@@ -21,6 +21,7 @@ rules:
   - apiGroups: [apps]
     resources: [deployments]
     resourceNames: # node-consumers: nrp-thingsboard Deployment
+      - thingsboard-native-postgres-walg-receiver
       - thingsboard-native-rule-engine
       - thingsboard-timescaledb-walg-receiver
     verbs: [get]
@@ -43,6 +44,8 @@ rules:
       - influxdb-metadata-snapshot
       - influxdb-restore-drill
       - influxdb-snapshot-check-west
+      - thingsboard-native-postgres-walg-backup
+      - thingsboard-native-postgres-walg-check
       - thingsboard-timescaledb-walg-backup
       - thingsboard-timescaledb-walg-check
     verbs: [get]
@@ -88,14 +91,17 @@ rules:
       - cvat-postgres-walg-receiver
       - hub
       - ihv-alert-audit
+      - ihv-alert-audit-postgres-walg-receiver
       - ihv-purpleair-sync
       - label-studio
+      - label-studio-postgres-walg-receiver
       - label-studio-s3-gateway
       - map-better-auth
       - map-dagster-daemon
       - map-dagster-webserver
       - map-field-capture-api
       - map-frontend
+      - map-postgis-west-walg-receiver
       - map-sensor-ingestion
       - proxy
     verbs: [get]
@@ -121,6 +127,8 @@ rules:
       - ihv-alert-audit-backup-central
       - ihv-alert-audit-backup-east
       - ihv-alert-audit-backup-west
+      - ihv-alert-audit-postgres-walg-backup
+      - ihv-alert-audit-postgres-walg-check
       - ihv-cephfs-free-space-health
       - ihv-data-mirror-east
       - ihv-data-mirror-pacific
@@ -128,10 +136,14 @@ rules:
       - ihv-s3-to-cephfs-nightly
       - ihv-wal-archive-receipt-check
       - ihv-weather-gov-observation-sync
+      - label-studio-postgres-walg-backup
+      - label-studio-postgres-walg-check
       - map-dagster-artifacts-east
       - map-dagster-run-pod-health
       - map-direct-odm-big-sets-20261027-r2
       - map-postgis-tls-health
+      - map-postgis-west-walg-backup
+      - map-postgis-west-walg-check
       - regional-s3-artifacts-central
       - regional-s3-artifacts-east
     verbs: [get]

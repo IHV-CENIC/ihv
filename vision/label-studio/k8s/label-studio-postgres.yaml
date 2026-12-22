@@ -93,6 +93,8 @@ spec:
       max_wal_size: 1GB
       min_wal_size: 256MB
       wal_compression: "on"
+      # The WAL-G receiver's slot keeps at most 2 GB of WAL, so it cannot fill the 5 Gi volume.
+      max_slot_wal_keep_size: 2GB
   resources:
     requests:
       cpu: 850m

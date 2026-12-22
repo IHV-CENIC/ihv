@@ -2,6 +2,13 @@
 
 ## 2026-12-22
 
+- ThingsBoard native, Map PostGIS West, alert audit, and Label Studio archive their WAL with
+  our WAL-G archiver since 03:58 and 04:14 UTC, next to their barman archives. No database
+  restarted. Each has a receiver on the slot `ihv_walg_archive`, a weekly base backup, and a
+  check every 15 minutes, and each first backup and check passed. Label Studio got a 2GB slot
+  cap with no restart. The barman archives stay until we choose how the replica clusters in
+  other regions catch up.
+  [CloudNativePG](tmp/tasks/dev/walg-archiver-1222/README.md#cloudnativepg-archives)
 - CVAT PostgreSQL West and TimescaleDB West archive their WAL to East S3 with our own WAL-G
   archiver since 02:20 UTC. Neither database restarted. Each has a receiver on a physical slot,
   a remote base backup (CVAT daily, TimescaleDB weekly), and a check every 15 minutes that

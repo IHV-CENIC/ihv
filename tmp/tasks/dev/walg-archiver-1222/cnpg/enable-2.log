@@ -1,0 +1,61 @@
+04:13:53 state before
+04:13:58 grant pg_read_all_settings
+04:14:00 ihv-cenic/map-postgis-west-recovery-20261002-1 GRANT ROLE
+04:14:02 ihv-cenic/ihv-alert-audit-postgres-1 GRANT ROLE
+04:14:02 dry runs
+deployment.apps/map-postgis-west-walg-receiver created (server dry run)
+cronjob.batch/map-postgis-west-walg-backup created (server dry run)
+cronjob.batch/map-postgis-west-walg-check created (server dry run)
+deployment.apps/ihv-alert-audit-postgres-walg-receiver created (server dry run)
+cronjob.batch/ihv-alert-audit-postgres-walg-backup created (server dry run)
+cronjob.batch/ihv-alert-audit-postgres-walg-check created (server dry run)
+prometheusrule.monitoring.coreos.com/ihv-cronjob-reliability unchanged (server dry run)
+serviceaccount/ihv-cluster-node-review unchanged (server dry run)
+role.rbac.authorization.k8s.io/ihv-cluster-node-review-read unchanged (server dry run)
+rolebinding.rbac.authorization.k8s.io/ihv-cluster-node-review-read unchanged (server dry run)
+role.rbac.authorization.k8s.io/ihv-cluster-node-review-read unchanged (server dry run)
+rolebinding.rbac.authorization.k8s.io/ihv-cluster-node-review-read unchanged (server dry run)
+cronjob.batch/ihv-cluster-node-review unchanged (server dry run)
+04:14:07 alerts and node review Role
+prometheusrule.monitoring.coreos.com/ihv-cronjob-reliability unchanged
+serviceaccount/ihv-cluster-node-review unchanged
+role.rbac.authorization.k8s.io/ihv-cluster-node-review-read unchanged
+rolebinding.rbac.authorization.k8s.io/ihv-cluster-node-review-read unchanged
+role.rbac.authorization.k8s.io/ihv-cluster-node-review-read unchanged
+rolebinding.rbac.authorization.k8s.io/ihv-cluster-node-review-read unchanged
+cronjob.batch/ihv-cluster-node-review unchanged
+04:14:08 receivers and backup CronJobs (checks wait for the first backups)
+deployment.apps/map-postgis-west-walg-receiver created
+cronjob.batch/map-postgis-west-walg-backup created
+deployment.apps/ihv-alert-audit-postgres-walg-receiver created
+cronjob.batch/ihv-alert-audit-postgres-walg-backup created
+Waiting for deployment "map-postgis-west-walg-receiver" rollout to finish: 0 of 1 updated replicas are available...
+deployment "map-postgis-west-walg-receiver" successfully rolled out
+Waiting for deployment "ihv-alert-audit-postgres-walg-receiver" rollout to finish: 0 of 1 updated replicas are available...
+deployment "ihv-alert-audit-postgres-walg-receiver" successfully rolled out
+04:14:13 slots after the receivers start
+04:14:18 ihv-cenic/map-postgis-west-recovery-20261002 ihv_walg_archive | t | reserved
+04:14:19 ihv-cenic/ihv-alert-audit-postgres ihv_walg_archive | t | reserved
+04:14:19 first backups
+job.batch/map-postgis-west-walg-backup-initial created
+job.batch/ihv-alert-audit-postgres-walg-backup-initial created
+job.batch/map-postgis-west-walg-backup-initial condition met
+04:50:12 map-postgis-west-walg backup complete
+job.batch/ihv-alert-audit-postgres-walg-backup-initial condition met
+04:50:14 ihv-alert-audit-postgres-walg backup complete
+04:50:15 check CronJobs
+deployment.apps/map-postgis-west-walg-receiver unchanged
+cronjob.batch/map-postgis-west-walg-backup unchanged
+cronjob.batch/map-postgis-west-walg-check created
+deployment.apps/ihv-alert-audit-postgres-walg-receiver unchanged
+cronjob.batch/ihv-alert-audit-postgres-walg-backup unchanged
+cronjob.batch/ihv-alert-audit-postgres-walg-check created
+job.batch/map-postgis-west-walg-check-initial created
+job.batch/ihv-alert-audit-postgres-walg-check-initial created
+job.batch/map-postgis-west-walg-check-initial condition met
+04:50:28 map-postgis-west-walg check passed
+job.batch/ihv-alert-audit-postgres-walg-check-initial condition met
+04:50:30 ihv-alert-audit-postgres-walg check passed
+04:50:31 state after
+04:50:36 done
+enable exit=0

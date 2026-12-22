@@ -1,0 +1,43 @@
+2026-12-22T04:14:24.799624026Z INFO: 2026/12/22 04:14:24.799494 Backup will be pushed to storage: default
+2026-12-22T04:14:25.000675134Z INFO: 2026/12/22 04:14:25.000571 Running remote backup through Postgres connection.
+2026-12-22T04:14:25.000706237Z INFO: 2026/12/22 04:14:25.000589 Features like delta backup and partial restore are disabled, there might be a performance impact.
+2026-12-22T04:14:25.000709933Z INFO: 2026/12/22 04:14:25.000590 To run with local backup functionalities, supply [db_directory].
+2026-12-22T04:14:25.331094626Z INFO: 2026/12/22 04:14:25.331001 Starting remote backup
+2026-12-22T04:14:33.189742062Z INFO: 2026/12/22 04:14:33.189644 Streaming remote backup
+2026-12-22T04:14:33.189764742Z INFO: 2026/12/22 04:14:33.189687 Adding data directory
+2026-12-22T04:15:26.094519293Z INFO: 2026/12/22 04:15:26.094418 maxTarSize exceeded. Closing this tar.
+2026-12-22T04:15:28.962844777Z WARNING: 2026/12/22 04:15:28.962745 This file base/16384/28140 is larger than max tar size. It will have its own tar file, which will be larger than the selected max tar size.
+2026-12-22T04:16:59.221696950Z INFO: 2026/12/22 04:16:59.221608 maxTarSize exceeded. Closing this tar.
+2026-12-22T04:19:23.311918369Z INFO: 2026/12/22 04:19:23.311810 maxTarSize exceeded. Closing this tar.
+2026-12-22T04:19:24.985807777Z WARNING: 2026/12/22 04:19:24.985726 This file base/16384/116806 is larger than max tar size. It will have its own tar file, which will be larger than the selected max tar size.
+2026-12-22T04:20:54.622490249Z INFO: 2026/12/22 04:20:54.622380 maxTarSize exceeded. Closing this tar.
+2026-12-22T04:22:53.516202948Z INFO: 2026/12/22 04:22:53.516086 maxTarSize exceeded. Closing this tar.
+2026-12-22T04:22:59.154202133Z WARNING: 2026/12/22 04:22:59.154099 This file base/16384/116806.2 is larger than max tar size. It will have its own tar file, which will be larger than the selected max tar size.
+2026-12-22T04:24:34.723615579Z INFO: 2026/12/22 04:24:34.723484 maxTarSize exceeded. Closing this tar.
+2026-12-22T04:25:41.183158210Z INFO: 2026/12/22 04:25:41.183063 maxTarSize exceeded. Closing this tar.
+2026-12-22T04:25:43.952773356Z WARNING: 2026/12/22 04:25:43.952688 This file base/16384/116806.3 is larger than max tar size. It will have its own tar file, which will be larger than the selected max tar size.
+2026-12-22T04:28:42.915286693Z INFO: 2026/12/22 04:28:42.915165 maxTarSize exceeded. Closing this tar.
+2026-12-22T04:28:47.067659844Z INFO: 2026/12/22 04:28:47.067536 maxTarSize exceeded. Closing this tar.
+2026-12-22T04:28:49.147746518Z WARNING: 2026/12/22 04:28:49.147686 This file base/16384/28140.2 is larger than max tar size. It will have its own tar file, which will be larger than the selected max tar size.
+2026-12-22T04:31:17.497664243Z INFO: 2026/12/22 04:31:17.497522 maxTarSize exceeded. Closing this tar.
+2026-12-22T04:33:20.285208352Z INFO: 2026/12/22 04:33:20.285097 maxTarSize exceeded. Closing this tar.
+2026-12-22T04:33:22.014547549Z WARNING: 2026/12/22 04:33:22.014460 This file base/16384/116823 is larger than max tar size. It will have its own tar file, which will be larger than the selected max tar size.
+2026-12-22T04:34:53.518596615Z INFO: 2026/12/22 04:34:53.518489 maxTarSize exceeded. Closing this tar.
+2026-12-22T04:35:19.312555610Z INFO: 2026/12/22 04:35:19.312411 maxTarSize exceeded. Closing this tar.
+2026-12-22T04:35:22.687237822Z WARNING: 2026/12/22 04:35:22.687114 This file base/16384/116806.1 is larger than max tar size. It will have its own tar file, which will be larger than the selected max tar size.
+2026-12-22T04:36:47.797017879Z INFO: 2026/12/22 04:36:47.796833 maxTarSize exceeded. Closing this tar.
+2026-12-22T04:36:50.145257782Z INFO: 2026/12/22 04:36:50.145156 maxTarSize exceeded. Closing this tar.
+2026-12-22T04:36:50.371592883Z WARNING: 2026/12/22 04:36:50.371500 This file base/16384/116823.1 is larger than max tar size. It will have its own tar file, which will be larger than the selected max tar size.
+2026-12-22T04:38:15.668865373Z INFO: 2026/12/22 04:38:15.668735 maxTarSize exceeded. Closing this tar.
+2026-12-22T04:38:19.657361924Z WARNING: 2026/12/22 04:38:19.657260 This file base/16384/116823.2 is larger than max tar size. It will have its own tar file, which will be larger than the selected max tar size.
+2026-12-22T04:40:33.275635819Z INFO: 2026/12/22 04:40:33.275550 maxTarSize exceeded. Closing this tar.
+2026-12-22T04:42:00.351671860Z INFO: 2026/12/22 04:42:00.351496 maxTarSize exceeded. Closing this tar.
+2026-12-22T04:42:03.496272171Z WARNING: 2026/12/22 04:42:03.496149 This file base/16384/28140.1 is larger than max tar size. It will have its own tar file, which will be larger than the selected max tar size.
+2026-12-22T04:43:39.406581555Z INFO: 2026/12/22 04:43:39.406495 maxTarSize exceeded. Closing this tar.
+2026-12-22T04:47:56.337015639Z INFO: 2026/12/22 04:47:56.336868 maxTarSize exceeded. Closing this tar.
+2026-12-22T04:50:07.732342795Z INFO: 2026/12/22 04:50:07.732225 Finishing backup
+2026-12-22T04:50:07.732389008Z INFO: 2026/12/22 04:50:07.732248 If wal-g hangs during this step, please Postgres log file for details.
+2026-12-22T04:50:07.732426537Z INFO: 2026/12/22 04:50:07.732393 Updating metadata
+2026-12-22T04:50:07.732435730Z INFO: 2026/12/22 04:50:07.732419 Uploading metadata
+2026-12-22T04:50:09.988874456Z INFO: 2026/12/22 04:50:09.988748 Wrote backup with name base_000000100000007500000014
+2026-12-22T04:50:09.988912961Z INFO: 2026/12/22 04:50:09.988763 WAL journal counting mode is disabled: option is disabled

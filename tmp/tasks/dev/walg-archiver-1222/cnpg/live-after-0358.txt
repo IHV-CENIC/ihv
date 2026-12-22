@@ -1,0 +1,23 @@
+04:10:12 state after
+== nrp-thingsboard/thingsboard-native-postgres primary=thingsboard-native-postgres-5
+thingsboard-native-postgres-1 restarts=0 start=2026-11-23T19:47:04Z
+thingsboard-native-postgres-2 restarts=0 start=2026-11-23T18:14:03Z
+thingsboard-native-postgres-5 restarts=1 start=2026-10-09T00:35:10Z
+postmaster | 2026-10-12 17:47:14.768659+00
+setting | archive_mode | on | 
+setting | archive_timeout | 300 | s
+setting | max_slot_wal_keep_size | 4096 | MB
+setting | wal_keep_size | 2048 | MB
+slot | _cnpg_thingsboard_native_postgres_1 | t | reserved
+slot | _cnpg_thingsboard_native_postgres_2 | t | reserved
+slot | ihv_walg_archive | t | reserved
+grant | t
+== ihv-cenic/label-studio-postgres primary=label-studio-postgres-1
+label-studio-postgres-1 restarts=0 start=2026-12-21T04:31:08Z
+postmaster | 2026-12-21 04:31:24.604275+00
+setting | archive_mode | on | 
+setting | archive_timeout | 300 | s
+setting | max_slot_wal_keep_size | 2048 | MB
+setting | wal_keep_size | 512 | MB
+slot | ihv_walg_archive | t | reserved
+grant | t

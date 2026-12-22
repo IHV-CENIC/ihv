@@ -432,13 +432,22 @@ done.
           December 22 at 02:20 UTC with no restart: a receiver, a weekly base backup, and a
           15-minute check. The first base backup took 10.5 min, and the check passed at 02:38.
           [Production](tmp/tasks/dev/walg-archiver-1222/README.md#production)
-    - [WAIT] Choose how many WAL-G base backups to keep, and whether to delete the 0.31 GB that
-      the evicted first TimescaleDB backup left. No Job deletes archive objects. A weekly
-      TimescaleDB backup adds about 3 GB. Wait: our retention decision.
+    - [ ] Keep each WAL-G archive by our December 22 policy: a weekly base backup, at least 30
+          days of base backups and WAL, and a monthly check that restores the backups before it
+          deletes older ones. Move the CVAT backup from daily to weekly. The purge also covers
+          the 0.31 GB that the evicted first TimescaleDB backup left.
     - [ ] Run a TimescaleDB restore drill: copy `wal-g` into the Spilo image and restore the
           newest backup in a scratch Pod. Compare row counts with the live database.
-    - [ ] Move the four CloudNativePG archives to the WAL-G archiver before the operator
-          reaches 1.31.0: ThingsBoard native, Map PostGIS West, alert audit, and Label Studio.
+    - [WAIT] Move the four CloudNativePG archives to the WAL-G archiver before the operator
+      reaches 1.31.0: ThingsBoard native, Map PostGIS West, alert audit, and Label Studio. On
+      December 22 WAL-G started next to the barman archive of all four, with no restart, and
+      each first backup and check passed. Next: remove `barmanObjectStore`. Replica clusters in
+      other regions catch up only from the barman archive, because they cannot hold a slot on
+      their source. Wait: our choice for those replica clusters.
+      [CloudNativePG](tmp/tasks/dev/walg-archiver-1222/README.md#cloudnativepg-archives)
+    - [ ] Stop the CPU throttling of the WAL-G receivers. `CPUThrottlingHigh` (info) shows 11%
+          to 44% of periods throttled at a 1 to 3 mCPU average under the 120m limit. Set
+          `GOMAXPROCS=1` in each receiver.
 
 - [x] Check each push to `main` on our NRP runner. On December 19 we chose lint, build, and the
       tests on Linux from a new `ci-check` image, with image builds on demand and no more

@@ -1,0 +1,30 @@
+2026-12-22T03:59:08.734389808Z INFO: 2026/12/22 03:59:08.734207 Backup will be pushed to storage: default
+2026-12-22T03:59:09.690503085Z INFO: 2026/12/22 03:59:09.689781 Running remote backup through Postgres connection.
+2026-12-22T03:59:09.690528689Z INFO: 2026/12/22 03:59:09.689815 Features like delta backup and partial restore are disabled, there might be a performance impact.
+2026-12-22T03:59:09.690534114Z INFO: 2026/12/22 03:59:09.689820 To run with local backup functionalities, supply [db_directory].
+2026-12-22T03:59:14.846520874Z INFO: 2026/12/22 03:59:14.846411 Starting remote backup
+2026-12-22T03:59:17.364436777Z INFO: 2026/12/22 03:59:17.364309 Streaming remote backup
+2026-12-22T03:59:17.364476544Z INFO: 2026/12/22 03:59:17.364369 Adding data directory
+2026-12-22T04:00:20.738800424Z INFO: 2026/12/22 04:00:20.738638 maxTarSize exceeded. Closing this tar.
+2026-12-22T04:00:38.845948885Z INFO: 2026/12/22 04:00:38.845853 maxTarSize exceeded. Closing this tar.
+2026-12-22T04:01:32.395260928Z INFO: 2026/12/22 04:01:32.395086 maxTarSize exceeded. Closing this tar.
+2026-12-22T04:01:52.577640329Z INFO: 2026/12/22 04:01:52.577519 maxTarSize exceeded. Closing this tar.
+2026-12-22T04:02:10.120073635Z INFO: 2026/12/22 04:02:10.119934 maxTarSize exceeded. Closing this tar.
+2026-12-22T04:02:53.794783143Z INFO: 2026/12/22 04:02:53.794618 maxTarSize exceeded. Closing this tar.
+2026-12-22T04:03:46.216603841Z INFO: 2026/12/22 04:03:46.216234 maxTarSize exceeded. Closing this tar.
+2026-12-22T04:04:05.687801624Z INFO: 2026/12/22 04:04:05.687667 maxTarSize exceeded. Closing this tar.
+2026-12-22T04:04:22.959949189Z INFO: 2026/12/22 04:04:22.959830 maxTarSize exceeded. Closing this tar.
+2026-12-22T04:05:12.002270875Z INFO: 2026/12/22 04:05:12.002098 maxTarSize exceeded. Closing this tar.
+2026-12-22T04:05:51.012986559Z INFO: 2026/12/22 04:05:51.012868 maxTarSize exceeded. Closing this tar.
+2026-12-22T04:06:08.142481154Z INFO: 2026/12/22 04:06:08.142352 maxTarSize exceeded. Closing this tar.
+2026-12-22T04:06:28.064172151Z INFO: 2026/12/22 04:06:28.064040 maxTarSize exceeded. Closing this tar.
+2026-12-22T04:07:42.514273290Z INFO: 2026/12/22 04:07:42.514167 maxTarSize exceeded. Closing this tar.
+2026-12-22T04:08:10.220499975Z INFO: 2026/12/22 04:08:10.220357 maxTarSize exceeded. Closing this tar.
+2026-12-22T04:09:09.913763614Z INFO: 2026/12/22 04:09:09.913662 maxTarSize exceeded. Closing this tar.
+2026-12-22T04:09:32.387659299Z INFO: 2026/12/22 04:09:32.387530 maxTarSize exceeded. Closing this tar.
+2026-12-22T04:09:49.048891853Z INFO: 2026/12/22 04:09:49.048814 Finishing backup
+2026-12-22T04:09:49.048915256Z INFO: 2026/12/22 04:09:49.048832 If wal-g hangs during this step, please Postgres log file for details.
+2026-12-22T04:09:49.049132004Z INFO: 2026/12/22 04:09:49.049097 Updating metadata
+2026-12-22T04:09:49.049138304Z INFO: 2026/12/22 04:09:49.049114 Uploading metadata
+2026-12-22T04:09:50.204292763Z INFO: 2026/12/22 04:09:50.204188 Wrote backup with name base_0000000B0000008D000000F0
+2026-12-22T04:09:50.204328303Z INFO: 2026/12/22 04:09:50.204203 WAL journal counting mode is disabled: option is disabled

@@ -1,4 +1,4 @@
-"""Contracts of the WAL-G archiver manifests for CVAT PostgreSQL West and TimescaleDB West."""
+"""Contracts of the WAL-G archiver manifests of our West PostgreSQL databases."""
 
 from __future__ import annotations
 
@@ -11,8 +11,34 @@ import yaml
 ROOT = Path(__file__).resolve().parents[4]
 MANIFESTS = {
     "cvat-postgres-walg": ROOT / "vision/cvat/k8s/cvat-postgres-walg.yaml",
+    "ihv-alert-audit-postgres-walg": ROOT / "k8s/monitoring/alert-audit-postgres-walg.yaml",
+    "label-studio-postgres-walg": ROOT
+    / "vision/label-studio/k8s/label-studio-postgres-walg.yaml",
+    "map-postgis-west-walg": ROOT / "map/k8s/postgis-west-walg.yaml",
+    "thingsboard-native-postgres-walg": ROOT
+    / "sensors/thingsboard/k8s/native/postgres-walg.yaml",
     "thingsboard-timescaledb-walg": ROOT / "sensors/influxdb/runtime/timescaledb-walg.yaml",
 }
+# The CloudNativePG Cluster that each archive streams from, by manifest and Cluster name.
+CNPG_WRITERS = {
+    "ihv-alert-audit-postgres-walg": (
+        ROOT / "k8s/monitoring/alert-audit-postgres.yaml",
+        "ihv-alert-audit-postgres",
+    ),
+    "label-studio-postgres-walg": (
+        ROOT / "vision/label-studio/k8s/label-studio-postgres.yaml",
+        "label-studio-postgres",
+    ),
+    "map-postgis-west-walg": (
+        ROOT / "map/k8s/postgis-west-recovery-20261002.yaml",
+        "map-postgis-west-recovery-20261002",
+    ),
+    "thingsboard-native-postgres-walg": (
+        ROOT / "sensors/thingsboard/k8s/native/00-postgres.yaml",
+        "thingsboard-native-postgres",
+    ),
+}
+SIZE_UNITS = {"MB": 2**20, "GB": 2**30, "Mi": 2**20, "Gi": 2**30}
 SLOT_PATCH = ROOT / "sensors/influxdb/runtime/timescaledb-replication-source.patch.yaml"
 IMAGE_PREFIX = "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-wal-g@sha256:"
 # Settings that pick the database, the slot, and the archive. All three workloads share them.
@@ -146,3 +172,25 @@ def test_patroni_keeps_the_timescaledb_archive_slot() -> None:
     patch = yaml.safe_load(SLOT_PATCH.read_text(encoding="utf-8"))
 
     assert patch["spec"]["patroni"]["slots"][slot] == {"type": "physical"}
+
+
+def _bytes(size: str) -> int:
+    return int(size[:-2]) * SIZE_UNITS[size[-2:]]
+
+
+@pytest.mark.parametrize("name", sorted(CNPG_WRITERS))
+def test_a_cloudnativepg_writer_caps_the_archive_slot_below_its_wal_volume(name: str) -> None:
+    """Cap the slot's WAL, so a stopped receiver cannot fill the writer's WAL volume."""
+    path, cluster_name = CNPG_WRITERS[name]
+    (cluster,) = [
+        document
+        for document in yaml.safe_load_all(path.read_text(encoding="utf-8"))
+        if document["kind"] == "Cluster" and document["metadata"]["name"] == cluster_name
+    ]
+    parameters = cluster["spec"]["postgresql"]["parameters"]
+    receiver_host = _env(_workloads(name)[f"{name}-receiver"])["PGHOST"]["value"]
+
+    assert receiver_host.startswith(f"{cluster_name}-rw.{cluster['metadata']['namespace']}.")
+    cap = _bytes(parameters["max_slot_wal_keep_size"])
+    keep = _bytes(parameters.get("wal_keep_size", "0MB"))
+    assert max(cap, keep) <= _bytes(cluster["spec"]["walStorage"]["size"]) // 2

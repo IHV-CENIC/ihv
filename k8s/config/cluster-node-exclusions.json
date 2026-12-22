@@ -1303,6 +1303,10 @@
     "sensors/influxdb/runtime/timescaledb-walg.yaml",
     "sensors/thingsboard/k8s/regional/postgres-replicas.yaml",
     "vision/label-studio/k8s/label-studio-postgres.yaml",
-    "vision/label-studio/k8s/label-studio.yaml"
+    "vision/label-studio/k8s/label-studio.yaml",
+    "sensors/thingsboard/k8s/native/postgres-walg.yaml",
+    "map/k8s/postgis-west-walg.yaml",
+    "k8s/monitoring/alert-audit-postgres-walg.yaml",
+    "vision/label-studio/k8s/label-studio-postgres-walg.yaml"
   ]
 }

@@ -1,0 +1,25 @@
+04:28:18 CloudNativePG clusters and the barman archives they read
+ihv-cenic/cvat-postgres-east archive=- replica.enabled=- replica.primary=cvat-postgresql source=cvat-postgresql bootstrap=pg_basebackup hibernation=on
+ihv-cenic/cvat-postgres-pacific archive=- replica.enabled=- replica.primary=cvat-postgresql source=cvat-postgresql bootstrap=pg_basebackup hibernation=on
+ihv-cenic/cvat-postgres18-east archive=- replica.enabled=- replica.primary=cvat-postgresql source=cvat-postgresql bootstrap=pg_basebackup hibernation=off
+ihv-cenic/cvat-postgres18-pacific archive=- replica.enabled=- replica.primary=cvat-postgresql source=cvat-postgresql bootstrap=pg_basebackup hibernation=off
+ihv-cenic/ihv-alert-audit-postgres archive=s3://ihv-cenic/IHV/BACKUPS/cnpg-wal-trial/ihv-alert-audit-postgres replica.enabled=- replica.primary=ihv-alert-audit-postgres source=ihv-alert-audit-postgres-east bootstrap=initdb hibernation=off
+ihv-cenic/ihv-alert-audit-postgres-east archive=- replica.enabled=- replica.primary=ihv-alert-audit-postgres source=ihv-alert-audit-postgres bootstrap=pg_basebackup hibernation=off
+ihv-cenic/ihv-alert-audit-wal-restore-1211-r2 archive=- replica.enabled=- replica.primary=- source=- bootstrap=recovery hibernation=off
+  reads alert-audit-archive: s3://ihv-cenic/IHV/BACKUPS/cnpg-wal-trial/ihv-alert-audit-postgres
+ihv-cenic/label-studio-postgres archive=s3://ihv-cenic/IHV/BACKUPS/cnpg-wal/label-studio-postgres replica.enabled=- replica.primary=- source=- bootstrap=initdb hibernation=off
+ihv-cenic/map-postgis-east-recovery-20261116 archive=- replica.enabled=- replica.primary=map-postgis-west-recovery-20261002 source=map-postgis-west-recovery-20261002 bootstrap=pg_basebackup hibernation=off
+  reads map-postgis-west-recovery-20261002: s3://ihv-cenic/IHV/BACKUPS/cnpg-wal/map-postgis-west-recovery-20261002
+ihv-cenic/map-postgis-pacific-recovery-20261116 archive=- replica.enabled=- replica.primary=map-postgis-west-recovery-20261002 source=map-postgis-west-recovery-20261002 bootstrap=pg_basebackup hibernation=off
+ihv-cenic/map-postgis-west-recovery-20261002 archive=s3://ihv-cenic/IHV/BACKUPS/cnpg-wal/map-postgis-west-recovery-20261002 replica.enabled=- replica.primary=map-postgis-west-recovery-20261002 source=map-postgis-east bootstrap=pg_basebackup hibernation=off
+nrp-thingsboard/thingsboard-native-postgres archive=s3://ihv-cenic/IHV/BACKUPS/cnpg-wal/thingsboard-native-postgres replica.enabled=- replica.primary=- source=- bootstrap=initdb hibernation=off
+nrp-thingsboard/thingsboard-postgres-east archive=- replica.enabled=- replica.primary=thingsboard-native-postgres source=thingsboard-native-postgres bootstrap=pg_basebackup hibernation=off
+nrp-thingsboard/thingsboard-postgres-pacific archive=- replica.enabled=- replica.primary=thingsboard-native-postgres source=thingsboard-native-postgres bootstrap=pg_basebackup hibernation=on
+  reads thingsboard-native-postgres: s3://ihv-cenic/IHV/BACKUPS/cnpg-wal/thingsboard-native-postgres
+nrp-thingsboard/thingsboard-postgres-south-east archive=- replica.enabled=- replica.primary=thingsboard-native-postgres source=thingsboard-native-postgres bootstrap=pg_basebackup hibernation=on
+  reads thingsboard-native-postgres: s3://ihv-cenic/IHV/BACKUPS/cnpg-wal/thingsboard-native-postgres
+nrp-thingsboard/thingsboard-postgres-west-recovery archive=- replica.enabled=- replica.primary=thingsboard-native-postgres source=thingsboard-native-postgres bootstrap=pg_basebackup hibernation=off
+
+04:28:20 server dry run: set primary_slot_name on a replica cluster
+Warning: Native support for Barman Cloud backups and recovery is deprecated and will be completely removed in CloudNativePG 1.31.0. Found usage in: spec.externalClusters.3.barmanObjectStore. Please migrate existing clusters to the new Barman Cloud Plugin to ensure a smooth transition.
+The Cluster "map-postgis-east-recovery-20261116" is invalid: spec.postgresql.parameters.primary_slot_name: Invalid value: "ihv_east_copy": Can't set fixed configuration parameter

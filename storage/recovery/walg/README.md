@@ -11,22 +11,29 @@ December 22 covered failover, a receiver outage past the slot cap, and restores.
 | Check    | A CronJob runs `walg_archive_check.py` every 15 minutes. A failed run pages through `IHVCronJobRunFailed`.                     |
 
 The `ihv-wal-g` image (`Dockerfile.wal-g`) holds WAL-G v3.0.10, `psql`, and the check. The
-archived databases are in these manifests:
+archived databases are in these manifests. The backup times are UTC.
 
-| Database             | Manifest                                                                                                    | Backup        |
-| -------------------- | ----------------------------------------------------------------------------------------------------------- | ------------- |
-| CVAT PostgreSQL West | [`vision/cvat/k8s/cvat-postgres-walg.yaml`](../../../vision/cvat/k8s/cvat-postgres-walg.yaml)               | Daily, 10:17  |
-| TimescaleDB West     | [`sensors/influxdb/runtime/timescaledb-walg.yaml`](../../../sensors/influxdb/runtime/timescaledb-walg.yaml) | Sunday, 10:17 |
+| Database             | Manifest                                                                                                                      | Backup        |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| CVAT PostgreSQL West | [`vision/cvat/k8s/cvat-postgres-walg.yaml`](../../../vision/cvat/k8s/cvat-postgres-walg.yaml)                                 | Daily, 10:17  |
+| TimescaleDB West     | [`sensors/influxdb/runtime/timescaledb-walg.yaml`](../../../sensors/influxdb/runtime/timescaledb-walg.yaml)                   | Sunday, 10:17 |
+| ThingsBoard native   | [`sensors/thingsboard/k8s/native/postgres-walg.yaml`](../../../sensors/thingsboard/k8s/native/postgres-walg.yaml)             | Sunday, 11:17 |
+| Map PostGIS West     | [`map/k8s/postgis-west-walg.yaml`](../../../map/k8s/postgis-west-walg.yaml)                                                   | Sunday, 12:17 |
+| Alert audit          | [`k8s/monitoring/alert-audit-postgres-walg.yaml`](../../../k8s/monitoring/alert-audit-postgres-walg.yaml)                     | Sunday, 10:47 |
+| Label Studio         | [`vision/label-studio/k8s/label-studio-postgres-walg.yaml`](../../../vision/label-studio/k8s/label-studio-postgres-walg.yaml) | Sunday, 11:47 |
 
 ## Add a database
 
 1. Give the replication role `pg_read_all_settings`. The remote backup reads `data_directory`.
 2. Set `max_slot_wal_keep_size` on the primary. It limits the WAL that the slot keeps during a
-   receiver outage.
+   receiver outage. Keep it at or below half of the WAL volume. On CloudNativePG, set it in
+   `spec.postgresql.parameters`. The operator reloads the value with no restart.
 3. Set `archive_timeout`. The receiver writes only finished segments, so this value limits how
-   far the archive can fall behind a quiet primary.
+   far the archive can fall behind a quiet primary. CloudNativePG sets 5 min by default.
 4. On Patroni, declare the slot in `patroni.slots`. Patroni drops a slot that it does not
-   manage.
+   manage. On CloudNativePG, the receiver makes the slot, and the operator copies it to the
+   standbys of the same cluster. A new primary then keeps the slot after a failover. A replica
+   cluster cannot hold a slot on its source, because `primary_slot_name` is a fixed parameter.
 5. Copy a manifest above. Change the connection, the credentials, and `WALG_S3_PREFIX`.
 6. Add the CronJobs to `k8s/monitoring/ihv-cronjob-alerts.yaml` and
    `k8s/monitoring/MONITOR_COVERAGE.md`. Add the manifest to the `targets` of

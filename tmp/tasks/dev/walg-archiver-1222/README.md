@@ -146,3 +146,52 @@ Certificate specs and the object list ([objects](qual-delete/objects-before.txt)
 | 03:46:45   | We deleted the Certificate and its server Secret. No `walg-qual` object is left.                                                                                                                                     |
 
 [Delete log](qual-delete/delete.log)
+
+## CloudNativePG archives
+
+We approved the move on December 22, because CloudNativePG 1.31.0 removes the in-tree barman
+archive. In phase 1, WAL-G runs next to barman on the four clusters. No database restarted.
+[`enable.sh`](cnpg/enable.sh) gives the replication role `pg_read_all_settings` and applies
+each manifest after a server dry run. It waits until the receiver holds the slot, and it runs
+the first base backup. It applies the check CronJob only after that backup, because the check
+fails on an archive with no base backup.
+
+Label Studio had no slot cap. At 03:58:22 we set `max_slot_wal_keep_size` to 2GB in the Cluster
+spec. The operator reloaded the value, and the postmaster start time stayed at December 21
+04:31 UTC. The other three clusters already capped the slot at 4GB or 2GB. Each cluster keeps
+the operator's default `archive_timeout` of 5 min.
+
+| Database           | Grant    | Slot active | First base backup                                                      | Check            |
+| ------------------ | -------- | ----------- | ---------------------------------------------------------------------- | ---------------- |
+| ThingsBoard native | 03:58:24 | 03:58:50    | `base_0000000B0000008D000000F0`, 14.58 GB (3.54 GB stored) in 10.7 min | Passed, 04:10:06 |
+| Label Studio       | 03:58:26 | 03:58:52    | `base_000000010000000000000023`, 0.04 GB in 11 s                       | Passed, 04:10:11 |
+| Map PostGIS West   | 04:14:00 | 04:14:18    | `base_000000100000007500000014`, 15.96 GB (2.35 GB stored) in 35.7 min | Passed, 04:50:28 |
+| Alert audit        | 04:14:02 | 04:14:19    | `base_000000050000001600000093`, 0.04 GB in 25 s                       | Passed, 04:50:30 |
+
+The Map PostGIS West and alert audit receivers started after the rolling restarts of
+[node-restarts-1222](../../k8s/node-restarts-1222/README.md) ended at 04:13:21. Records:
+[first run](cnpg/enable-1.log), [second run](cnpg/enable-2.log), state
+[before](cnpg/live-before-0358.txt) and [after](cnpg/live-after-0358.txt) the first run, and
+[before](cnpg/live-before-0413.txt) and [after](cnpg/live-after-0413.txt) the second run. The
+Pod start times, restart counts, and postmaster start times did not change.
+
+### Slots and replica clusters
+
+The operator copies the slot `ihv_walg_archive` to the standbys of the same cluster. There the
+slot is inactive and reserved, so a new primary keeps it after a failover
+([standbys](cnpg/standby-slots.txt)). A replica cluster in another region cannot hold a slot on
+its source. CloudNativePG fixes `primary_slot_name`, and a server dry run that set it failed
+with "Can't set fixed configuration parameter". Such a copy streams with no slot. When its
+source no longer keeps the WAL that it needs, it catches up only from the barman archive
+([clusters](cnpg/replica-sources.txt)):
+
+| Archive            | Copies that read it                                                                                      |
+| ------------------ | -------------------------------------------------------------------------------------------------------- |
+| ThingsBoard native | `thingsboard-postgres-pacific` and `thingsboard-postgres-south-east`, both hibernated                    |
+| Map PostGIS West   | `map-postgis-east-recovery-20261116`, running                                                            |
+| Alert audit        | The drill cluster `ihv-alert-audit-wal-restore-1211-r2` restored from it once, and it no longer reads it |
+| Label Studio       | None                                                                                                     |
+
+Phase 2 removes `barmanObjectStore`. For alert audit and Label Studio, no running copy needs
+the barman archive. For ThingsBoard native and Map PostGIS West, the copies lose their catch-up
+path, so phase 2 waits for our choice.
