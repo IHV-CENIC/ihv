@@ -14,6 +14,13 @@
   RTK-fixed control. H2 `_005` flew the same plot with RTK. Its maps have continuous rows at
   the true spacing, but its positions hold the block, and two offset passes leave the rows 3°
   to 5° off. [Trials](tmp/tasks/map/catalog-pose-trial-1221/README.md#nadir-scope)
+- We published the regenerated H2 2025-08-29 `_006` orthophoto (−27.15° heading offset) over
+  the old map, after an archive copy of its 1,682 published objects under
+  `_backups/catalog-pose-fix-1221/`. The catalog record and the STAC item now carry the new
+  bbox and 5.72% H2 coverage. The map stays hidden in the map UI, because the plot is under 50
+  m on each side. The pose gate now tests each set against a heading line over capture time, so
+  a set whose tags drift in flight can pass.
+  [Publish record](tmp/tasks/map/catalog-pose-trial-1221/README.md#h2-2025-08-29-_006-publish)
 - The CVAT WAL-G base backup runs weekly, on Sunday at 09:17 UTC, by our retention policy of
   December 22: a weekly base backup, at least 30 days of backups and WAL, and a monthly restore
   check before older backups go.

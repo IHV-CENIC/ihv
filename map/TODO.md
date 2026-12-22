@@ -680,9 +680,12 @@ done.
   the tags, so a set whose tags drift also needs a heading offset at the dataset stage. H2
   `_006` with −27.15° gives rows at −0.8° against −0.9° on the control. H2 `_005` flew the same
   plot with RTK, and its positions hold the block: two offset passes leave its rows 3° to 5°
-  off. Next: finish the Ca-Cc `_001` trial, and test drifting sets on the RMS about a time line
-  instead of the 3° spread. Wait: our choice of the production offset mechanism, our choice for
-  `_005` and the two joint products, and per-set replace approval after an archive copy.
+  off. The pose gate now tests each set against a heading line over capture time. We published
+  the H2 `_006` −27.15° map on December 21 after an archive copy, and both H2 maps stay hidden
+  in the map UI (under 50 m). Next: publish `_005` with the −11.03° map, finish the Ca-Cc
+  `_001` and Cd repair trials, and run the Big joint trial when a 32 CPU us-west node is free.
+  Wait: our choice of the `_005` map, our review of each before/after map, per-set replace
+  approval, and our choice of the production offset mechanism.
   [Catalog survey](../tmp/tasks/map/catalog-heading-survey-1221/README.md),
   [trials](../tmp/tasks/map/catalog-pose-trial-1221/README.md)
 

@@ -223,7 +223,7 @@ smear in the centre is gone. The stretch of the σ 2° map is gone too. The rows
 off the control, the turn of the published map behind the survey median.
 `trial-h2-0829-006-pose-1221-off27` adds the measured 4.4° (offset −27.15°).
 
-The −27.15° trial ended with exit 0 (sparse 676 s, dense 1,592 s, sparse files unchanged;
+The −27.15° trial ended with exit 0 (sparse 676 s, dense 1,592 s, sparse files unchanged, logs
 [h2-off27-process.log](h2-off27-process.log),
 [h2-off27-pose-gate.json](h2-off27-pose-gate.json)). Its rows run at −0.8°, against −0.9° on
 the control, with 1.948 m spacing ([look/h2off27/h2-montage.jpg](look/h2off27/h2-montage.jpg),
@@ -287,7 +287,7 @@ The spread test of the gate is wrong for a set whose tags drift, because the ima
 camera away from the median to its true heading. For drifting sets the gate must test the RMS
 about a time line instead.
 
-The dense stages ran in 707 s with exit 0 and sparse files unchanged (sparse 315 s;
+The dense stages ran in 707 s with exit 0 and sparse files unchanged (sparse 315 s, log
 [h2-005-off-process.log](h2-005-off-process.log)).
 [look/h2005/h2-montage.jpg](look/h2005/h2-montage.jpg) sets the trial beside the published map
 and the RTK-fixed 2026-07-20 `_006` control ([row_angle_h2005.txt](row_angle_h2005.txt)):
@@ -306,7 +306,7 @@ block heading. The published map of this RTK-fixed set is turned as well, so a s
 not a safe offset source even with RTK.
 
 `trial-h2-0829-005-pose-1221-off15` repeats the run with the measured 4.4° added (−15.43°). It
-ended with exit 0 (sparse 641 s, dense 1,661 s, sparse files unchanged;
+ended with exit 0 (sparse 641 s, dense 1,661 s, sparse files unchanged, logs
 [h2-005-off15-process.log](h2-005-off15-process.log),
 [h2-005-off15-pose-gate.json](h2-005-off15-pose-gate.json)). On one new grid
 ([look/h2005b/h2-montage.jpg](look/h2005b/h2-montage.jpg),
@@ -336,3 +336,81 @@ continuous rows at the true spacing, unlike the published map.
 `trial-cacc-0807-001-pose-1221` runs the recipe without an offset. Its 1,948 files and 18.3 GiB
 give the full profile, which found no near node at 20:03 PT. The trial uses the balanced
 profile (16 CPU, 192 GiB) in us-mountain.
+
+The first Pod started on a Montana node and stalled on reads from the West claim. In 33 min it
+used 0.02 cores and loaded no images. We saved its logs
+([trial-cacc-0807-001-pose-1221-first-process.log](trial-cacc-0807-001-pose-1221-first-process.log)),
+deleted the Job, and started `trial-cacc-0807-001-pose-1221-w` in us-west. That run reached the
+dense stage on chi-dgx-node04 at 22:00 PT. The first workspace (19 GB of images) stays until
+the review.
+
+## Time-line gate
+
+A set that drifts in flight fails a gate on the set median, even when the poses are good. The
+gate now fits the heading difference (reconstruction minus tag) against capture time from the
+`DJI_YYYYMMDDHHMMSS_` name stamp. A second fit drops cameras more than 10° from the first line.
+A camera is bad when it is more than 20° from the line, or its tilt is more than 20° off the
+tag. The set passes with no bad cameras, at least 95% of cameras within 3° of the line, and at
+least 95% of cameras kept. [pose_gate.py](pose_gate.py) holds the gate, and
+[gate_rescore.txt](gate_rescore.txt) scores the saved gates both ways:
+
+| Record                   | Within 3° of median | Within 3° of line |   RMS | Old  | New  |
+| ------------------------ | ------------------: | ----------------: | ----: | ---- | ---- |
+| H2 `_006` σ 2°           |               0.552 |             0.875 | 1.85° | fail | fail |
+| H2 `_006` σ 0.5°         |               0.594 |             0.880 | 1.87° | fail | fail |
+| H2 `_006` offset −22.75° |               0.557 |             0.969 | 1.26° | fail | pass |
+| H2 `_006` offset −27.15° |               0.526 |             0.953 | 1.31° | fail | pass |
+| H2 `_005` offset −11.03° |               0.813 |             0.973 | 1.19° | fail | pass |
+| H2 `_005` offset −15.43° |               0.827 |             0.933 | 1.60° | fail | fail |
+
+## H2 2025-08-29 `_006` publish
+
+We replaced the published `_006` map with the −27.15° trial map on December 21. No publish path
+replaces an occupied key, so [publish_fix.py](publish_fix.py) writes a one-off Job
+(`catalog-pose-publish-h2-006-1221`, [publish-h2-006.log](publish-h2-006.log)):
+
+1. Copy the published prefix to `_backups/catalog-pose-fix-1221/` and compare the key and size
+   lists. The archive holds 1,682 objects and 17,238,502,539 bytes. Its list is
+   `_backups/catalog-pose-fix-1221/manifests/`.
+2. Build the COG with the production options (DEFLATE, predictor 2, 512 px blocks, average
+   overviews). The COG has 4,310,296,077 bytes, 16,967 × 15,710 px, and five bands.
+3. Copy the trial outputs (orthophoto, reconstructions, image lists, gate, logs) to
+   `derivatives/odm-pose-1221/` under the published prefix.
+4. Copy the COG over `odm_orthophoto.cog.tif`, compare the size, and read it back over public
+   HTTPS.
+
+The first Pod was evicted at step 2, because the 40 GiB work volume counts against the
+container storage limit of 2 GiB. The archive was complete and the published COG was unchanged.
+The second Pod used a 40 GiB request and a 48 GiB limit, kept the matching archive, and
+finished at 21:52 PT.
+
+[catalog_swap.py](catalog_swap.py) then updated the catalog record and the STAC item in
+`map-dagster-webserver`. It measures bbox, geometry, and boundary coverage from the new COG
+with the production functions. A dry run on the old COG gave the stored coverage (5.29%) back.
+The write changed bbox, geometry, coverage (5.72%), processed date, and processing metadata,
+and both read-backs matched
+([catalog-swap-h2-006-write.jsonl](catalog-swap-h2-006-write.jsonl)).
+
+We restarted `deployment/map-titiler`, because TiTiler caches the file in each process. For
+about three minutes after the restart, `/titiler/cog/info` through the frontend gave 504 and
+the new Pod logged no request. After that, the same call took 0.4 s and gave the new bounds
+([publish-h2-006-verify.txt](publish-h2-006-verify.txt),
+[stac-item-h2-006-after.json](stac-item-h2-006-after.json)).
+
+The plot is 29.9 × 27.8 m. The map UI hides a map with both sides under 50 m
+(`isTinyOrthomosaicCog`), and we keep both H2 maps hidden.
+
+## Combined products
+
+The Big-1 to Big-4 2026-07-27 product joins three cross-block folders (7,748 four-band files,
+1,937 shots). `trial-big-0727-joint-pose-1221` needs the full profile (32 CPU, 320 GiB) in
+us-west and waits for a free node. The Cd 2025-12-13 contribution repair joins the `_003` and
+`_004` folders (2,416 files, the same 604 shots as the clean `images` product).
+`trial-cd1213-repair-pose-1221` runs with the balanced profile and reached reconstruction at
+22:00 PT.
+
+## Review page
+
+[review_page.py](review_page.py) writes `../aug7-ortho-review-1221/catalog-fix.html` with the
+published map, the trial maps, and a clean control of each set on one grid. We delete no trial
+workspace until the review of each set.
