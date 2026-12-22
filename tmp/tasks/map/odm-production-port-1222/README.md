@@ -57,18 +57,96 @@ Our recommendation: 1(a), 2(a), 3(a), and 4. The fixes reach every set through o
 image, and the recipe stays an explicit choice for each set with a recorded offset. The gate
 stops a bad sparse model before the dense stage, which took 7.5 hours on the Big July 27 set.
 
+## Answers of December 22
+
+The repository analysis session relayed our answers on December 22.
+
+1. **Image: (a).** Every direct ODM Job, metadata and processor, runs on one pinned `ihv-odm`
+   digest. The rotation prior stays off unless a set turns it on.
+2. **When the recipe runs: (b) for now.** The recipe is the default for nadir M3M multispectral
+   sets. An oblique set gets it only after the
+   [oblique trials](../catalog-quality-1222/README.md#oblique-trials) show consistent ortho
+   quality.
+3. **Heading offset: (b).** Production measures the offset and applies it. A set whose
+   correction is not straightforward gets a review flag and no automatic offset.
+4. **Pose gate.** We have no explicit answer. The design keeps the gate as we recommended, and
+   we confirm it with the next review.
+
+### Nadir test
+
+A set is nadir when the median `GimbalPitchDegree` of its band images is −80° or lower. Our
+nadir sets fly at −90°, and the oblique trial sets at −60° and −45°.
+
+### Process flow of a recipe set
+
+1. The metadata Job runs the dataset stage on `ihv-odm`, as every set does after answer 1.
+2. A measurement pass runs the opensfm stage with the production options: incremental SfM and
+   no prior. This is the pass that the catalog survey measured on the published sets, so the
+   limits below apply to it.
+3. The heading check fits reconstructed minus tag heading against capture time, from the
+   `utc_time` of `images.json`, as the
+   [time-line gate](../catalog-pose-trial-1221/README.md#time-line-gate) does. It writes
+   `heading-check.json` with each test and its value.
+4. A set that fails a test ends the Job with a review failure before any change to
+   `images.json`. The direct batch retries a failed entry only with an operator token and
+   reason, so the flag stays until our review.
+5. A straightforward set gets the median offset in `images.json` through `heading_offset.py`.
+   The opensfm stage then runs again from an empty `opensfm` folder with
+   `--sfm-algorithm triangulation` and `IHV_OPENSFM_CONFIG`
+   (`triangulation_min_ray_angle: 3.0`, `triangulation_threshold: 0.06`,
+   `ihv_rotation_prior_sd_degrees: 2`).
+6. `pose_gate.py` tests that reconstruction. A failed gate ends the Job before the dense stage.
+7. The dense stages resume at openmvs, and the Job fails if ODM rewrites the sparse files.
+
+### Limits of a straightforward correction
+
+The [drift timeline](../catalog-pose-trial-1221/README.md#when-the-drift-occurs) fits 151
+surveyed sets: 136 have no drift or broken flag, 6 drift, and 9 have broken poses. The limits
+sit above 95% of the 136 sets and below the drifting and broken sets where a test separates
+them.
+
+| Test                                     | Limit          | 136 sets, 95th percentile (max) | Drifting sets | Broken sets  |
+| ---------------------------------------- | -------------- | ------------------------------- | ------------- | ------------ |
+| Change along the time line               | 3.0° or less   | 2.1° (3.0°)                     | 3.2° to 22.1° | 1.7° or more |
+| Cameras more than 10° off the line       | 5% or less     | 1% (18%)                        | 0% to 15%     | 22% or more  |
+| RMS about the line                       | 2.0° or less   | 1.8° (3.4°)                     | 1.0° to 3.2°  | 0.6° or more |
+| Size of the median offset                | 3.0° or less   | 1.95° (4.65°)                   | 2.5° to 22.5° | 0.8° or more |
+| RMS drop when heading terms join the fit | less than 0.5° | 0.1° or less on 6 clean fits    | 0.0° to 0.6°  |              |
+| Band images in the reconstruction        | 95% or more    | gate limit                      |               |              |
+
+- The change limit is the 3° rule that the timeline already uses to name a drifting set.
+- The outlier limit separates the broken sets. The two sets above 5% among the 136 are the Big
+  2026-07-27 joint set (18%) and Cd 2025-12-17 `_014` (16%). The regeneration list has the
+  first, and the survey found broken cameras in the second.
+- The RMS limit flags only the same two sets among the 136 (3.4° and 2.5°).
+- The offset limit flags H2 2025-08-28 `_004` (4.4°, flat) and the Big joint set (4.7°). The
+  survey lists `_004` as an offset set. No flat set with an offset above 3° has a trial yet, so
+  these sets get the review flag until one shows that the measured offset holds.
+- The heading terms (sin h, cos h, sin 2h, cos 2h) test for a different offset on each flight
+  direction. A mapping mission flies its lines in alternate directions, so a line-dependent
+  offset shows as a heading term. Only the
+  [drift fits](../catalog-pose-trial-1221/README.md#drift-within-a-flight) have this measure,
+  for 15 sets, so the limit leaves a margin over the clean maximum of 0.1°.
+
+The H2 2025-08-29 trials showed that the survey median of a drifting set can be 4.4° from the
+true heading on a small plot. These limits flag every set of that kind, so the automatic path
+covers only flat sets with a small offset.
+
 ## Work after the choice
 
-1. Pin the `ihv-odm` digest in `batch_process_job.py` and add it to the image pin report.
-2. Add the recipe fields to the batch entry contract, and render the recipe options,
-   `IHV_OPENSFM_CONFIG`, the offset step, the gate, and the sparse checksum in the process
-   script.
-3. Add `pose_gate.py` and `heading_offset.py` to `ingestion/odm/image/`, with tests. In the
-   same change, point `gen_catalog_trial.py` at the new paths so only one copy exists. The
-   rendered trial manifests stay unchanged, because they are records with embedded copies.
-4. Copy both scripts into the `ihv-odm` image, as
-   `ingestion/deploy/odm/k8s/Dockerfile.odm-layer` copies `patch_odm.py`. Then the pinned
-   digest carries the gate code, and the process script calls it by path with no embedded
-   Python.
+1. Add `pose_gate.py`, `heading_offset.py`, and a new `heading_check.py` (measurement and
+   limits) to `ingestion/odm/image/`, with tests. In the same change, point
+   `gen_catalog_trial.py` at the new paths so only one copy exists. The rendered trial
+   manifests stay unchanged, because they are records with embedded copies.
+2. Copy the three scripts into the `ihv-odm` image, as
+   `ingestion/deploy/odm/k8s/Dockerfile.odm-layer` copies `patch_odm.py`, and publish it.
+3. Pin that digest as `DIRECT_ODM_PROCESS_IMAGE`, which the metadata Job also uses, and add it
+   to the image pin report.
+4. Render the recipe in the process script of M3M multispectral sets: the nadir test, the
+   measurement pass, the heading check, the offset, the triangulation pass, the gate, and the
+   sparse checksum. An optional `pose_recipe` field of the approved entry turns the recipe on
+   for an oblique set or off for a nadir set after our review.
 5. Extend `test_batch_jobs.py` and `test_batch_retries.py` for the image and the recipe.
-6. Qualify on one small nadir set through Dagster before the first production use.
+6. Roll out the Dagster image with the new code, after we coordinate the restart.
+7. Qualify on one small nadir set through Dagster before the first production use. The run
+   waits for our approval.
