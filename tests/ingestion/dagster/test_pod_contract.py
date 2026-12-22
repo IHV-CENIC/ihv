@@ -167,8 +167,7 @@ def test_dagster_runtime_image_includes_ps_and_sorted_set_pod_cap() -> None:
     ]["required_during_scheduling_ignored_during_execution"]["node_selector_terms"][0][
         "match_expressions"
     ][0]["values"]
-    assert "k8s-chase-ci-05.calit2.optiputer.net" in run_avoid_nodes
-    assert "gpu-17.nrp.mghpcc.org" in run_avoid_nodes
+    assert run_avoid_nodes == load_manifest(MANIFEST)["profiles"]["dagster-runs"]
 
 
 def test_run_pod_health_cronjob_avoids_known_unstable_nodes() -> None:
