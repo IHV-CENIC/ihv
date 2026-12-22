@@ -19,7 +19,9 @@ cronjob = next(
     doc for doc in yaml.safe_load_all(manifest.read_text()) if doc and doc["kind"] == "CronJob"
 )
 template = cronjob["spec"]["jobTemplate"]["spec"]["template"]
-template.setdefault("metadata", {}).setdefault("labels", {})["app.kubernetes.io/component"] = "probe"
+template.setdefault("metadata", {}).setdefault("labels", {})["app.kubernetes.io/component"] = (
+    "probe"
+)
 pod = template["spec"]
 pod["initContainers"][0]["image"] = image
 container = pod["containers"][0]
