@@ -2,6 +2,7 @@ storage/recovery/central_s3_redirects.py
 storage/recovery/mirror/regional_s3_artifact_copy.sh
 storage/recovery/mirror/regional_s3_artifact_readback.sh
 storage/recovery/mirror/regional_s3_artifact_repair.py
+storage/recovery/mirror/s3_bucket_mirror.sh
 storage/recovery/mirror/shared_media_destination.py
 storage/recovery/mirror/shared_media_mirror.py
 storage/recovery/mirror/shared_media_proofs.py
