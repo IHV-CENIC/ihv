@@ -321,6 +321,30 @@ CloudNativePG reads the PostgreSQL version from the image tag, so the new image 
 `18.6-ihv.2` after its publish. The West writer and the two replicas move to it one switchover
 at a time, after we approve.
 
+### Batch 4: splat pins and two holds
+
+| Finding                                               | Decision                                                |
+| ----------------------------------------------------- | ------------------------------------------------------- |
+| `pyyaml` 6.0.3 in the COLMAP runner and splat trainer | raised to 6.0.5, which has CPython 3.10 and 3.12 wheels |
+| OpenCV 4.10.0.84 in the splat trainer                 | hold: Nerfstudio 1.1.5 requires that version            |
+| `s3transfer` 0.17.1 in the alert-audit backup image   | hold: Alpine `py3-boto3` 1.43.6 requires 0.17           |
+
+Nerfstudio 1.1.5 is the newest release on PyPI, and it requires `opencv-python-headless`
+4.10.0.84. The trainer keeps `opencv-python` on the same version with NumPy 1.26. The two
+OpenCV holds end with a Nerfstudio release that allows OpenCV 5. The `s3transfer` hold names
+only `==0.17.1`, so the 0.19.3 pin in `vision/` stays open. Each hold has a review date of
+March 22.
+
+The splat images take `pyyaml` 6.0.5 at their next build. No splat image build or run started.
+
+| Kind   | Open before | Open after | Held after |
+| ------ | ----------- | ---------- | ---------- |
+| `pypi` | 54          | 50         | 7          |
+
+38 of the 50 are only in `vision/` files. The other 12 are in the speech image
+`Dockerfile.field-capture-stt`, the Nerfstudio notebook image, two notebook requirement files,
+and `Dockerfile.s3-mirror`, which another session is changing now.
+
 ## Admin change watch
 
 [`k8s/monitoring/admin_change_watch.py`](../../../../k8s/monitoring/admin_change_watch.py) has

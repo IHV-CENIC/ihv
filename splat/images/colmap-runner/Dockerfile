@@ -66,7 +66,7 @@ RUN sh /usr/local/src/install_aws_cli.sh \
 
 # The guided matching and held-out audit stages use NumPy. Admission binds loss masks with Pillow.
 RUN PIP_ROOT_USER_ACTION=ignore python3 -m pip install --break-system-packages --no-cache-dir \
-    pyyaml==6.0.3 \
+    pyyaml==6.0.5 \
     numpy==2.5.5 \
     pillow==13.0.0
 

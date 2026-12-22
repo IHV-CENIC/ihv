@@ -159,7 +159,10 @@ done.
     Next: publish `ihv-map-postgis` and tag it `18.6-ihv.2`. The switchovers wait for our
     approval.
     [Batch 3](tmp/tasks/k8s/version-audit-1222/README.md#batch-3-postgis-archive-pins)
-  - [ ] Next batches: 54 open PyPI findings, 38 of them only in `vision/` files, the remaining
+  - [x] Splat pins and two holds: `pyyaml` 6.0.5 in both splat images, and holds for OpenCV
+        4.10.0.84, which Nerfstudio 1.1.5 requires, and the Alpine `s3transfer` 0.17.1.
+        [Batch 4](tmp/tasks/k8s/version-audit-1222/README.md#batch-4-splat-pins-and-two-holds)
+  - [ ] Next batches: 50 open PyPI findings, 38 of them only in `vision/` files, the remaining
         npm dependencies, and the image tags. Each rollout waits for our approval.
 
 - [/] Add a watch for admin changes to our workloads. NRP admins can stop or change Pods that

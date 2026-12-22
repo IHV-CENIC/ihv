@@ -75,6 +75,25 @@
       "review": "2027-03-22"
     },
     {
+      "kind": "pypi",
+      "name": "s3transfer",
+      "version": "==0.17.1",
+      "reason": "The alert-audit backup image takes boto3 1.43.6 and botocore from Alpine, and that boto3 requires s3transfer 0.17. pip replaces only the older Alpine s3transfer. We move with the Alpine py3-boto3 package.",
+      "review": "2027-03-22"
+    },
+    {
+      "kind": "pypi",
+      "name": "opencv-python",
+      "reason": "Nerfstudio 1.1.5, the newest release, requires opencv-python-headless 4.10.0.84, and the splat trainer keeps opencv-python on the same version with NumPy 1.26. We move with a Nerfstudio release that allows OpenCV 5.",
+      "review": "2027-03-22"
+    },
+    {
+      "kind": "pypi",
+      "name": "opencv-python-headless",
+      "reason": "Nerfstudio 1.1.5, the newest release, requires opencv-python-headless 4.10.0.84, and the splat trainer keeps opencv-python on the same version with NumPy 1.26. We move with a Nerfstudio release that allows OpenCV 5.",
+      "review": "2027-03-22"
+    },
+    {
       "kind": "vulnerability",
       "name": "PyPI:pillow",
       "version": "13.0.0",

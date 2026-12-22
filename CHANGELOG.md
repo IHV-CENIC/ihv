@@ -2,6 +2,11 @@
 
 ## 2026-12-22
 
+- Raised `pyyaml` to 6.0.5 in the COLMAP runner and splat trainer images. Added holds for
+  OpenCV 4.10.0.84, which Nerfstudio 1.1.5 requires, and for the `s3transfer` 0.17.1 that
+  Alpine `py3-boto3` 1.43.6 requires in the alert-audit backup image. The audit has 50 open
+  PyPI findings and 7 held.
+  [Batch 4](tmp/tasks/k8s/version-audit-1222/README.md#batch-4-splat-pins-and-two-holds)
 - The West `ihv-cenic` bucket gets a whole-bucket mirror in the East pool.
   `storage/recovery/mirror/s3_bucket_mirror.sh` in the `ihv-s3-mirror` image copies every West
   object to the private, versioned East bucket `ihv-cenic-mirror` with `rclone copy`, which
