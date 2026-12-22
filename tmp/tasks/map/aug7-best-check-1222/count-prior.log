@@ -1,0 +1,39 @@
+{"downloaded_bytes": 8073605814, "seconds": 10.654071569442749}
+{"windows": 50, "of": 187, "seconds": 12}
+{"windows": 100, "of": 187, "seconds": 13}
+{"windows": 150, "of": 187, "seconds": 14}
+{"windows": 187, "of": 187, "seconds": 15}
+{
+ "script_sha256": "a3683fa72549163eacc5cdc5611e7aac35ef28f4495c7ae161891d0d8b427e81",
+ "B North": {
+  "inside": 456435235,
+  "valid": 456374911,
+  "bands": {
+   "red": {
+    "not_finite": 0,
+    "zero": 0
+   },
+   "green": {
+    "not_finite": 0,
+    "zero": 0
+   },
+   "band3": {
+    "not_finite": 0,
+    "zero": 0
+   },
+   "band4": {
+    "not_finite": 0,
+    "zero": 0
+   }
+  },
+  "valid_fraction": 0.9998678366712859,
+  "invalid_m2": 3.785,
+  "block_m2": 28637.44,
+  "covered_m2": 28637.44,
+  "valid_of_block": 0.9998678484161411,
+  "gap_regions": {
+   "edge": 3,
+   "internal": 0
+  }
+ }
+}

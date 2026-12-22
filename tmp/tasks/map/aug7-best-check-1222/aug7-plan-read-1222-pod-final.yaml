@@ -1,0 +1,184 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  annotations:
+    cni.projectcalico.org/containerID: 037c2e7cc0958d0eadf23127e4bcd4bb8891e19fb84cd892b41659cb7588bfde
+    cni.projectcalico.org/podIP: 10.244.197.157/32
+    cni.projectcalico.org/podIPs: 10.244.197.157/32,fdf0:17b3:c3ec:1f79:10::95/128
+    nrp.ai/username: http://cilogon.org/serverE/users/415358
+  creationTimestamp: "2026-12-22T16:07:27Z"
+  generation: 1
+  labels:
+    app.kubernetes.io/component: map-trial
+    app.kubernetes.io/name: odm-ortho-review
+    topology.kubernetes.io/region: us-west
+    topology.kubernetes.io/zone: ucsd
+  name: aug7-plan-read-1222
+  namespace: ihv-cenic
+  resourceVersion: "16076192065"
+  uid: bcd3c635-cb22-4111-be00-ec8d2f024409
+spec:
+  activeDeadlineSeconds: 3600
+  affinity:
+    nodeAffinity:
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - preference:
+            matchExpressions:
+              - key: topology.kubernetes.io/region
+                operator: In
+                values:
+                  - us-west
+          weight: 100
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: NotIn
+                values:
+                  - dtn-sp.testbeds.rnp.br
+                  - gpu-17.nrp.mghpcc.org
+                  - hcc-chase-shor-c4705.unl.edu
+                  - hpc-nrp-g1.nmsu.edu
+                  - k8s-a100-01.suncorridor.org
+                  - k8s-chase-ci-05.calit2.optiputer.net
+                  - msu-nrp.aglt2.org
+                  - nautilus-it-gpu05.fullerton.edu
+                  - nautilus-it-gpu06.fullerton.edu
+                  - nrp-c11.nysernet.org
+                  - nrp-c17.nysernet.org
+                  - pas.loui.net.internet2.edu
+                  - ren-gp-argo-01.madren.org
+                  - ry-gpu-08.sdsc.optiputer.net
+                  - ucm-fiona01.ucmerced.edu
+  automountServiceAccountToken: false
+  containers:
+    - command:
+        - sleep
+        - "3500"
+      env:
+        - name: NVIDIA_VISIBLE_DEVICES
+          value: void
+      image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:8e37ce9dfc017efbb23f6e90b4d8ca477bb3f93b1671b2f5b9de2bdd041ded83
+      imagePullPolicy: IfNotPresent
+      name: reader
+      resources:
+        limits:
+          cpu: "2"
+          ephemeral-storage: 2Gi
+          memory: 12Gi
+        requests:
+          cpu: "2"
+          ephemeral-storage: 1Gi
+          memory: 12Gi
+      securityContext:
+        allowPrivilegeEscalation: false
+      terminationMessagePath: /dev/termination-log
+      terminationMessagePolicy: File
+      volumeMounts:
+        - mountPath: /data
+          name: data
+          readOnly: true
+  dnsPolicy: ClusterFirst
+  enableServiceLinks: true
+  nodeName: k8s-chase-ci-07.calit2.optiputer.net
+  preemptionPolicy: PreemptLowerPriority
+  priority: 0
+  restartPolicy: Never
+  schedulerName: default-scheduler
+  securityContext:
+    seccompProfile:
+      type: RuntimeDefault
+  serviceAccount: default
+  serviceAccountName: default
+  terminationGracePeriodSeconds: 30
+  tolerations:
+    - effect: NoExecute
+      key: node.kubernetes.io/not-ready
+      operator: Exists
+      tolerationSeconds: 300
+    - effect: NoExecute
+      key: node.kubernetes.io/unreachable
+      operator: Exists
+      tolerationSeconds: 300
+    - effect: PreferNoSchedule
+      key: nvidia.com/gpu
+      operator: Exists
+  volumes:
+    - name: data
+      persistentVolumeClaim:
+        claimName: map-dagster-data-west-v1
+        readOnly: true
+status:
+  conditions:
+    - lastProbeTime: null
+      lastTransitionTime: "2026-12-22T16:07:29Z"
+      observedGeneration: 1
+      status: "True"
+      type: PodReadyToStartContainers
+    - lastProbeTime: null
+      lastTransitionTime: "2026-12-22T16:07:27Z"
+      observedGeneration: 1
+      status: "True"
+      type: Initialized
+    - lastProbeTime: null
+      lastTransitionTime: "2026-12-22T16:07:29Z"
+      observedGeneration: 1
+      status: "True"
+      type: Ready
+    - lastProbeTime: null
+      lastTransitionTime: "2026-12-22T16:07:29Z"
+      observedGeneration: 1
+      status: "True"
+      type: ContainersReady
+    - lastProbeTime: null
+      lastTransitionTime: "2026-12-22T16:07:27Z"
+      observedGeneration: 1
+      status: "True"
+      type: PodScheduled
+  containerStatuses:
+    - allocatedResources:
+        cpu: "2"
+        ephemeral-storage: 1Gi
+        memory: 12Gi
+      containerID: containerd://592e131e0061a020b67c2025304d501ab803754d7ed4dd7ffc537c199acdb664
+      image: sha256:05179135e0698f451b9d3a3e0bbf391304df9f769c102cf9d5b5b26d0032d169
+      imageID: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:8e37ce9dfc017efbb23f6e90b4d8ca477bb3f93b1671b2f5b9de2bdd041ded83
+      lastState: {}
+      name: reader
+      ready: true
+      resources:
+        limits:
+          cpu: "2"
+          ephemeral-storage: 2Gi
+          memory: 12Gi
+        requests:
+          cpu: "2"
+          ephemeral-storage: 1Gi
+          memory: 12Gi
+      restartCount: 0
+      started: true
+      state:
+        running:
+          startedAt: "2026-12-22T16:07:28Z"
+      user:
+        linux:
+          gid: 0
+          supplementalGroups:
+            - 0
+          uid: 0
+      volumeMounts:
+        - mountPath: /data
+          name: data
+          readOnly: true
+          recursiveReadOnly: Disabled
+  hostIP: 67.58.51.150
+  hostIPs:
+    - ip: 67.58.51.150
+  observedGeneration: 1
+  phase: Running
+  podIP: 10.244.197.157
+  podIPs:
+    - ip: 10.244.197.157
+    - ip: fdf0:17b3:c3ec:1f79:10::95
+  qosClass: Guaranteed
+  startTime: "2026-12-22T16:07:27Z"

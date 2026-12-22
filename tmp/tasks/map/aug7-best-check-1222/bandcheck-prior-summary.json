@@ -1,0 +1,295 @@
+{
+  "shots": 306,
+  "measured": 306,
+  "errors": {},
+  "median_peak_matrix_rows_native_cols_ortho": [
+    [0.963, 0.896, 0.833, 0.741],
+    [0.882, 0.955, 0.732, 0.648],
+    [0.825, 0.722, 0.965, 0.938],
+    [0.73, 0.647, 0.941, 0.973]
+  ],
+  "band_order": ["G", "R", "RE", "NIR"],
+  "diagonal_is_row_max_fraction": {
+    "G": 0.9705882352941176,
+    "R": 0.9803921568627451,
+    "RE": 0.8986928104575164,
+    "NIR": 1.0
+  },
+  "most_common_runner_up": {
+    "G": "R",
+    "R": "G",
+    "RE": "NIR",
+    "NIR": "RE"
+  },
+  "image_offset_px": {
+    "G": {
+      "median_du": 0.0,
+      "median_dv": 0.0,
+      "mad_du": 0.1,
+      "mad_dv": 0.79,
+      "off_by_over_3px": 7,
+      "at_edge": 1
+    },
+    "R": {
+      "median_du": -11.32,
+      "median_dv": 10.96,
+      "mad_du": 0.44,
+      "mad_dv": 0.5,
+      "off_by_over_3px": 7,
+      "at_edge": 0
+    },
+    "RE": {
+      "median_du": 32.81,
+      "median_dv": 3.91,
+      "mad_du": 0.45,
+      "mad_dv": 0.45,
+      "off_by_over_3px": 9,
+      "at_edge": 0
+    },
+    "NIR": {
+      "median_du": -13.39,
+      "median_dv": -0.96,
+      "mad_du": 0.45,
+      "mad_dv": 0.44,
+      "off_by_over_3px": 6,
+      "at_edge": 1
+    }
+  },
+  "ratio_r_g": {
+    "p10": 0.336,
+    "median": 0.652,
+    "negative": 2
+  },
+  "ratio_nir_re": {
+    "p10": 0.621,
+    "median": 0.827,
+    "negative": 0
+  },
+  "g_peak_ncc": {
+    "p10": 0.867,
+    "median": 0.963,
+    "below_0_7": 9
+  },
+  "g_zero_shift_ncc_median": 0.938,
+  "g_displacement_cm": {
+    "median": 0.792,
+    "p90": 1.12,
+    "max": 44.017,
+    "over_5cm": 6,
+    "over_10cm": 4
+  },
+  "lowest_g_peak": [
+    {
+      "shot": "DJI_20260807121951_0301_MS_G_point270.TIF",
+      "row": 17613,
+      "col": 1466,
+      "g_peak": 0.122
+    },
+    {
+      "shot": "DJI_20260807122003_0307_MS_G_point275.TIF",
+      "row": 12472,
+      "col": 1257,
+      "g_peak": 0.38
+    },
+    {
+      "shot": "DJI_20260807121812_0255_MS_G_point224.TIF",
+      "row": 16741,
+      "col": 4863,
+      "g_peak": 0.387
+    },
+    {
+      "shot": "DJI_20260807121906_0281_MS_G_point250.TIF",
+      "row": 18284,
+      "col": 2917,
+      "g_peak": 0.391
+    },
+    {
+      "shot": "DJI_20260807121709_0226_MS_G_point195.TIF",
+      "row": 17432,
+      "col": 6809,
+      "g_peak": 0.421
+    },
+    {
+      "shot": "DJI_20260807121732_0237_MS_G_point206.TIF",
+      "row": 16456,
+      "col": 6282,
+      "g_peak": 0.545
+    },
+    {
+      "shot": "DJI_20260807121328_0121_MS_G_point108.TIF",
+      "row": 7014,
+      "col": 14071,
+      "g_peak": 0.63
+    },
+    {
+      "shot": "DJI_20260807121521_0175_MS_G_point152.TIF",
+      "row": 21818,
+      "col": 9273,
+      "g_peak": 0.665
+    },
+    {
+      "shot": "DJI_20260807120925_0005_MS_G_point6.TIF",
+      "row": 24375,
+      "col": 20431,
+      "g_peak": 0.681
+    },
+    {
+      "shot": "DJI_20260807121123_0060_MS_G_point60.TIF",
+      "row": 21361,
+      "col": 15939,
+      "g_peak": 0.713
+    },
+    {
+      "shot": "DJI_20260807121833_0265_MS_G_point234.TIF",
+      "row": 23725,
+      "col": 3622,
+      "g_peak": 0.729
+    },
+    {
+      "shot": "DJI_20260807121550_0189_MS_G_point163.TIF",
+      "row": 26056,
+      "col": 8192,
+      "g_peak": 0.734
+    },
+    {
+      "shot": "DJI_20260807121922_0288_MS_G_point257.TIF",
+      "row": 21740,
+      "col": 2058,
+      "g_peak": 0.777
+    },
+    {
+      "shot": "DJI_20260807121137_0067_MS_G_point67.TIF",
+      "row": 23084,
+      "col": 15135,
+      "g_peak": 0.783
+    },
+    {
+      "shot": "DJI_20260807121923_0289_MS_G_point258.TIF",
+      "row": 18634,
+      "col": 2267,
+      "g_peak": 0.785
+    }
+  ],
+  "largest_g_displacement": [
+    {
+      "shot": "DJI_20260807122003_0307_MS_G_point275.TIF",
+      "row": 12472,
+      "col": 1257,
+      "east_cm": 22.2,
+      "north_cm": 38.0,
+      "g_peak": 0.38
+    },
+    {
+      "shot": "DJI_20260807121906_0281_MS_G_point250.TIF",
+      "row": 18284,
+      "col": 2917,
+      "east_cm": 15.0,
+      "north_cm": 2.4,
+      "g_peak": 0.391
+    },
+    {
+      "shot": "DJI_20260807121951_0301_MS_G_point270.TIF",
+      "row": 17613,
+      "col": 1466,
+      "east_cm": 7.1,
+      "north_cm": 11.1,
+      "g_peak": 0.122
+    },
+    {
+      "shot": "DJI_20260807121709_0226_MS_G_point195.TIF",
+      "row": 17432,
+      "col": 6809,
+      "east_cm": -4.8,
+      "north_cm": 10.3,
+      "g_peak": 0.421
+    },
+    {
+      "shot": "DJI_20260807121812_0255_MS_G_point224.TIF",
+      "row": 16741,
+      "col": 4863,
+      "east_cm": -3.2,
+      "north_cm": -4.8,
+      "g_peak": 0.387
+    },
+    {
+      "shot": "DJI_20260807121328_0121_MS_G_point108.TIF",
+      "row": 7014,
+      "col": 14071,
+      "east_cm": 1.6,
+      "north_cm": -4.8,
+      "g_peak": 0.63
+    },
+    {
+      "shot": "DJI_20260807120925_0005_MS_G_point6.TIF",
+      "row": 24375,
+      "col": 20431,
+      "east_cm": -1.6,
+      "north_cm": 3.2,
+      "g_peak": 0.681
+    },
+    {
+      "shot": "DJI_20260807121153_0075_MS_G_point74.TIF",
+      "row": 1409,
+      "col": 17029,
+      "east_cm": 1.6,
+      "north_cm": -1.6,
+      "g_peak": 0.795
+    },
+    {
+      "shot": "DJI_20260807121732_0237_MS_G_point206.TIF",
+      "row": 16456,
+      "col": 6282,
+      "east_cm": -0.8,
+      "north_cm": -1.6,
+      "g_peak": 0.545
+    },
+    {
+      "shot": "DJI_20260807121350_0132_MS_G_point116.TIF",
+      "row": 25215,
+      "col": 11261,
+      "east_cm": -0.8,
+      "north_cm": 1.6,
+      "g_peak": 0.962
+    },
+    {
+      "shot": "DJI_20260807122001_0306_MS_G_point274.TIF",
+      "row": 10792,
+      "col": 1863,
+      "east_cm": -1.6,
+      "north_cm": 0.0,
+      "g_peak": 0.864
+    },
+    {
+      "shot": "DJI_20260807121505_0168_MS_G_point146.TIF",
+      "row": 23960,
+      "col": 9625,
+      "east_cm": 0.0,
+      "north_cm": 1.6,
+      "g_peak": 0.954
+    },
+    {
+      "shot": "DJI_20260807121456_0164_MS_G_point142.TIF",
+      "row": 9611,
+      "col": 11347,
+      "east_cm": 0.0,
+      "north_cm": 1.6,
+      "g_peak": 0.944
+    },
+    {
+      "shot": "DJI_20260807121125_0061_MS_G_point61.TIF",
+      "row": 24820,
+      "col": 15511,
+      "east_cm": 0.0,
+      "north_cm": 1.6,
+      "g_peak": 0.973
+    },
+    {
+      "shot": "DJI_20260807121947_0299_MS_G_point268.TIF",
+      "row": 22945,
+      "col": 1152,
+      "east_cm": -0.8,
+      "north_cm": 0.8,
+      "g_peak": 0.941
+    }
+  ]
+}

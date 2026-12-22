@@ -2,6 +2,13 @@
 
 ## 2026-12-22
 
+- We published the August 7 B North `prior` orthophoto, the best of the three trial outputs. It
+  passes both v3 gates: 99.987% of B North is valid, and 297 of 306 shots (97.1%) have a G peak
+  NCC of 0.7 or more. Job `aug7-bnorth-publish-1222` wrote the COG and the trial evidence at
+  16:26 UTC and left the October checkpoint unchanged. TiTiler serves the four labeled bands,
+  and the registration dry run passed with no position hold. The map sits about 1.1 m from the
+  June 12 map, because all 1,232 August photos have a single-point GNSS fix. The registration
+  waits for our confirmation. [Best-output check](tmp/tasks/map/aug7-best-check-1222/README.md)
 - Our alert recheck at 16:25 UTC on December 22 found no critical alert. The WAL-G receivers of
   Map PostGIS West and ThingsBoard native lose their stream after the CloudNativePG
   `wal_sender_timeout` of 5 s, and they restarted 14 and 3 times since 05:11 UTC. Their slots
@@ -9,11 +16,11 @@
   `k8s-haosu-09.sdsc.optiputer.net` for the second time. Both wait for our choice. Since its
   rollout, the archive retry left one failed run.
   [Recheck](tmp/tasks/dev/alert-audit-1219/README.md#recheck-at-1625-on-december-22)
-- Our review of the August 7 B North `prior` orthophoto chose the production ODM edits: the
-  `photo.py` frame fix with the 2° rotation prior. Its rows run straight north to south across
-  the seams, as in July 3. We rejected v3, because its orthophoto is warped and unusable. The
-  production port of these edits no longer waits, and a new subtask runs the v3 pixel and match
-  gates on the `prior` orthophoto.
+- Our review of the August 7 B North `prior` orthophoto confirmed the production ODM edits that
+  we adopted on December 21: the `photo.py` frame fix with the 2° rotation prior. Its rows run
+  straight north to south across the seams, as in July 3. We rejected v3, because its
+  orthophoto is warped and unusable. The production port of these edits no longer waits, and a
+  new subtask runs the v3 pixel and match gates on the `prior` orthophoto.
   [Layer image record](tmp/tasks/map/odm-heading-layer-1221/README.md#decision-on-december-22)
 - We keep the `monitoring` and `core-services` workloads off `nautilus-it-gpu05.fullerton.edu`
   and `nautilus-it-gpu06.fullerton.edu`. TLS handshakes from both nodes to NRP S3 and the NRP

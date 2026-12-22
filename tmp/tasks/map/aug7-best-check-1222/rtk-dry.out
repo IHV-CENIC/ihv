@@ -1,0 +1,26 @@
+{
+ "asset_class": "drone_multispectral",
+ "correction_age_seconds": {
+  "above_10_count": 0,
+  "known_count": 1232,
+  "max": 0.0,
+  "min": 0.0,
+  "unknown_count": 0
+ },
+ "header_read_limit_bytes": 1048576,
+ "photo_count": 1232,
+ "position_review_required": false,
+ "rtk_flag_counts": {
+  "16": 1232
+ },
+ "schema": 1,
+ "solution_counts": {
+  "fixed": 0,
+  "float": 0,
+  "unknown": 1232
+ },
+ "xmp_header_count": 1232,
+ "evidence_uri": "s3://ihv-cenic/IHV/PUBLISHED/BLOCKS/B-North/2026-08-07/m3m/DJI_202608071204_002/derivatives/odm/odm-source-rtk-summary.json",
+ "source_manifest_sha256": "6438a72c9f3f7a5b507c80dca497dc8287dac01086e901ce049fe4c25c9196e2"
+}
+manifest photos 1232 schema 1 keys ['cache_sha256', 'files', 'photos', 'rtk_summary_sha256', 'schema']

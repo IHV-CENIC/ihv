@@ -165,15 +165,15 @@ We did not put it on the review page.
 
 ## Decision on December 22
 
-Our review of the `prior` layer chose the production edits: the `photo.py` frame fix with the
-2° rotation prior (`ihv_rotation_prior_sd_degrees: 2`). We rejected v3, because its orthophoto
-is warped and unusable. The choice does not depend on `start-dense`, so we did not review its
-rows.
+Our review of the `prior` layer confirmed the production edits that we adopted on December 21:
+the `photo.py` frame fix with the 2° rotation prior (`ihv_rotation_prior_sd_degrees: 2`). We
+rejected v3, because its orthophoto is warped and unusable. The choice does not depend on
+`start-dense`, so we did not review its rows.
 
 ## Next
 
 1. Put the roll fix, the frame fix with the 2° prior, and the triangulation setting into the
    production direct ODM path, with tests.
-2. Run the v3 gates on the `prior` orthophoto: 99% valid pixels on B North, and a G peak NCC of
-   0.7 or more in 90% of shots. Their results decide between a written exception and a new
-   capture.
+2. Done December 22: the `prior` orthophoto passes both v3 gates. 99.987% of B North is valid,
+   and 297 of 306 shots (97.1%) have a G peak NCC of 0.7 or more.
+   [Best-output check](../aug7-best-check-1222/README.md)
