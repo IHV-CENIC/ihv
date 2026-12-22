@@ -17,10 +17,10 @@ done.
     2.8.1 and published `ihv-influx-runtime@sha256:0e315062…`, which the seven manifests now
     name. Wait: our approval to apply the six CronJobs and to roll out the bridge, which pauses
     until the new Pod resumes from its watermark.
-  - [/] The map auth service locked `better-auth` 1.7.14 with a high advisory, `hono` 4.13.14
-    with six, and `@hono/node-server` 2.1.5 with two. We locked 1.7.31, 4.13.28, and 2.1.13.
-    Next: publish the image, pin it in `map/k8s/better-auth.yaml`, and roll it out after our
-    approval.
+  - [WAIT] The map auth service locked `better-auth` 1.7.14 with a high advisory, `hono`
+    4.13.14 with six, and `@hono/node-server` 2.1.5 with two. We locked 1.7.31, 4.13.28, and
+    2.1.13 and published `ihv-map-better-auth@sha256:6abe504c…`, which
+    `map/k8s/better-auth.yaml` now names. Wait: our approval to roll it out.
   - [/] The map frontend locked `vite` 8.3.5, whose development server allows remote code
     execution when it listens on the network. We locked 8.4.5. The alert session rolls out the
     new image after our approval.

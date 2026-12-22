@@ -154,4 +154,14 @@ passed against PostgreSQL with no skips, which includes the fresh and legacy sch
 
 Pipeline 99541, the auth publish, was canceled when pipeline 99542 started, because a new
 pipeline on `main` cancels the pending jobs of an older one. We retried its job as 213487 after
-the frontend job of 99542 started.
+the frontend job of 99542 started. A later push canceled that retry too, so we retried it once
+the frontend job ended, and it ran as job 213493.
+
+Job 213493 published
+`ihv-map-better-auth@sha256:6abe504c51557c7f76da55905f908b56c8d3489e8acae133cff06911aa66d0ef`
+at 21:40 UTC. A verify Pod (UID `175756cf-f39b-4166-8c39-2ba5f87fd34f`) found `better-auth`
+1.7.31, `@better-auth/core` 1.7.31, `hono` 4.13.28, `@hono/node-server` 2.1.13, and `pg`
+8.23.1, and `node --check` passed on `server.js` and `migrate.js`. A server-side diff of
+`map/k8s/better-auth.yaml` changes only the image of the init container and the main container.
+Job 213486 published
+`ihv-map-frontend@sha256:5f3f8e28f145b090763233f7bafa0c6ee9a37648b4ce6e0a9b40cdcb19f94ac4`.
