@@ -94,6 +94,11 @@ done.
         [Waiver](tmp/tasks/dev/node-classes-1222/README.md#waiver-for-fiona8-1)
   - [WAIT] Check that `hub` and `proxy` took their lists at their 02:00 and 03:00 UTC restarts.
     Wait: the restarts on December 23.
+  - [ ] Bring the mcp repository in line with the node classes. Its
+        `scripts/check_node_policy.py` calls `sync` without a manifest path, so `make lint`
+        fails, and `k8s/qdrant.yaml` keeps 11 of the 36 `core-services` hosts (10 live). Fix
+        the call, sync the mcp lists, and apply Qdrant and the MCP API, which restarts both.
+        [Found](tmp/tasks/k8s/alert-threads-1222/README.md#found-during-the-rollout)
 
 - [x] Patch the nginx of `thingsboard-native-gateway` and `influx-read-proxy`. Another NRP
       account moved them live on November 20 to 1.30.7 and 1.31.9, after the nginx security
@@ -163,8 +168,8 @@ done.
 - [WAIT] Make each alert one email thread and one Slack thread. A recovery mail now has another
   subject than its failure, such as `... failed exit 1` and `... recovered` from
   `k8s/alerting/notification.py`, so Gmail splits them. Some different alerts share one
-  subject, so they stack in one thread. The code is done. Wait: our approval of the
-  failure-runtime rollout, and our Slack app token.
+  subject, so they stack in one thread. The code and the rollout are done. Wait: our check in
+  Gmail, and our Slack app token.
   - [x] Reuse the subject of the first notification of an alert on each repeat and on its
         recovery. Send `In-Reply-To` and `References` with the first `Message-ID`, because
         Gmail threads on the subject and these headers. The transition record keeps the thread
@@ -183,9 +188,14 @@ done.
   - [WAIT] Create the Slack app, and add its bot token as `SLACK_BOT_TOKEN` to the
     `ihv-failure-slack` Secrets in `ihv-cenic` and `nrp-thingsboard`. Follow "Slack threads" in
     `k8s/FAILURE_LOGGING_IMPLEMENTATION.md`. Wait: our Slack app and its token.
-  - [WAIT] Roll out the new sender in the failure-runtime image to the CronJobs of this
-    repository and the mcp repository, and to the Mac external monitor and archive watchdog.
-    Follow "Deployment Steps" in `k8s/FAILURE_LOGGING_IMPLEMENTATION.md`. Wait: our approval.
+  - [x] Roll out the new sender in failure runtime `4b7e7e8e` to the CronJobs of this
+        repository and the mcp repository, and to the Mac external monitor and archive
+        watchdog. We applied it on December 22 from 22:20 to 22:25 UTC, after the probes and a
+        delivery validation passed.
+        [Rollout](tmp/tasks/k8s/alert-threads-1222/README.md#rollout)
+  - [WAIT] Check that Gmail shows the validation failure and recovery of 22:18 UTC on December
+    22 as one conversation. Wait: our check in Gmail.
+    [Validation](tmp/tasks/k8s/alert-threads-1222/README.md#delivery-validation)
 
 - [x] Require `us-west` for the direct-ODM stages that read or write the West scratch claim in
       bulk: the source download, the workspace upload, the metadata stage, and the CephFS

@@ -2,6 +2,11 @@
 
 ## 2026-12-22
 
+- Rolled out failure runtime `4b7e7e8e` with the alert-thread sender to 34 CronJobs and
+  Deployments, the two mcp restart CronJobs, and the Mac external monitor and archive watchdog.
+  The probes showed one subject and a reply chain for each alert, and a delivery validation
+  sent one failure and one recovery. The Slack threads wait for our bot token.
+  [Rollout](tmp/tasks/k8s/alert-threads-1222/README.md#rollout)
 - The heading check of `pose_gate.py` now first tests that each `images.json` yaw is the gimbal
   heading of its tags. A workspace that stock ODM prepared stores the flight yaw, so the check
   gives it the review flag instead of an offset on the wrong base. To publish an image, GIT.md

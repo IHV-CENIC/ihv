@@ -1,0 +1,672 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  annotations:
+    cni.projectcalico.org/containerID: c166c8afc314085857ec22c0a30025a77d2c8cd9e6dcf41e2136c91452a82eee
+    cni.projectcalico.org/podIP: ""
+    cni.projectcalico.org/podIPs: ""
+    kubernetes.io/limit-ranger: "LimitRanger plugin set: ephemeral-storage request
+      for container bash; ephemeral-storage limit for container bash; ephemeral-storage
+      request for container python; ephemeral-storage limit for container python;
+      ephemeral-storage request for container rclone; ephemeral-storage limit for
+      container rclone; ephemeral-storage request for container thread; ephemeral-storage
+      limit for container thread; ephemeral-storage request for init container install-runtime-scripts;
+      ephemeral-storage limit for init container install-runtime-scripts"
+    nrp.ai/username: http://cilogon.org/serverE/users/415358
+  creationTimestamp: "2026-12-22T21:55:12Z"
+  generation: 1
+  labels:
+    app.kubernetes.io/component: probe
+    app.kubernetes.io/name: alert-thread-probe
+    topology.kubernetes.io/region: us-west
+    topology.kubernetes.io/zone: ucsd-sdsc-expanse
+  name: alert-thread-probe-94a6-2155
+  namespace: ihv-cenic
+  resourceVersion: "16080519060"
+  uid: 9d9a7497-6a9e-4718-b51f-be774fd6b612
+spec:
+  activeDeadlineSeconds: 21600
+  affinity:
+    nodeAffinity:
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - preference:
+            matchExpressions:
+              - key: topology.kubernetes.io/region
+                operator: In
+                values:
+                  - us-west
+          weight: 100
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - key: kubernetes.io/arch
+                operator: In
+                values:
+                  - amd64
+              - key: kubernetes.io/hostname
+                operator: NotIn
+                values:
+                  - k8s-chase-ci-05.calit2.optiputer.net
+                  - hcc-chase-shor-c4705.unl.edu
+                  - nautilus02.hsrn.nyu.edu
+                  - ry-gpu-15.sdsc.optiputer.net
+                  - ry-gpu-16.sdsc.optiputer.net
+                  - nautilus-ext-gpu01.fullerton.edu
+                  - hcc-chase-shor-c4709.unl.edu
+                  - ucm-fiona01.ucmerced.edu
+                  - service-01.nrp.mghpcc.org
+                  - nautilus-it-gpu05.fullerton.edu
+                  - nautilus-it-gpu06.fullerton.edu
+                  - bw6600-01.ts.fresnostate.edu
+                  - cph-blade12.humboldt.edu
+                  - cph-blade16.humboldt.edu
+                  - dtn-sp.testbeds.rnp.br
+                  - gpu-01.csusb.edu
+                  - hcc-nrp-sec-c1109.unl.edu
+                  - k8s-chase-ci-02.calit2.optiputer.net
+                  - k8s-chase-ci-07.calit2.optiputer.net
+                  - k8s-haosu-03.sdsc.optiputer.net
+                  - k8s-haosu-06.sdsc.optiputer.net
+                  - k8s-haosu-09.sdsc.optiputer.net
+                  - k8s-haosu-12.sdsc.optiputer.net
+                  - k8s-haosu-15.sdsc.optiputer.net
+                  - k8s-haosu-17.sdsc.optiputer.net
+                  - k8s-haosu-18.sdsc.optiputer.net
+                  - k8s-haosu-21.sdsc.optiputer.net
+                  - k8s-haosu-22.sdsc.optiputer.net
+                  - nrp-01.laccd.edu
+                  - patternlab.calit2.optiputer.net
+                  - prp-gpu-2.t2.ucsd.edu
+                  - ry-gpu-06.sdsc.optiputer.net
+                  - ry-gpu-08.sdsc.optiputer.net
+                  - suncave-14
+                  - tusk-ps.sox.net
+                  - ucsd-nrp.cern.ch
+  automountServiceAccountToken: false
+  containers:
+    - command:
+        - bash
+        - -c
+        - w=/scripts/k8s/failure_logging/wrap_k8s_job_with_logging.sh; "$w" bash -c "echo
+          probe failure >&2; exit 5"; echo "failure run exit $?"; "$w" bash -c true; echo
+          "success run exit $?"; python3 -c 'import json,sys; r=list(json.load(open(sys.argv[1]))["resources"].values());
+          print("state records", len(r), [(x["status"], "thread" in x) for x in r])' /tmp/bash.json
+      env:
+        - name: PERSIST_FAILURE_LOGS
+          value: "0"
+        - name: SEND_FAILURE_ALERTS
+          value: "1"
+        - name: SEND_RECOVERY_ALERTS
+          value: "1"
+        - name: FAILURE_ALERT_NOTIFICATIONS_ENABLED
+          value: "0"
+        - name: SLACK_WEBHOOK_URL
+        - name: FAILURE_ALERT_WEBHOOK_URL
+        - name: FAILURE_ALERT_STATE_BACKEND
+          value: file
+        - name: PYTHONPATH
+          value: /scripts
+        - name: PYTHONDONTWRITEBYTECODE
+          value: "1"
+        - name: HOME
+          value: /tmp
+        - name: RESOURCE_TYPE
+          value: job
+        - name: RESOURCE_NAME
+          value: alert-thread-probe-94a6-2155
+        - name: FAILURE_ALERT_STATE_FILE
+          value: /tmp/bash.json
+        - name: TMPDIR
+          value: /tmp
+        - name: POD_NAMESPACE
+          valueFrom:
+            fieldRef:
+              apiVersion: v1
+              fieldPath: metadata.namespace
+        - name: NVIDIA_VISIBLE_DEVICES
+          value: void
+      image: alpine/k8s:1.34.9@sha256:72c921a10c53ab749674e828ad12b776d006481c852bba7dd89e149ceed666f3
+      imagePullPolicy: IfNotPresent
+      name: bash
+      resources:
+        limits:
+          cpu: 100m
+          ephemeral-storage: 50Gi
+          memory: 128Mi
+        requests:
+          cpu: 100m
+          ephemeral-storage: "0"
+          memory: 128Mi
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+        readOnlyRootFilesystem: true
+      terminationMessagePath: /dev/termination-log
+      terminationMessagePolicy: File
+      volumeMounts:
+        - mountPath: /scripts
+          name: scripts-volume
+          readOnly: true
+        - mountPath: /tmp
+          name: temporary
+    - command:
+        - /bin/sh
+        - -c
+        - m=k8s.failure_logging.run_with_python_failure_logging; python -u -m $m -- /bin/sh
+          -c "exit 5"; echo "failure run exit $?"; python -u -m $m -- /bin/sh -c true;
+          echo "success run exit $?"; python -c 'import json,sys; r=list(json.load(open(sys.argv[1]))["resources"].values());
+          print("state records", len(r), [(x["status"], "thread" in x) for x in r])' /tmp/python.json
+      env:
+        - name: PERSIST_FAILURE_LOGS
+          value: "0"
+        - name: SEND_FAILURE_ALERTS
+          value: "1"
+        - name: SEND_RECOVERY_ALERTS
+          value: "1"
+        - name: FAILURE_ALERT_NOTIFICATIONS_ENABLED
+          value: "0"
+        - name: SLACK_WEBHOOK_URL
+        - name: FAILURE_ALERT_WEBHOOK_URL
+        - name: FAILURE_ALERT_STATE_BACKEND
+          value: file
+        - name: PYTHONPATH
+          value: /scripts
+        - name: PYTHONDONTWRITEBYTECODE
+          value: "1"
+        - name: HOME
+          value: /tmp
+        - name: RESOURCE_TYPE
+          value: job
+        - name: RESOURCE_NAME
+          value: alert-thread-probe-94a6-2155
+        - name: FAILURE_ALERT_STATE_FILE
+          value: /tmp/python.json
+        - name: POD_NAMESPACE
+          valueFrom:
+            fieldRef:
+              apiVersion: v1
+              fieldPath: metadata.namespace
+        - name: NVIDIA_VISIBLE_DEVICES
+          value: void
+      image: python:3.14.7-alpine3.24@sha256:05b2b8b732ecd268fee8727a369f936f022d1321b59befd13c30ede22769dcdc
+      imagePullPolicy: IfNotPresent
+      name: python
+      resources:
+        limits:
+          cpu: 100m
+          ephemeral-storage: 50Gi
+          memory: 128Mi
+        requests:
+          cpu: 100m
+          ephemeral-storage: "0"
+          memory: 128Mi
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+        readOnlyRootFilesystem: true
+      terminationMessagePath: /dev/termination-log
+      terminationMessagePolicy: File
+      volumeMounts:
+        - mountPath: /scripts
+          name: scripts-volume
+          readOnly: true
+        - mountPath: /tmp
+          name: temporary
+    - command:
+        - /bin/sh
+        - -c
+        - w=/scripts/k8s/failure_logging/run_with_rclone_failure_logging.sh; "$w" /bin/sh
+          -c "exit 5"; echo "failure run exit $?"; "$w" /bin/sh -c true; echo "success
+          run exit $?"
+      env:
+        - name: PERSIST_FAILURE_LOGS
+          value: "0"
+        - name: SEND_FAILURE_ALERTS
+          value: "1"
+        - name: SEND_RECOVERY_ALERTS
+          value: "1"
+        - name: FAILURE_ALERT_NOTIFICATIONS_ENABLED
+          value: "0"
+        - name: SLACK_WEBHOOK_URL
+        - name: FAILURE_ALERT_WEBHOOK_URL
+        - name: FAILURE_ALERT_STATE_BACKEND
+          value: file
+        - name: PYTHONPATH
+          value: /scripts
+        - name: PYTHONDONTWRITEBYTECODE
+          value: "1"
+        - name: HOME
+          value: /tmp
+        - name: RESOURCE_TYPE
+          value: job
+        - name: RESOURCE_NAME
+          value: alert-thread-probe-94a6-2155
+        - name: FAILURE_ALERT_STATE_FILE
+          value: /tmp/rclone.json
+        - name: POD_NAMESPACE
+          valueFrom:
+            fieldRef:
+              apiVersion: v1
+              fieldPath: metadata.namespace
+        - name: NVIDIA_VISIBLE_DEVICES
+          value: void
+      image: rclone/rclone:1.75.0@sha256:b06aed988cf5967de7c25be5925240983981c757f4ed1ac9d2fa659d51d60548
+      imagePullPolicy: IfNotPresent
+      name: rclone
+      resources:
+        limits:
+          cpu: 100m
+          ephemeral-storage: 50Gi
+          memory: 128Mi
+        requests:
+          cpu: 100m
+          ephemeral-storage: "0"
+          memory: 128Mi
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+        readOnlyRootFilesystem: true
+      terminationMessagePath: /dev/termination-log
+      terminationMessagePolicy: File
+      volumeMounts:
+        - mountPath: /scripts
+          name: scripts-volume
+          readOnly: true
+        - mountPath: /tmp
+          name: temporary
+    - command:
+        - /bin/sh
+        - -c
+        - |-
+          python -u -c '
+          import os
+          from k8s.alerting import audit, smtp
+          from k8s.alerting import send_failure_alert as sender
+          sent = []
+          smtp.send_message = lambda message, _settings: sent.append(message)
+          audit.record_delivery = lambda _settings, _record: None
+          os.environ.update(
+              SMTP_HOST="smtp.invalid", SMTP_PORT="587", SMTP_SECURITY="none",
+              SMTP_FROM="probe@ihv-cenic.invalid", ALERT_EMAIL_TO="probe@ihv-cenic.invalid",
+              FAILURE_ALERT_AUDIT_URL="https://audit.invalid/events", FAILURE_ALERT_AUDIT_TOKEN="probe",
+              FAILURE_ALERT_NOTIFICATIONS_ENABLED="1", FAILURE_ALERT_STATE_FILE="/tmp/thread.json",
+              ALERT_EMAIL_SUBJECT_PREFIX="[probe]",
+          )
+          for status in ("failing", "failing", "ok", "failing"):
+              sender.send_transition(sender.AlertTransition("job", "alert-thread-probe", "ihv-cenic", status=status))
+          ids = [str(m["Message-ID"]) for m in sent]
+          for m in sent:
+              links = [ids.index(v) if v in ids else v for v in (m["In-Reply-To"],)]
+              refs = [ids.index(v) for v in str(m["References"] or "").split()]
+              print(f"{m['"'"'Subject'"'"']} | first line: {m.get_content().splitlines()[0]} | replies to: {links} | references: {refs}")
+          print("messages", len(sent), "distinct ids", len(set(ids)))
+          '
+      env:
+        - name: PERSIST_FAILURE_LOGS
+          value: "0"
+        - name: SEND_FAILURE_ALERTS
+          value: "1"
+        - name: SEND_RECOVERY_ALERTS
+          value: "1"
+        - name: FAILURE_ALERT_NOTIFICATIONS_ENABLED
+          value: "0"
+        - name: SLACK_WEBHOOK_URL
+        - name: FAILURE_ALERT_WEBHOOK_URL
+        - name: FAILURE_ALERT_STATE_BACKEND
+          value: file
+        - name: PYTHONPATH
+          value: /scripts
+        - name: PYTHONDONTWRITEBYTECODE
+          value: "1"
+        - name: HOME
+          value: /tmp
+        - name: RESOURCE_TYPE
+          value: job
+        - name: RESOURCE_NAME
+          value: alert-thread-probe-94a6-2155
+        - name: POD_NAMESPACE
+          valueFrom:
+            fieldRef:
+              apiVersion: v1
+              fieldPath: metadata.namespace
+        - name: NVIDIA_VISIBLE_DEVICES
+          value: void
+      image: python:3.14.7-alpine3.24@sha256:05b2b8b732ecd268fee8727a369f936f022d1321b59befd13c30ede22769dcdc
+      imagePullPolicy: IfNotPresent
+      name: thread
+      resources:
+        limits:
+          cpu: 100m
+          ephemeral-storage: 50Gi
+          memory: 128Mi
+        requests:
+          cpu: 100m
+          ephemeral-storage: "0"
+          memory: 128Mi
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+        readOnlyRootFilesystem: true
+      terminationMessagePath: /dev/termination-log
+      terminationMessagePolicy: File
+      volumeMounts:
+        - mountPath: /scripts
+          name: scripts-volume
+          readOnly: true
+        - mountPath: /tmp
+          name: temporary
+  dnsPolicy: ClusterFirst
+  enableServiceLinks: true
+  initContainers:
+    - command:
+        - /bin/sh
+        - -ec
+        - cp -R /opt/ihv-runtime/. /runtime/
+      env:
+        - name: NVIDIA_VISIBLE_DEVICES
+          value: void
+      image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:94a67d782a00c8b562c4bf441e0dc25bcbd149f12fdc07b0ced312414bd9af7e
+      imagePullPolicy: IfNotPresent
+      name: install-runtime-scripts
+      resources:
+        limits:
+          cpu: 50m
+          ephemeral-storage: 50Gi
+          memory: 64Mi
+        requests:
+          cpu: 50m
+          ephemeral-storage: "0"
+          memory: 64Mi
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+      terminationMessagePath: /dev/termination-log
+      terminationMessagePolicy: File
+      volumeMounts:
+        - mountPath: /runtime
+          name: scripts-volume
+  nodeName: exp-19-12.sdsc.optiputer.net
+  preemptionPolicy: PreemptLowerPriority
+  priority: 0
+  restartPolicy: Never
+  schedulerName: default-scheduler
+  securityContext:
+    runAsGroup: 1000
+    runAsNonRoot: true
+    runAsUser: 1000
+    seccompProfile:
+      type: RuntimeDefault
+  serviceAccount: default
+  serviceAccountName: default
+  terminationGracePeriodSeconds: 30
+  tolerations:
+    - effect: NoExecute
+      key: node.kubernetes.io/not-ready
+      operator: Exists
+      tolerationSeconds: 300
+    - effect: NoExecute
+      key: node.kubernetes.io/unreachable
+      operator: Exists
+      tolerationSeconds: 300
+    - effect: PreferNoSchedule
+      key: nvidia.com/gpu
+      operator: Exists
+  volumes:
+    - emptyDir: {}
+      name: scripts-volume
+    - emptyDir: {}
+      name: temporary
+status:
+  conditions:
+    - lastProbeTime: null
+      lastTransitionTime: "2026-12-22T21:55:43Z"
+      observedGeneration: 1
+      status: "False"
+      type: PodReadyToStartContainers
+    - lastProbeTime: null
+      lastTransitionTime: "2026-12-22T21:55:15Z"
+      observedGeneration: 1
+      reason: PodCompleted
+      status: "True"
+      type: Initialized
+    - lastProbeTime: null
+      lastTransitionTime: "2026-12-22T21:55:12Z"
+      observedGeneration: 1
+      reason: PodCompleted
+      status: "False"
+      type: Ready
+    - lastProbeTime: null
+      lastTransitionTime: "2026-12-22T21:55:12Z"
+      observedGeneration: 1
+      reason: PodCompleted
+      status: "False"
+      type: ContainersReady
+    - lastProbeTime: null
+      lastTransitionTime: "2026-12-22T21:55:12Z"
+      observedGeneration: 1
+      status: "True"
+      type: PodScheduled
+  containerStatuses:
+    - allocatedResources:
+        cpu: 100m
+        ephemeral-storage: "0"
+        memory: 128Mi
+      containerID: containerd://f12b21605769841c3d7a7944a7a26847e28cf663df226c3f6a17fa220b934691
+      image: docker.io/alpine/k8s:1.34.9
+      imageID: docker.io/alpine/k8s@sha256:72c921a10c53ab749674e828ad12b776d006481c852bba7dd89e149ceed666f3
+      lastState: {}
+      name: bash
+      ready: false
+      resources:
+        limits:
+          cpu: 100m
+          ephemeral-storage: 50Gi
+          memory: 128Mi
+        requests:
+          cpu: 100m
+          ephemeral-storage: "0"
+          memory: 128Mi
+      restartCount: 0
+      started: false
+      state:
+        terminated:
+          containerID: containerd://f12b21605769841c3d7a7944a7a26847e28cf663df226c3f6a17fa220b934691
+          exitCode: 0
+          finishedAt: "2026-12-22T21:55:19Z"
+          reason: Completed
+          startedAt: "2026-12-22T21:55:15Z"
+      user:
+        linux:
+          gid: 1000
+          supplementalGroups:
+            - 1000
+          uid: 1000
+      volumeMounts:
+        - mountPath: /scripts
+          name: scripts-volume
+          readOnly: true
+          recursiveReadOnly: Disabled
+        - mountPath: /tmp
+          name: temporary
+    - allocatedResources:
+        cpu: 100m
+        ephemeral-storage: "0"
+        memory: 128Mi
+      containerID: containerd://b985293ad9cb38f4de4d001ed374f38d182dc39dda4573f2334379413dddae5e
+      image: sha256:d72efe4a0d6f3b328d4111a76a4cc0964ff69dbb86256425eba4e1d37854d5fb
+      imageID: docker.io/library/python@sha256:05b2b8b732ecd268fee8727a369f936f022d1321b59befd13c30ede22769dcdc
+      lastState: {}
+      name: python
+      ready: false
+      resources:
+        limits:
+          cpu: 100m
+          ephemeral-storage: 50Gi
+          memory: 128Mi
+        requests:
+          cpu: 100m
+          ephemeral-storage: "0"
+          memory: 128Mi
+      restartCount: 0
+      started: false
+      state:
+        terminated:
+          containerID: containerd://b985293ad9cb38f4de4d001ed374f38d182dc39dda4573f2334379413dddae5e
+          exitCode: 0
+          finishedAt: "2026-12-22T21:55:41Z"
+          reason: Completed
+          startedAt: "2026-12-22T21:55:16Z"
+      user:
+        linux:
+          gid: 1000
+          supplementalGroups:
+            - 1000
+          uid: 1000
+      volumeMounts:
+        - mountPath: /scripts
+          name: scripts-volume
+          readOnly: true
+          recursiveReadOnly: Disabled
+        - mountPath: /tmp
+          name: temporary
+    - allocatedResources:
+        cpu: 100m
+        ephemeral-storage: "0"
+        memory: 128Mi
+      containerID: containerd://de8add1075af6ad60b182c729693bd259827439ffde864fe7dcff0faeccd11d0
+      image: docker.io/rclone/rclone:1.75.0
+      imageID: docker.io/rclone/rclone@sha256:b06aed988cf5967de7c25be5925240983981c757f4ed1ac9d2fa659d51d60548
+      lastState: {}
+      name: rclone
+      ready: false
+      resources:
+        limits:
+          cpu: 100m
+          ephemeral-storage: 50Gi
+          memory: 128Mi
+        requests:
+          cpu: 100m
+          ephemeral-storage: "0"
+          memory: 128Mi
+      restartCount: 0
+      started: false
+      state:
+        terminated:
+          containerID: containerd://de8add1075af6ad60b182c729693bd259827439ffde864fe7dcff0faeccd11d0
+          exitCode: 0
+          finishedAt: "2026-12-22T21:55:17Z"
+          reason: Completed
+          startedAt: "2026-12-22T21:55:16Z"
+      user:
+        linux:
+          gid: 1000
+          supplementalGroups:
+            - 1000
+          uid: 1000
+      volumeMounts:
+        - mountPath: /scripts
+          name: scripts-volume
+          readOnly: true
+          recursiveReadOnly: Disabled
+        - mountPath: /tmp
+          name: temporary
+    - allocatedResources:
+        cpu: 100m
+        ephemeral-storage: "0"
+        memory: 128Mi
+      containerID: containerd://57fdf3a9a48d3384773e28a447913cb83c63b067c7c5281fb42409c4b981d170
+      image: sha256:d72efe4a0d6f3b328d4111a76a4cc0964ff69dbb86256425eba4e1d37854d5fb
+      imageID: docker.io/library/python@sha256:05b2b8b732ecd268fee8727a369f936f022d1321b59befd13c30ede22769dcdc
+      lastState: {}
+      name: thread
+      ready: false
+      resources:
+        limits:
+          cpu: 100m
+          ephemeral-storage: 50Gi
+          memory: 128Mi
+        requests:
+          cpu: 100m
+          ephemeral-storage: "0"
+          memory: 128Mi
+      restartCount: 0
+      started: false
+      state:
+        terminated:
+          containerID: containerd://57fdf3a9a48d3384773e28a447913cb83c63b067c7c5281fb42409c4b981d170
+          exitCode: 0
+          finishedAt: "2026-12-22T21:55:24Z"
+          reason: Completed
+          startedAt: "2026-12-22T21:55:17Z"
+      user:
+        linux:
+          gid: 1000
+          supplementalGroups:
+            - 1000
+          uid: 1000
+      volumeMounts:
+        - mountPath: /scripts
+          name: scripts-volume
+          readOnly: true
+          recursiveReadOnly: Disabled
+        - mountPath: /tmp
+          name: temporary
+  hostIP: 132.249.252.228
+  hostIPs:
+    - ip: 132.249.252.228
+  initContainerStatuses:
+    - allocatedResources:
+        cpu: 50m
+        ephemeral-storage: "0"
+        memory: 64Mi
+      containerID: containerd://26fe32f03376560d50b46c01e351cfa9db2752bd524ba89a12114fa74eb28886
+      image: sha256:7124fbeb256b4fe1168a1fdaf11ef0c1985ffc3b28cbccc7b6725c2fa622b2f7
+      imageID: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:94a67d782a00c8b562c4bf441e0dc25bcbd149f12fdc07b0ced312414bd9af7e
+      lastState: {}
+      name: install-runtime-scripts
+      ready: true
+      resources:
+        limits:
+          cpu: 50m
+          ephemeral-storage: 50Gi
+          memory: 64Mi
+        requests:
+          cpu: 50m
+          ephemeral-storage: "0"
+          memory: 64Mi
+      restartCount: 0
+      started: false
+      state:
+        terminated:
+          containerID: containerd://26fe32f03376560d50b46c01e351cfa9db2752bd524ba89a12114fa74eb28886
+          exitCode: 0
+          finishedAt: "2026-12-22T21:55:14Z"
+          reason: Completed
+          startedAt: "2026-12-22T21:55:14Z"
+      user:
+        linux:
+          gid: 1000
+          supplementalGroups:
+            - 1000
+          uid: 1000
+      volumeMounts:
+        - mountPath: /runtime
+          name: scripts-volume
+  observedGeneration: 1
+  phase: Succeeded
+  podIP: 10.244.117.60
+  podIPs:
+    - ip: 10.244.117.60
+    - ip: fdf0:17b3:c3ec:1f79:10:0:6:4416
+  qosClass: Guaranteed
+  startTime: "2026-12-22T21:55:12Z"

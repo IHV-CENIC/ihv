@@ -120,4 +120,81 @@ tests failed on the old subjects. After the change:
 The sender ships in the failure-runtime image. Its digest is pinned in 42 places in 33
 manifests of this repository and the mcp repository. The Mac external monitor and the archive
 watchdog run installed copies. The rollout follows "Deployment Steps" in
-`k8s/FAILURE_LOGGING_IMPLEMENTATION.md` and waits for our approval.
+`k8s/FAILURE_LOGGING_IMPLEMENTATION.md`. We approved it on December 22. The files are in
+[rollout/](rollout/).
+
+### Image
+
+Pipeline 99553, job 213525, published
+`ihv-failure-runtime@sha256:4b7e7e8e0c9785cddb1363e8b1734ea723643d4d7c4b9399fb5fa33d57b489a4`
+from commit 13ffa403b at 22:14 UTC. The image before it was `94a67d78`, from 0419ab22f. Other
+runtime inputs changed between the two commits too:
+
+- `k8s/nodes/cluster_node_exclusions.py` (90bcb335f) builds the profile lists from the node
+  classes. With the live ConfigMap `ihv-node-exclusions`, the 13ffa403b code builds the same
+  lists that the archive stores, for all 36 profiles.
+- `sensors/thingsboard/mirror_refresh.py` changed only in its docstring.
+- `k8s/images/failure-runtime-sources.list` changed only in its order.
+
+### Probes
+
+The probe Pod (`probe.py`) ran the Bash, Python, and rclone wrappers and a thread container on
+the new image at 22:17 UTC. The wrapper output is the same as on `94a67d78`
+(`probe-94a6-log.txt` and `probe-4b7e-log.txt`). The thread container sent a failure, a repeat,
+a recovery, and a new failure to a fake SMTP server:
+
+- The repeat sent no mail, because the alert was already failing.
+- The three mails have one subject: `[probe] job/alert-thread-probe since Dec 22 14:17 PST`.
+- The first body lines are `... failed`, `... recovered`, and `... failed`.
+- Each later mail replies to the mail before it, and `References` starts at the first mail. The
+  three `Message-ID` values are distinct.
+
+The exclusions probe Job read the live `proxy` Deployment with the new image at 22:18 UTC. It
+printed a patch that sets the `proxy` host list from 11 to 36 hosts. The `0419ab22f` code
+prints the same patch, byte for byte, from the same saved ConfigMap and Deployment. Thus the
+patch is the node-class change that waits for the 03:00 UTC restart of `proxy`. It is not a
+change of the image.
+
+### Delivery validation
+
+The Job `alert-thread-validation-4b7e` ran the email bridge with `--validate-delivery` and the
+new image in `nrp-thingsboard` at 22:18 UTC. It sent one failure and one recovery to our three
+addresses, and it exited 0. The pair shares one temporary state file, so the recovery replies
+to the failure. Gmail must show the two mails as one conversation.
+
+### Pins and apply
+
+- `python3 -m dev.tools.image_pins update` moved 40 references in 31 files. The test pin
+  `QUALIFIED_RUNTIME_IMAGE` moved too.
+- `apply_runtime_pin.py` found no held object. From 22:20 to 22:21 UTC it applied 30 CronJobs
+  and the `ihv-purpleair-sync` Deployment, after `kubectl diff` showed only their image lines.
+  The new `ihv-purpleair-sync` Pod became Ready on `rci-tide-gpu-06.sdsu.edu`.
+- The live `ihv-sort-unsorted-nightly` CronJob comes from a template. `kubectl set image`
+  changed only its `install-runtime-scripts` image (`sorter-before.yaml` and
+  `sorter-after.yaml`).
+- One-off Jobs and templates take the pin at their next submission.
+- mcp commit b45cc8d pins `ihv-mcp-restart` and `qdrant-restart`. We applied only these two
+  CronJobs at 22:22 UTC.
+- After the apply, 34 live CronJobs and Deployments in `ihv-cenic` and `nrp-thingsboard` use
+  `4b7e7e8e`, and none use `94a67d78`.
+
+### Mac Studio
+
+From 22:24 to 22:25 UTC we ran `make ihv-external-cluster-monitor-deploy` and
+`storage/macos/deploy_mac_watchdog.sh`. A checksum audit of both installed bundles then found
+no difference from the repository. Both agents last exited 0. We did not run
+`sensors/chirpstack/deploy_local_archive.sh`, because it reinstalls the Docker archive. The
+watchdog deploy updates the bundle that the archive shares.
+
+### Found during the rollout
+
+The mcp checks fail against IHV `origin/main` since 90bcb335f. Our pin change does not cause
+this:
+
+- `scripts/check_node_policy.py` calls `sync` without a manifest path. With node classes,
+  `sync` reads the registry under the mcp root, which does not exist.
+- `tests/test_qdrant_placement.py` wants the 36 `core-services` hosts. `k8s/qdrant.yaml` has 11
+  hosts, and the live `qdrant` StatefulSet has 10.
+
+A new Priority item in `TODO.md` holds the repair. An apply of the new list restarts Qdrant and
+the MCP API.

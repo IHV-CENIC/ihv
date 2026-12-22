@@ -1,0 +1,2 @@
+Failure alert sent to <our three addresses>.
+Recovery alert sent to <our three addresses>.
