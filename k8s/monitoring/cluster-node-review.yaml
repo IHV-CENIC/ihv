@@ -241,6 +241,8 @@ spec:
                           - hcc-chase-shor-c4709.unl.edu
                           - ucm-fiona01.ucmerced.edu
                           - service-01.nrp.mghpcc.org
+                          - nautilus-it-gpu05.fullerton.edu
+                          - nautilus-it-gpu06.fullerton.edu
           securityContext:
             runAsNonRoot: true
             runAsUser: 65532

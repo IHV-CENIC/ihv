@@ -63,6 +63,8 @@ spec:
                       - k8s-haosu-06.sdsc.optiputer.net
                       - ry-gpu-06.sdsc.optiputer.net
                       - service-01.nrp.mghpcc.org
+                      - nautilus-it-gpu05.fullerton.edu
+                      - nautilus-it-gpu06.fullerton.edu
                   - key: kubernetes.io/hostname
                     operator: NotIn
                     values: # node-exclusions: walg-archive
@@ -243,6 +245,8 @@ spec:
                           - hcc-chase-shor-c4709.unl.edu
                           - ucm-fiona01.ucmerced.edu
                           - service-01.nrp.mghpcc.org
+                          - nautilus-it-gpu05.fullerton.edu
+                          - nautilus-it-gpu06.fullerton.edu
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: walg-archive
@@ -408,6 +412,8 @@ spec:
                           - hcc-chase-shor-c4709.unl.edu
                           - ucm-fiona01.ucmerced.edu
                           - service-01.nrp.mghpcc.org
+                          - nautilus-it-gpu05.fullerton.edu
+                          - nautilus-it-gpu06.fullerton.edu
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: walg-archive
@@ -596,6 +602,8 @@ spec:
                           - hcc-chase-shor-c4709.unl.edu
                           - ucm-fiona01.ucmerced.edu
                           - service-01.nrp.mghpcc.org
+                          - nautilus-it-gpu05.fullerton.edu
+                          - nautilus-it-gpu06.fullerton.edu
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: walg-archive

@@ -102,6 +102,8 @@ cvat:
                       - k8s-haosu-06.sdsc.optiputer.net
                       - ry-gpu-06.sdsc.optiputer.net
                       - service-01.nrp.mghpcc.org
+                      - nautilus-it-gpu05.fullerton.edu
+                      - nautilus-it-gpu06.fullerton.edu
       # Only the server-file browser and import worker need the source share.
       # Keep other workers independent of this claim. Both consumers are read-only.
       additionalVolumes: &cvatSourceVolumes
@@ -295,6 +297,8 @@ cvat:
                     - k8s-haosu-06.sdsc.optiputer.net
                     - ry-gpu-06.sdsc.optiputer.net
                     - service-01.nrp.mghpcc.org
+                    - nautilus-it-gpu05.fullerton.edu
+                    - nautilus-it-gpu06.fullerton.edu
     resources:
       requests:
         cpu: "1"
@@ -368,6 +372,8 @@ clickhouse:
                   - k8s-haosu-06.sdsc.optiputer.net
                   - ry-gpu-06.sdsc.optiputer.net
                   - service-01.nrp.mghpcc.org
+                  - nautilus-it-gpu05.fullerton.edu
+                  - nautilus-it-gpu06.fullerton.edu
   resources:
     requests:
       cpu: "1"

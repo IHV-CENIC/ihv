@@ -2,6 +2,14 @@
 
 ## 2026-12-22
 
+- We keep the `monitoring` and `core-services` workloads off `nautilus-it-gpu05.fullerton.edu`
+  and `nautilus-it-gpu06.fullerton.edu`. TLS handshakes from both nodes to NRP S3 and the NRP
+  GitLab registry time out after TCP opens, and ten of our Jobs failed there on December 22.
+  The registry adds both nodes to the `monitoring`, `core-services`, and `map-tls-health`
+  profiles, and the 35 CronJobs of these profiles use the new lists since 15:29 UTC. The
+  services, databases, and copies take the new lists at their next planned restart, and the
+  placement alert covers them until then.
+  [Decision](tmp/tasks/dev/data-protection-check-1222/README.md#decision-on-the-monitoring-and-core-services-profiles)
 - A failed run of the map frontend Vitest gate now names each failed test, each suite error,
   and the report totals in its message. On December 22 pipeline 99441 failed this gate with
   only "JSON report written to" in its message, because the report stayed in a temporary folder

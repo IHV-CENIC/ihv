@@ -81,7 +81,9 @@
       "nautilus-ext-gpu01.fullerton.edu",
       "hcc-chase-shor-c4709.unl.edu",
       "ucm-fiona01.ucmerced.edu",
-      "service-01.nrp.mghpcc.org"
+      "service-01.nrp.mghpcc.org",
+      "nautilus-it-gpu05.fullerton.edu",
+      "nautilus-it-gpu06.fullerton.edu"
     ],
     "map-tls-health": [
       "k8s-chase-ci-05.calit2.optiputer.net",
@@ -96,7 +98,9 @@
       "k8s-haosu-07.sdsc.optiputer.net",
       "k8s-haosu-12.sdsc.optiputer.net",
       "k8s-haosu-23.sdsc.optiputer.net",
-      "service-01.nrp.mghpcc.org"
+      "service-01.nrp.mghpcc.org",
+      "nautilus-it-gpu05.fullerton.edu",
+      "nautilus-it-gpu06.fullerton.edu"
     ],
     "archive-heartbeat": [
       "k8s-chase-ci-05.calit2.optiputer.net",
@@ -272,7 +276,9 @@
       "suncave-14",
       "k8s-haosu-06.sdsc.optiputer.net",
       "ry-gpu-06.sdsc.optiputer.net",
-      "service-01.nrp.mghpcc.org"
+      "service-01.nrp.mghpcc.org",
+      "nautilus-it-gpu05.fullerton.edu",
+      "nautilus-it-gpu06.fullerton.edu"
     ],
     "walg-archive": ["nautilus-it-gpu05.fullerton.edu", "nautilus-it-gpu06.fullerton.edu"]
   },
@@ -563,7 +569,7 @@
       "review_due": "2026-12-29"
     },
     "nautilus-it-gpu05.fullerton.edu": {
-      "reason": "Retain after December 3 review. No copy of the held workloads runs without side effects. On November 17, Dagster dependency imports and database DNS passed. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence. On December 22 at 09:56 UTC, five WAL-G checks on this node timed out, and TLS handshakes to s3-west, s3-east, and gitlab-registry.nrp-nautilus.io timed out after TCP opened.",
+      "reason": "Retain after December 3 review. No copy of the held workloads runs without side effects. On November 17, Dagster dependency imports and database DNS passed. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence. On December 22 at 09:56 UTC, five WAL-G checks on this node timed out, and TLS handshakes to s3-west, s3-east, and gitlab-registry.nrp-nautilus.io timed out after TCP opened. On December 22 we added this node to the monitoring and core-services profiles, because TLS handshakes from both Fullerton GPU nodes to NRP S3 and the NRP GitLab registry kept timing out.",
       "evidence": [
         "ingestion/deploy/dagster/k8s/dagster.yaml",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
@@ -582,7 +588,7 @@
       "review_due": "2027-01-02"
     },
     "nautilus-it-gpu06.fullerton.edu": {
-      "reason": "Retain after December 3 review. No copy of the held workloads runs without side effects. On November 17, The dependency probe exceeded its 180-second deadline. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence. Three November 19 CVAT backup failures share this placement. Hold the affected backups pending a successful workload control on this node. On December 22, TLS handshakes from this node to s3-east, s3-west, and gitlab-registry.nrp-nautilus.io timed out, and two WAL-G retention plans hung for 300 seconds.",
+      "reason": "Retain after December 3 review. No copy of the held workloads runs without side effects. On November 17, The dependency probe exceeded its 180-second deadline. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence. Three November 19 CVAT backup failures share this placement. Hold the affected backups pending a successful workload control on this node. On December 22, TLS handshakes from this node to s3-east, s3-west, and gitlab-registry.nrp-nautilus.io timed out, and two WAL-G retention plans hung for 300 seconds. On December 22 we added this node to the monitoring and core-services profiles, because TLS handshakes from both Fullerton GPU nodes to NRP S3 and the NRP GitLab registry kept timing out.",
       "evidence": [
         "tmp/tasks/k8s/stack-recovery-20261119/historical-pod-metrics.json",
         "ingestion/deploy/dagster/k8s/dagster.yaml",
@@ -596,7 +602,8 @@
         "k8s/monitoring/incidents/2026-11-17-node-review.md",
         "tmp/tasks/k8s/node-exclusion-review-2026-11-16/decision-nautilus-it-gpu06.fullerton.edu.json",
         "tmp/tasks/dev/node-review-1202-Kp3sWq8z/health-probes-8x50uj/README.md",
-        "tmp/tasks/dev/walg-archiver-1222/retention/gpu06-tls-probe.txt"
+        "tmp/tasks/dev/walg-archiver-1222/retention/gpu06-tls-probe.txt",
+        "tmp/tasks/dev/data-protection-check-1222/README.md"
       ],
       "last_reviewed": "2026-12-03",
       "review_due": "2027-01-02"

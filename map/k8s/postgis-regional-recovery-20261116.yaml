@@ -48,6 +48,8 @@ spec:
                   - hcc-chase-shor-c4709.unl.edu
                   - ucm-fiona01.ucmerced.edu
                   - service-01.nrp.mghpcc.org
+                  - nautilus-it-gpu05.fullerton.edu
+                  - nautilus-it-gpu06.fullerton.edu
       preferredDuringSchedulingIgnoredDuringExecution:
         # Prefer MGHPCC, the only site whose path to East Ceph we measured.
         - weight: 100
@@ -272,6 +274,8 @@ spec:
                   - hcc-chase-shor-c4709.unl.edu
                   - ucm-fiona01.ucmerced.edu
                   - service-01.nrp.mghpcc.org
+                  - nautilus-it-gpu05.fullerton.edu
+                  - nautilus-it-gpu06.fullerton.edu
   postgresql:
     parameters:
       max_connections: "100"

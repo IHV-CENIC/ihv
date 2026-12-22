@@ -271,6 +271,8 @@ spec:
                       - k8s-haosu-06.sdsc.optiputer.net
                       - ry-gpu-06.sdsc.optiputer.net
                       - service-01.nrp.mghpcc.org
+                      - nautilus-it-gpu05.fullerton.edu
+                      - nautilus-it-gpu06.fullerton.edu
       securityContext:
         runAsUser: 1001
         runAsGroup: 0
