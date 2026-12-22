@@ -1,0 +1,277 @@
+"""Find the changes that NRP cluster admins make to our workloads."""
+
+from __future__ import annotations
+
+from datetime import date
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from k8s.monitoring import admin_change_watch as watch
+
+OURS = "http://cilogon.org/serverE/users/415358"
+ADMIN = "http://cilogon.org/serverA/users/34552731"
+RUNNER = "^runner-[a-z0-9]+-project-6066-concurrent-"
+
+
+def _item(name: str, writer: str | None = None, **spec: Any) -> dict[str, Any]:
+    metadata: dict[str, Any] = {"name": name}
+    if writer is not None:
+        metadata["annotations"] = {watch.WRITER_ANNOTATION: writer}
+    return {"metadata": metadata, "spec": spec}
+
+
+def _event(reason: str, kind: str, name: str, message: str = "") -> dict[str, Any]:
+    return {
+        "reason": reason,
+        "involvedObject": {"kind": kind, "name": name},
+        "message": message,
+    }
+
+
+def test_a_human_writer_that_is_not_ours_is_a_finding() -> None:
+    """Controllers, service accounts, our account, and unmarked objects are no finding."""
+    items = [
+        _item("proxy", ADMIN),
+        _item("gateway", OURS),
+        _item("rule-engine", "system:serviceaccount:ihv-cenic:deployer"),
+        _item("job-pods", "system:kube-controller-manager"),
+        _item("unmarked"),
+    ]
+    assert watch.writer_findings("Deployment", "ihv-cenic", items, [OURS]) == [
+        {"check": "writer", "object": "Deployment ihv-cenic/proxy", "detail": ADMIN}
+    ]
+
+
+def test_a_pod_kill_needs_a_cause_in_the_events_of_its_namespace() -> None:
+    """Controller deletes, evictions, probe failures, and our runner Pods explain a kill."""
+    events = [
+        _event("SuccessfulDelete", "ReplicaSet", "web-5f4", "Deleted pod: web-5f4-abcde"),
+        _event(
+            "SuccessfulDelete", "StatefulSet", "kafka", "delete Pod kafka-0 in StatefulSet"
+        ),
+        _event("SuccessfulDelete", "CronJob", "sync", "Deleted job sync-29965400"),
+        _event("Evicted", "Pod", "cache-xyz12", "The node was low on resource: memory."),
+        _event("TaintManagerEviction", "Pod", "api-qwe12", "Marking for deletion Pod"),
+        *(
+            _event("Killing", "Pod", pod, "Stopping container main")
+            for pod in (
+                "web-5f4-abcde",
+                "kafka-0",
+                "sync-29965400-k2x9p",
+                "cache-xyz12",
+                "api-qwe12",
+                "runner-qbbmo3vsr-project-6066-concurrent-0-6llng84k",
+                "proxy-7d9-zzzzz",
+            )
+        ),
+        _event(
+            "Killing", "Pod", "db-0", "Container db failed liveness probe, will be restarted"
+        ),
+        _event("Killing", "Pod", "proxy-7d9-zzzzz", "Stopping container nginx"),
+    ]
+    assert watch.kill_findings("ihv-cenic", events, [RUNNER]) == [
+        {
+            "check": "kill",
+            "object": "Pod ihv-cenic/proxy-7d9-zzzzz",
+            "detail": "Stopping container main",
+        }
+    ]
+
+
+def test_a_maintained_workload_that_is_gone_smaller_or_suspended_is_a_finding() -> None:
+    """A Kubernetes default stands in for a missing replicas or suspend value."""
+    expected = [
+        {"kind": "Deployment", "namespace": "ihv-cenic", "name": "proxy", "replicas": 1},
+        {"kind": "Deployment", "namespace": "ihv-cenic", "name": "audit", "replicas": 2},
+        {
+            "kind": "StatefulSet",
+            "namespace": "nrp-thingsboard",
+            "name": "kafka",
+            "replicas": 3,
+        },
+        {"kind": "CronJob", "namespace": "ihv-cenic", "name": "backup", "suspend": False},
+        {"kind": "CronJob", "namespace": "ihv-cenic", "name": "held", "suspend": True},
+        {"kind": "CronJob", "namespace": "ihv-cenic", "name": "nightly", "suspend": False},
+    ]
+    live = {
+        ("Deployment", "ihv-cenic", "proxy"): _item("proxy"),
+        ("Deployment", "ihv-cenic", "audit"): _item("audit", replicas=1),
+        ("StatefulSet", "nrp-thingsboard", "kafka"): _item("kafka", replicas=4),
+        ("CronJob", "ihv-cenic", "backup"): _item("backup", suspend=True),
+        ("CronJob", "ihv-cenic", "held"): _item("held", suspend=True),
+    }
+    assert watch.workload_findings(expected, live) == [
+        {
+            "check": "workload",
+            "object": "Deployment ihv-cenic/audit",
+            "detail": "replicas 1 below 2",
+        },
+        {
+            "check": "workload",
+            "object": "CronJob ihv-cenic/backup",
+            "detail": "suspend True instead of False",
+        },
+        {"check": "workload", "object": "CronJob ihv-cenic/nightly", "detail": "gone"},
+    ]
+
+
+def test_an_acknowledgement_covers_its_own_finding_until_its_review_date() -> None:
+    """A different detail stays open, and an expired acknowledgement covers nothing."""
+    finding = {"check": "writer", "object": "Deployment ihv-cenic/proxy", "detail": ADMIN}
+    other = finding | {"detail": "http://cilogon.org/serverA/users/1"}
+    old = {"check": "workload", "object": "CronJob ihv-cenic/x", "detail": "gone"}
+    acknowledged = [
+        finding | {"reason": "The November 20 nginx patch.", "review": "2026-12-31"},
+        old | {"reason": "Retired.", "review": "2026-12-01"},
+    ]
+    result = watch.settle([finding, other, old], acknowledged, date(2026, 12, 22))
+    assert result["acknowledged"] == [finding]
+    assert result["open"] == [other, old]
+    assert [entry["object"] for entry in result["expired"]] == ["CronJob ihv-cenic/x"]
+
+
+def test_a_run_reads_each_kind_once_per_namespace_and_reports_failed_reads() -> None:
+    """A failed list is an error, and the workloads of its kind and namespace stay unjudged."""
+    reads: list[tuple[str, str]] = []
+
+    def list_items(kind: str, namespace: str) -> list[dict[str, Any]]:
+        reads.append((kind, namespace))
+        if (kind, namespace) == ("CronJob", "nrp-thingsboard"):
+            raise OSError("timed out")
+        if (kind, namespace) == ("Deployment", "ihv-cenic"):
+            return [_item("proxy", ADMIN)]
+        return []
+
+    workloads = [
+        {"kind": "Deployment", "namespace": "ihv-cenic", "name": "proxy", "replicas": 1},
+        {
+            "kind": "CronJob",
+            "namespace": "nrp-thingsboard",
+            "name": "backup",
+            "suspend": False,
+        },
+    ]
+    config = {"allowed_writers": [OURS], "pod_patterns": [], "acknowledged": []}
+    result = watch.check(config, workloads, list_items, date(2026, 12, 22))
+    assert sorted(reads) == sorted(
+        (kind, namespace)
+        for kind in ("CronJob", "DaemonSet", "Deployment", "Event", "Job", "StatefulSet")
+        for namespace in watch.NAMESPACES
+    )
+    assert result["open"] == [
+        {"check": "writer", "object": "Deployment ihv-cenic/proxy", "detail": ADMIN}
+    ]
+    assert result["errors"] == ["CronJob nrp-thingsboard: OSError: timed out"]
+    assert result["checked"] == {"writer": 1, "kill": 0, "workload": 2}
+
+
+class FakeClient:
+    """Return list pages in turn and record each request."""
+
+    def __init__(self, pages: list[dict[str, Any]]) -> None:
+        """Keep the pages that the requests return."""
+        self.pages = pages
+        self.requests: list[tuple[str, dict[str, str], str | None]] = []
+
+    def request(
+        self, path: str, *, query: dict[str, str], accept_header: str | None
+    ) -> dict[str, Any]:
+        """Return the next page."""
+        self.requests.append((path, dict(query), accept_header))
+        return self.pages.pop(0)
+
+
+def test_the_api_lister_follows_each_page_and_reads_job_metadata_only() -> None:
+    """A Job list asks for metadata, and a continue token reads the next page."""
+    client = FakeClient(
+        [
+            {"items": [_item("a")], "metadata": {"continue": "next"}},
+            {"items": [_item("b")], "metadata": {}},
+            {"items": [_item("web")], "metadata": {}},
+        ]
+    )
+    list_items = watch.api_lister(client)
+    assert [item["metadata"]["name"] for item in list_items("Job", "ihv-cenic")] == ["a", "b"]
+    assert list_items("Deployment", "nrp-thingsboard")[0]["metadata"]["name"] == "web"
+    assert client.requests == [
+        ("/apis/batch/v1/namespaces/ihv-cenic/jobs", {"limit": "250"}, watch.METADATA_ACCEPT),
+        (
+            "/apis/batch/v1/namespaces/ihv-cenic/jobs",
+            {"limit": "250", "continue": "next"},
+            watch.METADATA_ACCEPT,
+        ),
+        ("/apis/apps/v1/namespaces/nrp-thingsboard/deployments", {"limit": "250"}, None),
+    ]
+
+
+def test_the_expected_workloads_come_from_the_registry_targets(tmp_path: Path) -> None:
+    """Other namespaces, other kinds, and files without objects give no workload."""
+    (tmp_path / "k8s/config").mkdir(parents=True)
+    (tmp_path / "k8s/config/cluster-node-exclusions.json").write_text("{}")
+    (tmp_path / "app.yaml").write_text(
+        "kind: Deployment\nmetadata: {name: web, namespace: ihv-cenic}\nspec: {replicas: 2}\n"
+        "---\nkind: CronJob\nmetadata: {name: backup, namespace: nrp-thingsboard}\nspec: {}\n"
+        "---\nkind: Deployment\nmetadata: {name: other, namespace: elsewhere}\nspec: {}\n"
+        "---\nkind: Service\nmetadata: {name: web, namespace: ihv-cenic}\n"
+    )
+    (tmp_path / "values.yaml").write_text("server:\n  replicas: 3\n")
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(
+            "k8s.nodes.cluster_node_exclusions.load_manifest",
+            lambda path: {"targets": ["app.yaml", "values.yaml"]},
+        )
+        found = watch.expected_workloads(tmp_path)
+    assert found == [
+        {
+            "kind": "CronJob",
+            "namespace": "nrp-thingsboard",
+            "name": "backup",
+            "suspend": False,
+        },
+        {"kind": "Deployment", "namespace": "ihv-cenic", "name": "web", "replicas": 2},
+    ]
+
+
+def test_the_workloads_block_holds_one_json_line_per_workload() -> None:
+    """The rest of the manifest stays as it is, and the block parses as JSON."""
+    text = "data:\n  config.json: |\n    {}\n  workloads.json: |\n    []\n---\nkind: CronJob\n"
+    workloads = [
+        {"kind": "CronJob", "namespace": "ihv-cenic", "name": "a", "suspend": False},
+        {"kind": "Deployment", "namespace": "ihv-cenic", "name": "b", "replicas": 1},
+    ]
+    rendered = watch.render_workloads(text, workloads)
+    assert rendered.startswith("data:\n  config.json: |\n    {}\n  workloads.json: |\n    [\n")
+    assert rendered.endswith("    ]\n---\nkind: CronJob\n")
+    block = rendered.split("workloads.json: |\n")[1].split("---")[0]
+    assert json.loads(block) == workloads
+    assert watch.render_workloads(rendered, workloads) == rendered
+    with pytest.raises(ValueError, match="no workloads.json block"):
+        watch.render_workloads("data: {}\n", workloads)
+
+
+def test_the_check_command_exits_1_on_an_open_finding(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The command prints the JSON result, so the failed Job log names each finding."""
+    (tmp_path / "config.json").write_text(json.dumps({"allowed_writers": [OURS]}))
+    (tmp_path / "workloads.json").write_text("[]")
+
+    def list_items(kind: str, namespace: str) -> list[dict[str, Any]]:
+        return [_item("proxy", ADMIN)] if (kind, namespace) == ("Job", "ihv-cenic") else []
+
+    argv = [
+        "check",
+        "--config",
+        str(tmp_path / "config.json"),
+        "--workloads",
+        str(tmp_path / "workloads.json"),
+    ]
+    assert watch.main(argv, list_items) == 1
+    printed = json.loads(capsys.readouterr().out)
+    assert printed["open"] == [
+        {"check": "writer", "object": "Job ihv-cenic/proxy", "detail": ADMIN}
+    ]
+    assert watch.main(argv, lambda kind, namespace: []) == 0

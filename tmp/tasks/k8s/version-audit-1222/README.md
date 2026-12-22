@@ -290,3 +290,29 @@ new findings, and 5 findings that gain a file. 34 of the 55 are only in `vision/
 The existing `jupyterhub` hold also covers the pin of the Nerfstudio image. Each new finding
 goes into the next batches, with a hold where a pin has a reason, such as the Alpine
 `s3transfer`.
+
+## Admin change watch
+
+[`k8s/monitoring/admin_change_watch.py`](../../../../k8s/monitoring/admin_change_watch.py) has
+the three checks of plan step 2 as pure functions over listed objects and events:
+
+| Check      | Finding                                                                                                          |
+| ---------- | ---------------------------------------------------------------------------------------------------------------- |
+| `writer`   | a Deployment, StatefulSet, DaemonSet, or Job whose `nrp.ai/username` is a human account other than ours          |
+| `kill`     | a `Killing` event of a Pod with no controller delete, eviction, preemption, deadline, or probe failure           |
+| `workload` | a Deployment, StatefulSet, or CronJob of the node registry targets that is gone, smaller, or suspended otherwise |
+
+A sample of December 22 shaped the checks:
+
+- The NRP webhook writes `nrp.ai/username` only on Deployments, StatefulSets, and Jobs. Our 50
+  CronJobs, 104 ConfigMaps, and 89 Services in `ihv-cenic` have none, so the writer check reads
+  only those kinds and DaemonSets.
+- In the hour before 22:31 UTC, 37 of the 39 Pods with a `Killing` event and no other cause
+  were the job Pods of our GitLab runner, which deletes them directly. A name pattern in the
+  config covers them.
+- Jobs and DaemonSets are read as metadata only, which the writer check needs.
+
+A dry run at 22:50 UTC with our read access found no writer finding in 1,150 objects, the 38
+runner Pods in 3,402 events, and 1 of 79 workloads gone: `s3-bucket-mirror-east`, which another
+session had added to the registry and not applied yet. The watch takes its expected workloads
+from the committed registry, 78 at `42256ca78`.

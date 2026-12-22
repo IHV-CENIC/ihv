@@ -159,13 +159,20 @@ done.
   - [ ] Next batches: 55 open PyPI findings, 34 of them only in `vision/` files, the remaining
         npm dependencies, and the image tags. Each rollout waits for our approval.
 
-- [ ] Add a watch for admin changes to our workloads. NRP admins can stop or change Pods that
-      run vulnerable code, as one did to two nginx Deployments on November 20. A CronJob runs
-      every 15 minutes and fails on a workload that another human account wrote last, a Pod
-      delete with no controller cause, or a maintained workload that is gone or scaled down. A
-      failed run fires our CronJob failure alert. Once a week, the watch also lists each live
-      image that differs from the repo and each live workload with no repo manifest.
-      [Plan](tmp/tasks/k8s/version-audit-1222/README.md#plan)
+- [/] Add a watch for admin changes to our workloads. NRP admins can stop or change Pods that
+  run vulnerable code, as one did to two nginx Deployments on November 20. A CronJob runs every
+  15 minutes and fails on a workload that another human account wrote last, a Pod delete with
+  no controller cause, or a maintained workload that is gone or scaled down. A failed run fires
+  our CronJob failure alert. Once a week, the watch also lists each live image that differs
+  from the repo and each live workload with no repo manifest.
+  [Plan](tmp/tasks/k8s/version-audit-1222/README.md#plan)
+  - [x] Write the three checks, with tests. A dry run found no writer finding in 1,150 objects,
+        and the runner Pods that a name pattern now covers.
+        [Watch](tmp/tasks/k8s/version-audit-1222/README.md#admin-change-watch)
+  - [ ] Add the manifest with the next `ihv-operations` digest, the node exclusion list, and
+        the CronJob failure alert, after the open registry and alert edits of other sessions
+        land. Then ask us to apply it.
+  - [ ] Add the weekly live parity report of plan step 3.
 
 - [WAIT] Read the NRP admin announcements from email and the NRP Slack, and link each one to
   the watch findings. Wait: our approval to start.

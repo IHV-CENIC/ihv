@@ -2,6 +2,12 @@
 
 ## 2026-12-22
 
+- Added `k8s/monitoring/admin_change_watch.py`, the checks of our admin change watch: a
+  workload that a human account other than ours wrote last, a Pod kill with no cause in the
+  events, and a maintained workload that is gone, smaller, or suspended otherwise. A dry run on
+  December 22 found no admin change. The `ihv-operations` image now copies the module. Its
+  CronJob follows in a later change.
+  [Watch](tmp/tasks/k8s/version-audit-1222/README.md#admin-change-watch)
 - Every direct ODM Job now pins `ihv-odm@sha256:0e719caf…`, ODM 3.6.2 with our patches and the
   pose scripts. A multispectral processor on prepared metadata runs the pose recipe: the
   heading check of the incremental reconstruction, and for a nadir set the measured heading
