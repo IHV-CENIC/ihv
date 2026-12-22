@@ -40,7 +40,8 @@ retention steps. The archived databases are in these manifests. All times are UT
    scratch claim as large as the data volume. See [Retention](#retention).
 6. Add the CronJobs to `k8s/monitoring/ihv-cronjob-alerts.yaml` and
    `k8s/monitoring/MONITOR_COVERAGE.md`. Add the manifest to the `targets` of
-   `k8s/config/cluster-node-exclusions.json` and run `make cluster-nodes-sync`.
+   `k8s/config/cluster-node-exclusions.json` and run `make cluster-nodes-sync`. Each Pod also
+   keeps the `walg-archive` list: the nodes that cannot reach NRP S3.
 7. Apply the manifest. Start one backup with `kubectl create job --from=cronjob/<backup>`. Then
    start one check in the same way.
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Any
 
@@ -62,6 +63,7 @@ WRITER_MAJOR = {
 WRITER_DATA_SIZE = {"cvat-postgres-walg": "20Gi", "thingsboard-timescaledb-walg": "100Gi"}
 TIMESCALEDB_WRITER_PATCH = ROOT / "sensors/influxdb/runtime/timescaledb-writer.patch.yaml"
 CVAT_VALUES = ROOT / "vision/cvat/k8s/cvat-values.yaml"
+NODE_REGISTRY = ROOT / "k8s/config/cluster-node-exclusions.json"
 
 
 def _workloads(name: str) -> dict[str, dict[str, Any]]:
@@ -384,3 +386,28 @@ def test_the_restore_skips_the_fsync_of_each_file_and_resumes_a_cut_read(name: s
 
     assert env["WALG_TAR_DISABLE_FSYNC"]["value"] == "true"
     assert env["WALG_S3_RANGE_BATCH_ENABLED"]["value"] == "true"
+
+
+@pytest.mark.parametrize("name", sorted(MANIFESTS))
+def test_every_workload_avoids_the_nodes_that_cannot_reach_nrp_s3(name: str) -> None:
+    """Keep each receiver and Job off every node of the ``walg-archive`` profile.
+
+    On December 22, TLS to NRP S3 timed out from such a node, and the retention plan hung.
+    """
+    avoid = set(json.loads(NODE_REGISTRY.read_text())["profiles"]["walg-archive"])
+
+    for workload_name, workload in _workloads(name).items():
+        if workload["kind"] == "PersistentVolumeClaim":
+            continue
+        affinity = _pod(workload)["affinity"]["nodeAffinity"]
+        for term in affinity["requiredDuringSchedulingIgnoredDuringExecution"][
+            "nodeSelectorTerms"
+        ]:
+            excluded = {
+                host
+                for expression in term["matchExpressions"]
+                if expression["key"] == "kubernetes.io/hostname"
+                and expression["operator"] == "NotIn"
+                for host in expression["values"]
+            }
+            assert avoid <= excluded, workload_name

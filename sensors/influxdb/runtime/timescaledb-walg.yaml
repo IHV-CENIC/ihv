@@ -64,6 +64,10 @@ spec:
                       - k8s-haosu-06.sdsc.optiputer.net
                       - ry-gpu-06.sdsc.optiputer.net
                       - service-01.nrp.mghpcc.org
+                  - key: kubernetes.io/hostname
+                    operator: NotIn
+                    values: # node-exclusions: walg-archive
+                      - nautilus-it-gpu06.fullerton.edu
       securityContext:
         runAsNonRoot: true
         runAsUser: 26
@@ -232,6 +236,10 @@ spec:
                           - hcc-chase-shor-c4709.unl.edu
                           - ucm-fiona01.ucmerced.edu
                           - service-01.nrp.mghpcc.org
+                      - key: kubernetes.io/hostname
+                        operator: NotIn
+                        values: # node-exclusions: walg-archive
+                          - nautilus-it-gpu06.fullerton.edu
           securityContext:
             runAsNonRoot: true
             runAsUser: 26
@@ -384,6 +392,10 @@ spec:
                           - hcc-chase-shor-c4709.unl.edu
                           - ucm-fiona01.ucmerced.edu
                           - service-01.nrp.mghpcc.org
+                      - key: kubernetes.io/hostname
+                        operator: NotIn
+                        values: # node-exclusions: walg-archive
+                          - nautilus-it-gpu06.fullerton.edu
           securityContext:
             runAsNonRoot: true
             runAsUser: 26
@@ -559,6 +571,10 @@ spec:
                           - hcc-chase-shor-c4709.unl.edu
                           - ucm-fiona01.ucmerced.edu
                           - service-01.nrp.mghpcc.org
+                      - key: kubernetes.io/hostname
+                        operator: NotIn
+                        values: # node-exclusions: walg-archive
+                          - nautilus-it-gpu06.fullerton.edu
           securityContext:
             runAsNonRoot: true
             # wal-g looks up its user, and ihv-wal-g knows only UID 26. The restore step runs as

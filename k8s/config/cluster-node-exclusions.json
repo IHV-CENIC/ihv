@@ -273,7 +273,8 @@
       "k8s-haosu-06.sdsc.optiputer.net",
       "ry-gpu-06.sdsc.optiputer.net",
       "service-01.nrp.mghpcc.org"
-    ]
+    ],
+    "walg-archive": ["nautilus-it-gpu06.fullerton.edu"]
   },
   "nodes": {
     "bak-hpc2.csub.edu": {
@@ -580,7 +581,7 @@
       "review_due": "2027-01-02"
     },
     "nautilus-it-gpu06.fullerton.edu": {
-      "reason": "Retain after December 3 review. No copy of the held workloads runs without side effects. On November 17, The dependency probe exceeded its 180-second deadline. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence. Three November 19 CVAT backup failures share this placement. Hold the affected backups pending a successful workload control on this node.",
+      "reason": "Retain after December 3 review. No copy of the held workloads runs without side effects. On November 17, The dependency probe exceeded its 180-second deadline. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence. Three November 19 CVAT backup failures share this placement. Hold the affected backups pending a successful workload control on this node. On December 22, TLS handshakes from this node to s3-east, s3-west, and gitlab-registry.nrp-nautilus.io timed out, and two WAL-G retention plans hung for 300 seconds.",
       "evidence": [
         "tmp/tasks/k8s/stack-recovery-20261119/historical-pod-metrics.json",
         "ingestion/deploy/dagster/k8s/dagster.yaml",
@@ -593,7 +594,8 @@
         "tmp/tasks/sensors/kafka-broker-1-2026-11-03/README.md",
         "k8s/monitoring/incidents/2026-11-17-node-review.md",
         "tmp/tasks/k8s/node-exclusion-review-2026-11-16/decision-nautilus-it-gpu06.fullerton.edu.json",
-        "tmp/tasks/dev/node-review-1202-Kp3sWq8z/health-probes-8x50uj/README.md"
+        "tmp/tasks/dev/node-review-1202-Kp3sWq8z/health-probes-8x50uj/README.md",
+        "tmp/tasks/dev/walg-archiver-1222/retention/gpu06-tls-probe.txt"
       ],
       "last_reviewed": "2026-12-03",
       "review_due": "2027-01-02"
