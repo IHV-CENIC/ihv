@@ -2,6 +2,21 @@
 
 ## 2026-12-22
 
+- The August 7 B North dense trial with the heading prior gives straight north–south rows
+  across the whole orthophoto, as on July 3. ODM ran from openmvs on the sparse `prior`
+  workspace in 3,302 s and kept the sparse files unchanged. The review page shows it as the
+  layer `prior`.
+  [Layer image record](tmp/tasks/map/odm-heading-layer-1221/README.md#dense-trials)
+- The dark holes in the August 7 flat-plane images come from the check, not the capture. The
+  check fills each pixel from the nearest camera only, and other images see every pixel (median
+  14). The reconstruction keeps 306 of 308 G images, and no frame number is missing.
+  [Heading check](tmp/tasks/map/aug7-heading-check-1221/README.md#holes-in-the-flat-plane-images)
+- A read-only survey of the camera poses of all 152 published ODM sets found 15 sets in which
+  5% or more of the cameras sit more than 20° off the DJI tags in heading or tilt, and 3 sets
+  with heading drift. Twelve of the 15 are oblique, mostly December 2025 multispectral flights.
+  Incremental SfM made these errors, not the August 7 OPK fault. The regeneration trials wait
+  for our approval. [Catalog survey](tmp/tasks/map/catalog-heading-survey-1221/README.md)
+
 - With our approval we installed the bisync log change and the service-state backup read retry
   on the Mac Studio at 00:24 UTC, with the new receipt writer
   `write-chirpstack-backup-state.py`. The install changed only those three files, and each

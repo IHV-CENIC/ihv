@@ -646,8 +646,10 @@ done.
     ([image notes](../ingestion/odm/image/README.md)). On December 21 both sparse trials on
     copies of v3 passed the heading gate: corrected start poses alone put 99.4% of shots within
     3° of the tags (median −1.2°), and with `ihv_rotation_prior_sd_degrees: 2` 100% (median
-    −0.4°). In the flat-plane check both give north–south rows that continue across seams.
-    Next: the dense trials of both run from openmvs. Gate: straight rows in the orthophoto.
+    −0.4°). In the flat-plane check both give north–south rows that continue across seams. The
+    `prior` dense trial (ODM from openmvs) gives straight north–south rows across the whole
+    orthophoto. Next: our review of the `prior` layer on the review page, and the `start` dense
+    trial, which waits for a 32 CPU node. Gate: straight rows in the orthophoto.
     [Heading check](../tmp/tasks/map/aug7-heading-check-1221/README.md),
     [layer image record](../tmp/tasks/map/odm-heading-layer-1221/README.md)
   - [WAIT] Put the DJI roll fix and the triangulation setting (3° minimum ray angle, threshold
@@ -663,6 +665,17 @@ done.
     our choice of the next step, which settle the settings. The band comparison found correct
     bands and dense-cloud gaps under the bent rows.
     [Band check](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#band-comparison-and-surface-check)
+
+- [WAIT] Regenerate the published ODM sets whose camera poses disagree with the DJI tags. On
+  December 21 we read the poses of all 152 published sets with a reconstruction. In 15 sets, 5%
+  or more of the cameras are more than 20° off the tags in heading or tilt. Twelve of them are
+  oblique, mostly December 2025 multispectral flights at −60°. Three more sets drift in
+  heading. The August 7 OPK fault did not cause this, because the catalog came from incremental
+  SfM. Next: trial the August 7 recipe (`ihv-odm`, triangulation from gimbal-tag start poses,
+  2° heading prior) on Cd 2025-12-17 `_012` and H2 2025-08-29 `_006`. Gate: no camera more than
+  20° off, 95% of headings within 3° of the set median, then straight rows. Wait: our approval
+  of the trials and of the production runs.
+  [Catalog survey](../tmp/tasks/map/catalog-heading-survey-1221/README.md)
 
 - [SKIP] Qualify conditional replacement on the West S3 gateway after the storage owner deploys
   the Ceph fix. Verify that a matching ETag permits replacement and that two writers with the

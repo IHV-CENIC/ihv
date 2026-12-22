@@ -37,6 +37,18 @@ Pod `aug7-ortho-reference-1221` (UID `bf71a835-72dd-4f5b-8c1c-eeeebdb294e3`,
 [YAML](reference-pod.yaml)), because range reads from the Mac ran at about 1.5 MB/s. We copied
 them in 19 checked 8 MB parts and deleted the Pod.
 
+## Heading prior layer
+
+The layer `prior` is the orthophoto of the `prior-dense` trial in the
+[layer image record](../odm-heading-layer-1221/README.md). Its pixel is 0.79 cm, not 0.83 cm,
+so [render_onto.py](render_onto.py) warps it (bilinear) onto the grid of `tiles/meta.json` and
+uses the v3 stretch from that file. It ran in the read-only Pod `aug7-ortho-review-prior-1221`
+([YAML](reader-prior-pod.yaml)) in 297 s. The 922 tiles came back in 8 checked 8 MB parts, and
+the tar file hash matched. We deleted the Pod.
+
+The page now shows v3, `prior`, and July 3 MS by default. In `prior` the rows run north to
+south across the whole block, as in July 3.
+
 ## How we made the tiles
 
 The read-only Pod `aug7-ortho-review-1221` (UID `e682bf1b-4723-4025-b4a0-fb809fc23b9f`,

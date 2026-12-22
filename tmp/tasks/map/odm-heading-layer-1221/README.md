@@ -146,7 +146,21 @@ image seams, as in the tag-heading projection. The v3 rows run diagonally. At th
 A check container stops the Job if the sparse gate failed or a dense output exists, and records
 the sparse reconstruction hashes. The Job fails if ODM rewrites them.
 
+`prior-dense` ran from 15:09 to 16:04 PT (3,302 s) and exited 0. The process script ran ODM to
+`odm_filterpoints`, applied its point filter, and ran ODM again from `odm_meshing`, as in
+production. Both sparse files kept their hashes. The orthophoto is 21,770 × 33,098 pixels at
+0.79 cm, against 0.83 cm for v3, because ODM ties the pixel to the ground resolution of the
+reconstruction. The evidence and a copy of the orthophoto are under
+`IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/trial-aug7-bnorth-heading-1221-prior-dense/`.
+
+[render_onto.py](../aug7-ortho-review-1221/render_onto.py) warped it (bilinear) onto the grid
+and stretch of the review page as the layer `prior`. On the whole block and in the bent-row
+area the rows run straight north to south across the seams, as in July 3. The v3 rows run
+diagonally and bend. Smooth patches remain in a few places. `start-dense` still waits for a 32
+CPU, 320 GiB node.
+
 ## Next
 
-1. Check the rows of both dense trials on the orthophoto review page.
-2. Choose the production edits: the `photo.py` edits alone, or with the prior.
+1. Our review of the `prior` layer on the orthophoto review page.
+2. Check the rows of `start-dense` when it runs.
+3. Choose the production edits: the `photo.py` edits alone, or with the prior.

@@ -88,4 +88,27 @@ OpenSfM commit `118771173` ("OpenSfM:v1 (ODM:370)") and OpenMVS 2.4.0.
 So an upgrade alone does not fix the rows. The outlier reweighting could reduce the drift, and
 a sparse-only run of `edge` on a copy of the v3 workspace would measure that.
 
-Local files (untracked): `rows/` and `control/` with both PNG images and `report.json`.
+## Holes in the flat-plane images
+
+The `start` and `prior` flat-plane images have dark holes between the image patches. We ran
+[coverage_check.py](coverage_check.py) on the `start` reconstruction with the same grid and
+plane, to find out whether the capture or the check made them.
+
+| Area      | Nearest image misses | Seen by another image | Seen by no image | Images per pixel  |
+| --------- | -------------------: | --------------------: | ---------------: | ----------------- |
+| Bent rows |                14.6% |                  100% |                0 | median 14, p10 9  |
+| Control   |                 3.9% |                  100% |                0 | median 14, p10 10 |
+
+- The cameras are 16.3 m and 17.7 m above the check plane.
+- Of the 308 captured G images, the reconstruction keeps 306. It leaves out
+  `DJI_20260807121750_0245_MS_G_point214.TIF` and `DJI_20260807122005_0308_MS_G_point276.TIF`.
+  The DJI frame numbers have no gap.
+
+So the holes come from the check, not from the capture. The check fills each pixel from the
+image with the nearest camera centre only. Where that image does not reach the pixel on the
+flat plane, the pixel stays dark, though nine or more other images see it. The overlap is
+ample, and no frame is missing.
+
+Local files (untracked): `rows/` and `control/` with both PNG images and `report.json`, and
+`start-rows/`, `start-control/`, `prior-rows/`, and `prior-control/` with `recon.png` and
+`report.json`.
