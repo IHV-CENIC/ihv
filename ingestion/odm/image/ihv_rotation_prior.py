@@ -244,10 +244,17 @@ def _add_rotation_priors(
 
 
 def _anchor_to_shot(rotation: np.ndarray) -> np.ndarray:
-    """Return the relative rotation term that is 0 when the shot has this rotation."""
+    """Return the relative rotation term that is 0 when the shot has this rotation.
+
+    The bundle adjuster keeps each pose as a camera-to-world rotation, and the residual of a
+    relative rotation is log(Rij Ri^T Rj). With the anchor at the identity, the residual is 0
+    when Rij is the inverse of the camera-to-world rotation of the shot. That inverse is the
+    world-to-camera rotation of the prior. A nadir rotation equals its own inverse, so only an
+    oblique shot shows the difference: the opposite sign held it at the mirrored attitude.
+    """
     pose = pygeometry.Pose()
     pose.set_rotation_matrix(rotation)
-    return -np.asarray(pose.rotation, dtype=float)
+    return np.asarray(pose.rotation, dtype=float)
 
 
 def _write_back(ba: Any, reconstruction: Any, update_cameras: bool) -> None:

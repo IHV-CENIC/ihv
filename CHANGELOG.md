@@ -2,6 +2,22 @@
 
 ## 2026-12-22
 
+- The camera rotation prior of the `ihv-odm` image held each camera at the transpose of its OPK
+  rotation. The OpenSfM bundle adjuster keeps poses as camera-to-world rotations, and
+  `_anchor_to_shot` assumed world-to-camera. A nadir rotation equals its transpose, so the
+  nadir trials and the published H2, Cd, Ca-Cc, and August 7 B North maps were held correctly.
+  On oblique sets the prior pulled the cameras to a mirrored attitude, and a tighter prior made
+  the result worse. We fixed the sign and added an oblique shot to the build self-test. The old
+  module fails that check at 57.9° and the fix passes at 0.000°. The trial pose gate now also
+  tests the whole camera rotation, because the heading and tilt measures missed this fault on
+  oblique cameras. The three oblique qualifiers failed with 48 of 56, 52 of 59, and 61 of 78
+  cameras more than 20° off.
+  [Oblique trials](tmp/tasks/map/catalog-quality-1222/README.md#oblique-trials)
+- We prepared a sorting review with a proposed decision for each unsorted set that needs one
+  and for the sorted Big route sets in combined route folders. 24 unsorted Big route flights
+  feed 39 published maps, and the survey keys each source by its folder path, so their moves
+  wait for a path-update step.
+  [Sorting review](tmp/tasks/map/catalog-quality-1222/sorting-review.md)
 - We published the August 7 B North `prior` orthophoto, the best of the three trial outputs. It
   passes both v3 gates: 99.987% of B North is valid, and 297 of 306 shots (97.1%) have a G peak
   NCC of 0.7 or more. Job `aug7-bnorth-publish-1222` wrote the COG and the trial evidence at

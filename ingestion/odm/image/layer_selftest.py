@@ -3,8 +3,8 @@
 The image build runs this script after patch_odm.py, from /code so that opendm imports. It
 stops the build when the OPK of ODM does not give the yaw back as the OpenSfM heading at any
 longitude, when the installed OpenSfM does not call the rotation prior, when the prior does
-not hold a heading on a synthetic nadir block, or when the Python mirror of the native bundle
-no longer matches the native C++ bundle.
+not hold a heading on a synthetic nadir block or the whole rotation of an oblique shot, or when
+the Python mirror of the native bundle no longer matches the native C++ bundle.
 
 Usage: cd /code && python3 layer_selftest.py
 """
@@ -22,16 +22,29 @@ from opendm.photo import ODM_Photo
 
 CAMERA = "synthetic-nadir"
 LONELY = "shot-without-points"
+OBLIQUE = "oblique-shot-without-points"
+OBLIQUE_TILT = -60.0
 HEIGHT_M = 20.0
 FOCAL = 0.85
 
 
 def nadir(heading: float) -> np.ndarray:
     """Return the world-to-camera rotation of a nadir camera with its image top on heading."""
-    h = math.radians(heading)
-    y = -np.array([math.sin(h), math.cos(h), 0.0])
-    z = np.array([0.0, 0.0, -1.0])
+    return oblique(heading, -90.0)
+
+
+def oblique(heading: float, tilt: float) -> np.ndarray:
+    """Return the world-to-camera rotation of a level camera on heading, tilt degrees down."""
+    h, t = math.radians(heading), math.radians(tilt)
+    y = -np.array([-math.sin(t) * math.sin(h), -math.sin(t) * math.cos(h), math.cos(t)])
+    z = np.array([math.cos(t) * math.sin(h), math.cos(t) * math.cos(h), math.sin(t)])
     return np.stack([np.cross(y, z), y, z])
+
+
+def rotation_angle(a: np.ndarray, b: np.ndarray) -> float:
+    """Return the angle in degrees of the rotation between two rotation matrices."""
+    cosine = (float(np.trace(a @ b.T)) - 1.0) / 2.0
+    return math.degrees(math.acos(max(-1.0, min(1.0, cosine))))
 
 
 def opk_heading(longitude: float, yaw: float) -> float:
@@ -57,8 +70,9 @@ def block(start_turn: float, seed: int = 7) -> tuple[types.Reconstruction, dict[
     """Return a 5 by 6 lawnmower block of nadir shots over ground points, and true headings.
 
     Each start pose is turned by start_turn degrees from the truth. The OPK metadata holds the
-    true rotation. One more shot has GPS and OPK metadata for heading 30 but observes no
-    point, and it always starts at heading 0.
+    true rotation. Two more shots have GPS and OPK metadata for heading 30 but observe no
+    point, and both always start nadir at heading 0. The first has a nadir prior. The second
+    has an oblique prior, OBLIQUE_TILT degrees down, which is not its own inverse.
     """
     rng = np.random.default_rng(seed)
     rec = types.Reconstruction()
@@ -71,10 +85,13 @@ def block(start_turn: float, seed: int = 7) -> tuple[types.Reconstruction, dict[
             heading = 0.0 if row % 2 == 0 else 180.0
             centre = np.array([col * 6.0, row * 7.0, HEIGHT_M])
             shots.append((f"shot-{row}-{col}", heading, centre))
+    observing = list(shots)
     shots.append((LONELY, 30.0, np.array([15.0, 14.0, HEIGHT_M])))
+    shots.append((OBLIQUE, 30.0, np.array([21.0, 14.0, HEIGHT_M])))
     for shot_id, heading, centre in shots:
-        true_rotation = nadir(heading)
-        start = nadir(0.0 if shot_id == LONELY else heading + start_turn)
+        tilt = OBLIQUE_TILT if shot_id == OBLIQUE else -90.0
+        true_rotation = oblique(heading, tilt)
+        start = nadir(0.0 if shot_id in (LONELY, OBLIQUE) else heading + start_turn)
         pose = pygeometry.Pose()
         pose.set_rotation_matrix(start)
         pose.set_origin(centre + rng.normal(0.0, 0.05, 3))
@@ -94,7 +111,7 @@ def block(start_turn: float, seed: int = 7) -> tuple[types.Reconstruction, dict[
     for index, xyz in enumerate(points):
         point_id = f"point-{index}"
         rec.create_point(point_id, xyz + rng.normal(0.0, 0.05, 3))
-        for shot_id, heading, centre in shots[:-1]:
+        for shot_id, heading, centre in observing:
             camera_xyz = nadir(heading) @ (xyz - centre)
             image = camera_xyz[:2] / camera_xyz[2] * FOCAL
             if camera_xyz[2] <= 0 or np.max(np.abs(image)) > 0.5:
@@ -183,7 +200,7 @@ def main() -> int:
             )
         )
         for s, shot in reference.shots.items()
-        if s != LONELY
+        if s not in (LONELY, OBLIQUE)
     )
     point_gap = max(
         float(np.linalg.norm(mirrored.points[p].coordinates - point.coordinates))
@@ -209,10 +226,21 @@ def main() -> int:
         )
     )
 
+    found = held.shots[OBLIQUE].pose.get_rotation_matrix()
+    gap = rotation_angle(found, oblique(truth[OBLIQUE], OBLIQUE_TILT))
+    results.append(
+        check(
+            "oblique shot",
+            gap < 0.5,
+            f"a shot with no points and a {OBLIQUE_TILT:.0f} degree prior ends {gap:.3f} "
+            "degrees from its prior rotation",
+        )
+    )
+
     turned, truth = block(start_turn=15.0)
     run(turned, sd_degrees=1.0)
     errors = heading_errors(turned, truth)
-    worst = max(v for k, v in errors.items() if k != LONELY)
+    worst = max(v for k, v in errors.items() if k not in (LONELY, OBLIQUE))
     results.append(
         check("turned start", worst < 0.5, f"largest heading error {worst:.3f} degrees")
     )

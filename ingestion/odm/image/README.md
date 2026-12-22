@@ -24,7 +24,12 @@ August 7 B North trial, the headings drifted a median of 20.8° from the DJI tag
 
 `ihv_rotation_prior.py` mirrors the native C++ bundle in Python. It adds one quadratic term for
 each shot with OPK metadata, which ties the shot to its OPK rotation. The term is a relative
-rotation from a fixed anchor at the identity rotation.
+rotation from a fixed anchor at the identity rotation. The bundle adjuster keeps each pose as a
+camera-to-world rotation, so the term holds the inverse of that rotation at the world-to-camera
+rotation of the OPK. Until December 22 the term had the opposite sign. A nadir rotation equals
+its own inverse, so nadir shots were held correctly, but the prior pulled each oblique shot to
+a mirrored attitude
+([oblique trials](../../../tmp/tasks/map/catalog-quality-1222/README.md#oblique-trials)).
 
 To turn the prior on, set a standard deviation in degrees in the Job environment:
 
@@ -46,8 +51,9 @@ and this prior. Incremental SfM, the production algorithm, uses neither.
 - The build self-test runs `compute_opk` at four longitudes. Each OPK must give the yaw back as
   the OpenSfM heading within 0.01°.
 - The build self-test also runs a synthetic nadir block in the image. Each shot with image data
-  must match the native bundle. A shot with no image data must end on its prior heading. With
-  no config line, that shot must keep its start heading.
+  must match the native bundle. A shot with no image data must end on its prior heading. A
+  second shot with no image data and an oblique prior, 60° down, must end within 0.5° of its
+  whole prior rotation. With no config line, the nadir shot must keep its start heading.
 
 ## Build
 

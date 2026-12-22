@@ -64,6 +64,43 @@ first: H5 2025-12-16 `_010` and Cd 2025-12-17 `_015` at −60°, and H2 2025-08-
 They started at 08:01 in us-west with the compact profile and run their dense stages whatever
 the gate says.
 
+All three failed. The gate measured only the image-top heading and the axis tilt, and an
+oblique camera can turn about its image x-axis and keep both values. So the gate counted few
+bad cameras. We added a whole-rotation test to
+[pose_gate.py](../catalog-pose-trial-1221/pose_gate.py): a camera is also bad when its whole
+rotation is more than 20° from the tag attitude.
+
+| Set                  | Cameras | Over 20°, old gate | Over 20°, whole rotation | Median whole rotation |
+| -------------------- | ------: | -----------------: | -----------------------: | --------------------: |
+| Cd 2025-12-17 `_015` |      56 |                 10 |                       48 |                 34.4° |
+| H5 2025-12-16 `_010` |      59 |                 22 |                       52 |                 27.0° |
+| H2 2025-08-28 `_003` |      78 |                  1 |                       61 |                 39.3° |
+
+A gimbal holds roll near 0°, but the image x-axis of most reconstructed cameras sat 20° to 30°
+off level. So the reconstructions were wrong, not the tags. The Cd `_015` set is a 30 × 35 m
+waypoint mission in which the drone turned about 60° between shots.
+
+Two more Cd `_015` trials held the cameras with a 0.5° prior, one of them with the lens model
+fixed. The cameras ended further from the prior, a median of 40.3° and 38.9°. A tighter prior
+that pushes cameras further away pointed at the prior itself. The reconstructed camera of shot
+`0016` was exactly the transpose of its tag rotation.
+
+The cause is a sign in `_anchor_to_shot` of
+[ihv_rotation_prior.py](../../../../ingestion/odm/image/ihv_rotation_prior.py). The OpenSfM
+bundle adjuster keeps each pose as a camera-to-world rotation (`CAM_TO_WORLD` in
+`bundle/data/pose.h`), and the relative rotation residual is `log(Rij Ri^T Rj)`. Our term
+assumed world-to-camera, so it held each camera at the transpose of its prior. A nadir rotation
+equals its transpose, so the nadir trials and the published Cd and Ca-Cc reruns were held
+correctly. An oblique rotation does not equal its transpose.
+
+The build self-test now has a shot with no image data and a −60° prior. In a Pod of the current
+image, the old module failed it at 57.9° and the fixed module passed at 0.000°. The other six
+checks passed with both. We stopped the two 0.5° trials. Their logs are in
+[../catalog-pose-trial-1221](../catalog-pose-trial-1221/).
+
+Next: publish the fixed `ihv-odm` image and run the Cd `_015` qualifier again with the 2°
+prior.
+
 ## Sorting review inputs
 
 [reports/](reports/) holds copies of the nightly reports of December 21 and 22: the unsorted
@@ -74,5 +111,16 @@ set relations).
   `IHV_UPLOAD/_unsorted/`. 21 of them feed 25 public survey products. A move changes the keys
   that the journal names, so we check how discovery treats a moved source before we move these
   sets.
-- The 36 multispectral split candidates of the sorted tree are UGCS Big route flights. The
-  route folders hold them by design, and the survey products read them by route.
+- The 36 multispectral split candidates of the sorted tree are 25 UGCS Big route sets. Their
+  flags are about field blocks, which every Big route crosses. 15 of the 31 sorted Big route
+  sets sit in combined route folders.
+
+[sorting-review.md](sorting-review.md) proposes a decision for each set that needs one: 25
+unsorted Big route flights, 15 unsorted block flights, 28 videos, 1 I360 set, the 15
+combined-route sorted sets, and 8 sorted block sets that may be route flights. 24 of the
+unsorted Big route flights feed 39 published maps.
+
+A move of a set that feeds a published map needs new code first. The survey keys each source by
+its folder path. A moved set would be qualified again, would come back as a duplicate product,
+and would fail registration with "Physical source identity collides with another URI". No code
+updates a source path after a move.

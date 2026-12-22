@@ -696,11 +696,14 @@ done.
   replacement keeps an archive copy of the published prefix. We published the H2 2025-08-29
   `_006` and `_005` maps on December 21 (both stay hidden in the map UI, under 50 m), and the
   Ca-Cc 2026-08-07 `_001` and Cd 2025-12-13 repair reruns on December 22. On December 22 we
-  also chose to rerun the 14 oblique maps of the survey and put them on hold until then. Three
-  small oblique trials qualify the recipe on oblique captures first. Next: finish the Big joint
-  trial and the three oblique trials, then run the other 11 oblique sets. Wait: the running
-  trials, our review of the Big joint map, and our choice of the production offset mechanism.
-  [Catalog survey](../tmp/tasks/map/catalog-heading-survey-1221/README.md),
+  also chose to rerun the 14 oblique maps of the survey and put them on hold until then. The
+  three oblique qualifiers failed: the prior held each oblique camera at the transpose of its
+  tag rotation, a sign fault that nadir rotations hide. Next: publish the fixed `ihv-odm`
+  image, rerun the Cd 2025-12-17 `_015` qualifier, and then run the other oblique sets. Combine
+  same-day sets of one block and one camera setting, but keep two sets apart when they overlap
+  by more than 50%, or by more than 20% while the second adds less than 20% new coverage. Wait:
+  the image build, our review of the Big joint map, and our choice of the production offset
+  mechanism. [Catalog survey](../tmp/tasks/map/catalog-heading-survey-1221/README.md),
   [trials](../tmp/tasks/map/catalog-pose-trial-1221/README.md),
   [holds](../tmp/tasks/map/catalog-quality-1222/README.md#holds-on-the-oblique-maps)
 
@@ -710,13 +713,14 @@ done.
   controls and the two replaced maps, then review the flagged maps. Wait: the sweep Pod.
   [Sweep](../tmp/tasks/map/catalog-quality-1222/README.md#row-and-hole-sweep)
 
-- [/] Review the 69 unsorted sets that need a block decision, and the sorted tree for sets to
-  split or combine for whole-block coverage. The survey journal reads 24 qualified
-  multispectral sets straight from `IHV_UPLOAD/_unsorted/`, and 21 of them feed public survey
-  products, so check how discovery treats a moved source before we move them. The 36
-  multispectral split candidates of the sorted tree are UGCS route flights that the route
-  folders hold by design. Next: prepare review batches with a proposed decision for each set.
-  Wait: our decisions.
+- [WAIT] Review the 69 unsorted sets that need a block decision, and the sorted tree for sets
+  to split or combine for whole-block coverage. On December 22 we approved moves of the
+  unsorted multispectral sets and a split of Big route sets into their routes. 24 unsorted Big
+  route flights feed 39 published maps, and the survey keys each source by its folder path, so
+  a move first needs a step that updates the catalog, journal, provenance, and policy paths.
+  The current splitter writes only to `BLOCKS/` folders. Wait: our decisions on each row of the
+  [sorting review](../tmp/tasks/map/catalog-quality-1222/sorting-review.md), on the path-update
+  step, and on the per-route split rule.
   [Inputs](../tmp/tasks/map/catalog-quality-1222/README.md#sorting-review-inputs)
 
 - [SKIP] Qualify conditional replacement on the West S3 gateway after the storage owner deploys
