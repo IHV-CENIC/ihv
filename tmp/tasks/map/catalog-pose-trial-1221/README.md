@@ -424,6 +424,26 @@ The Big-1 to Big-4 2026-07-27 product joins three cross-block folders (7,748 fou
 1,937 shots). `trial-big-0727-joint-pose-1221` needs the full profile (32 CPU, 320 GiB) in
 us-west. It waited about 2 h for a node and reached reconstruction at 00:33 PT on December 22.
 
+### Big 2026-07-27 joint result
+
+The trial finished at 11:45 PT on December 22 with exit code 0. The three flights are
+12:04–12:31 (685 shots), 12:38–13:05 (735), and 13:11–13:30 (517).
+
+| Measure        | Value                                 |
+| -------------- | ------------------------------------- |
+| Model          | 1 component, 1,937 of 1,937 shots     |
+| Points         | 2.42 M                                |
+| Reprojection   | 0.56 px                               |
+| GPS fit        | mean 0.35 m, CE90 0.54 m, LE90 0.18 m |
+| Orthophoto     | 4.0 cm, 45,698 × 38,345 px, 14.2 GB   |
+| Geometry guard | passed                                |
+
+We cut 80 m crops at full resolution where flights 2 and 3 overlap, where flights 1 and 2
+overlap, and inside flight 1 as a control. The rows run through both overlaps with no step or
+double row. A faint brightness band in the flight 2 and 3 crop comes from exposure, not from
+geometry. The local review page is `aug7-ortho-review-1221/big-0727-joint/`. The published July
+27 joint map stays on hold (decision of December 7) until we decide on this result.
+
 ### Cd 2025-12-13 contribution repair
 
 The product joins the `_003` and `_004` folders (2,416 files, the same 604 shots as the clean

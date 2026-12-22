@@ -123,6 +123,26 @@ Wave 1 started at 09:46 on the fixed image: Cd `_011`, `_012`, `_013`, and `_014
 `_010` and H2 `_003` again. Wave 2 runs the other seven sets: E `_001` and `_002`, Ce `_005`
 and `_006`, H4 2025-12-16 `_007` and `_008`, and H4 2026-01-07 `_001`.
 
+Wave 1 results on the fixed image. We score each set in the Pod
+([obl_score_pod.py](../catalog-pose-trial-1221/obl_score_pod.py)) because the reconstructions
+are too large to stream out.
+
+| Set                  | Cameras in model | Over 20° | Median whole rotation | Largest | Median roll |
+| -------------------- | ---------------: | -------: | --------------------: | ------: | ----------: |
+| H2 2025-08-28 `_003` |        82 of 107 |        0 |                  1.4° |    3.1° |       -0.1° |
+| H5 2025-12-16 `_010` |               59 |        0 |                  1.2° |    2.2° |        0.1° |
+| Cd 2025-12-17 `_011` |              212 |        0 |                  1.3° |    4.0° |        0.5° |
+| Cd 2025-12-17 `_013` |              612 |        0 |                  2.7° |    8.3° |        0.4° |
+| Cd 2025-12-17 `_014` |              531 |        0 |                  1.7° |    4.1° |        0.8° |
+
+Cd `_012` still runs. The previews of H5, Cd `_011`, `_013`, and `_014` show whole rows. H2
+`_003` smears because it flew close at −45°, although its poses are good.
+
+On December 22 we decided on oblique orthophotos. The Cd `_015` result was much better than we
+expected. If other oblique sets reach that quality, we can lift the filter that skips oblique
+captures and make orthophotos from other drone captures. Each set still needs a quality review
+before we publish it.
+
 ## Sorting review inputs
 
 [reports/](reports/) holds copies of the nightly reports of December 21 and 22: the unsorted
