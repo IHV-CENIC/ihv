@@ -164,8 +164,15 @@ done.
         [Batch 4](tmp/tasks/k8s/version-audit-1222/README.md#batch-4-splat-pins-and-two-holds)
   - [x] Notebook `boto3`: the SAM3 and YOLO notebook files and their environment checks name
         1.45.7. [Batch 5](tmp/tasks/k8s/version-audit-1222/README.md#batch-5-notebook-boto3)
-  - [ ] Next batches: 50 open PyPI findings, 38 of them only in `vision/` files, the remaining
-        npm dependencies, and the image tags. Each rollout waits for our approval.
+  - [x] Map frontend packages: 13 of 14 on their newest release, and a React chunk group that
+        keeps the entry chunk under 500 kB. MapLibre moves to 6.8.0, the newest release that
+        fits.
+        [Batch 6](tmp/tasks/k8s/version-audit-1222/README.md#batch-6-map-frontend-packages)
+  - [WAIT] Decide whether the upstream MapLibre worker file gets its own size limit. MapLibre
+    6.9 and later ship worker assets of 506 to 557 kB, above the 500 kB limit of the map build.
+    Wait: our decision. Until then a hold keeps MapLibre on 6.8.0.
+  - [ ] Next batches: 50 open PyPI findings, 38 of them only in `vision/` files, 4 npm
+        findings, and the image tags. Each rollout waits for our approval.
 
 - [/] Add a watch for admin changes to our workloads. NRP admins can stop or change Pods that
   run vulnerable code, as one did to two nginx Deployments on November 20. A CronJob runs every

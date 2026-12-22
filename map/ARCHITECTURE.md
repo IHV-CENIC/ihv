@@ -307,11 +307,12 @@ first loaded-data camera fit.
 
 `vite.config.ts` owns MapLibre's build-time source-module resolution and the matching upstream
 worker-module delivery for both the development server and production artifacts. Rolldown
-groups the application-side MapLibre graph before minification, then the build rejects every
-JavaScript chunk or worker asset above 500 kB. This keeps the default Vite warning boundary as
-an executable deployment contract instead of hiding an indivisible dependency bundle behind a
-higher threshold. The production transform also preserves MapLibre's upstream class-field
-semantics and strict execution order across its circular source-module graph.
+groups the application-side MapLibre graph, the sensor charts, and React before minification,
+then the build rejects every JavaScript chunk or worker asset above 500 kB. This keeps the
+default Vite warning boundary as an executable deployment contract instead of hiding an
+indivisible dependency bundle behind a higher threshold. The production transform also
+preserves MapLibre's upstream class-field semantics and strict execution order across its
+circular source-module graph.
 
 ## Private Scout and transcription architecture
 

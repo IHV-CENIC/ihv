@@ -755,14 +755,15 @@ The deployment helper rejects mutable image tags and applies only that digest. T
 bundle, Nginx proxy configuration, and rollout are atomic and reproducible. HTML responses
 disable ETag and modification-time validation. Nginx derives both from the file size and time,
 so a cached copy could otherwise validate HTML that names an old bundle. The image serves
-React, shadcn/ui, MapLibre 6.4.1, and all app assets. Thus, the map has no runtime dependency
+React, shadcn/ui, MapLibre 6.8.0, and all app assets. Thus, the map has no runtime dependency
 on a third-party JavaScript CDN.
 
 Vite resolves the MapLibre application code from the installed package source so Rolldown can
 split it at module boundaries. The matching upstream worker modules remain explicit same-origin
 assets. The build fails when any emitted JavaScript file exceeds the default 500 kB Vite
 warning boundary. Dependency upgrades must preserve that limit rather than raise the warning
-threshold.
+threshold. MapLibre 6.9 and later ship worker assets above the limit, so a hold in
+`dev/config/version-holds.json` keeps MapLibre on 6.8.0.
 
 The public UI is `https://map-ihv-cenic.nrp-nautilus.io`. The first route loads the checked-in
 typed boundary export into a collapsible selector with all, none, and invert actions.

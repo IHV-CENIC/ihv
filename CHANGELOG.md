@@ -2,6 +2,11 @@
 
 ## 2026-12-22
 
+- Updated the map frontend packages to their newest releases, with React 19.3.1, `radix-ui`
+  1.9.1, and TypeScript 7.1.2. A new React chunk group keeps the entry chunk at 310,677 bytes,
+  under our 500 kB limit. MapLibre moves to 6.8.0, and a hold keeps it there, because 6.9 and
+  later ship worker files above that limit.
+  [Batch 6](tmp/tasks/k8s/version-audit-1222/README.md#batch-6-map-frontend-packages)
 - Raised `boto3` to 1.45.7 in the SAM3 and YOLO notebook requirement files and their
   environment check Pods.
   [Batch 5](tmp/tasks/k8s/version-audit-1222/README.md#batch-5-notebook-boto3)

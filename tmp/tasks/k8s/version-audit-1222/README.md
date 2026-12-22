@@ -362,6 +362,51 @@ The `boto3` finding stays open in `storage/k8s/Dockerfile.s3-mirror`, whose imag
 of the bucket mirror now, and in `vision/cvat/semantic_launcher/requirements.txt`. The audit
 keeps 50 open PyPI findings and 7 held.
 
+### Batch 6: map frontend packages
+
+`map/frontend` had 14 of the 19 open npm findings. Each was a minor or patch release. We
+installed the newest of each, and the type check and the 394 unit tests passed. The build
+failed on our rule that each JavaScript output stays at or below 500 kB:
+
+| Output                            | Before  | With the newest packages |
+| --------------------------------- | ------- | ------------------------ |
+| entry chunk `frontend-*.js`       | 485,828 | 528,706                  |
+| upstream `maplibre-gl-worker.mjs` | 18,592  | 506,836                  |
+
+React 19.3.1 alone takes the entry chunk to 514,995 bytes, and `radix-ui` 1.9.1 and
+`lucide-react` 1.95.0 add about 11 kB more. A new Rolldown group puts React, React DOM, and
+`scheduler` in their own chunk, as the `sensor-charts` and `maplibre` groups do.
+
+The upstream MapLibre worker files grew past the limit in 6.9.0, and 6.13.0 replaced the shared
+module with one worker file that we cannot split:
+
+| MapLibre | `maplibre-gl-worker.mjs` | `maplibre-gl-shared.mjs` |
+| -------- | ------------------------ | ------------------------ |
+| 6.4.1    | 18,592                   | 482,036                  |
+| 6.8.0    | 19,002                   | 493,279                  |
+| 6.9.0    | 19,011                   | 513,245                  |
+| 6.13.0   | 508,314                  | empty                    |
+| 6.20.0   | 556,631                  | empty                    |
+| 6.23.1   | 506,836                  | empty                    |
+
+The map docs say that a dependency upgrade must keep the limit and not raise it. So MapLibre
+moves from 6.4.1 to 6.8.0, the newest release that fits, and an npm hold keeps it there until
+we decide whether the upstream worker gets its own limit. The hold has a review date of
+January 22.
+
+With MapLibre 6.8.0 and the React group, the largest outputs are `maplibre-gl-shared.mjs` at
+493,279 bytes, a MapLibre chunk at 366,421, the entry chunk at 310,677, and the React chunk at
+202,144. The type check, 394 unit tests, the build, and 66 repository tests that read
+`map/frontend` pass.
+
+| Kind  | Open before | Open after | Held after |
+| ----- | ----------- | ---------- | ---------- |
+| `npm` | 19          | 4          | 1          |
+
+The 4 left are `hono` 5 and `nodemailer` 11 in the auth service, both majors, `three` in the
+splat review page, and `@playcanvas/splat-transform` in the splat tools. The frontend image
+goes live only with a rollout that we approve.
+
 ## Admin change watch
 
 [`k8s/monitoring/admin_change_watch.py`](../../../../k8s/monitoring/admin_change_watch.py) has

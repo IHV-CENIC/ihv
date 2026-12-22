@@ -94,6 +94,13 @@
       "review": "2027-03-22"
     },
     {
+      "kind": "npm",
+      "name": "maplibre-gl",
+      "version": "6.8.0",
+      "reason": "Our map frontend build rejects each JavaScript output above 500 kB and must not raise that limit for a dependency. MapLibre 6.9 and later ship worker assets above it, and 6.13 and later ship one worker file of 506 to 557 kB that we cannot split. 6.8.0 is the newest release that fits. We hold it until we decide whether the upstream worker gets its own limit.",
+      "review": "2027-01-22"
+    },
+    {
       "kind": "vulnerability",
       "name": "PyPI:pillow",
       "version": "13.0.0",
