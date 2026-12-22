@@ -1,4 +1,8 @@
-"""Direct-ODM stage Jobs avoid the `dagster-runs` exclusion profile and prefer us-west."""
+"""Direct-ODM stage Jobs avoid the `dagster-runs` exclusion profile and use us-west.
+
+A stage that reads or writes the West CephFS scratch claim in bulk must run in us-west. A
+stage that works on a node-local disk or on S3 prefers us-west and can run in another region.
+"""
 
 from __future__ import annotations
 
@@ -75,12 +79,19 @@ RETRY_JOBS: dict[str, Callable[[str], dict[str, Any]]] = {
 }
 
 
+# The stages that read or write the scratch claim in bulk. On December 8, 2026 one East
+# reader read that claim about four times slower than one West reader.
+WEST_REQUIRED = {"metadata", "processor", "download", "upload"}
+
+
 @pytest.mark.parametrize("stage", STAGE_JOBS)
-def test_stage_job_avoids_the_exclusion_profile_and_prefers_us_west(stage: str) -> None:
-    """A stage Job must avoid the `dagster-runs` exclusion profile and prefer us-west."""
+def test_stage_job_avoids_the_exclusion_profile_and_uses_us_west(stage: str) -> None:
+    """A bulk scratch stage must require us-west, and any other stage must prefer it."""
     pod = pod_spec_of(STAGE_JOBS[stage]())
 
-    assert pod["affinity"]["nodeAffinity"] == stage_node_affinity()
+    assert pod["affinity"]["nodeAffinity"] == stage_node_affinity(
+        west_required=stage in WEST_REQUIRED
+    )
 
 
 @pytest.mark.parametrize("stage", RETRY_JOBS)
@@ -88,4 +99,6 @@ def test_retry_job_keeps_the_stage_rules_and_avoids_the_failed_node(stage: str) 
     """A retry Job must keep the stage rules and also avoid the node of the failed attempt."""
     pod = pod_spec_of(RETRY_JOBS[stage]("failed.example.org"))
 
-    assert pod["affinity"]["nodeAffinity"] == stage_node_affinity("failed.example.org")
+    assert pod["affinity"]["nodeAffinity"] == stage_node_affinity(
+        "failed.example.org", west_required=stage in WEST_REQUIRED
+    )

@@ -57,39 +57,71 @@ def direct_odm_scratch_workspace_volume() -> dict[str, Any]:
 
 
 def place_direct_odm_job(job: dict[str, Any]) -> dict[str, Any]:
-    """Keep a stage Job off the ``dagster-runs`` exclusion profile, and prefer us-west.
+    """Keep a stage Job off the ``dagster-runs`` exclusion profile, and set its region rule.
 
     The ``dagster-runs`` exclusion profile names the nodes that Dagster runs must avoid. The
-    splat Jobs use it too. The workspace stages read and write the West CephFS scratch claim.
-    On December 8, 2026 one reader in us-west read that claim four times faster than one
-    reader in us-east. Call this function once for each new Job manifest.
+    splat Jobs use it too. ``set_direct_odm_region`` then chooses the us-west rule from the
+    workspace volume. Call this function once for each new Job manifest.
 
     Args:
         job: Rendered stage Job manifest.
 
     Returns:
-        A copy of the Job that avoids the ``dagster-runs`` exclusion profile and prefers
-        us-west.
+        A copy of the Job that avoids the ``dagster-runs`` exclusion profile and requires or
+        prefers us-west.
     """
 
-    placed = constrain_job_nodes(job, profiles=["dagster-runs"])
-    pod = placed["spec"]["template"]["spec"]
-    node_affinity = pod.setdefault("affinity", {}).setdefault("nodeAffinity", {})
-    node_affinity.setdefault("preferredDuringSchedulingIgnoredDuringExecution", []).append(
-        {
-            "weight": 100,
-            "preference": {
-                "matchExpressions": [
-                    {
-                        "key": "topology.kubernetes.io/region",
-                        "operator": "In",
-                        "values": ["us-west"],
-                    }
-                ]
-            },
-        }
-    )
-    return placed
+    return set_direct_odm_region(constrain_job_nodes(job, profiles=["dagster-runs"]))
+
+
+def _us_west() -> dict[str, Any]:
+    """Return a new node selector expression for the us-west region."""
+
+    return {"key": "topology.kubernetes.io/region", "operator": "In", "values": ["us-west"]}
+
+
+def set_direct_odm_region(job: dict[str, Any]) -> dict[str, Any]:
+    """Require us-west for a Job whose workspace is the scratch claim, else prefer it.
+
+    A workspace stage reads and writes the West CephFS scratch claim in bulk. On December 8,
+    2026 one reader in us-west read that claim four times faster than one reader in us-east,
+    so that stage must run in us-west. A stage on a node-local disk or on S3 writes little to
+    the claim, so it prefers us-west and can run in another region when West has no room.
+    The function replaces an earlier us-west rule, so a builder that changes the volumes of a
+    placed Job calls it again.
+
+    Args:
+        job: Stage Job manifest with a required node rule, changed in place.
+
+    Returns:
+        The same Job with exactly one us-west rule.
+    """
+
+    pod = job["spec"]["template"]["spec"]
+    node_affinity = pod["affinity"]["nodeAffinity"]
+    required = node_affinity["requiredDuringSchedulingIgnoredDuringExecution"]
+    terms = required["nodeSelectorTerms"]
+    for term in terms:
+        term["matchExpressions"] = [
+            expression for expression in term["matchExpressions"] if expression != _us_west()
+        ]
+    preferred = [
+        rule
+        for rule in node_affinity.pop("preferredDuringSchedulingIgnoredDuringExecution", [])
+        if rule["preference"] != {"matchExpressions": [_us_west()]}
+    ]
+    scratch_workspace = {
+        "name": "workspace",
+        "persistentVolumeClaim": {"claimName": DIRECT_ODM_SCRATCH_CLAIM},
+    }
+    if scratch_workspace in pod.get("volumes", []):
+        for term in terms:
+            term["matchExpressions"].append(_us_west())
+    else:
+        preferred.append({"weight": 100, "preference": {"matchExpressions": [_us_west()]}})
+    if preferred:
+        node_affinity["preferredDuringSchedulingIgnoredDuringExecution"] = preferred
+    return job
 
 
 __all__ = [
@@ -99,4 +131,5 @@ __all__ = [
     "direct_odm_retry_job_name",
     "direct_odm_scratch_workspace_volume",
     "place_direct_odm_job",
+    "set_direct_odm_region",
 ]

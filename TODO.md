@@ -67,11 +67,14 @@ done.
     clusters, 20 Deployments, and 6 StatefulSets.
     [Rollout](tmp/tasks/dev/node-classes-1222/README.md#rollout)
 
-- [ ] Require `us-west` for the direct-ODM stages that read or write the West scratch claim in
-      bulk: the source download, the workspace upload, the metadata stage, and the CephFS
-      processor. The local stages and the full-resolution COG stage keep the preference. We
-      decided this on December 22, because an East Pod reads the claim about 4 times slower.
-      [Decision](tmp/tasks/dev/node-classes-1222/README.md#decisions-on-december-22)
+- [/] Require `us-west` for the direct-ODM stages that read or write the West scratch claim in
+  bulk: the source download, the workspace upload, the metadata stage, and the CephFS
+  processor. The local stages and the full-resolution COG stage keep the preference. We decided
+  this on December 22, because an East Pod reads the claim about 4 times slower.
+  [Decision](tmp/tasks/dev/node-classes-1222/README.md#decisions-on-december-22)
+  - [x] `set_direct_odm_region` requires `us-west` for a Job whose `workspace` volume is the
+        scratch claim, and prefers it for any other stage Job, with tests.
+  - [ ] Publish the Dagster image, move its pins, and apply the Dagster objects.
 
 - [ ] Review each required `us-west` rule against our December 22 rule: a work Pod prefers
       `us-west`, and requires it only when its work needs West. About 30 manifests require it,

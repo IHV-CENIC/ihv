@@ -22,7 +22,10 @@ from ingestion.storage.media_storage_paths import (
     published_set_prefix,
 )
 from ingestion.odm.direct.batch_process_job import build_direct_odm_job
-from ingestion.odm.direct.batch_job_support import DIRECT_ODM_SCRATCH_CLAIM
+from ingestion.odm.direct.batch_job_support import (
+    DIRECT_ODM_SCRATCH_CLAIM,
+    set_direct_odm_region,
+)
 from ingestion.odm.direct.metadata_job import (
     build_odm_metadata_job,
     odm_metadata_script,
@@ -89,7 +92,7 @@ def build_local_odm_metadata_job(
         *[v for v in transfer["volumes"] if v["name"] != "workspace"],
         {"name": "metadata", "persistentVolumeClaim": {"claimName": DIRECT_ODM_SCRATCH_CLAIM}},
     ]
-    return job
+    return set_direct_odm_region(job)
 
 
 def _persist_local_metadata_script(
@@ -234,7 +237,7 @@ def build_local_odm_job(
         },
     ]
     job["metadata"]["name"] = name
-    return job
+    return set_direct_odm_region(job)
 
 
 def build_local_odm_diagnostic_job(

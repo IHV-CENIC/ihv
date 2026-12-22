@@ -2,6 +2,13 @@
 
 ## 2026-12-22
 
+- The direct-ODM stage Jobs that read or write the West scratch claim in bulk now require
+  `us-west`: the source download, the workspace upload, the metadata stage, and the CephFS
+  processor. An East Pod reads that claim about 4 times slower. The node-local stages and the
+  full-resolution COG stage move little data on the claim, so they keep the `us-west`
+  preference. `set_direct_odm_region` chooses the rule from the `workspace` volume of each Job,
+  and the node-local builders call it again after they replace that volume.
+  [Decision](tmp/tasks/dev/node-classes-1222/README.md#decisions-on-december-22)
 - The survey now keeps the first-seen identity of a capture whose files move or split. A
   relocation ledger (`ingestion/odm/survey/relocations.py`) maps each current key to the key
   and ETag where the survey first saw it. It refuses a copy that misses, adds, or changes a

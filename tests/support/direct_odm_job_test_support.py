@@ -35,42 +35,37 @@ def local_rgb_entry() -> dict[str, object]:
     }
 
 
-def stage_node_affinity(*failed_nodes: str) -> dict[str, Any]:
+def stage_node_affinity(*failed_nodes: str, west_required: bool = False) -> dict[str, Any]:
     """Return the node affinity that a direct-ODM stage Job must carry.
 
     The expected node list comes from the registry file, not from the code under test.
 
     Args:
         failed_nodes: Nodes that a retry Job also avoids, in the order that it adds them.
+        west_required: Whether the Job must run in us-west. Otherwise it prefers us-west.
 
     Returns:
         A required rule that avoids each node of the ``dagster-runs`` exclusion profile and
-        each failed node, and a preferred rule for us-west.
+        each failed node. A Job that must run in us-west has that region in its required
+        rule. Any other Job has a preferred rule for us-west.
     """
     profile = json.loads(REGISTRY.read_text())["profiles"]["dagster-runs"]
+    west = {"key": "topology.kubernetes.io/region", "operator": "In", "values": ["us-west"]}
     expressions = [
         {"key": "kubernetes.io/hostname", "operator": "NotIn", "values": sorted(profile)},
+        *([west] if west_required else []),
         *(
             {"key": "kubernetes.io/hostname", "operator": "NotIn", "values": [node]}
             for node in failed_nodes
         ),
     ]
-    return {
+    affinity: dict[str, Any] = {
         "requiredDuringSchedulingIgnoredDuringExecution": {
             "nodeSelectorTerms": [{"matchExpressions": expressions}]
-        },
-        "preferredDuringSchedulingIgnoredDuringExecution": [
-            {
-                "weight": 100,
-                "preference": {
-                    "matchExpressions": [
-                        {
-                            "key": "topology.kubernetes.io/region",
-                            "operator": "In",
-                            "values": ["us-west"],
-                        }
-                    ]
-                },
-            }
-        ],
+        }
     }
+    if not west_required:
+        affinity["preferredDuringSchedulingIgnoredDuringExecution"] = [
+            {"weight": 100, "preference": {"matchExpressions": [west]}}
+        ]
+    return affinity
