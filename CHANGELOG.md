@@ -2,6 +2,12 @@
 
 ## 2026-12-22
 
+- The generated files of the Big-3 2026-05-25 capture `DJI_202605251334_004` (the frames of one
+  clip, an ExifTool dump, and two DJI data tracks, 12,635 files and 69.9 GB) moved from
+  `IHV/SORTED/` to `IHV/EXPERIMENTS/video-frames-20260527/`. S3, both Mac Studio drives, and
+  Nextcloud have the new path, and each copy was checked before the old S3 keys got plain
+  deletes. No catalog record named these files.
+  [Move](tmp/tasks/map/source-path-update-1222/README.md#sidecar-files-stay-with-their-media)
 - The map frontend now runs nginx 1.30.9 from the build of the new base, with the frontend
   changes b65b22e2e and 0f5cd1928, which we approved. The page and its assets returned 200
   after the rollout. [Rollout](tmp/tasks/k8s/nginx-patch-1222/README.md#map-frontend-rollout)

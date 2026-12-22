@@ -1,0 +1,4 @@
+{"step": "plan", "objects": 12635, "bytes": 69852206401, "frames": 12632}
+{"step": "copy", "copied": 12635, "kept": 0}
+{"step": "check", "objects": 12635, "missing_or_different": 0, "extra": 0, "examples": []}
+done

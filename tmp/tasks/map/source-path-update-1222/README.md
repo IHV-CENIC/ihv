@@ -161,6 +161,19 @@ its media. We counted the files in 209 real capture folders.
   local sorted trees (`ihv-studio-ext` and `ihv-cenic-nvme`) hold them, and the nightly upload
   sent them to S3 on September 21. A move in S3 alone would come back, because that upload only
   adds files.
+- On December 22 we moved those four items to
+  `IHV/EXPERIMENTS/video-frames-20260527/UGCS/Big-3/2026-05-25/m3m/DJI_202605251334_004/DJI_20260525133707_0001_F_point0/`,
+  with the frames in `frames/`. The order kept a checked copy at each step:
+  1. A Job (`frames_move.py copy`) copied the 12,635 objects (69,852,206,401 bytes) on the S3
+     server and checked each key, size, and one-part ETag.
+  2. Same-volume renames moved them on both Mac Studio drives. Each drive then held all 12,635
+     files with the same sizes, and none stayed in `SORTED`.
+  3. A server-side rename moved the Nextcloud copy, so the daily push sees no change. A sample
+     of frames kept its sizes and times.
+  4. A Job (`frames_move.py delete`) checked the new keys again, then sent plain deletes for
+     the old keys. S3 keeps their last versions behind delete markers.
+- The West shared-media CephFS claim and its East and Pacific copies still hold the old paths,
+  because those copies only add files. They do not copy `IHV/EXPERIMENTS/`.
 - Some companions are in other folders of a card upload, such as the Insta360 `.pb` files in
   `MISC/Camera01/` and the DJI THM and SCR files in `MISC/THM/<flight>/`. The sorter must put
   them in the capture folder before the path update.
@@ -185,6 +198,25 @@ Copies outside the West Ceph cluster, as of December 22:
 - Nextcloud is the NRP service, and NRP says it stores files on CephFS. Its region is not
   documented. It holds the Mac Studio trees, not the files that pipelines write.
 - NRP also offers an HA S3 pool that replicates each bucket to all three main Ceph sites.
+
+On December 22 we chose to mirror the whole bucket outside the West cluster. Facts for that
+choice:
+
+- The bucket holds 21.0 TiB in 2,072,183 current objects. The largest prefixes are
+  `IHV/PUBLISHED/` (11.4 TiB), `IHV/SORTED/` (5.6 TiB), and `IHV_UPLOAD/_unsorted/` (1.5 TiB).
+  Older versions add to this.
+- The NRP portal does not issue HA pool keys. The admins create them. The NRP admin page says
+  that the pool is for mission-critical services, that each byte costs about 5 times its size
+  in raw disk, and that the smallest site had about 127 TiB free in September 2026. A full
+  mirror needs about 105 TiB of raw disk.
+- Our keys already reach a bucket named `ihv-cenic` on the Central and East endpoints. That
+  bucket holds keys that only East writes, such as the ThingsBoard WAL archive, so a full
+  mirror needs its own bucket.
+
+The Nextcloud push caps one sync of a share at 2,000 held server files (`--max-moves`, passed
+to rclone as `--max-delete`). This is our cap, not a Nextcloud limit. A sync that reaches it
+blocks the share until we clear it. A move on the Mac looks like an upload plus a removal, so a
+large move must rename the same folder on the Nextcloud server before the next sync.
 
 ## Slice 3: the path-update step
 
@@ -217,6 +249,9 @@ Copies outside the West Ceph cluster, as of December 22:
 - Slice 4: the executors call the step after all copies pass and before any delete. They wait
   for `deletion_ready` and check that bucket versioning is on. The review move copies and
   checks a whole set first.
+- Each executor that moves a folder on the Mac Studio also renames it on the Nextcloud server
+  in the same step, as we did for the clip files. Then the push cap counts only removals that
+  no one planned.
 - The sorter needs route and segment splits and the `TOURS/` folder. It copies folder sidecars
   into every piece.
 - Combines need processing groups.

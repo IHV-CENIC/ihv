@@ -1,0 +1,105 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: frames-move-delete-1222
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/name: frames-move
+spec:
+  backoffLimit: 0
+  podFailurePolicy:
+    rules:
+      - action: Ignore
+        onPodConditions:
+          - type: DisruptionTarget
+  activeDeadlineSeconds: 7200
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: frames-move
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      imagePullSecrets:
+        - name: gitlab-registry-push
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: topology.kubernetes.io/region
+                    operator: In
+                    values:
+                      - us-west
+      containers:
+        - name: move
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:8e37ce9dfc017efbb23f6e90b4d8ca477bb3f93b1671b2f5b9de2bdd041ded83
+          command:
+            - /bin/sh
+            - -c
+            - exec python3 -c "$SCRIPT" "$@"
+          args:
+            - _
+            - delete
+            - IHV/SORTED/UGCS/Big-3/2026-05-25/m3m/DJI_202605251334_004/
+            - IHV/EXPERIMENTS/video-frames-20260527/UGCS/Big-3/2026-05-25/m3m/DJI_202605251334_004/DJI_20260525133707_0001_F_point0/
+            - DJI_20260525133707_0001_F_point0_frames/
+            - all_metadata.json
+            - dji_meta.djmd
+            - dji_debug.dbgi
+          env:
+            - name: AWS_EC2_METADATA_DISABLED
+              value: "true"
+            - name: SCRIPT
+              value:
+                "\nimport json, os, sys\nfrom concurrent.futures import ThreadPoolExecutor\nimport boto3\n\
+                from botocore.config import Config\n\nMODE, SOURCE, TARGET, FRAMES = sys.argv[1:5]\nFILES\
+                \ = sys.argv[5:]\nBUCKET = \"ihv-cenic\"\ns3 = boto3.client(\"s3\", endpoint_url=os.environ[\"\
+                S3_ENDPOINT_URL\"], config=Config(max_pool_connections=64, retries={\"max_attempts\": 10,\
+                \ \"mode\": \"adaptive\"}))\n\n\ndef listing(prefix):\n    out = {}\n    for page in s3.get_paginator(\"\
+                list_objects_v2\").paginate(Bucket=BUCKET, Prefix=prefix):\n        for o in page.get(\"Contents\"\
+                , []):\n            out[o[\"Key\"]] = (o[\"Size\"], o[\"ETag\"])\n    return out\n\n\ndef\
+                \ plan():\n    \"\"\"Return {source key: (target key, size, etag)} for the four items.\"\"\
+                \"\n    frames = listing(SOURCE + FRAMES)\n    pairs = {k: (TARGET + \"frames/\" + k[len(SOURCE\
+                \ + FRAMES):], *v) for k, v in frames.items()}\n    for name in FILES:\n        head = s3.head_object(Bucket=BUCKET,\
+                \ Key=SOURCE + name)\n        pairs[SOURCE + name] = (TARGET + name, head[\"ContentLength\"\
+                ], head[\"ETag\"])\n    return pairs\n\n\ndef check(pairs):\n    \"\"\"Return the source keys\
+                \ whose target is missing, has another size, or another one-part ETag.\"\"\"\n    have = listing(TARGET)\n\
+                \    bad = []\n    for key, (target, size, etag) in pairs.items():\n        got = have.get(target)\n\
+                \        if got is None or got[0] != size or (\"-\" not in etag and got[1] != etag):\n   \
+                \         bad.append(key)\n    extra = sorted(set(have) - {t for t, _, _ in pairs.values()})\n\
+                \    return bad, extra\n\n\nif MODE in (\"copy\", \"delete\"):\n    pairs = plan()\n    print(json.dumps({\"\
+                step\": \"plan\", \"objects\": len(pairs), \"bytes\": sum(v[1] for v in pairs.values()), \"\
+                frames\": sum(1 for k in pairs if k.startswith(SOURCE + FRAMES))}), flush=True)\n    if len(pairs)\
+                \ < 4:\n        sys.exit(\"the source holds no frames, stop\")\nelse:\n    sys.exit(f\"unknown\
+                \ mode {MODE}\")\n\nif MODE == \"copy\":\n    bad, extra = check(pairs)\n    if extra:\n \
+                \       sys.exit(f\"the target holds {len(extra)} keys that the source does not, such as {extra[0]},\
+                \ stop\")\n\n    def copy(key):\n        s3.copy({\"Bucket\": BUCKET, \"Key\": key}, BUCKET,\
+                \ pairs[key][0])\n\n    with ThreadPoolExecutor(32) as pool:\n        list(pool.map(copy,\
+                \ bad))\n    print(json.dumps({\"step\": \"copy\", \"copied\": len(bad), \"kept\": len(pairs)\
+                \ - len(bad)}), flush=True)\n\nbad, extra = check(pairs)\nprint(json.dumps({\"step\": \"check\"\
+                , \"objects\": len(pairs), \"missing_or_different\": len(bad), \"extra\": len(extra), \"examples\"\
+                : (bad + extra)[:3]}), flush=True)\nif bad or extra:\n    sys.exit(\"the target does not match\
+                \ the source, stop\")\n\nif MODE == \"delete\":\n    keys = sorted(pairs)\n    errors = []\n\
+                \    for i in range(0, len(keys), 1000):\n        result = s3.delete_objects(Bucket=BUCKET,\
+                \ Delete={\"Objects\": [{\"Key\": k} for k in keys[i:i + 1000]], \"Quiet\": True})\n     \
+                \   errors += result.get(\"Errors\", [])\n    remaining = listing(SOURCE)\n    left = [k for\
+                \ k in keys if k in remaining]\n    print(json.dumps({\"step\": \"delete\", \"deleted\": len(keys)\
+                \ - len(errors), \"errors\": errors[:3], \"still_listed\": len(left)}), flush=True)\n    if\
+                \ errors or left:\n        sys.exit(\"some source keys remain, stop\")\nprint(\"done\", flush=True)\n"
+          envFrom:
+            - secretRef:
+                name: s3-credentials
+          resources:
+            requests:
+              cpu: "2"
+              memory: 2Gi
+            limits:
+              cpu: "2"
+              memory: 2Gi
+          securityContext:
+            allowPrivilegeEscalation: false
