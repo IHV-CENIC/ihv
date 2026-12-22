@@ -83,6 +83,16 @@ exists.
   from the June map. With single-point GNSS on every photo, an offset of this size is normal.
   The June records hold no RTK summary, so we cannot tell which map is closer to true.
 
+## Rotation prior sign
+
+Commit `d211c51ac` fixed a sign fault in `ihv_rotation_prior.py`: the prior held each camera at
+the transpose of its tag rotation. A nadir rotation equals its transpose, and for a camera near
+nadir the two differ by about twice its tilt. The sampled B North shots have a gimbal pitch of
+−90.0° and −89.9°, so the difference is 0.2° or less, well inside the 2° prior. The gates above
+also measure the published map itself. So the fault does not change this map.
+[gimbal tags](../aug7-full-source-trial-1220/README.md#cause-odm-double-counts-the-dji-gimbal-roll),
+[oblique trials](../catalog-quality-1222/README.md#oblique-trials)
+
 ## Registration
 
 Wait: our confirmation in this session. The live write registers the source set and the derived

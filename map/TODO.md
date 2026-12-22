@@ -682,6 +682,10 @@ done.
         `ihv_rotation_prior_sd_degrees: 2`. The band comparison found correct bands and
         dense-cloud gaps under the bent rows.
         [Band check](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#band-comparison-and-surface-check)
+        The port must take `ingestion/odm/image/ihv_rotation_prior.py` with the sign fix of
+        `d211c51ac`. The earlier module held each camera at the transpose of its prior, and
+        only a nadir rotation equals its transpose.
+        [Oblique trials](../tmp/tasks/map/catalog-quality-1222/README.md#oblique-trials)
   - [x] Run the v3 gates on the `prior` orthophoto: 99% valid pixels on B North, and a G peak
         NCC of 0.7 or more in 90% of shots against the native G image. Done December 22:
         99.987% of B North is valid (3.785 m² in 3 edge regions, none inside), and 297 of 306
