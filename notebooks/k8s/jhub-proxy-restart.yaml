@@ -100,9 +100,8 @@ spec:
               imagePullPolicy: Always
               command:
                 - /scripts/k8s/failure_logging/wrap_k8s_job_with_logging.sh
-                - kubectl
-                - rollout
-                - restart
+                # The restart also sets the node exclusion lists to the published registry.
+                - /scripts/k8s/nodes/restart_with_current_exclusions.sh
                 - deployment/proxy
               env:
                 - name: FAILURE_ALERT_AUDIT_URL
@@ -145,6 +144,9 @@ spec:
                 - name: scripts-volume
                   mountPath: /scripts
                   readOnly: true
+                - name: node-exclusions
+                  mountPath: /registry
+                  readOnly: true
               resources:
                 requests:
                   cpu: "500m"
@@ -155,3 +157,7 @@ spec:
           volumes:
             - name: scripts-volume
               emptyDir: {}
+            # The registry and its consumer index, which make cluster-nodes-deploy publishes.
+            - name: node-exclusions
+              configMap:
+                name: ihv-node-exclusions

@@ -92,6 +92,15 @@ the registry and the consumer index, and `make cluster-nodes-deploy` applies it.
 not cover the Pods of a ConfigMap consumer, such as the Dagster runs, because no Pod names a
 ConfigMap as its owner. The rule header names these consumers.
 
+Our restart CronJobs of `proxy`, `hub`, `ihv-purpleair-sync`, `map-dagster-webserver`, and
+`map-dagster-daemon` also set each list of their workload to the published registry. They mount
+ConfigMap `ihv-node-exclusions`, and [`current_exclusions.py`](../nodes/current_exclusions.py)
+gives the JSON Patch operations for each list that differs. The operations go in the restart
+patch, or, for the Hub, in the patch that scales it back to one replica. So a registry change
+reaches these workloads at their next scheduled restart, at most two days later, without
+another rollout. Each replace follows a test of the old value, so the API server refuses the
+patch when the workload changed after the read.
+
 For a native diagnostic, copy the live job template's `spec` into a standalone Job. Give it a
 unique name in `nrp-thingsboard` and omit CronJob ownership and schedule annotations. This
 keeps the diagnostic from advancing the weekly CronJob's last-success time.

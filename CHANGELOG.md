@@ -2,6 +2,12 @@
 
 ## 2026-12-22
 
+- The restart CronJobs of `proxy`, `hub`, `ihv-purpleair-sync`, `map-dagster-webserver`, and
+  `map-dagster-daemon` set each node list of their workload to the published registry in the
+  same patch as the restart. They mount ConfigMap `ihv-node-exclusions`, and
+  `k8s/nodes/current_exclusions.py` gives a test and a replace for each list that differs. A
+  registry change then reaches these workloads at their next scheduled restart.
+  [Node exclusions](k8s/config/README.md)
 - The node exclusion registry now drives an alert on actual placement. `IHVPodOnExcludedNode`
   fires when one of our Pods runs for 15 minutes on a node that the current profile of its
   owner excludes. `make cluster-nodes-sync` writes the rule from the registry and the consumer

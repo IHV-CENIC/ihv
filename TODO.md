@@ -66,8 +66,10 @@ done.
     review reports an old list as info and fails only for an absent consumer or a failed read.
     Next: publish `ihv-operations`, pin it in the node review, and run
     `make cluster-nodes-deploy`.
-  - [ ] Let the restart CronJobs of `proxy`, `hub`, `ihv-purpleair-sync`, and the Dagster
-        services set each list of their workload from ConfigMap `ihv-node-exclusions`.
+  - [/] Let the restart CronJobs of `proxy`, `hub`, `ihv-purpleair-sync`, and the Dagster
+    services set each list of their workload from ConfigMap `ihv-node-exclusions`. Each replace
+    follows a test of the old value in the restart patch. Next: publish the failure runtime,
+    pin it in the four restart CronJobs, and apply them.
   - [SKIP] Add the current lists to gated Pods with a namespace controller. Blocker: on
     December 22 we chose the alert and the restart CronJobs instead. The gate stays a later
     option, and operator-built database Pods cannot carry it.

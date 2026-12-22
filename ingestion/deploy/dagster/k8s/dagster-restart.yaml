@@ -143,12 +143,18 @@ spec:
                       continue
                     fi
                     echo "Restarting ${deployment} without changing its replica count..."
-                    patch="$(jq -c --arg restarted "$(date -u +%Y-%m-%dT%H:%M:%SZ)" '
+                    # The same patch sets the node exclusion lists to the published registry.
+                    ops="$(python3 -m k8s.nodes.current_exclusions <<<"${state}")"
+                    patch="$(jq -c --argjson ops "${ops}" \
+                      --arg restarted "$(date -u +%Y-%m-%dT%H:%M:%SZ)" '
                       [
                         {op: "test", path: "/metadata/uid", value: .metadata.uid},
                         {op: "test", path: "/metadata/resourceVersion", value: .metadata.resourceVersion},
                         {op: "test", path: "/spec/strategy/type", value: "Recreate"},
-                        {op: "test", path: "/spec/replicas", value: .spec.replicas},
+                        {op: "test", path: "/spec/replicas", value: .spec.replicas}
+                      ]
+                      + $ops
+                      + [
                         {op: "add", path: "/spec/template/metadata/annotations",
                          value: ((.spec.template.metadata.annotations // {}) +
                            {"kubectl.kubernetes.io/restartedAt": $restarted})}
@@ -204,6 +210,9 @@ spec:
                 - name: scripts-volume
                   mountPath: /scripts
                   readOnly: true
+                - name: node-exclusions
+                  mountPath: /registry
+                  readOnly: true
               resources:
                 requests:
                   cpu: "500m"
@@ -214,3 +223,7 @@ spec:
           volumes:
             - name: scripts-volume
               emptyDir: {}
+            # The registry and its consumer index, which make cluster-nodes-deploy publishes.
+            - name: node-exclusions
+              configMap:
+                name: ihv-node-exclusions

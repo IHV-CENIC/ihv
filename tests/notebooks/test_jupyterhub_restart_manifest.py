@@ -24,8 +24,17 @@ def _document(kind: str) -> dict:
     return manifest_resource(MANIFEST, kind)
 
 
+# The runtime files that the inline restart imports, as the failure runtime image ships them.
+RUNTIME_FILES = (
+    "k8s/runtime/k8s_service_account.py",
+    "k8s/nodes/cluster_node_exclusions.py",
+    "k8s/nodes/current_exclusions.py",
+    "k8s/nodes/live_drift.py",
+)
+
+
 def test_restart_import_resolves_in_the_mounted_runtime(tmp_path: Path) -> None:
-    """Import the inline restart dependency without the checkout on the search path."""
+    """Import the inline restart dependencies without the checkout on the search path."""
 
     cronjob = _document("CronJob")
     pod = pod_spec_of(cronjob)
@@ -33,18 +42,16 @@ def test_restart_import_resolves_in_the_mounted_runtime(tmp_path: Path) -> None:
     imports = [
         node
         for node in ast.parse(script).body
-        if isinstance(node, ast.ImportFrom)
-        and any(name.name == "build_service_account_ssl_context" for name in node.names)
+        if isinstance(node, ast.ImportFrom) and (node.module or "").startswith("k8s.")
     ]
-    assert len(imports) == 1
+    assert len(imports) == 3
     runtime = tmp_path / "runtime"
-    (runtime / "k8s/runtime").mkdir(parents=True)
-    shutil.copyfile(
-        ROOT / "k8s/runtime/k8s_service_account.py",
-        runtime / "k8s/runtime/k8s_service_account.py",
-    )
+    for name in RUNTIME_FILES:
+        (runtime / name).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ROOT / name, runtime / name)
+    (runtime / "k8s/__init__.py").touch()
     result = subprocess.run(
-        [sys.executable, "-c", ast.unparse(imports[0])],
+        [sys.executable, "-c", "\n".join(ast.unparse(node) for node in imports)],
         cwd=tmp_path,
         env={**os.environ, "PYTHONPATH": str(runtime), "PYTHONDONTWRITEBYTECODE": "1"},
         capture_output=True,

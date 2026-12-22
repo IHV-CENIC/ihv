@@ -28,6 +28,10 @@ LAZY_THIRD_PARTY = {
     # Only Kubernetes Python client callers install this TLS context, and that client
     # brings urllib3.
     "k8s/runtime/k8s_service_account.py": frozenset({"urllib3"}),
+    # The restart CronJobs call only current_list_ops. The constrain command and the consumer
+    # index read manifests, and they run in the operations image and the checkout.
+    "k8s/nodes/cluster_node_exclusions.py": frozenset({"yaml"}),
+    "k8s/nodes/live_drift.py": frozenset({"yaml"}),
 }
 
 

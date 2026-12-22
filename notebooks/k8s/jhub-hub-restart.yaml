@@ -122,6 +122,8 @@ spec:
                   import urllib.parse
                   import urllib.request
 
+                  from k8s.nodes.cluster_node_exclusions import read_json
+                  from k8s.nodes.current_exclusions import CONSUMERS, REGISTRY, current_list_ops
                   from k8s.runtime.k8s_service_account import build_service_account_ssl_context
 
                   namespace = os.environ["POD_NAMESPACE"]
@@ -154,7 +156,12 @@ spec:
                       print(message, file=sys.stderr)
                       raise SystemExit(1)
 
-                  def request(method: str, url: str, payload: dict | None = None):
+                  def request(
+                      method: str,
+                      url: str,
+                      payload: dict | list | None = None,
+                      content_type: str = "application/merge-patch+json",
+                  ):
                       data = None
                       headers = {
                           "Authorization": f"Bearer {token}",
@@ -162,7 +169,7 @@ spec:
                       }
                       if payload is not None:
                           data = json.dumps(payload).encode("utf-8")
-                          headers["Content-Type"] = "application/merge-patch+json"
+                          headers["Content-Type"] = content_type
                       req = urllib.request.Request(
                           url=url,
                           method=method,
@@ -190,6 +197,27 @@ spec:
                       if not 200 <= status < 300:
                           fail(
                               f"Failed scaling {resource_kind}/{resource_name} to {replicas}: "
+                              f"HTTP {status} {body}"
+                          )
+
+                  def scale_up_with_current_exclusions() -> None:
+                      # The scale-up patch also sets each node exclusion list to the published registry, so
+                      # the new Pod starts with the current lists.
+                      status, live = request("GET", resource_url)
+                      if not 200 <= status < 300:
+                          fail(f"Failed reading {resource_kind}/{resource_name}: HTTP {status} {live}")
+                      ops = current_list_ops(live, read_json(REGISTRY), read_json(CONSUMERS)["consumers"])
+                      print(f"Setting {len(ops) // 2} node exclusion lists to the published registry...")
+                      version = live["metadata"]["resourceVersion"]
+                      patch = [
+                          {"op": "test", "path": "/metadata/resourceVersion", "value": version},
+                          *ops,
+                          {"op": "replace", "path": "/spec/replicas", "value": 1},
+                      ]
+                      status, body = request("PATCH", resource_url, patch, "application/json-patch+json")
+                      if not 200 <= status < 300:
+                          fail(
+                              f"Failed scaling {resource_kind}/{resource_name} to 1: "
                               f"HTTP {status} {body}"
                           )
 
@@ -247,7 +275,7 @@ spec:
                       )
                       time.sleep(detach_grace_seconds)
                       print(f"Scaling {resource_kind}/{resource_name} back to 1 replica...")
-                      patch_replicas(1)
+                      scale_up_with_current_exclusions()
                       print(f"Waiting for {resource_kind}/{resource_name} to become ready...")
                       wait_for_ready_pod()
                       print("Safe restart completed.")
@@ -316,6 +344,9 @@ spec:
                 - name: scripts-volume
                   mountPath: /scripts
                   readOnly: true
+                - name: node-exclusions
+                  mountPath: /registry
+                  readOnly: true
               resources:
                 requests:
                   cpu: "200m"
@@ -326,3 +357,7 @@ spec:
           volumes:
             - name: scripts-volume
               emptyDir: {}
+            # The registry and its consumer index, which make cluster-nodes-deploy publishes.
+            - name: node-exclusions
+              configMap:
+                name: ihv-node-exclusions
