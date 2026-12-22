@@ -2,6 +2,12 @@
 
 ## 2026-12-22
 
+- The node exclusion registry now drives an alert on actual placement. `IHVPodOnExcludedNode`
+  fires when one of our Pods runs for 15 minutes on a node that the current profile of its
+  owner excludes. `make cluster-nodes-sync` writes the rule from the registry and the consumer
+  index. The node review's drift step reports an old list as info and fails only for an absent
+  consumer or a failed read. On December 22 the rule found no Pod on an excluded node.
+  [Rule](k8s/monitoring/cluster-node-placement-alerts.yaml)
 - ThingsBoard native, Map PostGIS West, alert audit, and Label Studio archive their WAL with
   our WAL-G archiver since 03:58 and 04:14 UTC, next to their barman archives. No database
   restarted. Each has a receiver on the slot `ihv_walg_archive`, a weekly base backup, and a

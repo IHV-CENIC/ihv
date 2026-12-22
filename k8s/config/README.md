@@ -68,18 +68,29 @@ reads ConfigMap `ihv-node-exclusions`.
 ConfigMap. The index gives the profile of each list in each object of the registry targets.
 
 Each container writes a JSON report to its log. The `review` container fails when a record is
-due or overdue. The `drift` container fails when a live list lacks a host of its registry
-profile, or when it matches no profile. Its report names the profile of each such list, and the
-hosts that the live list misses or adds. A list that keeps every host of its profile and adds
-more is stricter than the registry. The report names it under `stricter` and does not fail for
-it. A database Cluster can keep such a list until its next coordinated restart. It also fails
-for a consumer without a live object, which can mean that the index is older than our
-manifests. The report also names each target that no lasting object holds, such as Helm values
-and one-off Jobs, and it does not compare them. To repair drift, apply the consumer with its
-documented deployment command, or publish again after a rename. Neither container removes
-nodes, extends deadlines, or changes a consumer. Failed runs remain visible through Kubernetes
-Job status and the existing CronJob failure monitoring. Two successful and three failed Jobs
-are kept. Use `make cluster-nodes-review` to run the deadline check locally.
+due or overdue. The `drift` container names each live list that lacks a host of its registry
+profile, or that matches no profile, and does not fail for it. Its report names the profile of
+each such list, and the hosts that the live list misses or adds. A list that keeps every host
+of its profile and adds more is stricter than the registry. The report names it under
+`stricter`. A database Cluster can keep such a list until its next coordinated restart. The
+`drift` container fails for a consumer without a live object, which can mean that the index is
+older than our manifests, and for a read that fails. The report also names each target that no
+lasting object holds, such as Helm values and one-off Jobs, and it does not compare them. To
+repair drift, apply the consumer with its documented deployment command, or publish again after
+a rename. Neither container removes nodes, extends deadlines, or changes a consumer. Failed
+runs remain visible through Kubernetes Job status and the existing CronJob failure monitoring.
+Two successful and three failed Jobs are kept. Use `make cluster-nodes-review` to run the
+deadline check locally.
+
+An old list is a risk only while a Pod runs on a node that the list should exclude. The alert
+`IHVPodOnExcludedNode` fires when one of our Pods runs for 15 minutes on a node that the
+current profile of its owner names. It matches each Pod to its owner through the
+`created_by_kind` and `created_by_name` labels of `kube_pod_info`. `make cluster-nodes-sync`
+writes the rule to
+[`cluster-node-placement-alerts.yaml`](../monitoring/cluster-node-placement-alerts.yaml) from
+the registry and the consumer index, and `make cluster-nodes-deploy` applies it. The rule does
+not cover the Pods of a ConfigMap consumer, such as the Dagster runs, because no Pod names a
+ConfigMap as its owner. The rule header names these consumers.
 
 For a native diagnostic, copy the live job template's `spec` into a standalone Job. Give it a
 unique name in `nrp-thingsboard` and omit CronJob ownership and schedule annotations. This

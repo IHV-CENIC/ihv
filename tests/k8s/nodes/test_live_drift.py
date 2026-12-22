@@ -268,10 +268,10 @@ def test_settings_text_counts_once_and_the_apply_annotation_not_at_all(tmp_path)
     assert live_drift(registry, index, lambda entry: live)["drift"] == []
 
 
-def test_the_report_fails_on_drift_or_on_a_consumer_without_a_live_object(
+def test_the_report_fails_on_a_consumer_without_a_live_object(
     root, tmp_path, monkeypatch, capsys
 ):
-    """Exit 1 on drift or an absent consumer, which can also mean a stale index."""
+    """Exit 1 on an absent consumer, which can also mean a stale index."""
     from k8s.nodes import live_drift as module
     from k8s.runtime import k8s_service_account
 
@@ -353,8 +353,8 @@ def test_a_list_that_only_adds_hosts_is_stricter_and_passes_the_report(
     """Pass a live list that keeps every registry host and adds more, and name it.
 
     Such a list keeps the object off more nodes than the registry asks, for example a database
-    Cluster that waits for a coordinated restart. A list that lacks a registry host still
-    fails.
+    Cluster that waits for a coordinated restart. A list that lacks a registry host is drift,
+    which the report names and does not fail for.
     """
     from k8s.nodes import live_drift as module
     from k8s.runtime import k8s_service_account
@@ -397,7 +397,7 @@ def test_a_list_that_only_adds_hosts_is_stricter_and_passes_the_report(
     live["/apis/batch/v1/namespaces/ns2/cronjobs/backup"] = _backup(
         "a.example", "extra.example"
     )
-    assert module.main(args) == 1
+    assert module.main(args) == 0
     report = json.loads(capsys.readouterr().out)
     assert report["stricter"] == []
     assert [(d["missing_hosts"], d["extra_hosts"]) for d in report["drift"]] == [

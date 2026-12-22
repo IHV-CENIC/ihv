@@ -3,7 +3,9 @@
 Our manifests hold copies of the registry lists. A copy changes in the cluster only when we
 apply its manifest, so a live object can keep an old list. The publisher writes an index of
 these consumers beside the registry. The weekly node review reads both, reads each live
-object through the Kubernetes API, and reports each list that differs.
+object through the Kubernetes API, and reports each list that differs. An old list does not
+fail the review. The placement alert of ``k8s.nodes.placement_rule`` finds a Pod that runs on
+a node that its current list excludes.
 
 A hostname list is a ``kubernetes.io/hostname`` ``NotIn`` list, or the value of a variable
 whose name ends in ``_AVOID_NODES``. The same rules read a manifest and a live object, also
@@ -362,11 +364,11 @@ def live_drift(
 def main(argv: list[str] | None = None) -> int:
     """Print the consumer index, write the review Role names, or print the live drift report.
 
-    The report exits 1 on drift, and also when a consumer has no live object. A stricter list
-    does not count as drift. That can mean a
-    stale index: an object that we renamed or removed since the last publish. It also exits 1
-    when a read fails for another reason, for example a missing Role rule, after it reads
-    every other consumer.
+    The report names each drifted list and exits 0 for it, because an old list is a risk only
+    while a Pod runs on an excluded node, and the placement alert finds that Pod. The report
+    exits 1 when a consumer has no live object, which can mean a stale index: an object that
+    we renamed or removed since the last publish. It also exits 1 when a read fails for another
+    reason, for example a missing Role rule, after it reads every other consumer.
     """
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -411,7 +413,7 @@ def main(argv: list[str] | None = None) -> int:
 
     result = live_drift(load_manifest(args.manifest), read_json(args.consumers), read)
     print(json.dumps(result, indent=2))
-    return int(bool(result["drift"] or result["absent"] or result["unreadable"]))
+    return int(bool(result["absent"] or result["unreadable"]))
 
 
 if __name__ == "__main__":
