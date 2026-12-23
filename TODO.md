@@ -59,11 +59,13 @@ done.
 
 ### Priority
 
-- [ ] Find why three runs of the alert email bridge `ihv-prometheus-alert-email` failed on
-      December 23, at 09:59, 17:18, and 21:30 UTC. Each run waited more than 5 minutes, and a
-      normal run ends in seconds. Two reached the backoff limit, and one its deadline. Read
-      their three bundles below `_logs/job/nrp-thingsboard/` from a readback Pod.
-      [Failures](tmp/tasks/k8s/alert-email-failures-1223/README.md)
+- [WAIT] Three runs of the alert email bridge `ihv-prometheus-alert-email` failed on December
+  23, at 09:59, 17:18, and 21:30 UTC. Their bundles show slow image pulls of 4 to 7 minutes, so
+  the bridge never started, and alert mail waited up to 6 minutes each time. The Pod pulls
+  `python:3.14.7-slim-trixie` from Docker Hub and `ihv-failure-runtime` from the NRP registry.
+  Option A runs the bridge and the digest in `ihv-failure-runtime` alone.
+  [Cause and options](tmp/tasks/k8s/alert-email-failures-1223/README.md#options) Wait: our
+  choice of option A or B.
 
 - [x] Stop `tmp/` from filling up. Audit the tracked and untracked files in `tmp/` and in the
       session scratchpads. Untrack the task records and artifacts, as
