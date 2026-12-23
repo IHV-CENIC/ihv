@@ -791,11 +791,14 @@ done.
   that fail with the pose recipe. `sweep.py` measures the row direction per block in 30 m tiles
   at 10 cm and counts holes that valid pixels enclose. The sweep read all 146 maps, and
   `flag_sweep.py` ranks each block against its own history: 61 of the 144 public maps fail, 34
-  of them badly. Wait: our choice to rerun, keep, or mark unsure for each map on the local
-  review page. The page shows the 34 worst maps and the Big 2026-07-27 joint map. Each map sits
-  next to a clean map of the same blocks, with close-ups of each defect. The joint map fails
-  only in block G, which turned +4.0° (not severe).
-  [Sweep](../tmp/tasks/map/catalog-quality-1222/README.md#row-and-hole-sweep)
+  of them badly. On December 23 we chose to rerun all 35 maps of the review page, without their
+  home shots. 28 runs cover 33 maps, as maps with the same sources share one run. The Pix4D map
+  has no ODM source, and the E 2025-12-13 alternate waits for our review of its rerun. Wave 1
+  (5 runs) started at 02:45 PT on the production `ihv-odm` image. Next: start the later waves
+  as the scratch claim allows, then our review of each map before it replaces the published
+  one. A rerun folder can go after its S3 copy checks and our decision.
+  [Sweep](../tmp/tasks/map/catalog-quality-1222/README.md#row-and-hole-sweep),
+  [rerun plan](../tmp/tasks/map/catalog-quality-1222/rerun-35/README.md#rerun-plan)
 
 - [/] Sort the 69 unsorted sets that need a block decision, and split the Big route sets into
   their routes. On December 22 we decided every row of the
