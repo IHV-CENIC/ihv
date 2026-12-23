@@ -95,12 +95,10 @@ done.
         that the plan kept named a planned file.
         [Deletion](tmp/tasks/dev/tmp-audit-1222/README.md#deletion-of-december-23)
 
-<!-- working-on: Split dev/tools/tmp_audit.py into the package dev/tools/tmp_audit/ -->
-
-- [/] Split `dev/tools/tmp_audit.py` into the package `dev/tools/tmp_audit/`, then make the
-  plan keep scripts by default. Finish both before the weekly run of December 29. We chose this
-  order and shape on December 23.
-  [Review](tmp/tasks/dev/tmp-audit-1222/README.md#review-of-december-22)
+- [x] Split `dev/tools/tmp_audit.py` into the package `dev/tools/tmp_audit/`, then make the
+      plan keep scripts by default. Finish both before the weekly run of December 29. We chose
+      this order and shape on December 23.
+      [Review](tmp/tasks/dev/tmp-audit-1222/README.md#review-of-december-22)
   - [x] Split the module by role into `walk`, `names`, `gitcheck`, `plan`, and `apply`, and
         keep `python3 -m dev.tools.tmp_audit`. Give the results of apply a type, keep the facts
         of a path in one type, and use one name for note folders. Name the remote or the branch
@@ -111,11 +109,15 @@ done.
         submodule has no worktree record. On December 23 the package and the old module gave
         the same report and the same 2,036 plan entries.
         [Split](tmp/tasks/dev/tmp-audit-1222/README.md#split-of-december-23)
-  - [ ] Keep scripts by default. In a planned folder, the plan keeps each script and the
+  - [x] Keep scripts by default. In a planned folder, the plan keeps each script and the
         Markdown files beside it, and lists the other files. Then it drops each entry that a
         kept file names, until no entry changes. `--include-scripts` turns this off, and
         `--keep PATH` keeps more paths. On December 23 the scripts held 16.7 MiB, and the data
-        beside them 615 MiB. We review the default when the promotion item is done.
+        beside them 615 MiB. We review the default when the promotion item is done. On December
+        23 the plan of our checkout kept 3,259 scripts in 486 units, and listed 2,045 entries
+        and 3.59 GiB. With `--include-scripts` it was the same as before: 2,036 entries and
+        4.37 GiB.
+        [Keep scripts](tmp/tasks/dev/tmp-audit-1222/README.md#keep-scripts-of-december-23)
 
 - [ ] Plan a history unit that is itself a repository copy as one path. Now the plan lists its
       `.git` folder, which apply refuses as a bare repository, and its other files. Apply stops

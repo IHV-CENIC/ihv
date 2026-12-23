@@ -28,6 +28,7 @@ NOW = 2_000_000_000.0
 STALE = "tmp/tasks/dev/stale-1101"
 HISTORY = "tmp/tasks/dev/history-1201"
 ACTIVE = "tmp/tasks/dev/active-1222"
+SCRIPTED = "tmp/tasks/dev/scripted-1101"
 
 
 def touch_tree(root: Path, age_days: float, now: float = NOW) -> None:
@@ -133,23 +134,43 @@ def clock(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(audit_cli, "time", SimpleNamespace(time=lambda: NOW))
 
 
-def audit(root: Path) -> dict[str, audit_plan.Unit]:
+def audit(
+    root: Path, keep: audit_plan.Keep = audit_plan.DEFAULT_KEEP
+) -> dict[str, audit_plan.Unit]:
     """Return the audit units of a repository by path."""
 
-    survey = audit_plan.survey(root, names.mentions(root), now=NOW, min_age_days=14)
+    survey = audit_plan.survey(root, names.mentions(root), now=NOW, min_age_days=14, keep=keep)
     return {unit.path: unit for unit in survey.units}
 
 
-def planned(root: Path) -> list[audit_plan.Entry]:
+def planned(
+    root: Path, keep: audit_plan.Keep = audit_plan.DEFAULT_KEEP
+) -> list[audit_plan.Entry]:
     """Return the deletion plan of a repository."""
 
-    return audit_plan.plan(audit(root).values(), root)
+    return audit_plan.plan(audit(root, keep).values(), root, keep)
 
 
-def planned_paths(root: Path) -> set[str]:
+def planned_paths(root: Path, keep: audit_plan.Keep = audit_plan.DEFAULT_KEEP) -> set[str]:
     """Return the paths of the deletion plan of a repository."""
 
-    return {str(entry["path"]) for entry in planned(root)}
+    return {str(entry["path"]) for entry in planned(root, keep)}
+
+
+def scripted_unit(root: Path, script: str = "print(1)\n") -> Path:
+    """Write a stale unit with scripts, the Markdown files beside them, and other files."""
+
+    unit = root / SCRIPTED
+    write(unit / "run.py", script)
+    write(unit / "NOTES.md")
+    write(unit / "data.bin", "d\n" * 100)
+    write(unit / "out/result.json", "{}\n")
+    write(unit / "out/summary.md")
+    write(unit / "tools/check.sh", "true\n")
+    write(unit / "tools/README.md")
+    write(unit / "tools/log.txt")
+    touch_tree(unit, 40)
+    return unit
 
 
 def run_apply(
@@ -816,7 +837,7 @@ def test_the_plan_lists_only_old_scratchpads_that_no_file_names(
 
     sessions = tmp_path / "tmp/s"
     for name, age in (("old", 10), ("named", 10), ("recent", 3)):
-        write(sessions / name / "scratchpad/run.py", "print(1)\n")
+        write(sessions / name / "scratchpad/out.txt", "1\n")
         touch_tree(sessions / name, age)
     notes = tmp_path / "notes"
     write(notes / "memory.md", f"See /{names.scratch_key(sessions / 'named')}/scratchpad.\n")
@@ -838,7 +859,7 @@ def test_apply_uses_the_scratchpad_root_of_the_plan(repo: Path, tmp_path: Path) 
     """Apply reads the scratchpad root from the approved plan, not from its own options."""
 
     sessions = tmp_path / "s"
-    write(sessions / "old/scratchpad/run.py", "print(1)\n")
+    write(sessions / "old/scratchpad/out.txt", "1\n")
     touch_tree(sessions / "old", 20)
     other = tmp_path / "other"
     other.mkdir()
@@ -1244,3 +1265,236 @@ def test_apply_runs_when_the_scratchpad_root_of_the_plan_is_gone(
     results = run_apply(repo, entries, scratch_base=tmp_path / "gone")
 
     assert results[STALE].startswith("deleted")
+
+
+def test_the_plan_keeps_scripts_and_the_markdown_beside_them(repo: Path) -> None:
+    """In a planned folder, the plan keeps each script and the Markdown files beside it."""
+
+    scripted_unit(repo)
+
+    entries = {str(e["path"]): e for e in planned(repo) if e["unit"] == SCRIPTED}
+
+    assert set(entries) == {
+        f"{SCRIPTED}/data.bin",
+        f"{SCRIPTED}/out",
+        f"{SCRIPTED}/tools/log.txt",
+    }
+    assert {entry["reason"] for entry in entries.values()} == {"stale artifact"}
+    assert all(entry["code_files"] == 0 for entry in entries.values())
+
+
+def test_include_scripts_lists_the_whole_unit(repo: Path) -> None:
+    """Without the script rule, the plan lists a stale unit with scripts whole."""
+
+    scripted_unit(repo)
+
+    paths = {e["path"] for e in planned(repo, audit_plan.Keep(scripts=False))}
+
+    assert SCRIPTED in paths
+    assert not any(path.startswith(f"{SCRIPTED}/") for path in paths)
+
+
+@pytest.mark.parametrize(
+    ("kept", "still_planned"),
+    [
+        (f"{SCRIPTED}/out", {f"{SCRIPTED}/data.bin", f"{SCRIPTED}/tools/log.txt"}),
+        (SCRIPTED, set()),
+        ("tmp/tasks/dev", set()),
+    ],
+)
+def test_a_keep_path_keeps_each_path_in_it(
+    repo: Path, kept: str, still_planned: set[str]
+) -> None:
+    """A ``--keep`` path stays out of the plan, with each path in it."""
+
+    scripted_unit(repo)
+
+    paths = planned_paths(repo, audit_plan.Keep(paths=frozenset({kept})))
+
+    assert {path for path in paths if path.startswith(f"{SCRIPTED}/")} == still_planned
+    assert (STALE in paths) == (kept != "tmp/tasks/dev")
+
+
+def test_a_kept_script_keeps_the_units_that_it_names(repo: Path) -> None:
+    """The names in a kept script count, so the unit that it names is cited."""
+
+    other = "tmp/tasks/dev/input-1101"
+    write(repo / other / "input.json", "{}\n")
+    touch_tree(repo / other, 40)
+    scripted_unit(repo, f"open('{other}/input.json')\n")
+
+    assert audit(repo)[other].kind == "cited"
+    assert other not in planned_paths(repo)
+    assert {other, SCRIPTED} <= planned_paths(repo, audit_plan.Keep(scripts=False))
+
+
+def test_a_history_unit_keeps_its_scripts(repo: Path) -> None:
+    """The plan keeps the scripts of a history unit, beside its top-level records."""
+
+    write(repo / HISTORY / "work/run.sh", "true\n")
+    write(repo / HISTORY / "work/notes.md")
+    write(repo / HISTORY / "work/out.log")
+    touch_tree(repo / HISTORY, 40)
+
+    planned_reasons = {e["path"]: e["reason"] for e in planned(repo) if e["unit"] == HISTORY}
+    listed = {e["path"] for e in planned(repo, audit_plan.Keep(scripts=False))}
+
+    assert planned_reasons == {
+        f"{HISTORY}/run.log": "history artifact",
+        f"{HISTORY}/work/out.log": "history artifact",
+    }
+    assert f"{HISTORY}/work" in listed
+
+
+def test_a_changelog_link_to_a_history_folder_keeps_only_its_records(repo: Path) -> None:
+    """A CHANGELOG link to a history unit keeps its records and scripts, not its artifacts."""
+
+    unit = "tmp/tasks/dev/named-1101"
+    for name in ("README.md", "run.log", "tool.py"):
+        write(repo / unit / name)
+    touch_tree(repo / unit, 40)
+    track(
+        repo, "CHANGELOG.md", f"- Done. [Record]({HISTORY}/README.md)\n- Ran. [Run]({unit})\n"
+    )
+
+    def listed(keep: audit_plan.Keep) -> set[str]:
+        """Return the plan paths of the unit with these keep options."""
+
+        return {str(e["path"]) for e in planned(repo, keep) if e["unit"] == unit}
+
+    assert audit(repo)[unit].kind == "history"
+    assert listed(audit_plan.DEFAULT_KEEP) == {f"{unit}/run.log"}
+    assert listed(audit_plan.Keep(scripts=False)) == {f"{unit}/run.log", f"{unit}/tool.py"}
+
+
+@pytest.mark.usefixtures("clock")
+def test_apply_deletes_the_other_files_and_keeps_the_scripts(
+    repo: Path, tmp_path: Path
+) -> None:
+    """An approved plan deletes the other files of a unit and keeps its scripts."""
+
+    unit = scripted_unit(repo)
+    plan_file, digest = write_plan(repo, tmp_path)
+
+    status = audit_cli.main(
+        [*cli(repo, tmp_path), "--apply", str(plan_file), "--approve", digest]
+    )
+
+    assert status == 0
+    for name in ("run.py", "NOTES.md", "tools/check.sh", "tools/README.md"):
+        assert (unit / name).exists(), name
+    for name in ("data.bin", "out", "tools/log.txt"):
+        assert not (unit / name).exists(), name
+
+
+@pytest.mark.usefixtures("clock")
+def test_the_plan_file_records_the_keep_options(repo: Path, tmp_path: Path) -> None:
+    """``--include-scripts`` and ``--keep`` change the plan, and the plan file names them."""
+
+    scripted_unit(repo)
+
+    plan_file, _digest = write_plan(repo, tmp_path, "--include-scripts", "--keep", STALE)
+
+    saved = json.loads(plan_file.read_text(encoding="utf-8"))
+    paths = {entry["path"] for entry in saved["entries"]}
+    assert SCRIPTED in paths
+    assert STALE not in paths
+    assert saved["include_scripts"] is True
+    assert saved["keep"] == [STALE]
+
+
+@pytest.mark.parametrize("kept", ["docs", "tmp/../docs", "tmp/tasks/dev/missing-1101"])
+def test_a_keep_path_must_be_below_tmp_or_in_a_scratchpad(
+    repo: Path, tmp_path: Path, kept: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A missing ``--keep`` path, or one outside ``tmp/`` and the scratchpads, is an error."""
+
+    status = audit_cli.main([*cli(repo, tmp_path), "--keep", kept])
+
+    assert status == 2
+    assert "--keep" in capsys.readouterr().err
+
+
+def test_a_keep_path_holds_its_session_folder(repo: Path, tmp_path: Path) -> None:
+    """A session folder that holds a ``--keep`` path stays out of the plan whole."""
+
+    sessions = tmp_path / "sessions"
+    write(sessions / "old/scratchpad/run.py", "print(1)\n")
+    touch_tree(sessions, 40)
+    kept = frozenset({str(sessions / "old/scratchpad/run.py")})
+    keep = audit_plan.Keep(scripts=False, paths=kept)
+
+    survey = audit_plan.survey(
+        repo, {}, now=NOW, min_age_days=14, scratch_base=sessions, scratch_days=14, keep=keep
+    )
+
+    assert survey.pads[0].held == ("--keep keeps it",)
+    assert audit_plan.scratch_entries(survey.pads, 14) == []
+
+
+def test_a_session_folder_with_scripts_stays_out_by_default(
+    repo: Path, tmp_path: Path
+) -> None:
+    """Apply deletes only whole session folders, so a folder with a script stays out."""
+
+    sessions = tmp_path / "sessions"
+    write(sessions / "old/scratchpad/run.py", "print(1)\n")
+    touch_tree(sessions, 40)
+
+    def due(keep: audit_plan.Keep) -> list[audit_plan.Entry]:
+        """Return the session entries of a survey with these keep options."""
+
+        survey = audit_plan.survey(
+            repo,
+            {},
+            now=NOW,
+            min_age_days=14,
+            scratch_base=sessions,
+            scratch_days=14,
+            keep=keep,
+        )
+        return audit_plan.scratch_entries(survey.pads, 14)
+
+    assert due(audit_plan.DEFAULT_KEEP) == []
+    assert [entry["path"] for entry in due(audit_plan.Keep(scripts=False))] == [
+        str(sessions / "old")
+    ]
+
+
+def test_a_kept_file_keeps_the_paths_of_its_unit_that_it_names(repo: Path) -> None:
+    """A kept file keeps each path of its unit that it names, and their names count too."""
+
+    unit = scripted_unit(repo, f"open('{SCRIPTED}/data.bin')\n")
+    write(unit / "NOTES.md", "[Summary](out/summary.md)\n")
+    write(unit / "out/summary.md", "[Result](result.json)\n")
+    touch_tree(unit, 40)
+
+    paths = {e["path"] for e in planned(repo) if e["unit"] == SCRIPTED}
+
+    assert paths == {f"{SCRIPTED}/tools/log.txt"}
+
+
+def test_a_loose_script_keeps_the_markdown_files_beside_it(repo: Path) -> None:
+    """A script that is a unit of its own keeps the Markdown units in its folder."""
+
+    for name in ("fix.py", "fix.md", "fix.log"):
+        stamp_file(repo / "tmp/tasks/dev" / name, 40)
+
+    paths = planned_paths(repo)
+
+    assert "tmp/tasks/dev/fix.log" in paths
+    assert not {"tmp/tasks/dev/fix.py", "tmp/tasks/dev/fix.md"} & paths
+    assert {"tmp/tasks/dev/fix.py", "tmp/tasks/dev/fix.md"} <= planned_paths(
+        repo, audit_plan.Keep(scripts=False)
+    )
+
+
+def test_a_walk_that_starts_in_a_cache_finds_no_scripts(tmp_path: Path) -> None:
+    """A unit or entry named like a cache, such as ``node_modules``, holds no work."""
+
+    write(tmp_path / "node_modules/pkg/index.js")
+
+    facts = audit_walk.walk(tmp_path / "node_modules")
+
+    assert facts.code_files == 0
+    assert facts.cache_size == facts.size > 0

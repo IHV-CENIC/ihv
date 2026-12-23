@@ -2,6 +2,13 @@
 
 ## 2026-12-23
 
+- The plan of `python3 -m dev.tools.tmp_audit` now keeps the scripts in `tmp/`, the Markdown
+  files beside them, and the paths that these files name. It lists the other files. A unit or a
+  session scratchpad with a kept script stays out too. `--include-scripts` plans the scripts
+  too. Each `--keep PATH` keeps a path and each path in it. The plan file records both options.
+  On our checkout the plan kept 3,259 scripts and listed 2,045 entries and 3.59 GiB.
+  [Rules](dev/TEMPORARY_FILES.md#cleanup)
+
 - `dev/tools/tmp_audit.py` is now the package `dev/tools/tmp_audit/`, with one module for each
   role: `walk`, `gitcheck`, `names`, `plan`, `apply`, and `cli`.
   `python3 -m dev.tools.tmp_audit` stays. Each planned repository copy now names the branch or

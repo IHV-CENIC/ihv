@@ -13,16 +13,21 @@ import time
 
 from dev.tools.tmp_audit.apply import PlanRefused, apply, read_plan
 from dev.tools.tmp_audit.gitcheck import AuditError, git
-from dev.tools.tmp_audit.names import mentions
+from dev.tools.tmp_audit.names import mentions, within
 from dev.tools.tmp_audit.plan import (
     GIB,
     SCRATCHPAD_MIN_DAYS,
+    Keep,
     plan,
     plan_file_bytes,
     report,
     scratch_entries,
     survey,
 )
+
+
+class UsageError(Exception):
+    """An option value that the command cannot use."""
 
 
 def default_scratch_base() -> Path | None:
@@ -44,6 +49,35 @@ def cite_folders(root: Path, given: Sequence[Path]) -> list[Path]:
     if memory.is_dir() and memory.resolve() not in folders:
         folders.append(memory.resolve())
     return folders
+
+
+def keep_paths(root: Path, base: Path | None, given: Sequence[Path]) -> frozenset[str]:
+    """Return the ``--keep`` paths, in the form of plan entries.
+
+    Args:
+        root: Repository root. A relative path is relative to it.
+        base: Scratchpad root, or ``None``.
+        given: Paths of the ``--keep`` options.
+
+    Returns:
+        Each path below ``tmp/`` relative to the root, and each path in a scratchpad absolute.
+
+    Raises:
+        UsageError: A path does not exist, or is neither below ``tmp/`` nor in a scratchpad.
+    """
+
+    found = set()
+    for path in given:
+        absolute = os.path.normpath(path if path.is_absolute() else root / path)
+        if not os.path.lexists(absolute):
+            raise UsageError(f"--keep {path} does not exist.")
+        if within(absolute, (root / "tmp").as_posix()):
+            found.add(Path(absolute).relative_to(root).as_posix())
+        elif base is not None and within(absolute, base.as_posix()):
+            found.add(absolute)
+        else:
+            raise UsageError(f"--keep {path} is not below tmp/ or in a scratchpad.")
+    return frozenset(found)
 
 
 def days(text: str) -> float:
@@ -78,13 +112,25 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument(
         "--include-scratchpads", action="store_true", help="plan old session folders too"
     )
+    parser.add_argument(
+        "--include-scripts",
+        action="store_true",
+        help="plan scripts and the Markdown files beside them too",
+    )
+    parser.add_argument(
+        "--keep",
+        type=Path,
+        action="append",
+        default=[],
+        help="keep this path and each path in it, relative to the repository root",
+    )
     args = parser.parse_args(sys.argv[1:] if argv is None else argv)
     try:
         root = Path(git(args.repo, "rev-parse", "--show-toplevel").strip())
         if args.apply:
             return apply_plan(root, args.apply, args.approve)
         return run(root, args)
-    except (AuditError, PlanRefused) as error:
+    except (AuditError, PlanRefused, UsageError) as error:
         print(f"tmp_audit: {error}", file=sys.stderr)
         return 2
 
@@ -95,6 +141,7 @@ def run(root: Path, args: argparse.Namespace) -> int:
     now = time.time()
     base = args.scratchpads or default_scratch_base()
     cite_dirs = cite_folders(root, args.cite_dir)
+    keep = Keep(scripts=not args.include_scripts, paths=keep_paths(root, base, args.keep))
     scratch_days = (
         max(args.min_age_days, SCRATCHPAD_MIN_DAYS) if args.include_scratchpads else None
     )
@@ -105,16 +152,18 @@ def run(root: Path, args: argparse.Namespace) -> int:
         min_age_days=args.min_age_days,
         scratch_base=base,
         scratch_days=scratch_days,
+        keep=keep,
     )
-    print(report(result.units, result.pads))
+    print(report(result.units, result.pads, keep))
     if args.plan:
-        entries = plan(result.units, root) + scratch_entries(result.pads, scratch_days)
+        entries = plan(result.units, root, keep) + scratch_entries(result.pads, scratch_days)
         data = plan_file_bytes(
             root=root,
             created=now,
             min_age_days=args.min_age_days,
             cite_dirs=cite_dirs,
             scratch_base=base,
+            keep=keep,
             entries=entries,
         )
         args.plan.write_bytes(data)

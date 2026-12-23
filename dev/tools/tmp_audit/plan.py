@@ -29,12 +29,21 @@ Caches that a tool can make again, such as ``node_modules`` and ``.venv``, count
 cache size, and repository copies toward the copy size. A copy with work keeps its unit out of
 the plan.
 
-The plan lists each stale unit whole. For a history unit, it lists each file and folder that
-holds no cited file, except the Markdown files at the unit's top level. CHANGELOG links to the
-unit then still open. ``--include-scratchpads`` adds each session folder that did not change
-for ``--min-age-days`` days, and for ``SCRATCHPAD_MIN_DAYS`` days at least. A session folder
-is a folder below the scratchpad root that holds a ``scratchpad`` folder. It stays out when it
-holds a capture-like file or a copy with work, or a file names it.
+The plan lists each stale unit whole when it keeps no path in it. For a history unit, it lists
+each file and folder that holds no cited file, except the Markdown files at the unit's top
+level. CHANGELOG links to the unit then still open.
+
+The plan keeps each script and the Markdown files beside it, and lists the other files. It also
+keeps each path of the unit that these files name, and each path that a kept file there names,
+until no new path joins. Their names of other units count too, so a unit that a kept script
+names stays out. ``--include-scripts`` lists the scripts too, and each ``--keep`` path stays
+out with each path in it. We keep scripts by default until we move them to their owners.
+
+``--include-scratchpads`` adds each session folder that did not change for ``--min-age-days``
+days, and for ``SCRATCHPAD_MIN_DAYS`` days at least. A session folder is a folder below the
+scratchpad root that holds a ``scratchpad`` folder. Apply deletes only whole session folders.
+So a session folder stays out when it holds a capture-like file, a copy with work, a script, or
+a ``--keep`` path, or when a file names it. ``--include-scripts`` lists a folder with scripts.
 
 Each entry names its size and count of files, the copies that stay after its deletion, and the
 Git records of the worktrees in it, which apply removes too. A capture-like file never enters
@@ -61,7 +70,10 @@ from dev.tools.tmp_audit.names import (
     REPORT_MARK,
     Index,
     cited,
+    is_naming_file,
     lineage,
+    named_in,
+    naming_files,
     notes,
     outside_changelog,
     scratch_key,
@@ -77,7 +89,7 @@ REPORT_LIMIT = 15
 # Areas whose repository folder moved: yolo/ became vision/ on December 12.
 MOVED_AREAS = frozenset({"yolo"})
 KINDS = ("active", "media", "cited", "history", "stale")
-# Keys that each plan file holds, beside its mark "tmp_audit": "plan".
+# Keys that apply needs in a plan file, beside its mark "tmp_audit": "plan".
 PLAN_KEYS = ("root", "created", "min_age_days", "cite_dirs", "scratch_base", "entries")
 
 
@@ -127,6 +139,12 @@ class Unit:
     cited_paths: tuple[str, ...]
     risks: tuple[str, ...] = ()
 
+    @property
+    def plannable(self) -> bool:
+        """Return whether the plan can list its paths: stale or history, and no copy work."""
+
+        return self.kind in ("stale", "history") and not self.risks
+
 
 @dataclass(frozen=True)
 class Scratchpad:
@@ -163,6 +181,38 @@ class Survey:
     units: list[Unit]
     pads: list[Scratchpad]
     named: dict[str, set[str]]
+
+
+@dataclass(frozen=True)
+class Keep:
+    """What the plan keeps inside the folders that it lists.
+
+    Attributes:
+        scripts: Whether the plan keeps each script of a unit and the Markdown files beside it.
+        paths: More paths to keep, with each path in them: relative to the root below
+            ``tmp/``, or absolute in a scratchpad.
+    """
+
+    scripts: bool = True
+    paths: frozenset[str] = frozenset()
+
+    def holds(self, path: str) -> bool:
+        """Return whether a path is a kept path or lies in one."""
+
+        return any(within(path, kept) for kept in self.paths)
+
+    def touches(self, folder: str) -> bool:
+        """Return whether a folder is in a kept path or holds one."""
+
+        return self.holds(folder) or any(within(kept, folder) for kept in self.paths)
+
+    def paths_in(self, folder: str) -> set[PurePosixPath]:
+        """Return the kept paths in a folder."""
+
+        return {PurePosixPath(path) for path in self.paths if within(path, folder)}
+
+
+DEFAULT_KEEP = Keep()
 
 
 def areas(root: Path) -> frozenset[str]:
@@ -288,6 +338,7 @@ def survey(
     min_age_days: float,
     scratch_base: Path | None = None,
     scratch_days: float | None = None,
+    keep: Keep = DEFAULT_KEEP,
 ) -> Survey:
     """Return the classes of the units of ``tmp/`` and of the session folders.
 
@@ -302,6 +353,7 @@ def survey(
         scratch_base: Scratchpad root, or ``None`` for no session folders.
         scratch_days: Days without a change before the plan lists a session folder, or
             ``None`` when the plan lists none.
+        keep: What the plan keeps inside the folders that it lists.
 
     Returns:
         The units, the session folders, and the names that decided their classes.
@@ -337,10 +389,10 @@ def survey(
         )
         index = Index.of(named)
         pads = [
-            scratchpad_row(path, facts, session_risks[path], index, now)
+            scratchpad_row(path, facts, session_risks[path], index, now, keep)
             for path, facts in sessions
         ]
-        planned = {path for path, _unit in plan_paths(units, root)}
+        planned = {path for path, _unit in plan_paths(units, root, keep)}
         planned |= {str(pad.path) for pad in pads if pad.due(scratch_days)}
         more = cited(tracked, found, planned)
         if more == named:
@@ -349,7 +401,12 @@ def survey(
 
 
 def scratchpad_row(
-    path: Path, facts: Facts, copies: tuple[str, ...], index: Index, now: float
+    path: Path,
+    facts: Facts,
+    copies: tuple[str, ...],
+    index: Index,
+    now: float,
+    keep: Keep,
 ) -> Scratchpad:
     """Return the row of a session folder, with the reasons that hold it.
 
@@ -359,6 +416,7 @@ def scratchpad_row(
         copies: Its copies with work.
         index: Named paths.
         now: Current time in seconds.
+        keep: Its scripts and its ``--keep`` paths hold the session folder whole.
 
     Returns:
         The row.
@@ -370,37 +428,119 @@ def scratchpad_row(
     key = scratch_key(path)
     if key and key in index.named:
         held.append("a file names it")
+    if keep.scripts and facts.scripts:
+        held.append("it holds scripts")
+    if keep.touches(path.as_posix()):
+        held.append("--keep keeps it")
     return Scratchpad(
         path=path, facts=facts, age_days=(now - facts.latest) / DAY, held=tuple(held)
     )
 
 
-def plan_paths(units: Iterable[Unit], root: Path) -> list[tuple[str, Unit]]:
-    """Return each path that the plan deletes, with its unit.
+def relative(root: Path, path: Path) -> PurePosixPath:
+    """Return a path relative to the repository root."""
 
-    The plan lists stale units whole and the artifacts of history units. A unit with a
-    repository copy that holds work stays out of it.
+    return PurePosixPath(path.relative_to(root).as_posix())
+
+
+def markdown_in(root: Path, folder: Path) -> set[PurePosixPath]:
+    """Return the Markdown files directly in a folder, relative to the root."""
+
+    return {
+        relative(root, child)
+        for child in folder.iterdir()
+        if child.suffix == ".md" and child.is_file()
+    }
+
+
+def named_inside(root: Path, unit: str, files: set[PurePosixPath]) -> set[PurePosixPath]:
+    """Return the paths of a unit that the files name, until no new path joins.
+
+    Args:
+        root: Repository root.
+        unit: Unit path, relative to the root.
+        files: Kept files of the unit. The records, scripts, and settings in each path that
+            they name name more paths.
+
+    Returns:
+        The named paths in the unit, without the given files.
     """
 
-    found: list[tuple[str, Unit]] = []
-    for unit in units:
-        if unit.risks:
+    found: set[PurePosixPath] = set()
+    queue = [root / path for path in files]
+    read: set[Path] = set()
+    while queue:
+        file = queue.pop()
+        if file in read or not is_naming_file(file):
             continue
-        if unit.kind == "stale":
-            found.append((unit.path, unit))
-        elif unit.kind == "history" and is_folder(root / unit.path):
-            keep = {PurePosixPath(path) for path in unit.cited_paths}
-            paths = history_paths(root, root / unit.path, keep, top=True)
-            found += [(path, unit) for path in paths]
+        read.add(file)
+        for name in named_in(file, root, None):
+            path = PurePosixPath(name)
+            if within(name, unit) and path not in found and path not in files:
+                found.add(path)
+                queue += naming_files(root / name)
     return found
 
 
-def plan(units: Iterable[Unit], root: Path) -> list[Entry]:
+def kept_paths(root: Path, unit: Unit, keep: Keep) -> set[PurePosixPath]:
+    """Return the paths of a unit that the plan keeps, relative to the root.
+
+    These are its named paths, its ``--keep`` paths, and the Markdown files at the top of a
+    history unit. With ``keep.scripts``, they are also each script, the Markdown files beside
+    it, and the paths of the unit that these files name. A loose script is a unit of its own,
+    so the Markdown files beside it are other units.
+    """
+
+    folder = root / unit.path
+    kept = {PurePosixPath(path) for path in unit.cited_paths} | keep.paths_in(unit.path)
+    if unit.kind == "history" and is_folder(folder):
+        kept |= markdown_in(root, folder)
+    if keep.scripts and unit.facts.scripts:
+        found = set()
+        for script in unit.facts.scripts:
+            found |= {relative(root, script)} | markdown_in(root, script.parent)
+        kept |= found | named_inside(root, unit.path, found)
+    return kept
+
+
+def plan_paths(units: Iterable[Unit], root: Path, keep: Keep) -> list[tuple[str, Unit]]:
+    """Return each path that the plan deletes, with its unit.
+
+    The plan lists stale units and the artifacts of history units, without the paths that it
+    keeps. A unit with a repository copy that holds work stays out of it. The Markdown files
+    beside a loose script stay out too, also when they are units of their own.
+    """
+
+    chosen = list(units)
+    beside_loose: set[PurePosixPath] = set()
+    if keep.scripts:
+        for unit in chosen:
+            if unit.facts.scripts and not is_folder(root / unit.path):
+                beside_loose |= markdown_in(root, (root / unit.path).parent)
+    found: list[tuple[str, Unit]] = []
+    for unit in chosen:
+        if not unit.plannable or keep.holds(unit.path):
+            continue
+        kept = kept_paths(root, unit, keep)
+        if not is_folder(root / unit.path):
+            # A file unit stays when it is named, kept, or beside a loose script.
+            if not kept and PurePosixPath(unit.path) not in beside_loose:
+                found.append((unit.path, unit))
+        elif kept:
+            # A name of the folder itself keeps the folder and its records, not its artifacts.
+            found += [(path, unit) for path in unkept_paths(root, root / unit.path, kept)]
+        else:
+            found.append((unit.path, unit))
+    return found
+
+
+def plan(units: Iterable[Unit], root: Path, keep: Keep = DEFAULT_KEEP) -> list[Entry]:
     """Return the deletion entries for stale units and the artifacts of history units.
 
     Args:
         units: Surveyed units.
-        root: Repository root, to list and walk the children of a history unit.
+        root: Repository root, to list and walk the children of a unit.
+        keep: What the plan keeps inside the folders that it lists.
 
     Returns:
         The entries, in the order of the units.
@@ -411,22 +551,19 @@ def plan(units: Iterable[Unit], root: Path) -> list[Entry]:
             path,
             unit.path,
             walk(root / path),
-            "stale unit" if path == unit.path else "history artifact",
+            "stale unit" if path == unit.path else f"{unit.kind} artifact",
         )
-        for path, unit in plan_paths(units, root)
+        for path, unit in plan_paths(units, root, keep)
     ]
 
 
-def history_paths(
-    base: Path, folder: Path, keep: set[PurePosixPath], *, top: bool
-) -> list[str]:
-    """Return the children of a history folder that hold no kept file.
+def unkept_paths(base: Path, folder: Path, kept: set[PurePosixPath]) -> list[str]:
+    """Return the children of a folder that hold no kept path.
 
     Args:
         base: Repository root.
         folder: Folder whose children to list.
-        keep: Named paths in the unit, relative to the root.
-        top: Whether the folder is the unit, whose Markdown records stay.
+        kept: Kept paths in the unit, relative to the root.
 
     Returns:
         Each child that holds no kept path, and the paths below each child that does, relative
@@ -435,15 +572,13 @@ def history_paths(
 
     found: list[str] = []
     for child in sorted(folder.iterdir()):
-        relative = PurePosixPath(child.relative_to(base).as_posix())
-        if relative in keep or (top and child.suffix == ".md" and child.is_file()):
+        path = relative(base, child)
+        if path in kept:
             continue
-        if is_folder(child) and any(
-            within(path.as_posix(), relative.as_posix()) for path in keep
-        ):
-            found += history_paths(base, child, keep, top=False)
+        if is_folder(child) and any(within(item.as_posix(), path.as_posix()) for item in kept):
+            found += unkept_paths(base, child, kept)
             continue
-        found.append(str(relative))
+        found.append(str(path))
     return found
 
 
@@ -490,6 +625,7 @@ def plan_file_bytes(
     min_age_days: float,
     cite_dirs: Sequence[Path],
     scratch_base: Path | None,
+    keep: Keep,
     entries: Sequence[Entry],
 ) -> bytes:
     """Return the bytes of a plan file. Their SHA-256 sum is the approval of the plan."""
@@ -501,12 +637,16 @@ def plan_file_bytes(
         "min_age_days": min_age_days,
         "cite_dirs": [str(folder) for folder in cite_dirs],
         "scratch_base": str(scratch_base) if scratch_base else "",
+        "include_scripts": not keep.scripts,
+        "keep": sorted(keep.paths),
         "entries": entries,
     }
     return (json.dumps(saved, indent=1) + "\n").encode("utf-8")
 
 
-def report(units: Sequence[Unit], pads: Sequence[Scratchpad]) -> str:
+def report(
+    units: Sequence[Unit], pads: Sequence[Scratchpad], keep: Keep = DEFAULT_KEEP
+) -> str:
     """Return the report text: totals by class, the largest units, holds, and scratchpads."""
 
     lines = [
@@ -532,6 +672,14 @@ def report(units: Sequence[Unit], pads: Sequence[Scratchpad]) -> str:
                 + (f"  ({', '.join(unit.citations[:2])})" if unit.citations else "")
                 for unit in chosen_units[:REPORT_LIMIT]
             ]
+    scripted = [unit for unit in units if unit.plannable and unit.facts.code_files]
+    if keep.scripts and scripted:
+        count = sum(unit.facts.code_files for unit in scripted)
+        lines += [
+            "",
+            f"Scripts that the plan keeps: {count} in {len(scripted)} units, with the "
+            "Markdown files beside them. `--include-scripts` lists them.",
+        ]
     held = [unit for unit in units if unit.risks]
     if held:
         lines += ["", "Units that the plan keeps for their repository copies:"]

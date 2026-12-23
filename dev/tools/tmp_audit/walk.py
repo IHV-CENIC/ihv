@@ -8,7 +8,7 @@ from __future__ import annotations
 from collections.abc import Collection
 from dataclasses import dataclass, field
 import os
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 import re
 
 CACHE_NAMES = frozenset(
@@ -46,7 +46,7 @@ class Facts:
         cache_size: Size of reproducible caches.
         copy_size: Size of repository copies.
         files: Count of files and links outside ``.git`` folders.
-        code_files: Count of scripts outside caches and copies.
+        scripts: Scripts outside caches and copies.
         latest: Newest change time of a file or folder outside ``.git`` folders.
         counted_latest: Newest change time that always counts as work: of a new file, or of a
             status change without a content change, such as the arrival of a copy.
@@ -60,7 +60,7 @@ class Facts:
     cache_size: int = 0
     copy_size: int = 0
     files: int = 0
-    code_files: int = 0
+    scripts: list[Path] = field(default_factory=list)
     latest: float = 0.0
     counted_latest: float = 0.0
     old_minutes: dict[int, float] = field(default_factory=dict)
@@ -76,16 +76,23 @@ class Facts:
         elif part == "copy":
             self.copy_size += size
 
-    def add_file(self, name: str, info: os.stat_result, part: str) -> None:
+    @property
+    def code_files(self) -> int:
+        """Return the count of scripts outside caches and copies."""
+
+        return len(self.scripts)
+
+    def add_file(self, path: Path, info: os.stat_result, part: str) -> None:
         """Count one file or link of the ``work``, ``cache``, or ``copy`` part of a unit."""
 
+        name = path.name
         changed = changed_time(info)
         self.files += 1
         self.add_size(info.st_size, part)
         self.latest = max(self.latest, changed)
         self.media = self.media or bool(MEDIA.search(name))
-        if part == "work" and PurePosixPath(name).suffix in CODE_SUFFIXES:
-            self.code_files += 1
+        if part == "work" and path.suffix in CODE_SUFFIXES:
+            self.scripts.append(path)
         if is_system_file(name):
             return
         minute = int(changed // 60)
@@ -148,10 +155,12 @@ def walk(path: Path) -> Facts:
     facts = Facts()
     info = path.lstat()
     if path.is_symlink() or not path.is_dir():
-        facts.add_file(path.name, info, "work")
+        facts.add_file(path, info, "work")
         return facts
     facts.latest = changed_time(info)
-    stack = [(path, "work")]
+    # A walk that starts in a cache, such as a unit or plan entry named node_modules, finds no
+    # scripts and no work in it.
+    stack = [(path, "cache" if path.name in CACHE_NAMES else "work")]
     while stack:
         folder, part = stack.pop()
         try:
@@ -168,7 +177,7 @@ def walk(path: Path) -> Facts:
             except OSError:
                 continue
             if not entry.is_dir(follow_symlinks=False):
-                facts.add_file(entry.name, stat, part)
+                facts.add_file(Path(entry.path), stat, part)
             elif entry.name == ".git":
                 facts.add_size(folder_size(Path(entry.path)), part)
             else:

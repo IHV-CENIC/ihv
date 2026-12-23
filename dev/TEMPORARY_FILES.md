@@ -46,18 +46,25 @@ does not establish that a file is stale. Check references before deleting a cite
 
 Run `python3 -m dev.tools.tmp_audit --plan tmp/cleanup-plan.json` to sort `tmp/` into the
 classes `active`, `media`, `cited`, `history`, and `stale`. The report shows the size of each
-class, its largest units, and the session scratchpads. The plan lists each stale unit whole.
-For a history unit, it lists the files that nothing names, except the Markdown records at the
-unit's top level. A unit with a capture-like file, or with a repository copy that holds work
-that Git does not hold elsewhere, stays out of the plan. Each entry names its size, the copies
-that stay after its deletion, and the worktree records that apply removes with it.
+class, its largest units, and the session scratchpads. The plan lists each stale unit whole
+when it keeps no path in it. For a history unit, it lists the files that nothing names, except
+the Markdown records at the unit's top level. A unit with a capture-like file, or with a
+repository copy that holds work that Git does not hold elsewhere, stays out of the plan. Each
+entry names its size, the copies that stay after its deletion, and the worktree records that
+apply removes with it.
+
+The plan keeps each script of a unit, the Markdown files beside it, and each path that these
+files name. It lists the other files. We keep this default until the code of our tasks moves to
+its owners. A unit that a kept script names stays out too. Add `--include-scripts` to plan the
+scripts too. Add `--keep PATH` to keep a path and each path in it.
 
 The command reads the names in tracked files, in the agent memory folder of the checkout, and
 in the records that the plan keeps. A Markdown copy or draft of a TODO or CHANGELOG file names
 nothing, because Git holds the tracked file. Add `--cite-dir` for each other folder of notes
-that names `tmp/` paths. Add `--include-scratchpads` to plan old session scratchpads too. A
-scratchpad that a file names, or that changed in the last `--min-age-days` days, stays out of
-the plan. That age is 14 days by default and 7 days at least.
+that names `tmp/` paths. Add `--include-scratchpads` to plan old session scratchpads too. Apply
+deletes only whole scratchpads, so one with a script stays out without `--include-scripts`. A
+scratchpad that a file names, that holds a `--keep` path, or that changed in the last
+`--min-age-days` days, stays out too. That age is 14 days by default and 7 days at least.
 
 The plan step prints the SHA-256 sum of the plan file. Read the plan and get our approval. Then
 run `python3 -m dev.tools.tmp_audit --apply tmp/cleanup-plan.json --approve SHA256` with that
