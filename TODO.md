@@ -268,8 +268,8 @@ done.
 - [WAIT] Make each alert one email thread and one Slack thread. A recovery mail now has another
   subject than its failure, such as `... failed exit 1` and `... recovered` from
   `k8s/alerting/notification.py`, so Gmail splits them. Some different alerts share one
-  subject, so they stack in one thread. The code and the rollout are done. Wait: our check in
-  Gmail, and our Slack app token. The readable subjects wait for our approval of their rollout.
+  subject, so they stack in one thread. The code, the readable subjects, and their rollouts are
+  done. Wait: our Slack app token.
   - [x] Reuse the subject of the first notification of an alert on each repeat and on its
         recovery. Send `In-Reply-To` and `References` with the first `Message-ID`, because
         Gmail threads on the subject and these headers. The transition record keeps the thread
@@ -293,17 +293,22 @@ done.
         watchdog. We applied it on December 22 from 22:20 to 22:25 UTC, after the probes and a
         delivery validation passed.
         [Rollout](tmp/tasks/k8s/alert-threads-1222/README.md#rollout)
-  - [WAIT] Check that Gmail shows the validation failure and recovery of 22:18 UTC on December
-    22 as one conversation. Wait: our check in Gmail.
-    [Validation](tmp/tasks/k8s/alert-threads-1222/README.md#delivery-validation)
-  - [WAIT] Write each subject as labels, a readable title, and for a critical alert its start
-    time, such as
-    `[CRITICAL][IHV][Prometheus] Prometheus Alert Validation - Intentional Delivery Test [Dec 22 14:18 PST]`.
-    The first body line gives the status in words, and a Slack post starts with the same labels
-    and title. Failure runtime `b47af98f` passed the probe and sent a validation pair at 01:21
-    UTC on December 23. Wait: our approval to roll it out to the CronJobs of both repositories
-    and to the Mac monitors.
-    [Subjects](tmp/tasks/k8s/alert-threads-1222/README.md#readable-subjects)
+  - [x] Check that Gmail shows the validation failure and recovery of 22:18 UTC on December 22
+        as one conversation. We confirmed it on December 22, and also for the pair of 01:21 UTC
+        on December 23.
+        [Validation](tmp/tasks/k8s/alert-threads-1222/README.md#delivery-validation)
+  - [x] Write each subject as labels, a readable title, and for a critical alert its start
+        time, such as
+        `[CRITICAL][IHV][Prometheus] Prometheus Alert Validation - Intentional Delivery Test [Dec 22 14:18 PST]`.
+        The first body line gives the status in words, and a Slack post starts with the same
+        labels and title. We rolled out failure runtime `b47af98f` on December 23 from 01:41 to
+        01:44 UTC, to 33 IHV objects, the 2 mcp CronJobs, and the 2 Mac monitors. All 35 live
+        objects use it.
+        [Subjects](tmp/tasks/k8s/alert-threads-1222/README.md#readable-subjects)
+  - [ ] Move the rollout helper `apply_runtime_pin.py` to `k8s/images/` with a test. It applies
+        each live object whose `kubectl diff` shows only the new runtime image. Two rollouts
+        used it from a task folder, and the second one needed an allowance for the changed
+        subject labels. Give it a parameter for such allowed lines.
 
 - [x] Require `us-west` for the direct-ODM stages that read or write the West scratch claim in
       bulk: the source download, the workspace upload, the metadata stage, and the CephFS

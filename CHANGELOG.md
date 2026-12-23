@@ -2,6 +2,13 @@
 
 ## 2026-12-22
 
+- Rolled out failure runtime `b47af98f` with the readable alert subjects on December 23 from
+  01:41 to 01:44 UTC. We applied 31 objects from `a3731abd8`, after `kubectl diff` showed only
+  the image and, in five CronJobs, the new subject labels. `cvat-import-worker-autoscaler` also
+  carries the pending release of `k8s-haosu-11`, so `kubectl set image` changed only its
+  runtime image, as for `ihv-sort-unsorted-nightly`. The mcp CronJobs `ihv-mcp-restart` and
+  `qdrant-restart` and the two Mac monitors run it too. All 35 live objects use `b47af98f`.
+  Gmail showed each validation pair as one conversation.
 - Git no longer tracks files under `tmp/`, as [dev/TEMPORARY_FILES.md](dev/TEMPORARY_FILES.md)
   has said since October. GIT.md asked for each task record with `git add -f` from December 19,
   and sessions then also added their logs and captures. Git tracked 1,546 files there, and
