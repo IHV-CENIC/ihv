@@ -2,6 +2,12 @@
 
 ## 2026-12-23
 
+- Published the combined Cd 2025-12-17 map of the oblique sets `_011` to `_014` on December 23
+  at 04:15 PT, as `mission-2025-12-17-cd-same-day`. It leaves out the two `_011` home shots,
+  places 2,004 of 2,061 shots, and covers 96.84% of Cd. The catalog record and STAC item went
+  live at 04:20 PT, and the map tile read-back passed. The four single Cd maps stay on hold.
+  [Publish](tmp/tasks/map/catalog-quality-1222/README.md#combined-cd-publish)
+
 - Rolled out failure runtime `e9b6335a` with the Slack alert blocks on December 23 from 10:32
   to 10:35 UTC. `python3 -m k8s.images.apply_image_pin` applied 32 objects from `a9b2d858c`
   after `kubectl diff` showed only the image, and skipped 7 Jobs and templates. It also applied

@@ -743,11 +743,12 @@ done.
   has 8 small patches of smooth fill (about 10 m²) in one area in the north middle of the
   block, and the single maps have none
   ([result](../tmp/tasks/map/catalog-quality-1222/README.md#combined-cd-result)). The single
-  `_011` trial placed both home shots, so a `_011` replacement needs a rerun without them.
-  Next: our review of the combined map, then before and after views for our per-set replacement
-  decisions. Wait: for the drifting sets, the production heading correction. On December 22 we
-  chose to apply it automatically and to flag each set that is not a straightforward correction
-  for our review
+  `_011` trial placed both home shots, so a `_011` replacement needs a rerun without them. We
+  published the combined map on December 23 at 04:15 PT, with 96.84% of Cd covered
+  ([publish](../tmp/tasks/map/catalog-quality-1222/README.md#combined-cd-publish)). Next:
+  before and after views for our per-set replacement decisions. Wait: for the drifting sets,
+  the production heading correction. On December 22 we chose to apply it automatically and to
+  flag each set that is not a straightforward correction for our review
   ([port plan](../tmp/tasks/map/odm-production-port-1222/README.md#answers-of-december-22)).
   [Catalog survey](../tmp/tasks/map/catalog-heading-survey-1221/README.md),
   [trials](../tmp/tasks/map/catalog-pose-trial-1221/README.md),
