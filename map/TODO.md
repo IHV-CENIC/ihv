@@ -787,7 +787,7 @@ done.
       factor table per flight
       ([panel survey](../tmp/tasks/map/catalog-quality-1222/README.md#panel-survey)).
 
-- [WAIT] Check every public derived raster for bent rows and enclosed holes, and rerun the maps
+- [/] Check every public derived raster for bent rows and enclosed holes, and rerun the maps
   that fail with the pose recipe. `sweep.py` measures the row direction per block in 30 m tiles
   at 10 cm and counts holes that valid pixels enclose. The sweep read all 146 maps, and
   `flag_sweep.py` ranks each block against its own history: 61 of the 144 public maps fail, 34
