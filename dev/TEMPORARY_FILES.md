@@ -43,3 +43,28 @@ Delete reproducible caches and redundant copies after checking their retained co
 Compare complete hashes before classifying copies as identical. Retain unique failure evidence,
 active task inputs, and recovery snapshots while they support a current requirement. Age alone
 does not establish that a file is stale. Check references before deleting a cited file.
+
+Run `python3 -m dev.tools.tmp_audit --plan tmp/cleanup-plan.json` to sort `tmp/` into the
+classes `active`, `media`, `cited`, `history`, and `stale`. The report shows the size of each
+class, its largest units, and the session scratchpads. The plan lists each stale unit whole.
+For a history unit, it lists the files that nothing names, except the Markdown records at the
+unit's top level. A unit with a capture-like file, or with a repository copy that holds work
+that Git does not hold elsewhere, stays out of the plan. Each entry names its size, the copies
+that stay after its deletion, and the worktree records that apply removes with it.
+
+The command reads the names in tracked files, in the agent memory folder of the checkout, and
+in the records that the plan keeps. A Markdown copy or draft of a TODO or CHANGELOG file names
+nothing, because Git holds the tracked file. Add `--cite-dir` for each other folder of notes
+that names `tmp/` paths. Add `--include-scratchpads` to plan old session scratchpads too. A
+scratchpad that a file names, or that changed in the last `--min-age-days` days, stays out of
+the plan. That age is 14 days by default and 7 days at least.
+
+The plan step prints the SHA-256 sum of the plan file. Read the plan and get our approval. Then
+run `python3 -m dev.tools.tmp_audit --apply tmp/cleanup-plan.json --approve SHA256` with that
+sum.
+
+Apply refuses a plan of another checkout, and takes the scratchpad root and the note folders
+from the plan. It checks each entry again just before it deletes it, and reads the names again
+each minute. A file in `tmp/` that changed after the plan names paths again, also inside the
+plan. Apply prints each result, and stops at the first check that fails or the first error. It
+also removes the Git record of each worktree that it deletes.

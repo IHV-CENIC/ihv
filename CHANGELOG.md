@@ -57,6 +57,13 @@
   runtime image, as for `ihv-sort-unsorted-nightly`. The mcp CronJobs `ihv-mcp-restart` and
   `qdrant-restart` and the two Mac monitors run it too. All 35 live objects use `b47af98f`.
   Gmail showed each validation pair as one conversation.
+- `python3 -m dev.tools.tmp_audit` sorts `tmp/` into five classes: active, media, cited,
+  history, and stale. It also reports the age of each session scratchpad. Names in tracked
+  files other than a CHANGELOG, in memory notes, and in kept records make a unit cited. The
+  plan lists stale units and history artifacts, but never a capture-like file or a repository
+  copy with work. Apply deletes only the plan with the sum in `--approve`, checks each entry
+  again, and stops at the first failure. On December 22 the plan held 11,942 entries and 5.58
+  GiB. [Cleanup](dev/TEMPORARY_FILES.md#cleanup)
 - Git no longer tracks files under `tmp/`, as [dev/TEMPORARY_FILES.md](dev/TEMPORARY_FILES.md)
   has said since October. GIT.md asked for each task record with `git add -f` from December 19,
   and sessions then also added their logs and captures. Git tracked 1,546 files there, and

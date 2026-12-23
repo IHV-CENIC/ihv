@@ -130,6 +130,10 @@ Use `python3 -m dev.tools.shared_commit` to commit our own changes from a privat
 other sessions work in the same checkout. It takes whole paths and only our hunks of `TODO.md`
 and `CHANGELOG.md`. [GIT.md](../GIT.md#shared-checkout) shows its use.
 
+Use `python3 -m dev.tools.tmp_audit` to report stale content in `tmp/` and in the session
+scratchpads, and to plan and apply its deletion.
+[dev/TEMPORARY_FILES.md](TEMPORARY_FILES.md#cleanup) gives the steps.
+
 ## Code index and orphan report
 
 We keep facts about our Python, TypeScript, and shell code in JSON Lines files, so a script or

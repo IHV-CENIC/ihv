@@ -76,7 +76,17 @@ done.
         now fails when Git tracks a file under `tmp/`.
   - [ ] Promote the code that tasks copied from each other to its owner, with parameters and
         tests.
-  - [ ] Add a command that reports stale content in `tmp/` and in the session scratchpads.
+  - [x] Add a command that reports stale content in `tmp/` and in the session scratchpads.
+        `python3 -m dev.tools.tmp_audit` sorts `tmp/` into five classes and writes a deletion
+        plan with its SHA-256 sum. `--apply` deletes only the plan with that sum, and stops at
+        the first failed check. On December 22 it found 433 active, 5 media, 333 cited, 459
+        history, and 458 stale units. Its plan held 11,942 entries and 5.58 GiB.
+        [Report](tmp/tasks/dev/tmp-audit-1222/evidence/tmp-audit-report.md)
+  - [ ] Split `dev/tools/tmp_audit.py` by role: walk, names, Git checks, plan, and apply. Give
+        the results of apply a type, keep the facts of a path in one type, and use one name for
+        note folders. Name the remote or the branch of each copy that stays, and tell a
+        submodule from a linked worktree.
+        [Review](tmp/tasks/dev/tmp-audit-1222/README.md#review-of-december-22)
   - [ ] Add project skills for the procedures that sessions rebuilt.
   - [x] Write down our rules for deleting data, by a tool or by hand, in
         [storage/README.md](storage/README.md#deleting-data). The checks before we delete a
@@ -949,6 +959,12 @@ done.
       December 22 passed with no retry. The watchdog alert and both dead-man CronJobs cleared
       at 09:36 UTC.
       [Check](tmp/tasks/dev/data-protection-check-1222/README.md#mac-studio-service-state-backup)
+
+- [WAIT] Weekly: run
+  `python3 -m dev.tools.tmp_audit --include-scratchpads --plan tmp/cleanup-plan.json`. Move the
+  code that a second task copied to its owner. Ask us to approve the plan, then apply it, as
+  [dev/TEMPORARY_FILES.md](dev/TEMPORARY_FILES.md#cleanup) says. Wait: the first approved plan,
+  in the priority task `Stop tmp/ from filling up`.
 
 - [WAIT] Recover the full SRT sidecars of B-North clip 0005 from July 23,
   `DJI_20260723141823_0005_{D,F}_point187.SRT`. Both copies in
