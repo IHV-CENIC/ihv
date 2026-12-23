@@ -6,6 +6,19 @@ done.
 
 ## Priority
 
+- [ ] Fit the direct ODM resource profiles to the NRP utilization rule. NRP refuses new Pods of
+      a user who has more than 4 Pods outside the limits. A Pod must use 20% to 150% of its
+      memory request and 20% to 200% of its CPU request. On December 23 at 03:50 PT the NRP
+      webhook refused each Pod that we sent. 7 rerun Jobs on the balanced profile (192 GiB)
+      used 1 to 37 GiB each. Pods of CronJobs and Dagster runs still started. ODM memory peaks
+      at 5 to 30 times its median.
+
+  No fixed request meets the rule for a whole run. The compact, balanced, and full profiles
+  request 96, 192, and 320 GiB. The trials peaked at 7 to 181 GiB. Next: we choose the
+  production rule. One option runs fewer ODM Jobs at a time. Another sets the memory from the
+  measured peaks per file count. We can also use both.
+  [Rule and peaks](../tmp/tasks/map/catalog-quality-1222/rerun-35/README.md#nrp-utilization-rule)
+
 - [SKIP] Regenerate the July 24, 2026 P + Q orthomosaic from multispectral survey
   `DJI_202607241228_015`. Keep the Big-route height hold and preserve the published product.
   Use the verified RootDSP-SIFT model and the frozen comparison grid. The private candidate
