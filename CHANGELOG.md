@@ -2,6 +2,12 @@
 
 ## 2026-12-23
 
+- `redact` removes the value of an access key, an API key, or a private key also when its name
+  joins the words with a hyphen or with nothing. Examples are `--s3-access-key-id=x`,
+  `api-key: x`, and `{"accessKey": "x"}`. Before, only the underscore form matched, so a saved
+  log could keep an rclone or MinIO access key.
+  [Redaction gap](tmp/tasks/k8s/derived-job-1223/README.md#redaction-gap-of-december-23)
+
 - `python -m k8s.jobs.reader_pod` starts a reader Pod with a claim or S3 keys. It runs a script
   in the Pod from standard input, fetches files, and stops the Pod. Five profiles take their
   image pins from committed files at `HEAD`: `aws`, `rclone`, `python`, `odm`, and `dagster`.

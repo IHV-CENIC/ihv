@@ -59,6 +59,13 @@ done.
 
 ### Priority
 
+- [x] Redact the hyphen and camelCase forms of secret key names. `SECRET_NAME` in
+      `common/io/redaction.py` matched `ACCESS_KEY`, `API_KEY`, and `PRIVATE_KEY` only with an
+      underscore. So `--s3-access-key-id=x`, `--access-key x`, `api-key: x`, and
+      `{"accessKey": "x"}` stayed in saved logs and evidence. The review of `derived_job` found
+      it on December 23.
+      [Redaction gap](tmp/tasks/k8s/derived-job-1223/README.md#redaction-gap-of-december-23)
+
 - [WAIT] Three runs of the alert email bridge `ihv-prometheus-alert-email` failed on December
   23, at 09:59, 17:18, and 21:30 UTC. Their bundles show slow image pulls of 4 to 7 minutes, so
   the bridge never started, and alert mail waited up to 6 minutes each time. The Pod pulls

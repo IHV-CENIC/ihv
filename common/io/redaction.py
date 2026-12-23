@@ -22,9 +22,10 @@ from __future__ import annotations
 import re
 
 REDACTED = "[REDACTED]"
+# A key name can join its words with "_", "-", or nothing: ACCESS_KEY, access-key, accessKey.
 SECRET_NAME = re.compile(
-    r"PASSWORD|PASSWD|PASSPHRASE|PGPASS|SECRET|TOKEN|ACCESS_KEY|API_KEY|PRIVATE_KEY|WEBHOOK"
-    r"|CREDENTIAL",
+    r"PASSWORD|PASSWD|PASSPHRASE|PGPASS|SECRET|TOKEN|ACCESS[_-]?KEY|API[_-]?KEY"
+    r"|PRIVATE[_-]?KEY|WEBHOOK|CREDENTIAL",
     re.IGNORECASE,
 )
 _NAME = rf"[\w.-]*(?:{SECRET_NAME.pattern})[\w.-]*"

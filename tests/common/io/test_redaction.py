@@ -44,6 +44,12 @@ from common.io.redaction import redact
             "rclone copy --s3-secret-access-key [REDACTED] x:",
         ),
         ("Authorization: Token abcdefgh123", "Authorization: Token [REDACTED]"),
+        ("rclone --s3-access-key-id=AKIA123 x:", "rclone --s3-access-key-id=[REDACTED] x:"),
+        ("run --access-key abc --x", "run --access-key [REDACTED] --x"),
+        ("api-key: abc", "api-key: [REDACTED]"),
+        ('{"accessKey": "abc", "region": "w"}', '{"accessKey": "[REDACTED]", "region": "w"}'),
+        ("apiKey=abc", "apiKey=[REDACTED]"),
+        ("--private-key x", "--private-key [REDACTED]"),
         ("{'Authorization': 'Basic dXNlcjpwYXNz'}", "{'Authorization': 'Basic [REDACTED]'}"),
     ],
 )
@@ -71,6 +77,8 @@ def test_redact_removes_credentials_tokens_and_secret_settings(
         "secrets:\n2026-12-23T10:00:02Z   db: x",
         "--no-token --verbose",
         '{"api_token": null, "token_ttl": false}',
+        "access logs keyed by date",
+        "the api: keys are listed",
     ],
 )
 def test_redact_keeps_text_without_credentials(text: str) -> None:
