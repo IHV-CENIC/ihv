@@ -17,8 +17,8 @@ carries it to `origin/main`.
 
 1. **Scope.** List our changed paths, and a text that marks each of our hunks in `TODO.md` and
    `CHANGELOG.md`. Git tracks nothing under `tmp/`, so code that a task needs again moves to
-   its owner first, as [dev/TEMPORARY_FILES.md](../../../dev/TEMPORARY_FILES.md#promotion)
-   says. Done when each listed path and hunk is ours.
+   its owner first, as the section Promotion of `dev/TEMPORARY_FILES.md` says. Done when each
+   listed path and hunk is ours.
 2. **Format.** Run `.venv/bin/ruff format` on our Python, and
    `./node_modules/.bin/prettier --write` on our Markdown and YAML. In a file that another
    session also edits, first confirm that Prettier changes only our lines:
@@ -29,10 +29,9 @@ carries it to `origin/main`.
    with one `--path` for each path and one `--hunks` for each record. Read the hunks that it
    takes and leaves, then run it without `--dry-run`. Exit status 2 means that another session
    moved `main`: run it again. Done when it prints `committed <hash> on main`.
-4. **Check.** Run `python3 -m dev.tools.check_commit lint test`. Add the targets that
-   [TESTING.md](../../../TESTING.md#which-checks-to-run) names for the change, such as
-   `test-dagster`. Done when each target prints `rc=0`. Fix a failure in a new commit, and
-   check that commit.
+4. **Check.** Run `python3 -m dev.tools.check_commit lint test`. Add the targets that the
+   section Which checks to run of `TESTING.md` names for the change, such as `test-dagster`.
+   Done when each target prints `rc=0`. Fix a failure in a new commit, and check that commit.
 5. **Push.** Run `git fetch -q origin` and `git log --oneline origin/main..HEAD` to see what
    the push carries. Commits of other sessions can ride along. Push with
    `git push origin HEAD:refs/heads/main`. To publish an image, add

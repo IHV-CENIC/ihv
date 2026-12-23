@@ -2,6 +2,9 @@
 
 ## 2026-12-23
 
+- The project skill `land` names the files of this repository as paths, not as relative links.
+  A copy of it is in the `skills/ihv/` folder of our skills repository, whose check fails on a
+  link that does not resolve there. [Project skills](dev/README.md#project-skills)
 - An alert now names its time in UTC when its image has no time zone data. At 16:40 UTC on
   December 23 the run Pod health check could not reach Dagster during the Dagster rollout. Its
   alert then failed on `America/Los_Angeles`, because the `ihv-operations` image has no tzdata,

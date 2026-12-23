@@ -137,6 +137,15 @@ scratchpads, and to plan and apply its deletion.
 Use `python3 -m dev.tools.check_commit lint test` to run make targets on a clean worktree of a
 commit. [GIT.md](../GIT.md#before-a-push) shows when.
 
+## Project skills
+
+Claude Code loads our project skills from `.claude/skills/<name>/SKILL.md` in each session in
+this checkout. The `skills/ihv/` folder of our skills repository,
+`gitlab.nrp-nautilus.io/ordingj/joe-skills`, keeps a copy of each one. Change a skill here
+first. Then copy its folder there, and run `npm run check` in that repository. In a skill, name
+a file of this repository as a path in a code span, such as `TESTING.md`. That check fails on a
+relative link, because the link does not resolve in that repository.
+
 ## Code index and orphan report
 
 We keep facts about our Python, TypeScript, and shell code in JSON Lines files, so a script or
