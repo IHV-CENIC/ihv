@@ -751,30 +751,33 @@ done.
       job, find each home shot and set its panel tag. Then leave home shots out of the source
       selection for single and joint sets, and count them in the published sets.
 
-- [WAIT] Calibrate our multispectral maps to reflectance. Wait: the type of our panel (1 to 4),
-  from its cover or the QR code inside it. We own one panel, a Sentera 6X Calibrated
-  Reflectance Panel.
-  [Sentera](https://support.senterasensors.com/home/sentera-calibrated-reflectance-panel/sentera-calibrated-reflectance-panel/specifications-and-coefficients)
-  lists its reflectance at 560, 650, 730, and 860 nm, the M3M band centres. The four types
-  reflect 0.0978 to 0.1096. With `--radiometric-calibration camera`, ODM divides each photo by
-  the M3M sunlight reading (`Camera:Irradiance`, which the M3M also writes as
-  `drone-dji:Irradiance`). The sunlight sensor gives a relative calibration only, and DJI
-  publishes no absolute constant. Our maps thus hold values in proportion to reflectance. Over
-  vine rows the NIR median is 0.047 to 0.057 in three maps. On December 22 we chose to keep the
-  sunlight correction and to set the scale from the panel. ODM 3.6.2 in our image read the
-  first Cd 2025-12-17 `_011` home shot. On the panel it gives G 0.0206, R 0.0200, RE 0.0225,
-  and NIR 0.0257, with a spread of 2.6% to 4.2%. For Type 4 the factors are G 5.08, R 5.17, RE
-  4.54, and NIR 3.96. The other types change them by 5% at most. The cover crop around the
-  panel then reads NIR 0.29 and R 0.043, and its NDVI drops from 0.80 to between 0.74 and 0.75
-  for all four types. The marker shows in 11 home shots of 9 flights, and 8 of those shots in 7
-  flights have all bands. Two shots 35 seconds apart agree within 3%. Over 6 flights above 2 m,
-  the NIR factor runs from 3.79 to 4.34, and G and R spread 18%. The medians are G 5.01, R
-  5.01, RE 4.53, and NIR 3.94. A shot from the ground reads 12% to 15% low. So a flight with a
-  panel shot from 3 m to 15 m gets its own factors, and other flights get the medians, within
-  about 10%. A factor per band scales a map of one flight after ODM, with no rerun. A map of
-  several flights keeps steps of up to 14% between its flights unless a rerun puts the factor
-  on each photo. Next: confirm the panel type, then write the scaling step and a factor table
-  per flight ([panel survey](../tmp/tasks/map/catalog-quality-1222/README.md#panel-survey)).
+- [ ] Calibrate our multispectral maps to reflectance. We own one panel, a Sentera 6X
+      Calibrated Reflectance Panel. Sentera has made four versions of it and prints the version
+      on the outside of the case. Our panel shots show only the open case. So we use the mean
+      of the four versions, within 5% of each.
+      [Sentera](https://support.senterasensors.com/home/sentera-calibrated-reflectance-panel/sentera-calibrated-reflectance-panel/specifications-and-coefficients)
+      lists its reflectance at 560, 650, 730, and 860 nm, the M3M band centres. The four
+      versions reflect 0.0978 to 0.1096. With `--radiometric-calibration camera`, ODM divides
+      each photo by the M3M sunlight reading (`Camera:Irradiance`, which the M3M also writes as
+      `drone-dji:Irradiance`). The sunlight sensor gives a relative calibration only, and DJI
+      publishes no absolute constant. Our maps thus hold values in proportion to reflectance.
+      Over vine rows the NIR median is 0.047 to 0.057 in three maps. On December 22 we chose to
+      keep the sunlight correction and to set the scale from the panel. ODM 3.6.2 in our image
+      read the first Cd 2025-12-17 `_011` home shot. On the panel it gives G 0.0206, R 0.0200,
+      RE 0.0225, and NIR 0.0257, with a spread of 2.6% to 4.2%. For version 4 the factors are G
+      5.08, R 5.17, RE 4.54, and NIR 3.96. The cover crop around the panel then reads NIR 0.29
+      and R 0.043. Its NDVI drops from 0.80 to between 0.74 and 0.75 for all four versions. The
+      marker shows in 11 home shots of 9 flights, and 8 of those shots in 7 flights have all
+      bands. Two shots 35 seconds apart agree within 3%. Over 6 flights above 2 m, the NIR
+      factor runs from 3.79 to 4.34, and G and R spread 18%. With the mean of the four
+      versions, the medians are G 5.02, R 5.03, RE 4.57, and NIR 3.97. A shot from the ground
+      reads 12% to 15% low. In it the open case lies on the landing pad next to the camera. So
+      a flight with a panel shot from 3 m to 15 m gets its own factors, and other flights get
+      the medians, within about 10%. A factor per band scales a map of one flight after ODM,
+      with no rerun. A map of several flights keeps steps of up to 14% between its flights
+      unless a rerun puts the factor on each photo. Next: write the scaling step and a factor
+      table per flight. If we read the version on the case, we use its values
+      ([panel survey](../tmp/tasks/map/catalog-quality-1222/README.md#panel-survey)).
 
 - [WAIT] Check every public derived raster for bent rows and enclosed holes, and rerun the maps
   that fail with the pose recipe. `sweep.py` measures the row direction per block in 30 m tiles
