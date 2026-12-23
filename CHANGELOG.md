@@ -17,7 +17,8 @@
   count cannot grow back, as it did after the October cleanup. Nine docs that linked to a
   tracked record now link to it at commit `e9b2efb4adfc`. `dev/tools/lint_scope.py` now writes
   the `tmp/` patterns of `.gitignore` into the Prettier and markdownlint ignore lists, because
-  no tracked file matches them now.
+  no tracked file matches them now. Two tests that write below `tmp/` now make the folder
+  first, because a fresh checkout has none.
 
 - `python3 -m dev.tools.shared_commit` commits our own changes from a private index in the
   shared checkout. It takes whole paths, and only the hunks of `TODO.md` and `CHANGELOG.md`
