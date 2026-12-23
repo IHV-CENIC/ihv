@@ -2,6 +2,24 @@
 
 ## 2026-12-23
 
+- An alert now names its time in UTC when its image has no time zone data. At 16:40 UTC on
+  December 23 the run Pod health check could not reach Dagster during the Dagster rollout. Its
+  alert then failed on `America/Los_Angeles`, because the `ihv-operations` image has no tzdata,
+  so no alert went out. By 17:08 UTC failure runtime `c5cc20e3` (commit `762ed404b`) ran on 32
+  objects, `ihv-sort-unsorted-nightly`, the 2 mcp CronJobs of mcp `6f794d2`, and both Mac
+  monitors. [threads.py](k8s/alerting/threads.py)
+- Rolled out Dagster image `483744ef`, built from `6c2dce4ce`, on December 23 at 08:37 PT with
+  no run in flight (commit `93b0e2b85`). The instance ConfigMap took the new `job_image`, and
+  the webserver and daemon restarted on the image. It makes the 90% coverage floor live and
+  runs the pose recipe in production ODM Jobs (port step 6). It also keeps an unlisted dataset
+  out of STAC on a pipeline write, and carries qualification rules version 2.
+  [Port plan](tmp/tasks/map/odm-production-port-1222/README.md#progress)
+- Grew the West scratch claim `map-direct-odm-scratch-west-v1` from 4 to 6 TiB on December 23
+  at 08:36 PT (commit `f6ad84fcf`). It had 175 GiB free, and each sweep rerun takes 52 to 77
+  GiB per 1,000 band files. The Job `scratch-archive-west-1223` archives 27 older trial folders
+  (1,658.5 GiB) to `_backups/odm-scratch-west-1223/` and removes each folder after its checks.
+  [Claim space](tmp/tasks/map/catalog-quality-1222/rerun-35/README.md#claim-space)
+
 - Published the combined Cd 2025-12-17 map of the oblique sets `_011` to `_014` on December 23
   at 04:15 PT, as `mission-2025-12-17-cd-same-day`. It leaves out the two `_011` home shots,
   places 2,004 of 2,061 shots, and covers 96.84% of Cd. The catalog record and STAC item went

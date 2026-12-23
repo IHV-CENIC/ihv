@@ -14,9 +14,12 @@ done.
       at 5 to 30 times its median.
 
   No fixed request meets the rule for a whole run. The compact, balanced, and full profiles
-  request 96, 192, and 320 GiB. The trials peaked at 7 to 181 GiB. Next: we choose the
-  production rule. One option runs fewer ODM Jobs at a time. Another sets the memory from the
-  measured peaks per file count. We can also use both.
+  request 96, 192, and 320 GiB. The trials peaked at 7 to 181 GiB. On December 23 we chose to
+  set the memory from the measured peaks per processed file count, with no cap on Jobs at a
+  time: 64 GiB up to 1,600 files, 112 GiB up to 2,600, 128 GiB up to 5,600, and 208 GiB above.
+  The 128 GiB class has no measured peak yet. Next: read the peaks of reruns rr14, rr21, rr23,
+  and rr26 (3,068 to 5,536 files), then set the memory of `direct_odm_resource_profile` in
+  `ingestion/odm/direct/batch_profiles.py` by these classes.
   [Rule and peaks](../tmp/tasks/map/catalog-quality-1222/rerun-35/README.md#nrp-utilization-rule)
 
 - [SKIP] Regenerate the July 24, 2026 P + Q orthomosaic from multispectral survey
@@ -192,17 +195,18 @@ done.
         `IHV_UPLOAD/_unsorted/M3M/DJI_202603261147_001/`, and each readback matched the source
         SHA-256. Image 87 is truncated and has no band images.
         [Record](../tmp/tasks/map/ironhorse-0326-ingest-1212/README.md)
-  - [WAIT] Verify the ingestion readback in the survey journal. At 08:01 UTC on December 13 the
-    source review held the folder with `Native inventory family counts differ`. The report has
-    87 RGB images and 86 images for each band, because image 87 has no band images. On December
-    20 we decided that qualification skips an RGB-only image only when it is the last capture
-    and has no band images, and the report names it. The code is in
-    `odm/survey/source_qualification.py`. `QUALIFICATION_RULES_VERSION` 2 makes the next review
-    qualify the held report once more from its stored rows. Check that the report names
-    `DJI_20260326115327_0087_D.JPG` in `excluded_trailing_rgb_images`.
-    [Decisions](../tmp/tasks/dev/decisions-1220/README.md)
-    [Source review](../tmp/tasks/map/ironhorse-0326-ingest-1212/README.md#source-review) Wait:
-    the next coordinated Dagster image rollout.
+  - [ ] Verify the ingestion readback in the survey journal. At 08:01 UTC on December 13 the
+        source review held the folder with `Native inventory family counts differ`. The report
+        has 87 RGB images and 86 images for each band, because image 87 has no band images. On
+        December 20 we decided that qualification skips an RGB-only image only when it is the
+        last capture and has no band images, and the report names it. The code is in
+        `odm/survey/source_qualification.py`. `QUALIFICATION_RULES_VERSION` 2 makes the next
+        review qualify the held report once more from its stored rows. Check that the report
+        names `DJI_20260326115327_0087_D.JPG` in `excluded_trailing_rgb_images`.
+        [Decisions](../tmp/tasks/dev/decisions-1220/README.md)
+        [Source review](../tmp/tasks/map/ironhorse-0326-ingest-1212/README.md#source-review)
+        Version 2 is live since the Dagster rollout of December 23 at 08:37 PT. Next: after the
+        next source review, check that the report names the image.
 
 - [WAIT] Resolve the discovery holds that need a source selection. On December 5 the journal
   held 175 sources: 153 not qualified, 10 with too few area families, 2 with too little field
@@ -307,12 +311,12 @@ done.
       `tests/support/survey_area_planning_support.py`. The pipeline tests now also pass with
       `--import-mode=importlib`.
 
-- [WAIT] Keep a dataset that we removed from public STAC out of it when a pipeline write
-  rebuilds its item. On December 20 a dataset record field `stac_listed: false` made
-  `_write_stac_snapshot` skip the item, and a re-registration keeps the saved value. At 14:48
-  UTC audit row 6830 set the field on `derived-odm-202603261402-002`.
-  [Removal](../tmp/tasks/map/stac-unlist-1402-1220/README.md) Wait: the next coordinated
-  Dagster image rollout, which carries the change to the pipeline writes.
+- [x] Keep a dataset that we removed from public STAC out of it when a pipeline write rebuilds
+      its item. On December 20 a dataset record field `stac_listed: false` made
+      `_write_stac_snapshot` skip the item, and a re-registration keeps the saved value. At
+      14:48 UTC audit row 6830 set the field on `derived-odm-202603261402-002`.
+      [Removal](../tmp/tasks/map/stac-unlist-1402-1220/README.md) The Dagster rollout of
+      December 23 at 08:37 PT put the change to the pipeline writes live.
 
 ## Sensor charts and map overlays
 
@@ -711,8 +715,8 @@ done.
     otherwise. The gate, the heading check, and the offset now live in `ingestion/odm/image/`
     with tests, and the layer image copies them. Every direct Job now pins
     `ihv-odm@sha256:0e719caf…`, and a multispectral processor on prepared metadata runs the
-    recipe. Wait: our approval to roll out the Dagster image, after we coordinate the restart,
-    and to qualify one small nadir set.
+    recipe. We rolled out the Dagster image on December 23 at 08:37 PT, with no run in flight.
+    Wait: our approval to qualify one small nadir set through Dagster.
     [Port plan](../tmp/tasks/map/odm-production-port-1222/README.md#answers-of-december-22)
   - [x] Run the v3 gates on the `prior` orthophoto: 99% valid pixels on B North, and a G peak
         NCC of 0.7 or more in 90% of shots against the native G image. Done December 22:
