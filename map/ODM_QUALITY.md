@@ -274,9 +274,9 @@ completed comparisons. The COG Job checks dimensions and band count after conver
 Registration checks public range access, TiTiler metadata, the WGS84 footprint, and measured
 valid pixels inside assigned live boundaries. The
 [COG coverage screen](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/map/ODM_COG_COVERAGE_GATE.md)
-holds products with less than 99% sampled boundary coverage. It is deployed but still needs an
-admitted-job check, and it does not measure row geometry or cross-band alignment. These checks
-remain open in `TODO.md`.
+holds products with less than 90% sampled boundary coverage (99% until December 23, 2026). It
+is deployed but still needs an admitted-job check, and it does not measure row geometry or
+cross-band alignment. These checks remain open in `TODO.md`.
 
 On September 27, the live Dagster image matched the repository geometry-review, COG-review, and
 processor-option files byte for byte. The deployed profile and Job-builder files also match the

@@ -2,6 +2,13 @@
 
 ## 2026-12-23
 
+- The COG coverage screen of production publishing now passes a block at 90% valid pixels
+  inside its outline, down from 99%. Of the 23 public block maps with a measured coverage, 14
+  reach 90% and 3 reach 99%. A same-day product that combines partial sets can now publish. Cd
+  on 2025-12-17 has about 93%. A broken run still fails. A survey product still needs one
+  declared field at the floor. The value is `_MIN_VALID_FRACTION` in
+  [cog_coverage_review.py](ingestion/odm/direct/cog_coverage_review.py).
+
 - `python3 -m k8s.images.apply_image_pin NEW` applies a new image pin to each live CronJob and
   Deployment whose `kubectl diff` shows only the new image, the `generation` counter, and the
   `nrp.ai/username` last-writer annotation. It reads each manifest from a commit, holds each

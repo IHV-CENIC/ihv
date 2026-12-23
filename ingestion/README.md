@@ -191,9 +191,9 @@ The separate `survey-areas/state.json` journal preserves admissions and executio
 Digest-bound admission files remain immutable. Existing physical source records are reused.
 Missing physical sources receive separate records before processing. Each new product uses the
 ordinary download, ODM, retry, geometry and publication owners. A new survey must pass the
-existing 99% valid-pixel screen for at least one declared physical field. A partial route keeps
-its partial label. Completion also requires the exact public STAC item and a visible map tile.
-Survey admission and recovery publication use
+existing 90% valid-pixel screen for at least one declared physical field. The screen was 99%
+until December 23, 2026. A partial route keeps its partial label. Completion also requires the
+exact public STAC item and a visible map tile. Survey admission and recovery publication use
 `ingestion.odm.direct.publication_readback.published_map_readback` for the same bounded catalog
 and tile checks. Previous products and their objects remain available. Map controls show each
 new survey revision. Activation and historical backfill results are tracked in the Map TODO.

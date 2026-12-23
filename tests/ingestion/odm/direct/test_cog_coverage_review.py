@@ -57,11 +57,11 @@ def _record() -> dict[str, object]:
     }
 
 
-@pytest.mark.parametrize("gap_rows,expected", [(0, "passed"), (10, "failed")])
+@pytest.mark.parametrize("gap_rows,expected", [(0, "passed"), (5, "passed"), (15, "failed")])
 def test_boundary_coverage_measures_alpha_and_persists_gate(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, gap_rows: int, expected: str
 ) -> None:
-    """Complete mosaics pass; a real internal gap prevents registration."""
+    """A mosaic at 95% passes the 90% floor, and a gap that leaves 85% blocks registration."""
 
     cog = tmp_path / "ortho.tif"
     _cog(cog, gap_rows=gap_rows)
@@ -80,13 +80,14 @@ def test_boundary_coverage_measures_alpha_and_persists_gate(
     report = json.loads(Path(execution["report_paths"]["cog_coverage_review"]).read_text())
     assert report["status"] == expected
     assert report["mask_source"] == "alpha"
+    assert report["policy"]["min_valid_fraction"] == 0.90
     assert report["measurements"][0]["boundary_id"] == "vineyard_block:h4"
     if expected == "failed":
         assert execution["state"] == "failed"
-        assert report["measurements"][0]["valid_fraction"] < 0.99
+        assert report["measurements"][0]["valid_fraction"] < 0.90
     else:
         assert execution["state"] == "awaiting_public_cog"
-        assert report["measurements"][0]["valid_fraction"] == 1.0
+        assert report["measurements"][0]["valid_fraction"] >= 0.90
 
 
 def test_missing_boundary_fails_before_catalog_read(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -154,7 +155,7 @@ def test_nodata_mask_counts_area_outside_cog(
     assert review["measurements"][0]["valid_fraction"] == pytest.approx(0.5)
 
 
-@pytest.mark.parametrize("gap_rows,expected", [(0, "passed"), (10, "failed")])
+@pytest.mark.parametrize("gap_rows,expected", [(0, "passed"), (5, "passed"), (15, "failed")])
 def test_internal_mask_counts_four_band_valid_pixels(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, gap_rows: int, expected: str
 ) -> None:
@@ -190,10 +191,10 @@ def test_internal_mask_counts_four_band_valid_pixels(
     )
     assert review["status"] == expected
     assert review["mask_source"] == "internal_mask"
-    if gap_rows:
-        assert review["measurements"][0]["valid_fraction"] < 0.99
+    if expected == "failed":
+        assert review["measurements"][0]["valid_fraction"] < 0.90
     else:
-        assert review["measurements"][0]["valid_fraction"] == 1.0
+        assert review["measurements"][0]["valid_fraction"] >= 0.90
 
 
 def test_ugcs_folder_aliases_resolve_to_typed_route_boundaries() -> None:
