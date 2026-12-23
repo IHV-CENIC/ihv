@@ -31,7 +31,9 @@ the plan.
 
 The plan lists each stale unit whole when it keeps no path in it. For a history unit, it lists
 each file and folder that holds no cited file, except the Markdown files at the unit's top
-level. CHANGELOG links to the unit then still open.
+level. CHANGELOG links to the unit then still open. A repository copy that holds a kept path
+stays whole, because apply cannot delete part of a copy: alone, its ``.git`` folder looks like
+a bare repository.
 
 The plan keeps each script and the Markdown files beside it, and lists the other files. It also
 keeps each path of the unit that these files name, and each path that a kept file there names,
@@ -79,7 +81,7 @@ from dev.tools.tmp_audit.names import (
     scratch_key,
     within,
 )
-from dev.tools.tmp_audit.walk import Facts, is_folder, walk
+from dev.tools.tmp_audit.walk import Facts, is_copy, is_folder, walk
 
 DAY = 86400
 GIB = 1024**3
@@ -567,11 +569,14 @@ def unkept_paths(base: Path, folder: Path, kept: set[PurePosixPath]) -> list[str
 
     Returns:
         Each child that holds no kept path, and the paths below each child that does, relative
-        to the root.
+        to the root. A repository copy gives no path, because the plan never splits a copy.
     """
 
+    children = sorted(folder.iterdir())
+    if is_copy({child.name for child in children}):
+        return []
     found: list[str] = []
-    for child in sorted(folder.iterdir()):
+    for child in children:
         path = relative(base, child)
         if path in kept:
             continue

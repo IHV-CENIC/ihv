@@ -1346,6 +1346,43 @@ def test_a_history_unit_keeps_its_scripts(repo: Path) -> None:
     assert f"{HISTORY}/work" in listed
 
 
+def test_a_history_unit_that_is_a_copy_stays_whole(repo: Path, tmp_path: Path) -> None:
+    """A history unit that is a repository copy stays whole: the plan never splits a copy.
+
+    A split lists the ``.git`` folder alone, which apply refuses as a bare repository, and
+    apply stops there.
+    """
+
+    source = tmp_path / "source"
+    subprocess.run(["git", "init", "-q", str(source)], check=True)
+    for name in ("README.md", "file.txt"):
+        track(source, name, "x\n")
+    run_git(
+        source, "-c", "user.name=T", "-c", "user.email=t@example.invalid", "commit", "-qm", "b"
+    )
+    unit = "tmp/tasks/dev/clone-1101"
+    clone(source, repo / unit)
+    touch_tree(repo / unit, 40)
+    track(
+        repo, "CHANGELOG.md", f"- Done. [Record]({HISTORY}/README.md)\n- Ran. [Run]({unit})\n"
+    )
+
+    assert audit(repo)[unit].kind == "history"
+    assert not [e["path"] for e in planned(repo) if e["unit"] == unit]
+
+
+def test_a_copy_that_holds_a_kept_path_stays_whole(repo: Path, tmp_path: Path) -> None:
+    """A copy in a history unit that holds a ``--keep`` path stays whole, and its unit not."""
+
+    clone(tmp_path / "source", repo / HISTORY / "upstream")
+    touch_tree(repo / HISTORY, 40)
+    keep = audit_plan.Keep(paths=frozenset({f"{HISTORY}/upstream/file.txt"}))
+
+    paths = {str(e["path"]) for e in planned(repo, keep) if e["unit"] == HISTORY}
+
+    assert paths == {f"{HISTORY}/run.log"}
+
+
 def test_a_changelog_link_to_a_history_folder_keeps_only_its_records(repo: Path) -> None:
     """A CHANGELOG link to a history unit keeps its records and scripts, not its artifacts."""
 

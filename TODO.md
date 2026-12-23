@@ -119,10 +119,12 @@ done.
         4.37 GiB.
         [Keep scripts](tmp/tasks/dev/tmp-audit-1222/README.md#keep-scripts-of-december-23)
 
-- [ ] Plan a history unit that is itself a repository copy as one path. Now the plan lists its
-      `.git` folder, which apply refuses as a bare repository, and its other files. Apply stops
-      at that entry, and the copy text can name a folder inside the plan. The old module had
-      the same gap. [Split](tmp/tasks/dev/tmp-audit-1222/README.md#split-of-december-23)
+- [x] Plan a history unit that is itself a repository copy as one path. The plan split such a
+      copy into its `.git` folder and its other files, and apply stopped at the `.git` folder
+      as a bare repository. Now a copy that holds a kept path stays whole, and the plan lists
+      no path in it. A copy with no kept path was already one entry. On December 23 the plan of
+      our checkout did not change: 2,045 entries and 3.59 GiB.
+      [Copies](tmp/tasks/dev/tmp-audit-1222/README.md#copies-of-december-23)
 
 - [x] Move a stale shared index entry forward in `dev/tools/shared_commit.py`. Since 03:04 UTC
       on December 23 the shared index held the `TODO.md` and `CHANGELOG.md` of commit

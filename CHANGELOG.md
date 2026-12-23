@@ -2,6 +2,12 @@
 
 ## 2026-12-23
 
+- `python3 -m dev.tools.tmp_audit` keeps a repository copy whole when it holds a kept path,
+  such as a top-level record of a history unit or a `--keep` path. Before, the plan split such
+  a copy into its `.git` folder and its other files, and apply stopped at the `.git` folder,
+  which looks like a bare repository.
+  [Copies](tmp/tasks/dev/tmp-audit-1222/README.md#copies-of-december-23)
+
 - `dev.tools.shared_commit` moves a stale shared index entry to the new commit. A stale entry
   holds the file of an earlier commit and differs from the working file. A commit that skipped
   the refresh leaves one, and a plain `git commit` then reverts the file. On December 23 such
