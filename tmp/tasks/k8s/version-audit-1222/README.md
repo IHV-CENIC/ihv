@@ -454,12 +454,12 @@ advisory rollout, after we approve it.
 `huggingface-hub` from 1.28.0 to 2.8.0, `peft` from 0.20.0 to 0.22.0, `pip` to 26.3.1, and
 `setuptools` to 84.2.1. Our STT code calls only `SALM.from_pretrained` of NeMo.
 
-| Check                                                 | Result                                                                     |
-| ----------------------------------------------------- | -------------------------------------------------------------------------- |
-| pip resolve in `python:3.12-slim` with PyTorch 2.13.0 | 171 packages: `transformers` 5.27.1, `datasets` 5.2.0, `accelerate` 1.16.0 |
-| install with CPU PyTorch 2.13.0, then `pip check`     | no broken requirements                                                     |
-| import of `nemo.collections.speechlm2.models.SALM`    | passes with Hub 2.8.0, PEFT 0.22.0, Transformers 5.27.1, and NeMo 3.1.0    |
-| `tests/map/test_field_capture_stt_dependencies.py`    | passes with the new versions                                               |
+| Check                                                         | Result                                                                     |
+| ------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| pip resolve in the Python 3.12 slim image with PyTorch 2.13.0 | 171 packages: `transformers` 5.27.1, `datasets` 5.2.0, `accelerate` 1.16.0 |
+| install with CPU PyTorch 2.13.0, then `pip check`             | no broken requirements                                                     |
+| import of `nemo.collections.speechlm2.models.SALM`            | passes with Hub 2.8.0, PEFT 0.22.0, Transformers 5.27.1, and NeMo 3.1.0    |
+| `tests/map/test_field_capture_stt_dependencies.py`            | passes with the new versions                                               |
 
 `transformers` 5.27.1 requires Hub 2.4 or later, and `datasets` 5.0.0 caps Hub below 2. The
 offline resolver test now checks that pip keeps Hub 2.8.0 and takes `datasets` 5.2.0. We did
