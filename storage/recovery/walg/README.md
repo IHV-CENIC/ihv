@@ -114,10 +114,17 @@ runs in these images, each with the PostgreSQL major version of its writer:
 A replay does not depend on the C library, but a query on a text index can. When we need the
 data of a writer, we restore it in the image of that writer.
 
-To check an archive now, start a Job with
-`kubectl create job --from=cronjob/<archive>-retention`. This Job also deletes the backups and
-WAL older than the boundary when every guard passes. Each step writes its result to its own
-log: read it with `kubectl logs job/<job> -c plan`, then `-c restore` and `-c purge`.
+To check an archive now, run a drill:
+`python -m storage.recovery.walg.restore_drill run --archive <archive> --out <folder>`. The
+drill is a Job from the committed retention CronJob. Its `plan` and `restore` steps run as in
+the monthly run. Its `purge` step only prints `plan.json` and `restore.txt`, so a drill deletes
+nothing. The drill does not start while another run uses the scratch claim, or when the monthly
+run can start before the drill ends. A drill reads the whole archive and fills the scratch
+claim, so start it only with our approval. `render` writes the Job and starts nothing.
+
+A manual run with `kubectl create job --from=cronjob/<archive>-retention` also deletes the
+backups and WAL older than the boundary when every guard passes. Each step writes its result to
+its own log: read it with `kubectl logs job/<job> -c plan`, then `-c restore` and `-c purge`.
 
 ## Restore
 

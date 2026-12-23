@@ -203,10 +203,10 @@ def test_a_pod_name_must_be_a_dns_label(text: str, valid: bool) -> None:
     """A name of lowercase letters, digits, and inner hyphens passes, up to 63 characters."""
 
     if valid:
-        assert reader_pod.pod_name(text) == text
+        assert reader_pod.dns_label(text) == text
     else:
         with pytest.raises(argparse.ArgumentTypeError):
-            reader_pod.pod_name(text)
+            reader_pod.dns_label(text)
 
 
 def test_a_reader_mounts_its_claim_read_only_avoids_held_nodes_and_prefers_west() -> None:

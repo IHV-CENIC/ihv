@@ -997,16 +997,23 @@ done.
     no committed file pins their images. [Record](tmp/tasks/k8s/reader-pod-1223/README.md)
     Wait: the NRP webhook that checks Pod use refuses our Pod creates. One live start, exec,
     fetch, and stop is still to run.
-  - [ ] Jobs: add `k8s/jobs/derived_job.py` and the WAL-G drill renderer in
-        `storage/recovery/walg`, for restore drills and health probes.
-  - [ ] Write the project skill `run-job`.
+  - [WAIT] Jobs: add `k8s/jobs/derived_job.py` and the WAL-G drill renderer in
+    `storage/recovery/walg`, for restore drills and health probes. `derived_job.py` makes a Job
+    from a committed CronJob, Job, or Deployment, and follows it. `restore_drill.py` runs the
+    plan and restore steps of a retention CronJob and prints the result in place of the purge.
+    It does not start while the scratch claim is in use or near the monthly run.
+    [Record](tmp/tasks/k8s/derived-job-1223/README.md) Wait: the NRP webhook that checks Pod
+    use refuses our Job creates. Then one live CVAT drill runs, with our approval.
+  - [ ] Write the project skill `run-job`. Name `follow/summary.json` as the result of a run,
+        and make our approval a step before a live `restore_drill run`.
   - [ ] Rollouts: add `k8s/dev/apply_committed.py`, which applies a manifest from `HEAD`. Reuse
         the commit reader of `k8s/images/apply_image_pin.py`. Fix the three scripts that apply
         working files: `k8s/jobs/apply_keeping_suspend.sh` (lines 41 and 42),
         `k8s/failure_logging/apply_restart_failure_logging_manifests.sh` (lines 45, 49, and
         51), and `k8s/nodes/publish_node_exclusions.sh`. Then add
         `follow_job.py --apply REV:PATH`, which applies a committed Job manifest and follows
-        the Job.
+        the Job. Merge the commit reader of `k8s/jobs/derived_job.py` with it, and warn when
+        the working file differs from `HEAD`.
   - [ ] Rollouts: add the staged order and the first-run watch of an image rollout, on
         `follow_job.py`. Since December 23, `k8s/images/apply_image_pin.py` applies the pins.
         Together they replace 10 rollout kits.
@@ -1014,7 +1021,8 @@ done.
         print the image digests. It replaces 17 pipeline watchers.
   - [ ] Rollouts: add `k8s/images/verify_image.py`. It replaces 96 new-image smoke Jobs.
   - [ ] Rollouts: add `native_probe --image`, `qualify_runtime.py`, and `RUNTIME_IMAGE` in the
-        validation. They replace 112 files in 21 failure-runtime kits.
+        validation. They replace 112 files in 21 failure-runtime kits. Build
+        `native_probe.pinned_job` on `derived_job`, with `--image-repo` and `--node`.
   - [ ] Write the project skill `rollout`.
   - [ ] Alerts: fix the guide of `k8s/diagnostics/prometheus_query.py` and add `--via-pod`. It
         replaces 750 query files and 301 raw `curl` calls.

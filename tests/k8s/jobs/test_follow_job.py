@@ -906,13 +906,27 @@ def test_from_cronjob_refuses_a_job_that_exists(
     assert "exists already" in capsys.readouterr().err
 
 
+@pytest.mark.parametrize(
+    "refusal",
+    [
+        "(Forbidden) cronjobs nightly",
+        'error: failed to create job: admission webhook "job.nrp-nautilus.io" denied the '
+        "request: Your pods resources utilization is too low",
+    ],
+)
 def test_a_create_that_fails_and_makes_nothing_exits_2(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    refusal: str,
 ) -> None:
-    """A refused create, with no Job after it, gives status 2 and the kubectl error."""
+    """A refused create, with no Job after it, gives status 2 and the kubectl error.
+
+    An admission webhook gives no reason in parentheses, and its denial is a refusal too.
+    """
 
     fake = FakeKubectl([(None, [])])
-    fake.write_error = KubectlError(1, ["kubectl"], stderr="(Forbidden) cronjobs nightly")
+    fake.write_error = KubectlError(1, ["kubectl"], stderr=refusal)
 
     assert launch(monkeypatch, tmp_path, fake, *FROM_CRONJOB) == 2
     assert fake.writes == [CREATE]

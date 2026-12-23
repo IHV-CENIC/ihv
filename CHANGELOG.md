@@ -2,6 +2,20 @@
 
 ## 2026-12-23
 
+- `python -m k8s.jobs.derived_job` makes a one-off Job from a committed workload and follows
+  it. The source is a `CronJob`, `Job`, or `Deployment` at a commit. Options change the
+  command, an argument, a variable, or the image of a named container. A `Deployment` Job gets
+  new Pod labels, so no Service or network policy of the server selects it.
+  `python -m storage.recovery.walg.restore_drill` runs a WAL-G restore drill with it. The drill
+  runs the `plan` and `restore` steps of the retention, and `purge` only prints the result. It
+  does not start while the scratch claim is in use, or near the monthly run. A live drill waits
+  for the NRP webhook that checks Pod use. [Record](tmp/tasks/k8s/derived-job-1223/README.md)
+
+- `follow_job`, `reader_pod`, and `derived_job` read an admission webhook denial as a refusal.
+  The denial has no reason in parentheses. So `follow_job` took it for a failure that can still
+  make the Job. They now share one pattern in `job_evidence`.
+  [Record](tmp/tasks/k8s/derived-job-1223/README.md#checks)
+
 - `redact` removes the value of an access key, an API key, or a private key also when its name
   joins the words with a hyphen or with nothing. Examples are `--s3-access-key-id=x`,
   `api-key: x`, and `{"accessKey": "x"}`. Before, only the underscore form matched, so a saved

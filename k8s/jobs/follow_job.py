@@ -82,6 +82,7 @@ from k8s.jobs.job_evidence import (
     LATE_LINE,
     MIXED_LINE,
     PROCESS_SECONDS,
+    REFUSED,
     REQUEST_SECONDS,
     Container,
     Evidence,
@@ -111,10 +112,6 @@ EXIT_STATUS: dict[Outcome, int] = {
 READ_ERRORS = (KubectlError, subprocess.TimeoutExpired, ValueError)
 # Errors that a later read does not fix: the namespace is forbidden, or the login ended.
 DENIED = re.compile(r"\((?:Forbidden|Unauthorized)\)")
-# Answers of the API server that mean it made nothing.
-REFUSED = re.compile(
-    r"\((?:Forbidden|Unauthorized|Invalid|BadRequest|NotFound|AlreadyExists)\)"
-)
 UNREAD_SECONDS = 1800
 # The default --since starts this early, so a small clock skew does not reject the next run.
 SKEW_SECONDS = 5

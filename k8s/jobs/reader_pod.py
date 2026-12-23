@@ -70,7 +70,14 @@ from typing import Any
 from common.io import kubectl
 from common.io.kubectl import KubectlError
 from common.io.redaction import redact
-from k8s.jobs.job_evidence import PROCESS_SECONDS, REQUEST_SECONDS, scrub
+from k8s.jobs.job_evidence import (
+    PROCESS_SECONDS,
+    REFUSED,
+    REQUEST_SECONDS,
+    dns_label,
+    new_folder,
+    scrub,
+)
 from k8s.nodes.cluster_node_exclusions import constrain_job_nodes
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
@@ -92,7 +99,6 @@ DEADLINE_MARGIN_SECONDS = 600
 MAX_TTL_SECONDS = 172800
 CHUNK_MIB = 8
 MIB = 1048576
-NAME = re.compile(r"[a-z0-9](?:[-a-z0-9]{0,61}[a-z0-9])?")
 TTL = re.compile(r"(\d+)([smhd]?)")
 # An optional image tag, as the Docker reference grammar writes it.
 TAG_PART = r"(?::[A-Za-z0-9_][A-Za-z0-9_.-]{0,127})?"
@@ -107,7 +113,6 @@ EXEC_WRAPPER = (
 )
 STAT_SCRIPT = 'wc -c <"$1" && sha256sum <"$1"'
 CHUNK_SCRIPT = f'dd if="$1" bs={MIB} skip="$2" count="$3" 2>/dev/null | base64'
-REFUSED = re.compile(r"\((?:Forbidden|Invalid|AlreadyExists)\)|denied the request")
 
 
 @dataclass(frozen=True)
@@ -204,16 +209,6 @@ def ttl_seconds(text: str) -> int:
     if not 0 < seconds <= MAX_TTL_SECONDS:
         raise argparse.ArgumentTypeError("The time must be more than 0 and at most 48 h.")
     return seconds
-
-
-def pod_name(text: str) -> str:
-    """Return a Pod name that is a DNS label, the form that each Pod name can take."""
-
-    if NAME.fullmatch(text) is None:
-        raise argparse.ArgumentTypeError(
-            f"{text} must be lowercase letters, digits, and hyphens, at most 63 characters."
-        )
-    return text
 
 
 @dataclass(frozen=True)
@@ -333,17 +328,6 @@ def owned_pod(namespace: str, name: str) -> dict[str, Any]:
     if labels.get(MANAGER_LABEL) != MANAGER:
         raise LookupError(f"Pod {namespace}/{name} is not a reader Pod of this command.")
     return pod
-
-
-def new_folder(text: str) -> Path:
-    """Return an evidence folder that is new or empty, so two readers never mix files."""
-
-    path = Path(text)
-    if path.exists() and (not path.is_dir() or any(path.iterdir())):
-        raise argparse.ArgumentTypeError(
-            f"{path} is a file or holds files. Give a new folder."
-        )
-    return path
 
 
 def write_json(path: Path, value: object) -> None:
@@ -585,7 +569,7 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
     commands = parser.add_subparsers(dest="command", required=True)
     for command in ("start", "exec", "fetch", "stop"):
         sub = commands.add_parser(command)
-        sub.add_argument("name", type=pod_name, help="Pod name")
+        sub.add_argument("name", type=dns_label, help="Pod name")
         sub.add_argument("-n", "--namespace", default="ihv-cenic")
         if command == "start":
             sub.add_argument("--profile", choices=sorted(PROFILES), required=True)

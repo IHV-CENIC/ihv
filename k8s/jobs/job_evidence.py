@@ -39,6 +39,7 @@ secret option in ``args`` or ``command``, such as ``--password x``.
 
 from __future__ import annotations
 
+import argparse
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
@@ -59,6 +60,14 @@ SECRET_OPTION = re.compile(rf"--?[\w.-]*(?:{SECRET_NAME.pattern})[\w.-]*", re.IG
 REQUEST_SECONDS = 20
 # The process limit stops a kubectl that stalls outside an API request, such as at a login.
 PROCESS_SECONDS = 60
+# Answers of the API server or of an admission webhook that mean that a create made nothing.
+# A webhook denial has no reason in parentheses: "admission webhook ... denied the request".
+REFUSED = re.compile(
+    r"\((?:Forbidden|Unauthorized|Invalid|BadRequest|NotFound|AlreadyExists)\)"
+    r"|denied the request"
+)
+# The form of a Pod or Job name: a DNS label.
+DNS_LABEL = re.compile(r"[a-z0-9](?:[-a-z0-9]{0,61}[a-z0-9])?")
 # The first read of a log moves the whole current log file, up to the rotation size.
 LOG_REQUEST_SECONDS = 300
 LOG_PROCESS_SECONDS = 360
@@ -77,6 +86,27 @@ MIXED_LINE = (
     " to the next run. The Pod status lagged the restart."
     " Next comes the log of this run that the kubelet still keeps]\n"
 )
+
+
+def dns_label(text: str) -> str:
+    """Return a name that is a DNS label, the form that each Pod and Job name can take."""
+
+    if DNS_LABEL.fullmatch(text) is None:
+        raise argparse.ArgumentTypeError(
+            f"{text} must be lowercase letters, digits, and hyphens, at most 63 characters."
+        )
+    return text
+
+
+def new_folder(text: str) -> Path:
+    """Return an evidence folder that is new or empty, so two runs never mix files."""
+
+    path = Path(text)
+    if path.exists() and (not path.is_dir() or any(path.iterdir())):
+        raise argparse.ArgumentTypeError(
+            f"{path} is a file or holds files. Give a new folder."
+        )
+    return path
 
 
 def job_state(job: Mapping[str, Any]) -> JobState:

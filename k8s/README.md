@@ -134,6 +134,18 @@ outside this directory.
   names the S3 bundle folder that the failed-Job archive writes below `_logs/job/`, in the two
   namespaces that the archive reads.
 
+- `derived_job.py`: makes a one-off Job from a committed `CronJob`, `Job`, or `Deployment`, for
+  a drill or a health probe. Run
+  `python -m k8s.jobs.derived_job render|run --manifest PATH --kind KIND --name NAME --job-name JOB --out FOLDER`.
+  It reads the source with `git show` at `--ref` (default: `HEAD`), never from the working
+  tree. `--command`, `--append-arg`, `--env`, and `--image` change one named container.
+  `--quiet` blanks the email and Slack senders. `--deadline` sets the Job deadline and a Pod
+  deadline 60 seconds earlier. A `Deployment` gives a Job with new Pod labels, so its Services
+  and network policies do not select the Job. `render` writes `job.json` and `params.json`.
+  `run` sends those bytes and follows the Job with `follow_job.py`. It never deletes the Job.
+  `--dry-run` sends the Job with `--dry-run=server`. The WAL-G restore drill,
+  `storage/recovery/walg/restore_drill.py`, uses it.
+
 - `reader_pod.py`: starts a Pod that sleeps for `--ttl`, so we can read a claim or S3 from
   inside the cluster. Run
   `python -m k8s.jobs.reader_pod start NAME --profile PROFILE --out FOLDER [--claim CLAIM] [--s3]`,
