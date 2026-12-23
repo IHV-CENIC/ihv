@@ -15,10 +15,15 @@ from typing import cast
 
 import pytest
 
-from dev.tools import tmp_audit
+from dev.tools.tmp_audit import apply as audit_apply
+from dev.tools.tmp_audit import cli as audit_cli
+from dev.tools.tmp_audit import gitcheck
+from dev.tools.tmp_audit import names
+from dev.tools.tmp_audit import plan as audit_plan
+from dev.tools.tmp_audit import walk as audit_walk
 from tests.support.git_repository_support import isolated_git_repository
 
-DAY = tmp_audit.DAY
+DAY = audit_plan.DAY
 NOW = 2_000_000_000.0
 STALE = "tmp/tasks/dev/stale-1101"
 HISTORY = "tmp/tasks/dev/history-1201"
@@ -124,20 +129,21 @@ def repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 def clock(monkeypatch: pytest.MonkeyPatch) -> None:
     """Set the clock of the command to ``NOW``, the time that the fixture ages count from."""
 
-    monkeypatch.setattr(tmp_audit, "time", SimpleNamespace(time=lambda: NOW))
+    monkeypatch.setattr(audit_apply, "time", SimpleNamespace(time=lambda: NOW))
+    monkeypatch.setattr(audit_cli, "time", SimpleNamespace(time=lambda: NOW))
 
 
-def audit(root: Path) -> dict[str, tmp_audit.Unit]:
+def audit(root: Path) -> dict[str, audit_plan.Unit]:
     """Return the audit units of a repository by path."""
 
-    survey = tmp_audit.survey(root, tmp_audit.mentions(root), now=NOW, min_age_days=14)
+    survey = audit_plan.survey(root, names.mentions(root), now=NOW, min_age_days=14)
     return {unit.path: unit for unit in survey.units}
 
 
-def planned(root: Path) -> list[tmp_audit.Entry]:
+def planned(root: Path) -> list[audit_plan.Entry]:
     """Return the deletion plan of a repository."""
 
-    return tmp_audit.plan(audit(root).values(), root)
+    return audit_plan.plan(audit(root).values(), root)
 
 
 def planned_paths(root: Path) -> set[str]:
@@ -155,13 +161,14 @@ def run_apply(
 ) -> dict[str, str]:
     """Return the result of apply for each entry path, for a plan made at ``created``."""
 
-    return dict(tmp_audit.apply(root, entries, created=created, scratch_base=scratch_base))
+    results = audit_apply.apply(root, entries, created=created, scratch_base=scratch_base)
+    return {path: str(outcome) for path, outcome in results}
 
 
-def pads(root: Path, sessions: Path) -> dict[str, tmp_audit.Scratchpad]:
+def pads(root: Path, sessions: Path) -> dict[str, audit_plan.Scratchpad]:
     """Return the session folder rows of a survey by folder name."""
 
-    survey = tmp_audit.survey(root, {}, now=NOW, min_age_days=14, scratch_base=sessions)
+    survey = audit_plan.survey(root, {}, now=NOW, min_age_days=14, scratch_base=sessions)
     return {pad.path.name: pad for pad in survey.pads}
 
 
@@ -177,14 +184,14 @@ def write_plan(repo: Path, tmp_path: Path, *options: str) -> tuple[Path, str]:
     """Write a plan with the command, and return the plan file and its SHA-256 sum."""
 
     plan_file = tmp_path / "plan.json"
-    assert tmp_audit.main([*cli(repo, tmp_path), *options, "--plan", str(plan_file)]) == 0
+    assert audit_cli.main([*cli(repo, tmp_path), *options, "--plan", str(plan_file)]) == 0
     return plan_file, hashlib.sha256(plan_file.read_bytes()).hexdigest()
 
 
-def session_entry(path: Path) -> tmp_audit.Entry:
+def session_entry(path: Path) -> audit_plan.Entry:
     """Return a plan entry for a scratchpad session folder as it is now."""
 
-    return tmp_audit.entry(str(path), str(path), tmp_audit.walk(path), "x")
+    return audit_plan.entry(str(path), str(path), audit_walk.walk(path), "x")
 
 
 def test_units_are_task_folders_and_loose_entries(repo: Path) -> None:
@@ -251,8 +258,8 @@ def test_caches_count_inside_a_unit(repo: Path) -> None:
 
     unit = audit(repo)[STALE]
 
-    assert unit.cache_size > 0
-    assert unit.size > unit.cache_size
+    assert unit.facts.cache_size > 0
+    assert unit.facts.size > unit.facts.cache_size
 
 
 def test_a_capture_in_a_cache_or_a_copy_makes_the_unit_media(
@@ -287,10 +294,10 @@ def test_a_file_is_new_when_made_in_the_minute_of_its_last_change() -> None:
 
         return cast(os.stat_result, SimpleNamespace(**times))
 
-    assert tmp_audit.is_new(info(st_birthtime=100.0, st_mtime=150.0, st_ctime=150.0))
-    assert not tmp_audit.is_new(info(st_birthtime=100.0, st_mtime=1000.0, st_ctime=1000.0))
-    assert tmp_audit.is_new(info(st_birthtime=5000.0, st_mtime=100.0, st_ctime=5000.0))
-    assert tmp_audit.is_new(info(st_mtime=1000.0, st_ctime=1000.0))
+    assert audit_walk.is_new(info(st_birthtime=100.0, st_mtime=150.0, st_ctime=150.0))
+    assert not audit_walk.is_new(info(st_birthtime=100.0, st_mtime=1000.0, st_ctime=1000.0))
+    assert audit_walk.is_new(info(st_birthtime=5000.0, st_mtime=100.0, st_ctime=5000.0))
+    assert audit_walk.is_new(info(st_mtime=1000.0, st_ctime=1000.0))
 
 
 def test_a_copy_that_keeps_old_times_counts_from_its_arrival(tmp_path: Path) -> None:
@@ -304,7 +311,7 @@ def test_a_copy_that_keeps_old_times_counts_from_its_arrival(tmp_path: Path) -> 
     shutil.copy2(source, copy)
 
     assert copy.stat().st_mtime == pytest.approx(old)
-    assert tmp_audit.walk(copy.parent).last_work() > time.time() - 600
+    assert audit_walk.walk(copy.parent).last_work() > time.time() - 600
 
 
 def test_a_copy_into_many_units_in_one_minute_is_work(repo: Path, tmp_path: Path) -> None:
@@ -313,12 +320,12 @@ def test_a_copy_into_many_units_in_one_minute_is_work(repo: Path, tmp_path: Path
     source = write(tmp_path / "source/run.py")
     old = time.time() - 40 * DAY
     os.utime(source, (old, old))
-    units = [f"tmp/tasks/dev/restored-{number:02}" for number in range(tmp_audit.BULK_UNITS)]
+    units = [f"tmp/tasks/dev/restored-{number:02}" for number in range(audit_plan.BULK_UNITS)]
     for unit in units:
         (repo / unit).mkdir(parents=True)
         shutil.copy2(source, repo / unit / "run.py")
 
-    survey = tmp_audit.survey(repo, tmp_audit.mentions(repo), now=time.time(), min_age_days=14)
+    survey = audit_plan.survey(repo, names.mentions(repo), now=time.time(), min_age_days=14)
 
     kinds = {unit.path: unit.kind for unit in survey.units}
     assert {kinds[unit] for unit in units} == {"active"}
@@ -329,9 +336,9 @@ def test_system_files_and_bulk_writes_do_not_make_a_unit_active(
 ) -> None:
     """A new ``.DS_Store`` and a rewrite of old files of many units leave old units stale."""
 
-    monkeypatch.setattr(tmp_audit, "is_new", lambda info: False)
+    monkeypatch.setattr(audit_walk, "is_new", lambda info: False)
     stamp_file(repo / STALE / ".DS_Store", 0.5)
-    for number in range(tmp_audit.BULK_UNITS):
+    for number in range(audit_plan.BULK_UNITS):
         stamp_file(repo / f"tmp/tasks/dev/bulk-{number:02}/README.md", 2)
 
     units = audit(repo)
@@ -346,8 +353,8 @@ def test_new_files_in_many_units_keep_them_active(
 ) -> None:
     """Files that were made in the minute of their last change are work, also in a burst."""
 
-    monkeypatch.setattr(tmp_audit, "is_new", lambda info: True)
-    for number in range(tmp_audit.BULK_UNITS):
+    monkeypatch.setattr(audit_walk, "is_new", lambda info: True)
+    for number in range(audit_plan.BULK_UNITS):
         stamp_file(repo / f"tmp/tasks/dev/new-{number:02}/README.md", 2)
 
     assert audit(repo)["tmp/tasks/dev/new-00"].kind == "active"
@@ -407,7 +414,7 @@ def test_a_record_that_names_its_own_unit_keeps_no_artifact(repo: Path) -> None:
 def test_a_saved_report_names_no_unit(repo: Path) -> None:
     """A saved report of this command starts with its mark, so its paths keep no unit."""
 
-    stamp_file(repo / ACTIVE / "report.md", 1, f"{tmp_audit.REPORT_MARK}\n- {STALE}\n")
+    stamp_file(repo / ACTIVE / "report.md", 1, f"{names.REPORT_MARK}\n- {STALE}\n")
 
     assert audit(repo)[STALE].kind == "stale"
 
@@ -472,12 +479,13 @@ def test_apply_deletes_each_unchanged_planned_path(repo: Path) -> None:
 def test_apply_gives_each_result_before_it_checks_the_next_entry(repo: Path) -> None:
     """Apply yields each result when it is known, so a stopped run shows what it deleted."""
 
-    results = tmp_audit.apply(repo, planned(repo), created=NOW)
+    results = audit_apply.apply(repo, planned(repo), created=NOW)
 
     path, result = next(results)
 
     assert path == "tmp/report.csv"
-    assert result.startswith("deleted")
+    assert result.deleted
+    assert str(result).startswith("deleted ")
     assert (repo / STALE).exists()
 
 
@@ -502,15 +510,15 @@ def test_apply_looks_again_just_before_the_deletion(
     """A file that arrives during the checks of an entry stops its deletion."""
 
     entries = [entry for entry in planned(repo) if entry["path"] == STALE]
-    check = tmp_audit.risks
+    check = audit_apply.risks
 
-    def busy(facts: tmp_audit.Facts, base: Path) -> tuple[str, ...]:
+    def busy(facts: audit_walk.Facts, base: Path) -> tuple[str, ...]:
         """Check the copies as apply does, while another session writes a file."""
 
         write(repo / STALE / "late.txt", "late\n")
         return check(facts, base)
 
-    monkeypatch.setattr(tmp_audit, "risks", busy)
+    monkeypatch.setattr(audit_apply, "risks", busy)
 
     assert run_apply(repo, entries) == {STALE: "skipped: changed during the checks"}
     assert (repo / STALE / "README.md").exists()
@@ -543,7 +551,7 @@ def test_apply_stops_when_a_deletion_fails(
         raise PermissionError(13, "Permission denied", str(path))
 
     entries = planned(repo)
-    monkeypatch.setattr(tmp_audit.shutil, "rmtree", refuse)
+    monkeypatch.setattr(audit_apply.shutil, "rmtree", refuse)
 
     results = run_apply(repo, entries)
 
@@ -575,7 +583,7 @@ def test_apply_never_deletes_a_capture(repo: Path) -> None:
     """An entry for a unit with a capture-like file is refused, even with matching facts."""
 
     unit = "tmp/tasks/dev/media-1101"
-    entry = tmp_audit.entry(unit, unit, tmp_audit.walk(repo / unit), "x")
+    entry = audit_plan.entry(unit, unit, audit_walk.walk(repo / unit), "x")
 
     assert run_apply(repo, [entry]) == {unit: "skipped: it holds a capture-like file"}
     assert (repo / unit).exists()
@@ -587,7 +595,7 @@ def test_apply_never_deletes_a_copy_with_work(repo: Path, tmp_path: Path) -> Non
     unit = "tmp/tasks/dev/dirty-1101"
     copy = clone(tmp_path / "upstream", repo / unit / "checkout")
     write(copy / "notes.txt", "work\n")
-    entry = tmp_audit.entry(unit, unit, tmp_audit.walk(repo / unit), "x")
+    entry = audit_plan.entry(unit, unit, audit_walk.walk(repo / unit), "x")
 
     assert run_apply(repo, [entry]) == {unit: f"skipped: {unit}/checkout: untracked files"}
     assert (copy / "notes.txt").exists()
@@ -599,7 +607,7 @@ def test_apply_never_deletes_a_tracked_file(repo: Path) -> None:
     unit = "tmp/tasks/dev/forced-1101"
     write(repo / unit / "README.md")
     run_git(repo, "add", "-f", f"{unit}/README.md")
-    entry = tmp_audit.entry(unit, unit, tmp_audit.walk(repo / unit), "x")
+    entry = audit_plan.entry(unit, unit, audit_walk.walk(repo / unit), "x")
 
     assert run_apply(repo, [entry]) == {unit: "skipped: Git tracks a file in it"}
     assert (repo / unit / "README.md").exists()
@@ -669,7 +677,7 @@ def test_apply_keeps_a_stale_unit_with_a_file_from_after_the_plan(repo: Path) ->
     units = audit(repo)
     stamp_file(repo / STALE / "input.json", -0.01)
     entries = [
-        entry for entry in tmp_audit.plan(units.values(), repo) if entry["path"] == STALE
+        entry for entry in audit_plan.plan(units.values(), repo) if entry["path"] == STALE
     ]
 
     results = run_apply(repo, entries)
@@ -715,7 +723,7 @@ def test_apply_needs_the_sum_of_the_approved_plan(
     plan_file, _digest = write_plan(repo, tmp_path)
     options = ["--approve", approve] if approve else []
 
-    assert tmp_audit.main([*cli(repo, tmp_path), "--apply", str(plan_file), *options]) == 2
+    assert audit_cli.main([*cli(repo, tmp_path), "--apply", str(plan_file), *options]) == 2
     assert (repo / "tmp/report.csv").exists()
     assert (repo / STALE).exists()
 
@@ -726,7 +734,7 @@ def test_apply_refuses_a_file_that_is_not_a_plan(repo: Path, tmp_path: Path) -> 
     other = write(tmp_path / "other.json", json.dumps({"entries": [{"path": STALE}]}))
     digest = hashlib.sha256(other.read_bytes()).hexdigest()
 
-    status = tmp_audit.main([*cli(repo, tmp_path), "--apply", str(other), "--approve", digest])
+    status = audit_cli.main([*cli(repo, tmp_path), "--apply", str(other), "--approve", digest])
 
     assert status == 2
     assert (repo / STALE).exists()
@@ -741,7 +749,7 @@ def test_apply_reads_the_citation_folders_of_the_plan(repo: Path, tmp_path: Path
     plan_file, digest = write_plan(repo, tmp_path, "--cite-dir", str(notes))
     write(notes / "memory.md", f"See {STALE}/README.md.\n")
 
-    status = tmp_audit.main(
+    status = audit_cli.main(
         [*cli(repo, tmp_path), "--apply", str(plan_file), "--approve", digest]
     )
 
@@ -756,7 +764,7 @@ def test_the_minimum_age_is_one_day_or_more(repo: Path, value: str) -> None:
     """A minimum age below one day, or no number, is refused, so a plan keeps today's work."""
 
     with pytest.raises(SystemExit):
-        tmp_audit.main(["--repo", str(repo), "--min-age-days", value])
+        audit_cli.main(["--repo", str(repo), "--min-age-days", value])
 
 
 def test_scratchpads_report_size_and_age(repo: Path, tmp_path: Path) -> None:
@@ -772,8 +780,8 @@ def test_scratchpads_report_size_and_age(repo: Path, tmp_path: Path) -> None:
 
     assert rows["111"].age_days == pytest.approx(10, abs=0.01)
     assert rows["222"].age_days < 1
-    assert rows["111"].size > 0
-    assert rows["111"].code_files == 1
+    assert rows["111"].facts.size > 0
+    assert rows["111"].facts.code_files == 1
 
 
 def test_a_scratchpad_with_a_capture_is_held(repo: Path, tmp_path: Path) -> None:
@@ -811,14 +819,12 @@ def test_the_plan_lists_only_old_scratchpads_that_no_file_names(
         write(sessions / name / "scratchpad/run.py", "print(1)\n")
         touch_tree(sessions / name, age)
     notes = tmp_path / "notes"
-    write(
-        notes / "memory.md", f"See /{tmp_audit.scratch_key(sessions / 'named')}/scratchpad.\n"
-    )
+    write(notes / "memory.md", f"See /{names.scratch_key(sessions / 'named')}/scratchpad.\n")
     plan_file = tmp_path / "plan.json"
     options = ["--repo", str(repo), "--scratchpads", str(sessions), "--min-age-days", "1"]
     options += ["--include-scratchpads", "--cite-dir", str(notes)]
 
-    assert tmp_audit.main([*options, "--plan", str(plan_file)]) == 0
+    assert audit_cli.main([*options, "--plan", str(plan_file)]) == 0
 
     entries = json.loads(plan_file.read_text(encoding="utf-8"))["entries"]
     paths = {entry["path"] for entry in entries}
@@ -838,10 +844,10 @@ def test_apply_uses_the_scratchpad_root_of_the_plan(repo: Path, tmp_path: Path) 
     other.mkdir()
     plan_file = tmp_path / "plan.json"
     options = ["--repo", str(repo), "--scratchpads", str(sessions), "--include-scratchpads"]
-    assert tmp_audit.main([*options, "--plan", str(plan_file)]) == 0
+    assert audit_cli.main([*options, "--plan", str(plan_file)]) == 0
     digest = hashlib.sha256(plan_file.read_bytes()).hexdigest()
 
-    status = tmp_audit.main(
+    status = audit_cli.main(
         ["--repo", str(repo), "--scratchpads", str(other), "--apply", str(plan_file)]
         + ["--approve", digest]
     )
@@ -858,13 +864,13 @@ def test_apply_waits_seven_days_before_it_deletes_a_scratchpad(
     sessions = tmp_path / "s"
     write(sessions / "111/scratchpad/run.py", "print(1)\n")
     entries = [session_entry(sessions / "111")]
-    newest = tmp_audit.walk(sessions / "111").latest
+    newest = audit_walk.walk(sessions / "111").latest
 
     def clock_at(days: float) -> None:
         """Set the clock of the command to some days after the newest change."""
 
         monkeypatch.setattr(
-            tmp_audit, "time", SimpleNamespace(time=lambda: newest + days * DAY)
+            audit_apply, "time", SimpleNamespace(time=lambda: newest + days * DAY)
         )
 
     clock_at(6.9)
@@ -922,7 +928,7 @@ def test_a_copy_with_work_keeps_its_unit_out_of_the_plan(repo: Path, tmp_path: P
     units = audit(repo)
     paths = planned_paths(repo)
 
-    assert units["tmp/tasks/dev/clean-1101"].copy_size > 0
+    assert units["tmp/tasks/dev/clean-1101"].facts.copy_size > 0
     assert "tmp/tasks/dev/clean-1101" in paths
     assert "tmp/tasks/dev/dirty-1101" not in paths
     assert units["tmp/tasks/dev/dirty-1101"].risks == (
@@ -1014,6 +1020,110 @@ def test_apply_removes_only_the_records_of_the_worktrees_that_it_deletes(
     assert records.count("prunable") == 1
 
 
+def test_the_plan_names_the_remote_branch_that_keeps_a_clone(
+    repo: Path, tmp_path: Path
+) -> None:
+    """A planned clone names the remote branch of its HEAD, without a password."""
+
+    checkout = clone(tmp_path / "upstream", repo / "tmp/tasks/dev/clone-1101/checkout")
+    touch_tree(repo / "tmp/tasks/dev/clone-1101", 40)
+    run_git(
+        checkout, "remote", "set-url", "origin", "https://user:secret@example.invalid/x.git"
+    )
+    branch = run_git(checkout, "branch", "--show-current").strip()
+
+    entries = [e for e in planned(repo) if e["path"] == "tmp/tasks/dev/clone-1101"]
+
+    assert entries[0]["copies_left"] == [
+        f"{checkout}: HEAD is on origin/{branch}, of https://example.invalid/x.git"
+    ]
+
+
+def test_the_plan_names_the_branch_that_keeps_a_worktree(repo: Path) -> None:
+    """A planned linked worktree names the branch in the shared Git folder that holds HEAD."""
+
+    unit = "tmp/tasks/dev/gate-1101"
+    run_git(repo, "worktree", "add", "-q", "--detach", str(repo / unit / "checkout"), "HEAD")
+    branch = run_git(repo, "branch", "--show-current").strip()
+
+    entries = [entry for entry in planned(repo) if entry["path"] == unit]
+
+    kept = entries[0]["copies_left"][0]
+    assert kept.startswith(f"{repo / unit / 'checkout'}: HEAD is on {branch}, in ")
+    assert kept.endswith("/.git")
+
+
+def test_a_submodule_has_no_worktree_record(tmp_path: Path) -> None:
+    """A submodule keeps its Git folder in the superproject, so apply removes no record."""
+
+    plain_clone = clone(tmp_path / "upstream", tmp_path / "plain")
+    superproject = clone(tmp_path / "upstream", tmp_path / "super")
+    subprocess.run(
+        [
+            "git",
+            "-C",
+            str(superproject),
+            "-c",
+            "protocol.file.allow=always",
+            "submodule",
+            "add",
+            "-q",
+            str(tmp_path / "upstream"),
+            "sub",
+        ],
+        check=True,
+        capture_output=True,
+    )
+    run_git(
+        superproject, "worktree", "add", "-q", "--detach", str(tmp_path / "linked"), "HEAD"
+    )
+
+    assert (superproject / "sub/.git").is_file()
+    assert gitcheck.shared_folder(superproject / "sub") is None
+    assert gitcheck.shared_folder(tmp_path / "linked") is not None
+    assert gitcheck.shared_folder(plain_clone) is None
+    kept = gitcheck.kept_copy(superproject / "sub")
+    assert kept.startswith(f"{superproject / 'sub'}: HEAD is on ")
+    assert "modules/sub" in kept
+
+
+def test_a_remote_name_with_a_slash_names_its_address(tmp_path: Path) -> None:
+    """The remote of a ref is the remote name that starts it, also a name with a slash."""
+
+    checkout = clone(tmp_path / "upstream", tmp_path / "checkout")
+    run_git(checkout, "remote", "rename", "origin", "up/stream")
+    branch = run_git(checkout, "branch", "--show-current").strip()
+
+    assert gitcheck.kept_copy(checkout) == (
+        f"{checkout}: HEAD is on up/stream/{branch}, of {tmp_path / 'upstream'}"
+    )
+
+
+@pytest.mark.parametrize(
+    ("url", "shown"),
+    [
+        (
+            "https://user:secret@example.invalid:port/x.git",
+            "https://example.invalid:port/x.git",
+        ),
+        ("https://user:secret@[::1]:8443/x.git", "https://[::1]:8443/x.git"),
+        ("https://user:secret@[::1/x.git", "a remote address that does not parse"),
+    ],
+)
+def test_a_remote_address_never_shows_its_password(
+    tmp_path: Path, url: str, shown: str
+) -> None:
+    """A remote address loses its user part, and an address that cannot parse is not shown."""
+
+    checkout = clone(tmp_path / "upstream", tmp_path / "checkout")
+    run_git(checkout, "remote", "set-url", "origin", url)
+
+    kept = gitcheck.kept_copy(checkout)
+
+    assert kept.endswith(f", of {shown}")
+    assert "secret" not in kept
+
+
 def test_apply_skips_a_worktree_that_the_plan_does_not_name(repo: Path) -> None:
     """Apply deletes no worktree whose Git record the plan does not list."""
 
@@ -1037,7 +1147,9 @@ def test_apply_stops_when_git_keeps_the_record_of_a_deleted_worktree(
     run_git(repo, "worktree", "add", "-q", "--detach", str(repo / unit / "checkout"), "HEAD")
     entries = [entry for entry in planned(repo) if entry["path"] in (unit, STALE)]
     monkeypatch.setattr(
-        tmp_audit, "drop_records", lambda records: [f"{copy}: refused" for _, copy in records]
+        audit_apply,
+        "drop_records",
+        lambda records: [f"{copy}: refused" for _, copy in records],
     )
 
     results = run_apply(repo, entries)
@@ -1075,17 +1187,17 @@ def test_apply_reads_the_names_again_after_a_minute(
         stamp_file(repo / unit / "README.md", 40)
     entries = [entry for entry in planned(repo) if entry["unit"] in (first, second)]
     now = [NOW]
-    monkeypatch.setattr(tmp_audit, "time", SimpleNamespace(time=lambda: now[0]))
-    checks = tmp_audit.risks
+    monkeypatch.setattr(audit_apply, "time", SimpleNamespace(time=lambda: now[0]))
+    checks = audit_apply.risks
 
-    def late_name(facts: tmp_audit.Facts, base: Path) -> tuple[str, ...]:
+    def late_name(facts: audit_walk.Facts, base: Path) -> tuple[str, ...]:
         """Write a record that names the second unit, and let a minute pass."""
 
         write(repo / "tmp/tasks/dev/late-1222/README.md", f"Input: {second}/README.md\n")
-        now[0] += tmp_audit.INDEX_SECONDS
+        now[0] += audit_apply.INDEX_SECONDS
         return checks(facts, base)
 
-    monkeypatch.setattr(tmp_audit, "risks", late_name)
+    monkeypatch.setattr(audit_apply, "risks", late_name)
 
     results = run_apply(repo, entries)
 
@@ -1104,7 +1216,7 @@ def test_apply_refuses_the_plan_of_another_checkout(repo: Path, tmp_path: Path) 
     plan_file.write_text(json.dumps(saved), encoding="utf-8")
     digest = hashlib.sha256(plan_file.read_bytes()).hexdigest()
 
-    status = tmp_audit.main(
+    status = audit_cli.main(
         [*cli(repo, tmp_path), "--apply", str(plan_file), "--approve", digest]
     )
 

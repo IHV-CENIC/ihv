@@ -2,6 +2,13 @@
 
 ## 2026-12-23
 
+- `dev/tools/tmp_audit.py` is now the package `dev/tools/tmp_audit/`, with one module for each
+  role: `walk`, `gitcheck`, `names`, `plan`, `apply`, and `cli`.
+  `python3 -m dev.tools.tmp_audit` stays. Each planned repository copy now names the branch or
+  remote that holds its HEAD, also a remote with a slash in its name. A remote address loses
+  any user name or password, and the plan shows no address that does not parse. A submodule no
+  longer counts as a linked worktree, so apply no longer fails on its record after a deletion.
+
 - The project skill [`node-review`](.claude/skills/node-review/SKILL.md) gives the steps of a
   node exclusion review: the time rule and node state, the probes, the decisions, the record,
   the publish, and the live list sync. `python -m k8s.nodes.sync_live_lists --all` takes each
