@@ -1,0 +1,262 @@
+"""Apply a new image pin to each live object whose diff shows only the new image.
+
+Usage::
+
+    python3 -m k8s.images.apply_image_pin NEW_REFERENCE [--commit REV] [--repo DIR]
+        [--allow REGEX ...] [--apply] [PATH ...]
+
+Run it after ``python3 -m dev.tools.image_pins update`` is committed. The command reads each
+manifest from the commit with ``git show``, never from the working tree. Without paths, it
+reads each YAML file of the commit that names ``NEW_REFERENCE``.
+
+Each CronJob or Deployment document that names the new reference gets one ``kubectl diff``.
+The object is ready when each changed line is an image line of the same repository, the
+``generation`` counter, the ``nrp.ai/username`` last-writer annotation, or a line that matches
+an ``--allow`` pattern. Any other changed line holds the object for review. Without
+``--apply`` the command only reports.
+
+A Job or a Pod runs once, so it takes the pin at its next submission and is skipped. A
+document with a ``__PLACEHOLDER__`` name or without a namespace is a template, and is skipped.
+A StatefulSet or a DaemonSet is held without a diff, because its restart needs our approval.
+The exit status is 1 when an object is held or an apply fails.
+"""
+
+from __future__ import annotations
+
+import argparse
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass, field
+import re
+import subprocess
+import sys
+from typing import Any
+
+import yaml
+
+
+Runner = Callable[[Sequence[str], str | None], subprocess.CompletedProcess[str]]
+
+ROLLING_KINDS = frozenset({"CronJob", "Deployment"})
+STATEFUL_KINDS = frozenset({"StatefulSet", "DaemonSet"})
+ONE_OFF_KINDS = frozenset({"Job", "Pod"})
+_DEFAULT_ALLOWED = (
+    re.compile(r"generation:"),
+    re.compile(r"nrp\.ai/username:"),
+)
+_DIGEST_REFERENCE = re.compile(r"[^@\s]+@sha256:[0-9a-f]{64}")
+_SHOWN_LINES = 12
+_ERROR_CHARACTERS = 300
+
+
+@dataclass
+class _Tally:
+    """Count the result of each object."""
+
+    applied: int = 0
+    ready: int = 0
+    same: int = 0
+    held: int = 0
+    skipped: int = 0
+    failed: int = 0
+    lines: list[str] = field(default_factory=list)
+
+    def summary(self) -> str:
+        """Return the count line printed last."""
+
+        failed = f", {self.failed} failed" if self.failed else ""
+        return (
+            f"{self.applied} applied, {self.ready} ready, {self.same} same, "
+            f"{self.held} held, {self.skipped} skipped{failed}"
+        )
+
+
+def _run(args: Sequence[str], stdin: str | None = None) -> subprocess.CompletedProcess[str]:
+    """Run one command with text input and captured output."""
+
+    return subprocess.run(list(args), input=stdin, capture_output=True, text=True, check=False)
+
+
+def changed_lines(diff: str) -> list[str]:
+    """Return the added and removed lines of a unified diff, without the file header lines."""
+
+    return [
+        line
+        for line in diff.splitlines()
+        if line.startswith(("+", "-")) and not line.startswith(("+++", "---"))
+    ]
+
+
+def other_lines(diff: str, *, reference: str, allowed: Sequence[re.Pattern[str]]) -> list[str]:
+    """Return the changed lines that are neither an image line of the reference nor allowed.
+
+    Args:
+        diff: ``kubectl diff`` output of one object.
+        reference: New image reference, such as ``registry/name@sha256:...``.
+        allowed: Patterns that a changed line, without its ``+`` or ``-``, can match.
+
+    Returns:
+        Each changed line that holds the object.
+    """
+
+    image = reference.split("@", 1)[0] + "@sha256:"
+    patterns = [*_DEFAULT_ALLOWED, *allowed]
+    return [
+        line
+        for line in changed_lines(diff)
+        if image not in line and not any(p.search(line[1:].strip()) for p in patterns)
+    ]
+
+
+def _paths(run: Runner, repo: str, commit: str, reference: str) -> list[str]:
+    """Return each YAML path of the commit that names the reference."""
+
+    result = run(
+        [
+            "git",
+            "-C",
+            repo,
+            "grep",
+            "-l",
+            "-F",
+            "-e",
+            reference,
+            commit,
+            "--",
+            "*.yaml",
+            "*.yml",
+        ],
+        None,
+    )
+    if result.returncode not in (0, 1):
+        raise SystemExit(f"git grep failed: {result.stderr.strip()[:_ERROR_CHARACTERS]}")
+    return [line.split(":", 1)[1] for line in result.stdout.splitlines() if ":" in line]
+
+
+def _documents(run: Runner, repo: str, commit: str, path: str) -> list[Any]:
+    """Return the YAML documents of one file in the commit."""
+
+    result = run(["git", "-C", repo, "show", f"{commit}:{path}"], None)
+    if result.returncode != 0:
+        raise SystemExit(f"git show {commit}:{path} failed")
+    return list(yaml.safe_load_all(result.stdout))
+
+
+def _apply_document(
+    doc: dict[str, Any],
+    label: str,
+    *,
+    run: Runner,
+    reference: str,
+    allowed: Sequence[re.Pattern[str]],
+    apply: bool,
+    tally: _Tally,
+) -> None:
+    """Diff one rolling object, and apply it when its diff shows only allowed lines."""
+
+    body = yaml.safe_dump(doc)
+    diff = run(["kubectl", "diff", "-f", "-"], body)
+    if diff.returncode not in (0, 1):
+        tally.held += 1
+        tally.lines.append(
+            f"HOLD diff error {label}: {diff.stderr.strip()[:_ERROR_CHARACTERS]}"
+        )
+        return
+    if not changed_lines(diff.stdout):
+        tally.same += 1
+        tally.lines.append(f"SAME {label}")
+        return
+    other = other_lines(diff.stdout, reference=reference, allowed=allowed)
+    if other:
+        tally.held += 1
+        tally.lines.append(f"HOLD {label}: {len(other)} other changed lines")
+        tally.lines += [f"    {line}" for line in other[:_SHOWN_LINES]]
+        return
+    if not apply:
+        tally.ready += 1
+        tally.lines.append(f"READY {label}")
+        return
+    result = run(["kubectl", "apply", "-f", "-"], body)
+    output = (result.stdout or result.stderr).strip()[:_ERROR_CHARACTERS]
+    if result.returncode == 0:
+        tally.applied += 1
+        tally.lines.append(f"APPLIED {label}: {output}")
+    else:
+        tally.failed += 1
+        tally.lines.append(f"APPLY FAILED {label}: {output}")
+
+
+def _parse_args(argv: Sequence[str]) -> argparse.Namespace:
+    """Parse the command line, and refuse a reference without a full digest."""
+
+    parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
+    parser.add_argument("reference", help="New image reference with a full sha256 digest.")
+    parser.add_argument("paths", nargs="*", help="Manifest paths. Default: search the commit.")
+    parser.add_argument("--commit", default="HEAD", help="Commit to read. Default: HEAD.")
+    parser.add_argument("--repo", default=".", help="Repository folder. Default: '.'.")
+    parser.add_argument(
+        "--allow",
+        action="append",
+        default=[],
+        type=re.compile,
+        help="Regular expression of a changed line that does not hold an object.",
+    )
+    parser.add_argument("--apply", action="store_true", help="Apply each ready object.")
+    args = parser.parse_args(list(argv))
+    if not _DIGEST_REFERENCE.fullmatch(args.reference):
+        parser.error("the reference needs a full sha256 digest, such as NAME@sha256:<64 hex>")
+    return args
+
+
+def main(argv: Sequence[str] | None = None, *, run: Runner = _run) -> int:
+    """Report or apply each object of the commit that names the new reference.
+
+    Args:
+        argv: Command-line arguments without the program name.
+        run: Command runner for Git and kubectl. Tests give a fake.
+
+    Returns:
+        1 when an object is held or an apply fails, else 0.
+    """
+
+    args = _parse_args(sys.argv[1:] if argv is None else argv)
+    reference: str = args.reference
+    paths = args.paths or _paths(run, args.repo, args.commit, reference)
+    tally = _Tally()
+    for path in paths:
+        for doc in _documents(run, args.repo, args.commit, path):
+            if not isinstance(doc, dict) or reference not in yaml.safe_dump(doc):
+                continue
+            kind = doc.get("kind")
+            metadata = doc.get("metadata") or {}
+            name = str(metadata.get("name", ""))
+            namespace = metadata.get("namespace")
+            label = f"{path}: {kind} {namespace}/{name}"
+            if kind in ONE_OFF_KINDS:
+                tally.skipped += 1
+                tally.lines.append(f"SKIP one-off {label}")
+            elif "__" in name or namespace is None:
+                tally.skipped += 1
+                tally.lines.append(f"SKIP template {label}")
+            elif kind in STATEFUL_KINDS:
+                tally.held += 1
+                tally.lines.append(f"HOLD stateful {label}: ask before its restart")
+            elif kind in ROLLING_KINDS:
+                _apply_document(
+                    doc,
+                    label,
+                    run=run,
+                    reference=reference,
+                    allowed=args.allow,
+                    apply=args.apply,
+                    tally=tally,
+                )
+            else:
+                tally.skipped += 1
+                tally.lines.append(f"SKIP kind {label}")
+    for line in [*tally.lines, tally.summary()]:
+        print(line)
+    return 1 if tally.held or tally.failed else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

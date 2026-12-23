@@ -251,10 +251,25 @@ Failure-log wrappers map the `s3-credentials` Secret's `S3_ENDPOINT_URL` key dir
    `tests/k8s/images/test_failure_runtime_images.py` counts the references, so a missed
    consumer fails the suite.
 
-   Apply the affected workload manifests. This init container copies the package to an
-   `emptyDir` volume before other init containers and application containers start. Application
-   mounts stay read-only. To migrate an existing source volume, remove its `configMap` field
-   when we set `emptyDir`. The sorter patch includes `configMap: null` for this transition.
+   Commit the update, and then apply the affected workload manifests from that commit:
+
+   ```bash
+   python3 -m k8s.images.apply_image_pin "$FAILURE_RUNTIME_IMAGE"
+   python3 -m k8s.images.apply_image_pin "$FAILURE_RUNTIME_IMAGE" --apply
+   ```
+
+   The first command only reports. Each CronJob and Deployment gets one `kubectl diff`. The
+   command applies an object only when the diff shows the new image, the `generation` counter,
+   and the `nrp.ai/username` last-writer annotation and nothing else. It holds each other
+   object and shows its other changed lines. Add `--allow REGEX` for a changed line that the
+   commit also makes, such as a new subject label. A StatefulSet is held without a diff, and
+   Jobs and templates are skipped. `--repo ../mcp` does the same for the MCP repository. The
+   sorter CronJob comes from a template, so set its image with `kubectl set image`.
+
+   This init container copies the package to an `emptyDir` volume before other init containers
+   and application containers start. Application mounts stay read-only. To migrate an existing
+   source volume, remove its `configMap` field when we set `emptyDir`. The sorter patch
+   includes `configMap: null` for this transition.
 
 3. Check the init container logs and a completed workload. Compare the installed source hash
    with the repository file. Remove the old source ConfigMaps only after all active Pods have

@@ -2,6 +2,13 @@
 
 ## 2026-12-23
 
+- `python3 -m k8s.images.apply_image_pin NEW` applies a new image pin to each live CronJob and
+  Deployment whose `kubectl diff` shows only the new image, the `generation` counter, and the
+  `nrp.ai/username` last-writer annotation. It reads each manifest from a commit, holds each
+  StatefulSet for our approval, and skips Jobs and templates. `--allow REGEX` allows other
+  lines, and `--repo` reads another repository. It replaces the helper that three failure
+  runtime rollouts ran from a task folder.
+
 - Each failure and recovery alert posts to Slack as Slack blocks in place of one block of plain
   text, as the digest does since December 22. A failure has a header with the status, the exit
   code, and the title. A context line gives the severity, the Pacific time, the target, and the

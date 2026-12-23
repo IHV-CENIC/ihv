@@ -296,8 +296,8 @@ done.
   subject than its failure, such as `... failed exit 1` and `... recovered` from
   `k8s/alerting/notification.py`, so Gmail splits them. Some different alerts share one
   subject, so they stack in one thread. The code, the readable subjects, the Slack app, the
-  sender names, the recovered marks, and their rollouts are done. The Slack blocks of each
-  alert and the move of the rollout helper below are open.
+  sender names, the recovered marks, the rollout helper, and their rollouts are done. Only the
+  Slack blocks of each alert below are open.
   - [x] Reuse the subject of the first notification of an alert on each repeat and on its
         recovery. Send `In-Reply-To` and `References` with the first `Message-ID`, because
         Gmail threads on the subject and these headers. The transition record keeps the thread
@@ -356,10 +356,11 @@ done.
     time, the target, and the Pod, the reason as plain text, and the JSON details with one line
     for each key. A recovery gets one status line and a context line. Captured stderr stays out
     of Slack. Then publish, pin, validate, and roll out the failure runtime.
-  - [ ] Move the rollout helper `apply_runtime_pin.py` to `k8s/images/` with a test. It applies
-        each live object whose `kubectl diff` shows only the new runtime image. Two rollouts
-        used it from a task folder, and the second one needed an allowance for the changed
-        subject labels. Give it a parameter for such allowed lines.
+  - [x] Move the rollout helper `apply_runtime_pin.py` to `k8s/images/` with a test. It is now
+        `python3 -m k8s.images.apply_image_pin`. It reads the manifests from a commit, takes
+        `--allow REGEX` for other allowed lines and `--repo` for the mcp repository, and holds
+        each StatefulSet. A report run on December 23 found the 32 objects of the last rollout
+        unchanged on `5f7f81ed` and skipped the 7 Jobs and templates.
 
 - [x] Require `us-west` for the direct-ODM stages that read or write the West scratch claim in
       bulk: the source download, the workspace upload, the metadata stage, and the CephFS
