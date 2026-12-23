@@ -2,6 +2,15 @@
 
 ## 2026-12-23
 
+- `python -m k8s.jobs.follow_job --job JOB --out DIR` follows a Job to its end and saves its
+  evidence before NRP deletes its Pods. It saves the Job, each Pod, the log of each container
+  run, the events, and a summary. It appends the new log lines with `--since-time`, so a log
+  keeps its start after the kubelet rotates it. It reads the events on the log interval,
+  because Kubernetes keeps an event for one hour. Exit status 4 means that it cannot read the
+  Job. `common/io/redaction.py` removes URL credentials in any scheme, twelve kinds of GitLab
+  token, the values of settings with secret names, Bearer tokens, and Slack webhook paths. The
+  native build lifecycle uses it too. [Record](tmp/tasks/k8s/follow-job-1223/README.md)
+
 - The plan of `python3 -m dev.tools.tmp_audit` now keeps the scripts in `tmp/`, the Markdown
   files beside them, and the paths that these files name. It lists the other files. A unit or a
   session scratchpad with a kept script stays out too. `--include-scripts` plans the scripts

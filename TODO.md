@@ -124,6 +124,14 @@ done.
       at that entry, and the copy text can name a folder inside the plan. The old module had
       the same gap. [Split](tmp/tasks/dev/tmp-audit-1222/README.md#split-of-december-23)
 
+- [ ] Move a stale shared index entry forward in `dev/tools/shared_commit.py`. Since 03:04 UTC
+      on December 23 the shared index held the `TODO.md` and `CHANGELOG.md` of commit
+      `8a2984df8`. `refresh_shared_index` kept them as staged work of another session, so a
+      plain `git commit` would have reverted both files. We set both entries to HEAD on
+      December 23. Fix: an entry that equals the blob of the path in an earlier commit of the
+      branch is stale, so it moves to the new commit.
+      [Record](tmp/tasks/dev/shared-commit-stale-index-1223/README.md)
+
 - [WAIT] Mirror the whole `ihv-cenic` bucket outside the West Ceph cluster, in the private,
   versioned East bucket `ihv-cenic-mirror`. The CronJob `s3-bucket-mirror-east` copies without
   deletes and checks every West object. The seed Job `s3-bucket-mirror-east-seed` started at
@@ -944,9 +952,20 @@ done.
         [.claude/skills/node-review/SKILL.md](.claude/skills/node-review/SKILL.md) gives the
         eight steps of a review, from the time rule to the live list sync, with the approvals
         and the gotchas of past reviews. `sync_live_lists --all` takes each published consumer.
-  - [ ] Jobs: add `k8s/jobs/follow_job.py` on a shared `k8s/jobs/job_evidence.py`. It follows a
+  - [x] Jobs: add `k8s/jobs/follow_job.py` on a shared `k8s/jobs/job_evidence.py`. It follows a
         Job and saves its logs and events before NRP deletes the Pods. It replaces 73 Job
-        watchers.
+        watchers. Logs are append-only, with one file for each container run, so a rotated log
+        keeps its start. On the ODM rerun `rerun-06` it saved a 6.9 MB log that equals a fresh
+        full read. `common/io/redaction.py` now holds the shared redaction.
+        [Record](tmp/tasks/k8s/follow-job-1223/README.md)
+  - [ ] Jobs: add the launch options of `follow_job.py` from the survey:
+        `--from-cronjob CJ --name N`, `--cronjob CJ --since TIME`, and `--delete-on-success`.
+        `--apply REV:PATH` waits for `k8s/dev/apply_committed.py`.
+  - [ ] Jobs: close three gaps of `follow_job.py` that the review found. A Pod status that lags
+        a restart can send the read of an ended run to the next run. The summary does not name
+        the S3 bundle of a failed Job below `_logs/job/`. A follow that starts after a log
+        rotation does not mark the missing start of the log.
+        [Review](tmp/tasks/k8s/follow-job-1223/README.md#review-of-december-23)
   - [ ] Jobs: add `k8s/jobs/reader_pod.py`. It replaces 70 sleeping-Pod manifests.
   - [ ] Jobs: add `k8s/jobs/derived_job.py` and the WAL-G drill renderer in
         `storage/recovery/walg`, for restore drills and health probes.

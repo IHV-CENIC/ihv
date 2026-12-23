@@ -193,6 +193,19 @@ Dagster, sorter and MCP image contexts stage it under `common/`. Building COLMAP
 requires no MCP source tree. MCP consumes this shared IHV dependency, as it does the existing
 common environment and time helpers.
 
+## `common.io.redaction`
+
+`redact` removes credentials from text that a tool saves or prints. It replaces the URL
+credentials in any scheme, such as `https`, `postgresql`, `s3`, or `redis`. It also replaces
+GitLab tokens, which it finds by the token prefixes in the GitLab documentation. It replaces
+the value of a setting with a secret name, also in quotes, such as `PGPASSWORD=x`,
+`password: "x"`, or `--secret-key x`. It also replaces Bearer tokens, Basic and Token
+authorization values, JSON web tokens, and the paths of Slack webhooks. The rules read text, so
+redact each string value of structured data, not its dumped text. `SECRET_NAME` finds secret
+names, such as the names of environment variables. The Job evidence writer in
+`k8s/jobs/job_evidence.py` and the native build lifecycle in
+`k8s/images/image_build_lifecycle.py` use it.
+
 ## `common.io.kubectl`
 
 It runs kubectl for operator commands. `run` builds the command line with an optional context,

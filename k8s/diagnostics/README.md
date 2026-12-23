@@ -94,7 +94,9 @@ Jobs. Run each command with `--help` to list its required inputs. Store reports 
 
 Probe, smoke, and retry commands write JSON by default. Add `--apply` to create the rendered
 job. A retry preview reads the cluster. Review its inputs and current state before applying it.
-Use `k8s/jobs/check_job.sh JOB NAMESPACE --wait` for status polling and log tails.
+Use `k8s/jobs/check_job.sh JOB NAMESPACE --wait` for status polling and log tails. Use
+`python -m k8s.jobs.follow_job --job JOB --out DIR` to keep the logs and events of a Job after
+NRP deletes its Pods.
 
 On Linux, use `cron_alerts/read-transfer-files.sh PID [path-prefix]` to inspect open data
 files. The default prefix is `/data/`. This command reads descriptor metadata, not file

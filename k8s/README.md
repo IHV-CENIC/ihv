@@ -116,6 +116,15 @@ outside this directory.
   reaps its owned watchers before diagnostics. Failed waits retain the existing S3-backed
   triage path.
 
+- `follow_job.py`: follows one Job to its end and saves its evidence before NRP deletes its
+  Pods. Run it as `python -m k8s.jobs.follow_job --job JOB --out tmp/tasks/<area>/<task>/job`
+  from the repository root, in the background. It saves the Job, each Pod, the log of each
+  container run, the events, and `summary.json`. It appends the new lines of a log when the
+  container starts, and each `--log-every` seconds while it runs. It appends them again when
+  the container ends, or when Kubernetes deletes its Pod. So a saved log keeps its start after
+  the kubelet rotates the log. Its exit status has the classes of `check_job.sh`, and 4 when it
+  cannot read the Job. `job_evidence.py` reads the Job state and writes the evidence folder.
+
 - `retry_k8s_job.py`: recreates a Kubernetes Job from a previous manifest/spec. Run it as
   `python3 -m k8s.jobs.retry_k8s_job` from the repo root.
 

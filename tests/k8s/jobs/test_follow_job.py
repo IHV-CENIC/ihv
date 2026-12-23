@@ -1,0 +1,764 @@
+"""Behavior of ``k8s/jobs/follow_job.py`` and ``k8s/jobs/job_evidence.py``."""
+
+from __future__ import annotations
+
+from collections import Counter
+import inspect
+import json
+from pathlib import Path
+import re
+from typing import Any
+
+import pytest
+
+from common.io import kubectl
+from common.io.kubectl import KubectlError
+from k8s.jobs import follow_job, job_evidence
+
+# The real signatures, which each call to the fake must fit.
+RUN = inspect.signature(kubectl.run)
+RUN_JSON = inspect.signature(kubectl.run_json)
+
+Poll = tuple[dict[str, Any] | None, list[dict[str, Any]]]
+LogKey = tuple[str, str, bool]
+MAIN: LogKey = ("work-a", "main", False)
+MAIN_BEFORE: LogKey = ("work-a", "main", True)
+
+
+def line(second: int, text: str, nanos: int = 0) -> str:
+    """Return a log line as ``kubectl logs --timestamps`` prints it, without trailing zeros."""
+
+    fraction = str(nanos).rjust(9, "0").rstrip("0")
+    return f"2026-12-23T10:00:{second:02d}{'.' + fraction if fraction else ''}Z {text}\n"
+
+
+def job(*conditions: str, uid: str = "uid-1") -> dict[str, Any]:
+    """Return a Job object whose named conditions are true."""
+
+    rows = [{"type": name, "status": "True"} for name in conditions]
+    return {"metadata": {"name": "work", "uid": uid}, "status": {"conditions": rows}}
+
+
+def pod(
+    name: str,
+    *statuses: dict[str, Any],
+    init: tuple[dict[str, Any], ...] = (),
+    deleting: bool = False,
+) -> dict[str, Any]:
+    """Return a Pod object with these container statuses."""
+
+    metadata: dict[str, Any] = {"name": name, "uid": f"{name}-uid"}
+    if deleting:
+        metadata["deletionTimestamp"] = "2026-12-23T10:01:00Z"
+    return {
+        "metadata": metadata,
+        "spec": {"nodeName": "node-a"},
+        "status": {
+            "phase": "Running",
+            "initContainerStatuses": list(init),
+            "containerStatuses": list(statuses),
+        },
+    }
+
+
+def status(name: str, state: dict[str, Any], restarts: int, last_run: str) -> dict[str, Any]:
+    """Return a container status, with the run before it when ``last_run`` is set."""
+
+    row: dict[str, Any] = {"name": name, "restartCount": restarts, "state": state}
+    if last_run:
+        row["lastState"] = {"terminated": {"exitCode": 1, "containerID": last_run}}
+    return row
+
+
+def waiting(
+    name: str, reason: str = "ContainerCreating", restarts: int = 0, last_run: str = ""
+) -> dict[str, Any]:
+    """Return the status of a waiting container."""
+
+    return status(name, {"waiting": {"reason": reason}}, restarts, last_run)
+
+
+def running(name: str, run: str = "run-1", restarts: int = 0, last_run: str = "") -> dict:
+    """Return the status of a running container."""
+
+    return {**status(name, {"running": {}}, restarts, last_run), "containerID": run}
+
+
+def ended(
+    name: str,
+    code: int,
+    reason: str = "Completed",
+    run: str = "run-1",
+    restarts: int = 0,
+    last_run: str = "",
+) -> dict[str, Any]:
+    """Return the status of a terminated container."""
+
+    state = {"terminated": {"exitCode": code, "reason": reason, "containerID": run}}
+    return status(name, state, restarts, last_run)
+
+
+def from_second(text: str, since: str | None) -> str:
+    """Return the lines from the whole second of ``since`` on, as the kubelet does."""
+
+    if since is None:
+        return text
+    start = job_evidence.line_time(f"{since} ")
+    assert start is not None
+    return "".join(
+        row
+        for row in re.split(r"(?<=\n)", text)
+        if (when := job_evidence.line_time(row)) is None or when[0] >= start[0]
+    )
+
+
+class FakeKubectl:
+    """A kubectl stand-in that plays a list of polls, each a Job and its Pods.
+
+    Each read of the Job moves to the next poll, and the last poll repeats. A log or an event
+    list gives the next of its values at each read, and the last value repeats. A log value is
+    the current log file, and an exception value raises.
+
+    Attributes:
+        polls: The Job and its Pods at each poll.
+        index: Index of the current poll.
+        logs: Values of each log, by Pod, container, and ``--previous``.
+        events: Values of the events of each object name.
+        job_error: An error that each read of the Job raises, else ``None``.
+        reads: Number of reads of each log and event list.
+        log_reads: Pod, container, ``--previous``, ``--since-time``, and poll of each log read.
+        options: Keyword options of each kubectl call.
+    """
+
+    def __init__(self, polls: list[Poll], logs: dict[LogKey, list[Any]] | None = None) -> None:
+        self.polls = polls
+        self.index = -1
+        self.logs = logs or {}
+        self.events: dict[str, list[list[dict[str, Any]]]] = {}
+        self.job_error: Exception | None = None
+        self.reads: Counter[tuple[object, ...]] = Counter()
+        self.log_reads: list[tuple[str, str, bool, str | None, int]] = []
+        self.options: list[dict[str, object]] = []
+
+    def next_value(self, values: list[Any], key: tuple[object, ...]) -> Any:
+        """Return the value of this read of a key."""
+
+        count = self.reads[key]
+        self.reads[key] += 1
+        return values[min(count, len(values) - 1)]
+
+    def run_json(self, *args: str, **options: object) -> Any:
+        """Answer the reads of the Job, its Pods, and events."""
+
+        RUN_JSON.bind(*args, **options)
+        self.options.append(options)
+        if args[:2] == ("get", "job"):
+            if self.job_error is not None:
+                raise self.job_error
+            self.index = min(self.index + 1, len(self.polls) - 1)
+            return self.polls[self.index][0]
+        if args[:2] == ("get", "pods"):
+            uid = (self.polls[self.index][0] or {})["metadata"]["uid"]
+            assert args[3] == f"{job_evidence.UID_LABEL}={uid}"
+            return {"items": self.polls[self.index][1]}
+        name = args[3].split("=", 1)[1]
+        return {"items": self.next_value(self.events.get(name, [[]]), ("events", name))}
+
+    def run(self, *args: str, **options: object) -> str:
+        """Answer a log read, or raise the error that the test gives for it."""
+
+        RUN.bind(*args, **options)
+        self.options.append(options)
+        assert "--timestamps" in args
+        since = next((a.split("=", 1)[1] for a in args if a.startswith("--since-time=")), None)
+        key = (args[1], args[3], "--previous" in args)
+        self.log_reads.append((*key, since, self.index))
+        value = self.next_value(self.logs[key], key)
+        if isinstance(value, Exception):
+            raise value
+        return from_second(str(value), since)
+
+
+class Clock:
+    """A clock that moves only when the follow sleeps.
+
+    Attributes:
+        now: Current time in seconds.
+    """
+
+    def __init__(self) -> None:
+        self.now = 0.0
+
+    def __call__(self) -> float:
+        """Return the current time."""
+
+        return self.now
+
+    def sleep(self, seconds: float) -> None:
+        """Move the clock forward."""
+
+        self.now += seconds
+
+
+def follow_fake(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    fake: FakeKubectl,
+    *options: str,
+) -> tuple[int, dict[str, Any]]:
+    """Run the command against the fake, and return its status and the saved summary."""
+
+    monkeypatch.setattr(job_evidence.kubectl, "run_json", fake.run_json)
+    monkeypatch.setattr(job_evidence.kubectl, "run", fake.run)
+    clock = Clock()
+    argv = ["--job", "work", "--out", str(tmp_path / "out"), "--poll", "15", *options]
+    exit_status = follow_job.main(argv, clock=clock, sleep=clock.sleep)
+    summary = json.loads((tmp_path / "out/summary.json").read_text())
+    return exit_status, summary
+
+
+def test_a_job_that_succeeds_leaves_its_logs_events_and_summary(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """The follow saves each log, the Pods, the Job events, and a summary. It exits 0."""
+
+    fake = FakeKubectl(
+        [
+            (job(), [pod("work-a", waiting("main"))]),
+            (job(), [pod("work-a", running("main"))]),
+            (job("Complete"), [pod("work-a", ended("main", 0))]),
+        ],
+        {MAIN: [line(1, "done")]},
+    )
+    fake.events = {
+        "work": [
+            [
+                {"metadata": {"uid": "e1"}, "involvedObject": {"uid": "uid-1"}, "reason": "A"},
+                {"metadata": {"uid": "e0"}, "involvedObject": {"uid": "old"}, "reason": "Old"},
+            ]
+        ],
+        "work-a": [
+            [
+                {
+                    "metadata": {"uid": "e2"},
+                    "involvedObject": {"uid": "work-a-uid"},
+                    "reason": "B",
+                }
+            ]
+        ],
+    }
+
+    exit_status, summary = follow_fake(monkeypatch, tmp_path, fake)
+
+    out = tmp_path / "out"
+    assert exit_status == 0
+    assert summary["outcome"] == "succeeded"
+    assert summary["uid"] == "uid-1"
+    assert (out / "logs/work-a/main.log").read_text() == line(1, "done")
+    assert (out / "pods/work-a.json").exists()
+    assert (out / "job.json").exists()
+    assert [e["reason"] for e in json.loads((out / "events.json").read_text())] == ["A", "B"]
+    container = summary["pods"][0]["containers"][0]
+    assert container["exit_code"] == 0
+    assert container["logs"] == ["logs/work-a/main.log"]
+    assert summary["errors"] == []
+    assert summary["gaps"] == []
+    assert all(isinstance(options.get("timeout"), int) for options in fake.options)
+
+
+def test_a_log_is_read_at_its_start_after_log_every_and_at_its_end(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """The follow reads a running log once, then after ``--log-every``, then at its end."""
+
+    polls: list[Poll] = [(job(), [pod("work-a", running("main"))]) for _ in range(4)]
+    polls.append((job("Complete"), [pod("work-a", ended("main", 0))]))
+    fake = FakeKubectl(polls, {MAIN: [line(0, "a"), line(0, "a") + line(31, "b")]})
+
+    follow_fake(monkeypatch, tmp_path, fake, "--log-every", "30")
+
+    # Polls come at 0, 15, 30, 45, and 60 s. Reads come at 0 s, at 30 s, and at the end.
+    assert [(read[3], read[4]) for read in fake.log_reads] == [
+        (None, 0),
+        ("2026-12-23T10:00:00Z", 2),
+        ("2026-12-23T10:00:31Z", 4),
+    ]
+    assert (tmp_path / "out/logs/work-a/main.log").read_text() == line(0, "a") + line(31, "b")
+
+
+def test_a_saved_log_only_grows_when_the_kubelet_rotates_it(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A read after a rotation appends its new lines, and a lost part leaves a gap marker."""
+
+    first, second, third = line(1, "one"), line(2, "two"), line(3, "three")
+    fourth, fifth, sixth = line(4, "four"), line(5, "five"), line(6, "six")
+    polls: list[Poll] = [(job(), [pod("work-a", running("main"))]) for _ in range(3)]
+    polls.append((job("Complete"), [pod("work-a", ended("main", 0))]))
+    fake = FakeKubectl(
+        polls,
+        # The second file still holds line 2. The third file lost lines 3 and 4.
+        {MAIN: [first + second, second + third, fifth, fifth + sixth]},
+    )
+
+    _status, summary = follow_fake(monkeypatch, tmp_path, fake, "--log-every", "15")
+
+    assert (tmp_path / "out/logs/work-a/main.log").read_text() == (
+        first + second + third + job_evidence.GAP_LINE + fifth + sixth
+    )
+    assert summary["gaps"] == ["logs/work-a/main.log"]
+    assert fourth not in (tmp_path / "out/logs/work-a/main.log").read_text()
+
+
+def test_lines_of_the_same_second_are_saved_once() -> None:
+    """A read from the whole second repeats saved lines, and the cursor drops only those."""
+
+    cursor = job_evidence.LogCursor(Path("main.log"))
+    early, same_a, same_b = line(7, "early", 1), line(7, "a", 5), line(7, "b", 5)
+
+    assert cursor.take(early + same_a, ended=False) == (early + same_a, False)
+    assert cursor.take(early + same_a + same_b, ended=False) == (same_b, False)
+    assert cursor.take(early + same_a + same_b, ended=False) == ("", False)
+    assert cursor.since == "2026-12-23T10:00:07.000000005Z"
+
+
+def test_a_carriage_return_stays_inside_its_line() -> None:
+    """A progress line with ``\\r`` waits for its ``\\n`` and then saves whole."""
+
+    cursor = job_evidence.LogCursor(Path("main.log"))
+    start = line(1, "start")
+    progress = line(2, "10%\r20%").rstrip("\n")
+
+    assert cursor.take(start + progress, ended=False) == (start, False)
+    assert cursor.take(start + progress + "\r30%\n", ended=False) == (
+        progress + "\r30%\n",
+        False,
+    )
+
+
+def test_a_progress_record_keeps_each_update() -> None:
+    """Text mode turns ``\\r`` into line ends. Lines without a time stay with their record."""
+
+    cursor = job_evidence.LogCursor(Path("main.log"))
+    start, bar = line(1, "start"), line(2, "10%")
+
+    assert cursor.take(start + bar + "20%", ended=False) == (start + bar, False)
+    assert cursor.pending == "20%"
+    assert cursor.take(start + bar + "20%\n30%\n" + line(3, "done"), ended=False) == (
+        "20%\n30%\n" + line(3, "done"),
+        False,
+    )
+    assert cursor.take(line(3, "done") + line(4, "next"), ended=False) == (
+        line(4, "next"),
+        False,
+    )
+
+
+def test_a_rotation_gap_is_recorded_once() -> None:
+    """After a gap, the cursor counts only the lines that remain. The next read has no gap."""
+
+    cursor = job_evidence.LogCursor(Path("main.log"))
+    first, second, fifth, sixth = line(1, "1"), line(2, "2"), line(5, "5"), line(6, "6")
+    cursor.take(first + second, ended=False)
+
+    assert cursor.take(fifth, ended=False) == (fifth, True)
+    assert cursor.take(fifth, ended=False) == ("", False)
+    assert cursor.take(fifth + sixth, ended=False) == (sixth, False)
+
+    # A rotation that leaves an empty file gives one gap, not one at each read.
+    empty = job_evidence.LogCursor(Path("main.log"))
+    empty.take(first, ended=False)
+    assert empty.take("", ended=False) == ("", True)
+    assert empty.take("", ended=False) == ("", False)
+
+
+def test_a_line_without_its_end_waits_while_the_run_goes_on() -> None:
+    """The last line of a running container can still grow, so the next read saves it."""
+
+    cursor = job_evidence.LogCursor(Path("main.log"))
+    start = line(1, "start")
+    partial = line(2, "half").rstrip("\n")
+
+    assert cursor.take(start + partial, ended=False) == (start, False)
+    assert cursor.take(start + partial + " done\n", ended=False) == (
+        partial + " done\n",
+        False,
+    )
+    last = line(3, "end").rstrip("\n")
+    assert cursor.take(partial + " done\n" + last, ended=True) == (last, False)
+
+
+@pytest.mark.parametrize(
+    ("earlier", "later"),
+    [
+        ("2026-12-23T10:00:00.1234Z x", "2026-12-23T10:00:00.12345Z x"),
+        ("2026-12-23T10:00:00.9Z x", "2026-12-23T10:00:01Z x"),
+        ("2026-12-23T17:59:59Z x", "2026-12-23T10:00:00-08:00 x"),
+    ],
+)
+def test_line_times_compare_as_times(earlier: str, later: str) -> None:
+    """Times without trailing zeros, and times in other zones, compare as times, not text."""
+
+    first, second = job_evidence.line_time(earlier), job_evidence.line_time(later)
+
+    assert first is not None and second is not None
+    assert first < second
+
+
+def test_a_failed_job_keeps_the_log_of_each_run(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A restart closes the log of the run before it, and the new run gets its own file."""
+
+    fake = FakeKubectl(
+        [
+            (job(), [pod("work-a", running("main", run="run-1"))]),
+            (
+                job("Failed"),
+                [
+                    pod(
+                        "work-a",
+                        ended("main", 1, "Error", run="run-2", restarts=1, last_run="run-1"),
+                    )
+                ],
+            ),
+        ],
+        {
+            MAIN: [line(1, "first"), line(9, "second")],
+            MAIN_BEFORE: [line(1, "first") + line(2, "first ends")],
+        },
+    )
+
+    exit_status, summary = follow_fake(monkeypatch, tmp_path, fake)
+
+    logs = tmp_path / "out/logs/work-a"
+    assert exit_status == 2
+    assert summary["outcome"] == "failed"
+    assert (logs / "main.log").read_text() == line(1, "first") + line(2, "first ends")
+    assert (logs / "main.2.log").read_text() == line(9, "second")
+    assert summary["pods"][0]["containers"][0]["logs"] == [
+        "logs/work-a/main.log",
+        "logs/work-a/main.2.log",
+    ]
+
+
+def test_a_crash_loop_wait_still_saves_the_run_that_crashed(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A container in back-off before its first restart still has the log of its crash read."""
+
+    fake = FakeKubectl(
+        [
+            (
+                job("Failed"),
+                [pod("work-a", waiting("main", "CrashLoopBackOff", last_run="run-1"))],
+            )
+        ],
+        {MAIN_BEFORE: [line(1, "crash")]},
+    )
+
+    follow_fake(monkeypatch, tmp_path, fake)
+
+    assert (tmp_path / "out/logs/work-a/main.log").read_text() == line(1, "crash")
+
+
+def test_a_missing_job_exits_3(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """A Job that does not exist gives status 3 and a summary without Pods."""
+
+    exit_status, summary = follow_fake(monkeypatch, tmp_path, FakeKubectl([(None, [])]))
+
+    assert exit_status == 3
+    assert summary["outcome"] == "gone"
+    assert summary["pods"] == []
+
+
+def test_a_job_created_again_ends_the_follow_of_the_first(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A new Job with the same name has a new UID, so the follow of the first one ends at 3."""
+
+    fake = FakeKubectl([(job(), []), (job(uid="uid-2"), [])])
+
+    exit_status, summary = follow_fake(monkeypatch, tmp_path, fake)
+
+    assert exit_status == 3
+    assert summary["uid"] == "uid-1"
+    assert json.loads((tmp_path / "out/job.json").read_text())["metadata"]["uid"] == "uid-1"
+
+
+def test_a_follow_refuses_an_out_folder_that_holds_files(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A second follow into the same folder would mix two copies of each log, so it exits 2."""
+
+    (tmp_path / "out").mkdir()
+    (tmp_path / "out/summary.json").write_text("{}")
+    fake = FakeKubectl([(job(), [])])
+
+    with pytest.raises(SystemExit) as stopped:
+        follow_fake(monkeypatch, tmp_path, fake)
+
+    assert stopped.value.code == 2
+    assert fake.index == -1
+
+
+def test_a_follow_refuses_an_out_path_that_is_a_file(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """An ``--out`` path that names a file gives a usage error with status 2."""
+
+    (tmp_path / "out").write_text("")
+
+    with pytest.raises(SystemExit) as stopped:
+        follow_fake(monkeypatch, tmp_path, FakeKubectl([(job(), [])]))
+
+    assert stopped.value.code == 2
+
+
+def test_a_job_that_runs_past_the_timeout_exits_1_with_its_log(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """At ``--timeout`` the follow reads the open logs once more and exits 1."""
+
+    fake = FakeKubectl(
+        [(job(), [pod("work-a", running("main"))])],
+        {MAIN: [line(0, "early"), line(0, "early") + line(50, "late")]},
+    )
+
+    exit_status, summary = follow_fake(monkeypatch, tmp_path, fake, "--timeout", "40")
+
+    assert exit_status == 1
+    assert summary["outcome"] == "running"
+    log = (tmp_path / "out/logs/work-a/main.log").read_text()
+    assert log == line(0, "early") + line(50, "late")
+
+
+def test_the_last_read_keeps_a_last_line_without_an_end(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """At ``--timeout`` no later read comes, so the follow saves the unfinished last line."""
+
+    unfinished = line(1, "37%").rstrip("\n")
+    fake = FakeKubectl(
+        [(job(), [pod("work-a", running("main"))])], {MAIN: [line(0, "a") + unfinished]}
+    )
+
+    follow_fake(monkeypatch, tmp_path, fake, "--timeout", "40")
+
+    assert (tmp_path / "out/logs/work-a/main.log").read_text() == line(0, "a") + unfinished
+
+
+def test_a_failed_last_read_still_saves_the_held_line(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """When the Pod is gone at the end, the follow writes the line that a read held back."""
+
+    unfinished = line(1, "37%").rstrip("\n")
+    gone = KubectlError(1, ["kubectl", "logs"], "", 'pods "work-a" not found')
+    fake = FakeKubectl(
+        [(job(), [pod("work-a", running("main"))])], {MAIN: [line(0, "a") + unfinished, gone]}
+    )
+
+    _status, summary = follow_fake(monkeypatch, tmp_path, fake, "--timeout", "40")
+
+    assert (tmp_path / "out/logs/work-a/main.log").read_text() == line(0, "a") + unfinished
+    assert "not found" in summary["errors"][0]
+
+
+def test_a_read_error_goes_into_the_summary_and_the_follow_goes_on(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """The summary records a failed log read, and the follow saves a later read of the log."""
+
+    error = KubectlError(1, ["kubectl", "logs"], "", "connection reset by peer")
+    fake = FakeKubectl(
+        [
+            (job(), [pod("work-a", running("main"))]),
+            (job("Complete"), [pod("work-a", ended("main", 0))]),
+        ],
+        {MAIN: [error, line(1, "saved")]},
+    )
+
+    exit_status, summary = follow_fake(monkeypatch, tmp_path, fake)
+
+    assert exit_status == 0
+    assert len(summary["errors"]) == 1
+    assert "connection reset by peer" in summary["errors"][0]
+    assert (tmp_path / "out/logs/work-a/main.log").read_text() == line(1, "saved")
+
+
+def test_a_forbidden_read_ends_the_follow_as_unread(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A later read cannot fix an authorization error, so the follow stops at once with 4."""
+
+    fake = FakeKubectl([(job(), [])])
+    fake.job_error = KubectlError(
+        1, ["kubectl"], "", 'Error from server (Forbidden): jobs.batch "work" is forbidden'
+    )
+
+    exit_status, summary = follow_fake(monkeypatch, tmp_path, fake)
+
+    assert exit_status == 4
+    assert summary["outcome"] == "unread"
+    assert len(summary["errors"]) == 1
+    assert fake.log_reads == []
+
+
+def test_a_job_that_cannot_be_read_for_30_minutes_ends_as_unread(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Reads that fail on each poll for 30 minutes end the follow with status 4."""
+
+    fake = FakeKubectl([(job(), [])])
+    fake.job_error = KubectlError(1, ["kubectl"], "", "connection refused")
+
+    exit_status, summary = follow_fake(monkeypatch, tmp_path, fake)
+
+    assert exit_status == 4
+    # Polls come each 15 s, from 0 s to 1800 s.
+    assert len(summary["errors"]) == 1800 // 15 + 1
+
+
+def test_a_pod_that_is_deleted_gets_its_log_read_at_once(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A deletion time on the Pod makes its log due before ``--log-every``."""
+
+    fake = FakeKubectl(
+        [
+            (job(), [pod("work-a", running("main"))]),
+            (job(), [pod("work-a", running("main"), deleting=True)]),
+            (job("Failed"), []),
+        ],
+        {MAIN: [line(1, "start"), line(1, "start") + line(16, "last words")]},
+    )
+
+    follow_fake(monkeypatch, tmp_path, fake)
+
+    assert [read[4] for read in fake.log_reads[:2]] == [0, 1]
+    assert (tmp_path / "out/logs/work-a/main.log").read_text() == (
+        line(1, "start") + line(16, "last words")
+    )
+
+
+def test_events_are_read_on_the_log_interval_and_kept_after_they_expire(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """An event that Kubernetes removes later stays in ``events.json``."""
+
+    early = {"metadata": {"uid": "e1"}, "involvedObject": {"uid": "uid-1"}, "reason": "Early"}
+    late = {"metadata": {"uid": "e2"}, "involvedObject": {"uid": "uid-1"}, "reason": "Late"}
+    polls: list[Poll] = [(job(), []) for _ in range(3)]
+    polls.append((job("Complete"), []))
+    fake = FakeKubectl(polls)
+    fake.events = {"work": [[early], [late]]}
+
+    follow_fake(monkeypatch, tmp_path, fake, "--log-every", "30")
+
+    saved = json.loads((tmp_path / "out/events.json").read_text())
+    assert [event["reason"] for event in saved] == ["Early", "Late"]
+    # Event reads come at 0 s, at 30 s, and at the end.
+    assert fake.reads[("events", "work")] == 3
+
+
+def test_a_waiting_container_has_no_log_read(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A container that never started gets no log read, and an init container comes first."""
+
+    fake = FakeKubectl(
+        [
+            (
+                job("Failed"),
+                [pod("work-a", waiting("main"), init=(ended("setup", 1, "Error"),))],
+            )
+        ],
+        {("work-a", "setup", False): [line(1, "setup failed")]},
+    )
+
+    exit_status, summary = follow_fake(monkeypatch, tmp_path, fake)
+
+    assert exit_status == 2
+    assert [read[:3] for read in fake.log_reads] == [("work-a", "setup", False)]
+    assert [c["name"] for c in summary["pods"][0]["containers"]] == ["setup", "main"]
+
+
+@pytest.mark.parametrize(
+    "secret",
+    [
+        "https://user:hunter2@example.invalid/x",
+        "postgresql://app:hunter2@db.invalid:5432/map",
+        "s3://key:hunter2/x@bucket/x",
+        "export PGPASSWORD=hunter2",
+        'PGPASSWORD="hunter2" psql',
+        "password: 'hunter2'",
+        '{"db_password": "hunter2"}',
+        "rclone --s3-secret-access-key hunter2",
+        "Authorization: Bearer hunter2abc",
+        "Authorization: Token hunter2abc",
+        "glpat-hunter2abc",
+        "glptt-hunter2abc",
+        "gldt-hunter2abc",
+    ],
+)
+def test_saved_logs_and_objects_lose_credentials(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, secret: str
+) -> None:
+    """URL credentials, GitLab tokens, and literal secret values never reach the evidence."""
+
+    completed = job("Complete")
+    completed["metadata"]["annotations"] = {
+        "source": secret,
+        job_evidence.LAST_APPLIED: '{"value": "hunter2"}',
+    }
+    env = [
+        {"name": "DB_PASSWORD", "value": "hunter2"},
+        {"name": "SLACK_WEBHOOK_URL", "value": "hunter2"},
+        {"name": "MODE", "value": "fast"},
+        {"name": "SETTINGS", "value": secret},
+    ]
+    finished = pod("work-a", ended("main", 0))
+    finished["spec"]["automountServiceAccountToken"] = False
+    finished["spec"]["volumes"] = [
+        {"name": "creds", "secret": {"secretName": "s3-credentials"}}
+    ]
+    finished["spec"]["containers"] = [
+        {
+            "name": "main",
+            "env": env,
+            "command": ["sh", "-c", "PGPASSWORD=hunter2 psql"],
+            "args": ["--password", "hunter2", "--mode", "fast"],
+        }
+    ]
+    fake = FakeKubectl([(completed, [finished])], {MAIN: [line(1, secret)]})
+
+    follow_fake(monkeypatch, tmp_path, fake)
+
+    for path in (tmp_path / "out").rglob("*"):
+        if path.is_file():
+            assert "hunter2" not in path.read_text()
+    saved = json.loads((tmp_path / "out/pods/work-a.json").read_text())
+    container = saved["spec"]["containers"][0]
+    assert container["env"][2] == {"name": "MODE", "value": "fast"}
+    assert container["args"] == ["--password", "[REDACTED]", "--mode", "fast"]
+    assert saved["spec"]["automountServiceAccountToken"] is False
+    assert saved["spec"]["volumes"][0]["secret"]["secretName"] == "s3-credentials"
+
+
+@pytest.mark.parametrize(
+    ("conditions", "state"),
+    [
+        ((), "running"),
+        (("SuccessCriteriaMet",), "running"),
+        (("FailureTarget",), "running"),
+        (("SuccessCriteriaMet", "Complete"), "succeeded"),
+        (("FailureTarget", "Failed"), "failed"),
+    ],
+)
+def test_a_job_ends_only_at_complete_or_failed(
+    conditions: tuple[str, ...], state: str
+) -> None:
+    """The early conditions of a Job come before its Pods stop, so it still runs."""
+
+    assert job_evidence.job_state(job(*conditions)) == state
