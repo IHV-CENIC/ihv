@@ -185,9 +185,9 @@ python -m k8s.nodes.native_probe --namespace ihv-cenic --cronjob map-postgis-tls
   --out tmp/tasks/dev/<task>/probes
 ```
 
-For steps 3 to 5, `python -m k8s.nodes.cluster_node_exclusions record` writes the decisions of
-one review from a JSON file. Each reviewed record is kept with a new reason and review date,
-trimmed to fewer holds, or released. A kept or trimmed record gets the prefix
+For steps 3 to 5, `python -m k8s.nodes.review_record` writes the decisions of one review from a
+JSON file. Each reviewed record is kept with a new reason and review date, trimmed to fewer
+holds, or released. A kept or trimmed record gets the prefix
 `Retain after <Month> <day> review.`, the evidence path once, and both dates. The command
 rewrites only the named records, in the layout that Prettier gives the file, and fails on any
 other change or on a registry that does not load. Without `--write` it is a dry run. Then run
@@ -204,9 +204,26 @@ other change or on a registry that does not load. Without `--write` it is a dry 
 ```
 
 ```sh
-python -m k8s.nodes.cluster_node_exclusions record \
-  --decisions tmp/tasks/dev/<task>/decisions.json --write
+python -m k8s.nodes.review_record --decisions tmp/tasks/dev/<task>/decisions.json --write
 make cluster-nodes-sync
+```
+
+After the publish, `python -m k8s.nodes.sync_live_lists` sets the lists of the live consumers
+to the published registry, one object at a time. It reads the two archives of ConfigMap
+`ihv-node-exclusions`, or of `--published DIR`. It takes the objects of a drift report with
+`--drift`, or each `--target NAMESPACE/KIND/NAME`. For each object it saves the live JSON and
+the patch below `--out`, and runs the patch as a server dry run. With `--apply` it sends the
+patch, and waits for the rollout, or for the Ready instance Pods of a database cluster, before
+the next object. A patch of a Pod template restarts its Pods, so StatefulSets and database
+clusters stay held without `--allow-stateful`, which needs our approval. A list in the text of
+a ConfigMap needs its manifest. With `--apply` the run stops at the first failure, and each run
+stops before the next object when `OUT/STOP` exists. The NRP admission webhooks refuse a
+Deployment or StatefulSet patch, also a dry run, while too many of our Pods use a small part of
+their memory request. Such a refusal fails the object.
+
+```sh
+python -m k8s.nodes.sync_live_lists --out tmp/tasks/dev/<task>/sync --drift drift.json
+python -m k8s.nodes.sync_live_lists --out tmp/tasks/dev/<task>/sync --drift drift.json --apply
 ```
 
 ## Review input and placement

@@ -666,8 +666,7 @@ def main() -> int:
     """Run the registry command and return a failing status for drift or due reviews."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "command",
-        choices=("check", "sync", "review", "record", "constrain", "discover", "preflight"),
+        "command", choices=("check", "sync", "review", "constrain", "discover", "preflight")
     )
     parser.add_argument("--manifest", type=Path, default=MANIFEST)
     parser.add_argument("--root", type=Path, default=ROOT)
@@ -691,12 +690,6 @@ def main() -> int:
         "--gpu-memory-mib", type=int, help="GPU memory need of the scene, for --gpu-process"
     )
     parser.add_argument("--node", help="Exact hostname for read-only preflight")
-    parser.add_argument(
-        "--decisions",
-        type=Path,
-        help="Review decisions JSON for record, as review_record says",
-    )
-    parser.add_argument("--write", action="store_true", help="Let record write the registry")
     args = parser.parse_args()
     if args.gpu_process and args.command != "constrain":
         parser.error("gpu-process requires constrain")
@@ -708,15 +701,6 @@ def main() -> int:
     def csv_nodes(value: str) -> list[str]:
         return [item.strip() for item in value.split(",") if item.strip()]
 
-    if args.command == "record":
-        # review_record imports this module, so it loads only for this command.
-        from k8s.nodes.review_record import record
-
-        if not args.decisions:
-            parser.error("record requires --decisions")
-        for line in record(args.manifest, args.decisions, root=args.root, write=args.write):
-            print(line)
-        return 0
     if args.command in {"discover", "preflight"}:
         inventory = json.load(sys.stdin)
         eligible = discover_nodes(

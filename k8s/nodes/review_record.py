@@ -17,22 +17,26 @@ command rewrites only the changed records, in the layout that Prettier gives the
 fails when the result holds any other change or does not load as a registry. Then
 ``make cluster-nodes-sync`` writes the host lists of the manifests.
 
+This laptop command stays out of ``cluster_node_exclusions``, because our images stage that
+module and each module it imports.
+
 Example:
-    python -m k8s.nodes.cluster_node_exclusions record \\
-        --decisions tmp/tasks/dev/<task>/decisions.json --write
+    python -m k8s.nodes.review_record --decisions tmp/tasks/dev/<task>/decisions.json --write
 """
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+import argparse
+from collections.abc import Mapping, Sequence
 from copy import deepcopy
 from datetime import date
 import json
 from pathlib import Path
+import sys
 import tempfile
 from typing import Any
 
-from k8s.nodes.cluster_node_exclusions import load_manifest, sync
+from k8s.nodes.cluster_node_exclusions import MANIFEST, ROOT, load_manifest, sync
 
 # The printWidth of .prettierrc. Prettier keeps a string array on one line when it fits.
 WIDTH = 95
@@ -185,3 +189,20 @@ def record(manifest: Path, decisions_path: Path, *, root: Path, write: bool) -> 
     if stale:
         lines.append("run make cluster-nodes-sync, which changes: " + ", ".join(stale))
     return lines
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """Run ``record`` with the arguments of the command line, and print its report."""
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("--decisions", type=Path, required=True, help="Review decisions JSON")
+    parser.add_argument("--manifest", type=Path, default=MANIFEST, help="Registry to edit")
+    parser.add_argument("--root", type=Path, default=ROOT, help="Checkout of the manifests")
+    parser.add_argument("--write", action="store_true", help="Write the registry")
+    args = parser.parse_args(argv)
+    for line in record(args.manifest, args.decisions, root=args.root, write=args.write):
+        print(line)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

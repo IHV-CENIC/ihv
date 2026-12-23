@@ -180,8 +180,8 @@ def test_the_record_command_writes_only_with_write(tmp_path: Path):
     assert load_manifest(manifest)["nodes"][host]["review_due"] == "2027-01-09"
 
 
-def test_the_registry_command_runs_record_as_a_dry_run_by_default(tmp_path: Path):
-    """Reach record through ``cluster_node_exclusions`` and keep the file without --write."""
+def test_the_command_runs_record_as_a_dry_run_by_default(tmp_path: Path):
+    """Run ``python -m k8s.nodes.review_record``, and keep the file without --write."""
 
     manifest, decisions, _ = _keep_first(tmp_path)
     before = manifest.read_text()
@@ -189,8 +189,7 @@ def test_the_registry_command_runs_record_as_a_dry_run_by_default(tmp_path: Path
         [
             sys.executable,
             "-m",
-            "k8s.nodes.cluster_node_exclusions",
-            "record",
+            "k8s.nodes.review_record",
             "--manifest",
             str(manifest),
             "--decisions",
