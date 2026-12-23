@@ -8,6 +8,11 @@ own. A bot token (``SLACK_BOT_TOKEN``) with the ``chat:write`` scope posts throu
 Slack Web API to ``SLACK_ALERT_CHANNEL``. That route gets the ``ts`` of each post, so it keeps
 each alert in one Slack thread with the rules of :mod:`k8s.alerting.threads`. The bot token
 takes precedence, and a blank ``SLACK_WEBHOOK_URL`` still turns Slack off.
+
+Two more scopes give each bot post more signs. With ``chat:write.customize``, each post has
+a sender name from the subject labels and an icon for its kind. With ``reactions:write``, a
+recovery marks the first post of its thread with a check mark, and a new failure in that
+thread removes the mark. A mark that fails prints one warning and changes no alert state.
 """
 
 from __future__ import annotations
@@ -19,7 +24,7 @@ import os
 import re
 import sys
 import time
-from typing import Any
+from typing import Any, NamedTuple
 import urllib.parse
 import urllib.request
 
@@ -30,7 +35,13 @@ from k8s.alerting.notification import (
     base_subject,
     select_notification_kind,
 )
-from k8s.alerting.state import previous_status, record_status, record_thread, status_record
+from k8s.alerting.state import (
+    STATUS_OK,
+    previous_status,
+    record_status,
+    record_thread,
+    status_record,
+)
 from k8s.alerting.state_runtime import AlertStateStore
 from k8s.alerting.threads import slack_thread_ts
 
@@ -50,7 +61,16 @@ _WEBHOOK_CHANNELS = (
     ("webhook", "FAILURE_ALERT_WEBHOOK_URL"),
     ("slack", "SLACK_WEBHOOK_URL"),
 )
-SLACK_API_URL = "https://slack.com/api/chat.postMessage"
+SLACK_API_BASE = "https://slack.com/api/"
+SLACK_API_URL = f"{SLACK_API_BASE}chat.postMessage"
+RECOVERED_REACTION = "white_check_mark"
+_SLACK_ICONS = {
+    "critical": ":rotating_light:",
+    "warning": ":warning:",
+    "recovery": ":white_check_mark:",
+    "digest": ":clipboard:",
+}
+_SLACK_USERNAME_CHARACTERS = 80
 _SLACK_ERROR_CODE = re.compile(r"[a-z_]{1,64}")
 _SLACK_BLOCK_CHARACTERS = 3000
 DIGEST_POST_ATTEMPTS = 3
@@ -132,21 +152,33 @@ def _channel_route(channel_name: str, variable: str) -> tuple[str, str]:
     return url, ""
 
 
-def _post_slack_message(payload: dict[str, Any], *, token: str, timeout: int) -> str:
-    """Post one message with the Slack Web API and return its ``ts``.
+class SlackPost(NamedTuple):
+    """One accepted Slack post.
+
+    Attributes:
+        ts: Slack ``ts`` of the post.
+        channel: Channel ID from the answer, or the configured channel when the answer has
+            none. Slack answers with the ID also for a post to a ``#name``.
+    """
+
+    ts: str
+    channel: str
+
+
+def _call_slack(
+    method: str, body: dict[str, Any], *, token: str, timeout: int
+) -> dict[str, Any]:
+    """Call one Slack Web API method and return its answer.
 
     Raises:
-        ValueError: If ``SLACK_ALERT_CHANNEL`` is blank or the answer is not JSON.
-        SlackApiError: If Slack refuses the post. The error has no token or channel.
+        ValueError: If the answer is not JSON.
+        SlackApiError: If Slack refuses the call. The error has no token or channel.
         OSError: If the transport fails or the HTTP status is not 2xx.
     """
 
-    channel = os.environ.get("SLACK_ALERT_CHANNEL", "").strip()
-    if not channel:
-        raise ValueError("SLACK_ALERT_CHANNEL is required with SLACK_BOT_TOKEN")
     request = urllib.request.Request(
-        SLACK_API_URL,
-        data=json.dumps({**payload, "channel": channel}).encode(),
+        f"{SLACK_API_BASE}{method}",
+        data=json.dumps(body).encode(),
         headers={
             "Content-Type": "application/json; charset=utf-8",
             "Authorization": f"Bearer {token}",
@@ -159,12 +191,83 @@ def _post_slack_message(payload: dict[str, Any], *, token: str, timeout: int) ->
         answer = json.loads(response.read() or b"{}")
     if not isinstance(answer, dict):
         raise SlackApiError("unknown")
-    ts = answer.get("ts")
-    if answer.get("ok") is not True or not isinstance(ts, str) or not ts:
+    if answer.get("ok") is not True:
         error = answer.get("error")
         valid = isinstance(error, str) and _SLACK_ERROR_CODE.fullmatch(error)
         raise SlackApiError(str(error) if valid else "unknown")
-    return ts
+    return answer
+
+
+def _post_slack_message(payload: dict[str, Any], *, token: str, timeout: int) -> SlackPost:
+    """Post one message with the Slack Web API and return its ``ts`` and channel ID.
+
+    Raises:
+        ValueError: If ``SLACK_ALERT_CHANNEL`` is blank or the answer is not JSON.
+        SlackApiError: If Slack refuses the post. The error has no token or channel.
+        OSError: If the transport fails or the HTTP status is not 2xx.
+    """
+
+    channel = os.environ.get("SLACK_ALERT_CHANNEL", "").strip()
+    if not channel:
+        raise ValueError("SLACK_ALERT_CHANNEL is required with SLACK_BOT_TOKEN")
+    answer = _call_slack(
+        "chat.postMessage", {**payload, "channel": channel}, token=token, timeout=timeout
+    )
+    ts = answer.get("ts")
+    if not isinstance(ts, str) or not ts:
+        raise SlackApiError("unknown")
+    posted = answer.get("channel")
+    return SlackPost(ts, posted if isinstance(posted, str) and posted else channel)
+
+
+def _slack_sender(context: AlertMessageContext, kind: NotificationKind) -> dict[str, str]:
+    """Return the sender name and icon of one bot post (scope ``chat:write.customize``).
+
+    The name joins the subject labels, such as ``IHV Prometheus`` for ``[IHV][Prometheus]``.
+    The icon shows the kind: a recovery or a digest, else the severity of the failure.
+    """
+
+    prefix = context.subject_prefix.strip()
+    labels = re.findall(r"\[([^\]]*)\]", prefix) if prefix.startswith("[") else [prefix]
+    username = " ".join(label.strip() for label in labels if label.strip()) or "IHV"
+    icon = _SLACK_ICONS.get(kind) or _SLACK_ICONS.get(
+        context.severity, _SLACK_ICONS["warning"]
+    )
+    return {"username": username[:_SLACK_USERNAME_CHARACTERS], "icon_emoji": icon}
+
+
+def _mark_slack_thread(
+    post: SlackPost, thread_ts: str, *, recovered: bool, token: str, timeout: int
+) -> None:
+    """Add or remove the recovered mark on the first post of a thread (``reactions:write``).
+
+    The mark is a sign only. A mark that is already there, or already gone, is no error. Any
+    other failure prints one warning without the token or channel, and changes no state.
+    """
+
+    method, done = (
+        ("reactions.add", "already_reacted")
+        if recovered
+        else ("reactions.remove", "no_reaction")
+    )
+    body = {"channel": post.channel, "timestamp": thread_ts, "name": RECOVERED_REACTION}
+    try:
+        _call_slack(method, body, token=token, timeout=timeout)
+    except SlackApiError as error:
+        if error.code != done:
+            _warn_mark_failure(error)
+    except (OSError, ValueError) as error:
+        _warn_mark_failure(error)
+
+
+def _warn_mark_failure(error: Exception) -> None:
+    """Print one warning for a thread mark that failed, with the Slack error name only."""
+
+    detail = f" {error}." if isinstance(error, SlackApiError) else ""
+    print(
+        f"WARNING: the Slack thread mark failed.{detail} Check the reactions:write scope.",
+        file=sys.stderr,
+    )
 
 
 def _slack_thread_fields(
@@ -266,12 +369,13 @@ def _notify_channel(
             resource_type=context.resource_type,
             resource_name=context.resource_name,
         )
+        previous = previous_status(channel, **identity)
         kind = select_notification_kind(
-            context.status,
-            previous_status(channel, **identity),
-            send_recovery_alerts=send_recovery_alerts,
+            context.status, previous, send_recovery_alerts=send_recovery_alerts
         )
         thread_ts = ""
+        post: SlackPost | None = None
+        mark: bool | None = None
         if kind:
             payload: dict[str, Any] = {
                 **identity,
@@ -309,10 +413,16 @@ def _notify_channel(
                 }
             if bot_token:
                 fields = _slack_thread_fields(channel, context, kind)
-                ts = _post_slack_message(
-                    {**payload, **fields}, token=bot_token, timeout=timeout
+                post = _post_slack_message(
+                    {**payload, **fields, **_slack_sender(context, kind)},
+                    token=bot_token,
+                    timeout=timeout,
                 )
-                thread_ts = fields.get("thread_ts") or ts
+                thread_ts = fields.get("thread_ts") or post.ts
+                if kind == "recovery":
+                    mark = True
+                elif fields and previous == STATUS_OK:
+                    mark = False
             else:
                 _post_json(url, payload, timeout=timeout, channel_name=channel_name)
         record_status(
@@ -325,6 +435,10 @@ def _notify_channel(
         if thread_ts:
             _record_slack_thread(channel, context, thread_ts)
         state_owner.write(state)
+        if post is not None and mark is not None:
+            _mark_slack_thread(
+                post, thread_ts, recovered=mark, token=bot_token, timeout=timeout
+            )
     except (OSError, ValueError, RuntimeError) as error:
         _warn_delivery_failure(error)
 
@@ -517,10 +631,13 @@ def _notify_slack_digest(
     if state is not None and state_owner is not None:
         channel = state.setdefault("slack", {"resources": {}})
     fields = _slack_thread_fields(channel, context, "digest")
+    sender = _slack_sender(context, "digest")
     ts = _post_digest(
         SLACK_API_URL,
-        lambda timeout: _post_slack_message(
-            {**payload, **fields}, token=token, timeout=timeout
+        lambda timeout: (
+            _post_slack_message(
+                {**payload, **fields, **sender}, token=token, timeout=timeout
+            ).ts
         ),
         attempts=attempts,
         delay=delay,

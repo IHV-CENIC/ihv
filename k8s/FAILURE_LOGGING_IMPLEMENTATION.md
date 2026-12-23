@@ -349,9 +349,11 @@ for retry at the next observation. `SEND_RECOVERY_ALERTS` controls recovery mess
 #### Slack threads
 
 An incoming webhook does not return the `ts` of its post, so it cannot start a thread. Slack
-threads need a Slack app bot token with the `chat:write` scope:
+threads need a Slack app bot token with the `chat:write` scope. The scopes
+`chat:write.customize` and `reactions:write` are optional:
 
-1. Create a Slack app in the workspace, and give its bot the `chat:write` scope.
+1. Create a Slack app in the workspace, and give its bot the `chat:write` scope. Add the two
+   optional scopes for the sender names and the thread marks below.
 2. Install the app, and invite it to the alert channel.
 3. Add the bot token as `SLACK_BOT_TOKEN` to the `ihv-failure-slack` Secret in `ihv-cenic` and
    `nrp-thingsboard`.
@@ -366,6 +368,16 @@ channel (`reply_broadcast`), as a new email brings its conversation back to the 
 inbox. A recovery stays in the thread. A refused post prints the Slack error name, such as
 `not_in_channel`, and the next observation sends it again. A bot token without
 `SLACK_ALERT_CHANNEL` posts nothing and prints a warning.
+
+Each bot post has a sender name from the subject labels, such as `IHV Prometheus` for
+`[IHV][Prometheus]`, and an icon for its kind: `:rotating_light:` for a critical failure,
+`:warning:` for a warning failure, `:white_check_mark:` for a recovery, and `:clipboard:` for a
+digest. This needs `chat:write.customize`. A recovery also adds the `:white_check_mark:`
+reaction to the first post of its thread, so the channel view shows which alerts are done. A
+new failure in the same thread removes that reaction. This needs `reactions:write`. The
+reaction uses the channel ID from the answer of Slack, so it also works when
+`SLACK_ALERT_CHANNEL` is a `#name`. A reaction that fails prints one warning with the Slack
+error name, such as `missing_scope`, and does not send the recovery again.
 
 Production alert containers load this Secret through an optional `envFrom` reference. Keep the
 webhook URL out of tracked manifests. Build and deploy the shared runtime after source changes.

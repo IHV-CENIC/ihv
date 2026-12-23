@@ -2,6 +2,14 @@
 
 ## 2026-12-22
 
+- Slack alert posts now come from our Slack app bot, with the channel ID in
+  `SLACK_ALERT_CHANNEL` since 02:10 UTC on December 23. Each recovery replies in the thread of
+  its failure, which validation pairs at 02:09 and 02:10 UTC showed. The sender now gives each
+  bot post a sender name from the subject labels and an icon for its kind. A recovery adds the
+  `:white_check_mark:` reaction to the first post of its thread, so the channel view shows the
+  done alerts, and a new failure in that thread removes it (`reactions:write`). A failed
+  reaction prints one warning and keeps the alert state.
+
 - Rolled out failure runtime `b47af98f` with the readable alert subjects on December 23 from
   01:41 to 01:44 UTC. We applied 31 objects from `a3731abd8`, after `kubectl diff` showed only
   the image and, in five CronJobs, the new subject labels. `cvat-import-worker-autoscaler` also

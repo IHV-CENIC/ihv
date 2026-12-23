@@ -265,11 +265,12 @@ done.
   the watch findings. Wait: our approval to start.
   [Plan](tmp/tasks/k8s/version-audit-1222/README.md#plan)
 
-- [WAIT] Make each alert one email thread and one Slack thread. A recovery mail now has another
+- [/] Make each alert one email thread and one Slack thread. A recovery mail now has another
   subject than its failure, such as `... failed exit 1` and `... recovered` from
   `k8s/alerting/notification.py`, so Gmail splits them. Some different alerts share one
-  subject, so they stack in one thread. The code, the readable subjects, and their rollouts are
-  done. Wait: our Slack app token.
+  subject, so they stack in one thread. The code, the readable subjects, the Slack app, and
+  their rollouts are done. The sender names and the recovered marks (`reactions:write`) are
+  next.
   - [x] Reuse the subject of the first notification of an alert on each repeat and on its
         recovery. Send `In-Reply-To` and `References` with the first `Message-ID`, because
         Gmail threads on the subject and these headers. The transition record keeps the thread
@@ -285,9 +286,17 @@ done.
         token with `chat:write` and the `ts` of the first post. With `SLACK_BOT_TOKEN` set, the
         sender now posts through `chat.postMessage` and keeps the thread `ts`.
         [Slack](tmp/tasks/k8s/alert-threads-1222/README.md#slack)
-  - [WAIT] Create the Slack app, and add its bot token as `SLACK_BOT_TOKEN` to the
-    `ihv-failure-slack` Secrets in `ihv-cenic` and `nrp-thingsboard`. Follow "Slack threads" in
-    `k8s/FAILURE_LOGGING_IMPLEMENTATION.md`. Wait: our Slack app and its token.
+  - [x] Create the Slack app, and add its bot token as `SLACK_BOT_TOKEN` to the
+        `ihv-failure-slack` Secrets in `ihv-cenic` and `nrp-thingsboard`. Follow "Slack
+        threads" in `k8s/FAILURE_LOGGING_IMPLEMENTATION.md`. We added the token on December 23
+        with the scopes `chat:write`, `chat:write.customize`, `chat:write.public`,
+        `reactions:write`, `channels:read`, and `groups:read`. `SLACK_ALERT_CHANNEL` holds the
+        channel ID since 02:10 UTC. Validation pairs at 02:09 and 02:10 UTC each showed the
+        recovery as a reply in the thread of its failure.
+  - [/] Give each bot post a sender name from the subject labels and an icon for its kind
+    (`chat:write.customize`). A recovery adds the `:white_check_mark:` reaction to the first
+    post of its thread, and a new failure in that thread removes it (`reactions:write`). Then
+    publish the failure runtime, send a validation pair, and roll it out.
   - [x] Roll out the new sender in failure runtime `4b7e7e8e` to the CronJobs of this
         repository and the mcp repository, and to the Mac external monitor and archive
         watchdog. We applied it on December 22 from 22:20 to 22:25 UTC, after the probes and a
