@@ -1,3 +1,0 @@
-2026-12-22T09:32:01.498209647Z nvidia driver modules are not yet loaded, invoking runc directly
-2026-12-22T09:32:02.448919301Z Failure alert suppressed; external-deadman/chirpstack-archive-watchdog is already failing.
-2026-12-22T09:32:02.509710036Z {"details": {"ageSeconds": 23.616009, "failedChecks": ["service-state-backup"], "maximumAgeSeconds": 180.0, "observedAt": "2026-12-22T09:31:38.673143Z", "receivedAt": "2026-12-22T09:31:38.722051+00:00", "watchdogHealthy": false, "watchdogId": "chirpstack-archive"}, "healthy": false, "reason": "latest cluster-received Mac Studio watchdog heartbeat is 23.6s old (limit 180s); Mac watchdog reports failure: service-state-backup"}

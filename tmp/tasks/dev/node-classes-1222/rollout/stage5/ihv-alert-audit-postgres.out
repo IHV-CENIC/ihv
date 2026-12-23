@@ -1,3 +1,0 @@
-2026-12-22T21:02:49Z apply Cluster ihv-cenic/ihv-alert-audit-postgres
-cluster.postgresql.cnpg.io/ihv-alert-audit-postgres configured
-2026-12-22T21:07:03Z healthy Cluster ihv-cenic/ihv-alert-audit-postgres: Cluster in healthy state; ihv-alert-audit-postgres-1,2026-12-22T21:05:58Z,true,k8s-chase-ci-01.calit2.optiputer.net 

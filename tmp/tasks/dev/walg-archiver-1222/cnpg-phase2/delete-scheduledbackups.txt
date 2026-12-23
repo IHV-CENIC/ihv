@@ -1,5 +1,0 @@
-scheduledbackup.postgresql.cnpg.io "ihv-alert-audit-postgres-base-daily" deleted from ihv-cenic namespace
-scheduledbackup.postgresql.cnpg.io "label-studio-postgres-base-daily" deleted from ihv-cenic namespace
-scheduledbackup.postgresql.cnpg.io "map-postgis-west-base-daily" deleted from ihv-cenic namespace
-scheduledbackup.postgresql.cnpg.io "thingsboard-native-postgres-base-daily" deleted from nrp-thingsboard namespace
-11:34:12Z

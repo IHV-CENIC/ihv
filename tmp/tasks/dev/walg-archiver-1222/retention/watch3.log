@@ -1,7 +1,0 @@
-07:00:51 label-studio-postgres-walg-retention-qual3-0659: SuccessCriteriaMet Complete
-07:00:54 ihv-alert-audit-postgres-walg-retention-qual3-0659: SuccessCriteriaMet Complete
-07:00:58 cvat-postgres-walg-retention-qual3-0659: SuccessCriteriaMet Complete
-07:02:03 map-postgis-west-walg-retention-qual3-0659: SuccessCriteriaMet Complete
-07:02:07 thingsboard-native-postgres-walg-retention-qual3-0659: SuccessCriteriaMet Complete
-07:05:12 thingsboard-timescaledb-walg-retention-qual3-0659: FailureTarget Failed
-07:06:12 all done

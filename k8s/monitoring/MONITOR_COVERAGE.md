@@ -263,7 +263,7 @@ On December 12, 2026 a rule-engine Pod refused LoRaWAN messages for 40 hours whi
 stayed ready. The sink check now fails about 15 minutes after the first refused attempt. The
 freshness alert fires about 35 minutes after the last stored reading. At the December 12 rate,
 the rule-engine alert fires about 11 minutes after a Pod starts to fail messages. See
-[the delivery alert record](../../tmp/tasks/sensors/lorawan-delivery-alerts-1214/README.md).
+[the delivery alert record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/e9b2efb4adfc/tmp/tasks/sensors/lorawan-delivery-alerts-1214/README.md).
 
 ## External failure-domain checks
 

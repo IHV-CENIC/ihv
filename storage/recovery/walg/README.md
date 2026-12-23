@@ -1,8 +1,9 @@
 # WAL-G archiver
 
 We archive the WAL of a PostgreSQL primary with WAL-G from our namespace. No database restart
-is necessary. The [qualification](../../../tmp/tasks/dev/walg-archiver-1222/README.md) on
-December 22 covered failover, a receiver outage past the slot cap, and restores.
+is necessary. The
+[qualification](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/e9b2efb4adfc/tmp/tasks/dev/walg-archiver-1222/README.md)
+on December 22 covered failover, a receiver outage past the slot cap, and restores.
 
 | Part      | What it does                                                                                                                   |
 | --------- | ------------------------------------------------------------------------------------------------------------------------------ |
@@ -135,5 +136,5 @@ library, so the collation and the index order stay the same. Where that image ca
 use the image that [Retention](#retention) names for the archive. The `ihv-wal-g` image runs
 PostgreSQL 18 on a newer C library. On December 22 it restored CVAT PostgreSQL West for a drill
 that compared row counts, with a collation version warning. The qualification
-[`render.py`](../../../tmp/tasks/dev/walg-archiver-1222/qual/render.py) writes an example
-restore Job.
+[`render.py`](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/e9b2efb4adfc/tmp/tasks/dev/walg-archiver-1222/qual/render.py)
+writes an example restore Job.

@@ -1,4 +1,0 @@
-{"check": "slot", "ok": false, "detail": "slot no_such_slot does not exist on the primary"}
-{"check": "backup", "ok": false, "detail": "newest base_00000003000000000000003D finished 2026-12-22T01:48:46.684000+00:00 age 744 s"}
-{"check": "wal-verify", "ok": true, "detail": "integrity OK timeline OK from base_00000003000000000000003D"}
-command terminated with exit code 1

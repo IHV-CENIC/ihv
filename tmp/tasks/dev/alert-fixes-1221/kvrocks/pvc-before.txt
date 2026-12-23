@@ -1,1 +1,0 @@
-cvat-kvrocks-data-cvat-kvrocks-0 uid=dd368c29-b8cc-49c2-ae88-dddb911a4535 phase=Bound sc=rook-ceph-block size=20Gi

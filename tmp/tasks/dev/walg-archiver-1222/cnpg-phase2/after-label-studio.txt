@@ -1,7 +1,0 @@
-CHECKPOINT
-switched_from=000000010000000000000026
-time=2026-12-22T11:35:39Z cluster=ihv-cenic/label-studio-postgres primary=label-studio-postgres-1
-pod_uid=c047f0ff-b0e3-4bf5-804d-70926f9b5861 created=2026-12-21T04:31:08Z node=k8s-a100-01.suncorridor.org restarts=0
-phase=Cluster in healthy state backup_set=
-postmaster_start=2026-12-21 04:31:24.604275+00 archived=41 last_archived=000000010000000000000026 last_archived_time=2026-12-22 11:35:37.562738+00 failed=0 last_failed_time=-
-current_wal=000000010000000000000027 pg_wal_files=35 ready_files=0 wal_keep_size=512MB

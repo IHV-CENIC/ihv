@@ -20,7 +20,7 @@ ODM 3.6.2 OpenSfM holds the camera positions to GPS in bundle adjustment, but it
 camera rotation. Its pan and roll priors measure the compass direction of the viewing axis.
 Both give 0 when that axis is vertical, so they cannot hold the heading of a nadir shot. On the
 August 7 B North trial, the headings drifted a median of 20.8° from the DJI tags
-([heading check](../../../tmp/tasks/map/aug7-heading-check-1221/README.md)).
+([heading check](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/e9b2efb4adfc/tmp/tasks/map/aug7-heading-check-1221/README.md)).
 
 `ihv_rotation_prior.py` mirrors the native C++ bundle in Python. It adds one quadratic term for
 each shot with OPK metadata, which ties the shot to its OPK rotation. The term is a relative
@@ -29,7 +29,7 @@ camera-to-world rotation, so the term holds the inverse of that rotation at the 
 rotation of the OPK. Until December 22 the term had the opposite sign. A nadir rotation equals
 its own inverse, so nadir shots were held correctly, but the prior pulled each oblique shot to
 a mirrored attitude
-([oblique trials](../../../tmp/tasks/map/catalog-quality-1222/README.md#oblique-trials)).
+([oblique trials](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/e9b2efb4adfc/tmp/tasks/map/catalog-quality-1222/README.md#oblique-trials)).
 
 To turn the prior on, set a standard deviation in degrees in the Job environment:
 
@@ -58,7 +58,7 @@ The catalog pose trials embed the same files.
 
 Both commands of `pose_gate.py` write their record and exit 0, and the caller reads `gate_pass`
 or `straightforward`. The limits of a straightforward correction and their evidence are in the
-[port plan](../../../tmp/tasks/map/odm-production-port-1222/README.md#limits-of-a-straightforward-correction).
+[port plan](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/e9b2efb4adfc/tmp/tasks/map/odm-production-port-1222/README.md#limits-of-a-straightforward-correction).
 
 ## Checks
 

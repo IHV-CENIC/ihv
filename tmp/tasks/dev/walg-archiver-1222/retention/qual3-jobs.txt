@@ -1,6 +1,0 @@
-ihv-cenic label-studio-postgres-walg-retention-qual3-0659
-ihv-cenic ihv-alert-audit-postgres-walg-retention-qual3-0659
-ihv-cenic cvat-postgres-walg-retention-qual3-0659
-ihv-cenic map-postgis-west-walg-retention-qual3-0659
-nrp-thingsboard thingsboard-native-postgres-walg-retention-qual3-0659
-nrp-thingsboard thingsboard-timescaledb-walg-retention-qual3-0659

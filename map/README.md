@@ -15,10 +15,10 @@ The active regional copies are `map-postgis-east-recovery-20261116` and
 service names and TLS identities. The West writer remains on timeline 10. On December 18 we
 archived the six claims of the October 12 copies and of the old West replica `map-postgis-west`
 to West S3. We then deleted those Clusters. See the
-[retirement record](../tmp/tasks/dev/pin-owners-1216/README.md#old-map-database-objects-retired-december-18).
+[retirement record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/e9b2efb4adfc/tmp/tasks/dev/pin-owners-1216/README.md#old-map-database-objects-retired-december-18).
 We also archived the native `map-postgis-data` claim and the original East and Pacific claims
 to West S3. We deleted all 5 claims after their archives passed both checks. See the
-[claim record](../tmp/tasks/dev/pin-owners-1216/README.md#retained-claims-without-a-database-december-18).
+[claim record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/e9b2efb4adfc/tmp/tasks/dev/pin-owners-1216/README.md#retained-claims-without-a-database-december-18).
 Never route clients to a retained claim or reuse one without a separate recovery task.
 Protected logical exports and native restores preserve both histories. The guarded history
 repair restores missing terminal Dagster records and raw sensor rows while preserving newer
@@ -49,7 +49,7 @@ backfills, and reconciliations run as bounded Kubernetes Jobs.
 Cluster `map-postgis-west` was the original West writer until the October 2 recovery. We
 archived its claims to S3 and deleted it on December 18. Later that day we deleted its client
 quarantine NetworkPolicy, which then selected no Pod. See the
-[retirement record](../tmp/tasks/dev/pin-owners-1216/README.md#old-map-database-objects-retired-december-18)
+[retirement record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/e9b2efb4adfc/tmp/tasks/dev/pin-owners-1216/README.md#old-map-database-objects-retired-december-18)
 and the
 [recovery record](../k8s/monitoring/incidents/2026-10-02-map-stac-readonly-recovery.md).
 

@@ -1,6 +1,0 @@
-NAME                       HOSTS                                      SVC
-ihv-influx-public-api      nrp-thingsboard-influxdb.nrp-nautilus.io   ihv-influx-public-api
-influxdb-proxy-ingress     nrp-thingsboard-influxdb.nrp-nautilus.io   influxdb-proxy
-tb-ingress                 tb.nrp-nautilus.io                         thingsboard-native-staging
-thingsboard-ingress        thingsboard.nrp-nautilus.io                thingsboard-native-staging
-thingsboard-mqtt-ingress   mqtt.nrp-nautilus.io                       thingsboard-native-mqtt

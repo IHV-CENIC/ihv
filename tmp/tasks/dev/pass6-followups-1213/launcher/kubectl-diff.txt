@@ -1,4 +1,0 @@
--          value: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/cvat-semantic-launcher@sha256:19e7f9c9bcf8d2e99f698b861757379c6f90e2bce20fed22bc532e57aa2cabba
-+          value: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/cvat-semantic-launcher@sha256:5c4073b0a8490de2bca68cb729b05c2f842cea264666125907f38d2cae772419
--        image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/cvat-semantic-launcher@sha256:19e7f9c9bcf8d2e99f698b861757379c6f90e2bce20fed22bc532e57aa2cabba
-+        image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/cvat-semantic-launcher@sha256:5c4073b0a8490de2bca68cb729b05c2f842cea264666125907f38d2cae772419

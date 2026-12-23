@@ -1,2 +1,0 @@
-{"name":"splat-caspar-native-94977","resources":{"cpu":"1","ephemeral-storage":"1Gi","memory":"2Gi","nvidia.com/gpu":"1"},"volumes":[{"emptyDir":{"sizeLimit":"512Mi"},"name":"scratch"}],"node":["k8s-chase-ci-10.calit2.optiputer.net"]}
-{"name":"splat-caspar-cache-94977","resources":{"cpu":"100m","ephemeral-storage":"512Mi","memory":"512Mi"},"volumes":null,"node":["k8s-chase-ci-10.calit2.optiputer.net"]}

@@ -1,1 +1,0 @@
-StatefulSet nrp-thingsboard/influxdb-standby: 1 hostname lists set to the registry

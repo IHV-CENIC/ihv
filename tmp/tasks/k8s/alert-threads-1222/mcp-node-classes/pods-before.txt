@@ -1,3 +1,0 @@
-NAME                       READY   STATUS    RESTARTS   AGE   IP              NODE                              NOMINATED NODE   READINESS GATES
-ihv-mcp-6d5779fc9b-hq8dx   1/1     Running   0          46h   10.244.25.142   nautilus-it-cpu13.fullerton.edu   <none>           <none>
-qdrant-0                   1/1     Running   0          46h   10.244.25.155   nautilus-it-cpu13.fullerton.edu   <none>           <none>

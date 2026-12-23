@@ -1,4 +1,0 @@
-{"failsafe_mode":true,"slots":{"ihv_timescaledb_east":{"type":"physical"},"ihv_timescaledb_pacific":{"type":"physical"}}}
-{"parameters":{"max_slot_wal_keep_size":"4096"},"version":"16"}
-1
-{"PostgresClusterStatus":"Running"}

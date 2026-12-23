@@ -1,8 +1,0 @@
-2026-12-23T00:27:55Z apply from mcp 243f4be: statefulset/qdrant and cronjob/ihv-reference-ingest-nightly configured, others unchanged
-2026-12-23T00:28:50Z rollout status: partitioned roll out complete, qdrant-0 Ready on nautilus-it-cpu13.fullerton.edu
-second kubectl diff: qdrant rc=0, reference-ingest-cronjob rc=0
-live host counts: statefulset/qdrant 36, cronjob/ihv-reference-ingest-nightly 29
-qdrant from the API Pod: ihv_chunks green 19923 points
-API Pod ihv-mcp-6d5779fc9b-hq8dx: not restarted, restartCount 0, ready true, same node as qdrant-0
-API in-Pod calls with the Pod's key: /health 200, /search 200 with 3 hits in 1.3 s
-smoke_mcp_sse.py in the Pod: 401 on /health, because the script sends no API key

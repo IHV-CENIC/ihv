@@ -1,2 +1,0 @@
-deployment "map-dagster-daemon" successfully rolled out
-deployment "map-dagster-webserver" successfully rolled out

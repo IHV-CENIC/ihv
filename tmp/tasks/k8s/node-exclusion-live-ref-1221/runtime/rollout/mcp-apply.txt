@@ -1,3 +1,0 @@
-APPLIED k8s/mcp-gpu.yaml: CronJob ihv-cenic/ihv-mcp-restart: cronjob.batch/ihv-mcp-restart configured
-APPLIED k8s/qdrant.yaml: CronJob ihv-cenic/qdrant-restart: cronjob.batch/qdrant-restart configured
-05:42:48

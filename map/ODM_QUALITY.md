@@ -195,7 +195,7 @@ The `pose_recipe` field of an approved entry, `auto`, `on`, or `off`, changes th
 one set after our review. The processor stops with exit 91 when the heading correction is not
 straightforward, with exit 90 when the gate fails, and with exit 92 when the dense stages
 change the sparse reconstruction. The
-[port plan](../tmp/tasks/map/odm-production-port-1222/README.md#limits-of-a-straightforward-correction)
+[port plan](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/e9b2efb4adfc/tmp/tasks/map/odm-production-port-1222/README.md#limits-of-a-straightforward-correction)
 records the limits and their evidence.
 
 Multispectral jobs process aligned bands together and retain

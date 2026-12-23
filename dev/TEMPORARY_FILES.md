@@ -3,7 +3,13 @@
 Keep generated reports, task records, logs, captures, and historical data under `tmp/`. All
 files that remain there stay local, ignored, and untracked. Links into `tmp/` refer to local
 records and are unavailable in a fresh checkout. Keep health evidence under
-`tmp/ihv-health-evidence/`.
+`tmp/ihv-health-evidence/`. The same rules apply to the scratchpad folders of agent sessions
+outside the repository.
+
+Git tracks no file under `tmp/`. Do not add one with `git add -f`.
+`tests/dev/test_project_layout.py` fails when Git tracks a file there. A tracked document that
+must show evidence in a fresh checkout states the facts itself, or links to evidence in its
+owner folder.
 
 ## Task documents
 
@@ -16,6 +22,8 @@ Record current requirements in the project TODO. Put completion history in the c
 Keep maintained setup, usage, architecture, and recovery guidance with its project owner.
 Promote reusable code to its direct owner with explicit inputs and existing validation. Keep
 incident-specific commands, resource identities, and captured manifests as historical data.
+When a second task needs a script that an earlier task wrote, move the script to its owner with
+parameters and a test. Do not copy it into the new task folder.
 
 Tests must read required snapshots from `tests/fixtures/`, not from the local scratch tree.
 Runtime build inputs belong with their runtime owner. Preserve captured fixture bytes and

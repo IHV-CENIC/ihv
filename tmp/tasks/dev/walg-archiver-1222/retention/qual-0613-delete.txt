@@ -1,6 +1,0 @@
-job.batch "label-studio-postgres-walg-retention-qual-0613" deleted from ihv-cenic namespace
-job.batch "ihv-alert-audit-postgres-walg-retention-qual-0613" deleted from ihv-cenic namespace
-job.batch "cvat-postgres-walg-retention-qual-0613" deleted from ihv-cenic namespace
-job.batch "map-postgis-west-walg-retention-qual-0613" deleted from ihv-cenic namespace
-job.batch "thingsboard-native-postgres-walg-retention-qual-0613" deleted from nrp-thingsboard namespace
-job.batch "thingsboard-timescaledb-walg-retention-qual-0613" deleted from nrp-thingsboard namespace

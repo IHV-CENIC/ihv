@@ -1,1 +1,0 @@
-cvat-kvrocks-0 uid=3e9320dc-064d-4aed-88a5-5757620cca68 node=k8s-chase-ci-01.calit2.optiputer.net phase=Running ready=true restarts=0 start=2026-12-21T23:03:02Z

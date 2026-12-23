@@ -14,7 +14,9 @@ We commit and push straight to `main`. The remote `origin` is
 - A tracked file is ours. Lint and format read every tracked file, as the README section on
   [common commands](README.md#common-commands) explains.
 - `.gitignore` keeps local output out of Git, such as environments, dependencies, and runtime
-  data. It also ignores `tmp/`, so add a task record with `git add -f`.
+  data. It also ignores `tmp/`. Task records, logs, and captures in `tmp/` stay local, as
+  [dev/TEMPORARY_FILES.md](dev/TEMPORARY_FILES.md) says. Do not track a file there with
+  `git add -f`. `tests/dev/test_project_layout.py` fails when Git tracks a file under `tmp/`.
 - `.gitattributes` marks imported files with `ihv-lint-exclude`. Lint and format skip a marked
   file. Git skips whitespace checks on `.patch` files.
 - Do not commit secrets, such as `.env` files, credentials, kubeconfigs, or tokens. See
@@ -23,8 +25,9 @@ We commit and push straight to `main`. The remote `origin` is
 ## One commit for each task
 
 1. Put each completed task in one commit. The commit holds the code, the tests, and the
-   records: the `TODO.md` status, a `CHANGELOG.md` entry, and the task record under
-   `tmp/tasks/`.
+   records: the `TODO.md` status and a `CHANGELOG.md` entry. The task record under `tmp/tasks/`
+   stays local. Before the commit, move reusable code and durable evidence out of `tmp/`, as
+   the [promotion rules](dev/TEMPORARY_FILES.md#promotion) say.
 2. Write the subject as one sentence in the imperative mood that states the result, without a
    final period. An example is `Keep held-file times when a hold folder cannot be listed`.
 3. Add a body only when the reason is not clear from the subject and the records.

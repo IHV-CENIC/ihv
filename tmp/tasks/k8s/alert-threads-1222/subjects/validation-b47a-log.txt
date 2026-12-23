@@ -1,2 +1,0 @@
-Failure alert sent to <address>,<address>,<address>.
-Recovery alert sent to <address>,<address>,<address>.

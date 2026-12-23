@@ -2,6 +2,14 @@
 
 ## 2026-12-22
 
+- Git no longer tracks files under `tmp/`, as [dev/TEMPORARY_FILES.md](dev/TEMPORARY_FILES.md)
+  has said since October. GIT.md asked for each task record with `git add -f` from December 19,
+  and sessions then also added their logs and captures. Git tracked 1,546 files there, and
+  1,133 of them came after December 19. The files stay on disk.
+  `tests/dev/test_project_layout.py` now fails when Git tracks a file under `tmp/`, so the count
+  cannot grow back, as it did after the October cleanup. Nine docs that linked to a tracked
+  record now link to it at commit `e9b2efb4adfc`.
+
 - `python3 -m dev.tools.shared_commit` commits our own changes from a private index in the
   shared checkout. It takes whole paths, and only the hunks of `TODO.md` and `CHANGELOG.md`
   whose changed lines contain a given text. It runs the pre-commit hook, moves `main` with a

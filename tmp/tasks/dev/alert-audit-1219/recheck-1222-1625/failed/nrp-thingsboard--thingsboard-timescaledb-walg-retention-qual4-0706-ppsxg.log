@@ -1,2 +1,0 @@
-2026-12-21T23:12:01.005065919-08:00 {"step": "plan", "ok": false, "error": "TimeoutExpired: Command '['wal-g', 'backup-list', '--detail', '--json']' timed out after 300 seconds"}
-Error from server (BadRequest): container "restore" in pod "thingsboard-timescaledb-walg-retention-qual4-0706-ppsxg" is waiting to start: PodInitializing

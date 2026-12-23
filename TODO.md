@@ -69,7 +69,10 @@ done.
   - [x] Add `python3 -m dev.tools.shared_commit`, which commits our own changes from a private
         index. From December 2 to 22, seven sessions ran its Git steps by hand about 700 times
         and wrote about 2,000 inline scripts to edit `TODO.md` and `CHANGELOG.md`.
-  - [ ] Untrack the files that Git tracks in `tmp/`, and fail the tests when Git tracks one.
+  - [x] Untrack the files that Git tracks in `tmp/`, and fail the tests when Git tracks one.
+        Git tracked 1,546 task files there, 1,133 of them added after GIT.md asked for
+        `git add -f` on December 19. The files stay on disk.
+        `tests/dev/test_project_layout.py` now fails when Git tracks a file under `tmp/`.
   - [ ] Promote the code that tasks copied from each other to its owner, with parameters and
         tests.
   - [ ] Add a command that reports stale content in `tmp/` and in the session scratchpads.

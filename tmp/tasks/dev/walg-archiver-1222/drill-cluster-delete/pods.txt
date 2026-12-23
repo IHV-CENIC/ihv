@@ -1,2 +1,0 @@
-NAME                                    NODE                  STARTED                PHASE
-ihv-alert-audit-wal-restore-1211-r2-1   usra-sti-02.uah.edu   2026-12-11T18:37:16Z   Running

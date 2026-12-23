@@ -175,7 +175,7 @@ The November 28 rollout set the East and Pacific standby requests and limits to 
 native fixture on the deployed image verified WAL replay, promotion, and warm reads at the new
 limit. Both regional Pods recovered on their original claims. Their effective shared buffers
 are 2,457 MiB. The West writer reports two streaming receivers. See the
-[qualification and rollout](../../../tmp/tasks/dev/database-sizing-0121-lACr1W/README.md).
+[qualification and rollout](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/e9b2efb4adfc/tmp/tasks/dev/database-sizing-0121-lACr1W/README.md).
 
 On November 29, the East and Pacific standby requests and limits fell to 10 GiB. The promotion
 fixture peaked at 5.73 GiB with zero OOM events. Both restarted on their original claims and
