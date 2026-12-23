@@ -2,6 +2,10 @@
 
 ## 2026-12-23
 
+- The Splat scene resource tests give each submitter and runner subprocess 120 s, in place of
+  10 to 30 s. In pipeline 99752 two cases that take 1.3 s on our Mac reached their 20 s limit
+  on the NRP runner, where these cases take 12 to 20 s.
+
 - The WAL-G receiver watch passed at 17:37 UTC on December 23. With a 60 s sender time-out, no
   receiver restarted after the planned database restarts of December 22, and no primary ended a
   `wal-g` walsender.

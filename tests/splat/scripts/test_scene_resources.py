@@ -19,6 +19,10 @@ from tests.support.shell_script_test_support import write_executable
 
 ROOT = Path(__file__).resolve().parents[3]
 FIXTURE = ROOT / "tests/fixtures/splat-scene-resources.json"
+# A hang guard for each submitter and runner subprocess. The NRP test job runs these 10 to 15
+# times slower than our Mac. On December 23 two cases that take 1.3 s on the Mac reached a 20 s
+# limit in pipeline 99752.
+SUBPROCESS_TIMEOUT = 120
 PROFILES = {
     "alpha": {
         "COLMAP_CPU_REQUEST": "2",
@@ -144,7 +148,7 @@ def capture_scene(tmp_path, mode, resources=None, overrides=None, profile_overri
         env=env,
         text=True,
         capture_output=True,
-        timeout=20,
+        timeout=SUBPROCESS_TIMEOUT,
     )
     assert result.returncode == 0, result.stderr
 
@@ -164,7 +168,7 @@ def capture_scene(tmp_path, mode, resources=None, overrides=None, profile_overri
             env=runner_env,
             text=True,
             capture_output=True,
-            timeout=10,
+            timeout=SUBPROCESS_TIMEOUT,
         )
         assert result.returncode == 0, result.stderr
     result_jobs = {}
@@ -368,7 +372,7 @@ def test_server_render_only_is_read_only_and_honors_stage_selection(tmp_path, co
         env=env,
         capture_output=True,
         text=True,
-        timeout=30,
+        timeout=SUBPROCESS_TIMEOUT,
     )
     assert result.returncode == 0, result.stderr
     runner = pod_spec_of(yaml.safe_load(result.stdout))["containers"][0]
@@ -376,7 +380,11 @@ def test_server_render_only_is_read_only_and_honors_stage_selection(tmp_path, co
     env.update({entry["name"]: entry["value"] for entry in runner["env"]})
     env["READ_ONLY_RENDER"] = "0"
     result = subprocess.run(
-        runner["command"] + runner["args"], env=env, capture_output=True, text=True, timeout=10
+        runner["command"] + runner["args"],
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=SUBPROCESS_TIMEOUT,
     )
     assert result.returncode == 0, result.stderr
     expected = "colmap-sfm" if colmap == "1" else "train-3dgs"
@@ -416,7 +424,7 @@ def test_artifact_upload_preserves_configured_path_arguments(tmp_path):
         env=env,
         text=True,
         capture_output=True,
-        timeout=10,
+        timeout=SUBPROCESS_TIMEOUT,
     )
     assert result.returncode == 0, result.stderr
     uploads = [json.loads(line) for line in calls.read_text().splitlines()]
