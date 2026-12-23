@@ -101,3 +101,26 @@ The node class rollout replaced each receiver Pod from 18:22 to 18:26 UTC on Dec
 ([rollout](../node-classes-1222/README.md#rollout)). The new Pods keep the same `PGOPTIONS`. So
 the watch counts container restarts of the new Pods, and the primary logs cover the whole
 period.
+
+## Interim check at 01:20 UTC on December 23
+
+No primary logged a `wal-g` walsender time-out after 17:36 UTC. The 6 time-outs in the logs of
+the Map PostGIS West and ThingsBoard native primaries ended the walsenders of their own
+CloudNativePG standbys, and 2 of them came at 23:08 UTC in both clusters.
+
+Three of the new receiver Pods restarted, 15 times in all. Each restart came while its database
+restarted for the node class rollout:
+
+| Receiver                   | Restarts | Last end (UTC) | Last error                                 |
+| -------------------------- | -------: | -------------- | ------------------------------------------ |
+| `ihv-alert-audit-postgres` |        7 | 21:06:44       | connection refused on the `-rw` Service    |
+| `label-studio-postgres`    |        7 | 21:11:33       | connection refused on the `-rw` Service    |
+| `map-postgis-west`         |        1 | 19:19:00       | `receive message failed: context canceled` |
+
+The restart counts in Prometheus rose from 21:04 to 21:15 UTC for the two smaller receivers,
+and once at 19:19 for Map PostGIS West. We applied the alert-audit and Label Studio clusters
+near 21:00 UTC, and both were healthy by 21:13. The step at 21:15 is the last container start
+after its back-off, which then stayed up. Map PostGIS West was one of the 9 databases that we
+applied from 18:16 to 19:23 UTC. The earlier time-outs logged `unexpected EOF`, not these
+errors. So these restarts do not count against the watch, and no receiver restarted after 21:15
+UTC.

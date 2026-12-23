@@ -69,8 +69,9 @@ done.
   Map PostGIS West receiver restarted 14 times, and the ThingsBoard native receiver 3 times,
   after the CloudNativePG `wal_sender_timeout` of 5 s. A test showed that WAL-G 3.0.10 sends
   `PGOPTIONS`. At 17:36 UTC we gave the walsender of each of the six archives 60 s, and each
-  new receiver reads `1min`. Wait: no receiver restart and no `wal-g` sender time-out until
-  17:37 UTC on December 23.
+  new receiver reads `1min`. At 01:20 UTC on December 23 no primary had logged a `wal-g`
+  time-out, and each receiver restart came during a planned database restart. Wait: no receiver
+  restart and no `wal-g` sender time-out until 17:37 UTC on December 23.
   [Test and rollout](tmp/tasks/dev/walg-sender-timeout-1222/README.md)
 
 - [WAIT] Build the node exclusion profiles from node classes. Each node gets a class: Unusable,
