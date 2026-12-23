@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-23
+
+- Each failure and recovery alert posts to Slack as Slack blocks in place of one block of plain
+  text, as the digest does since December 22. A failure has a header with the status, the exit
+  code, and the title. A context line gives the severity, the Pacific time, the target, and the
+  Pod. The reason follows as plain text, so Slack reads no mention or markup in it. A last
+  block gives the JSON details of the alert, such as the labels of a Prometheus alert, with one
+  line for each key. A recovery is one bold status line and a context line. Captured stderr
+  stays out of Slack. The new module `k8s/alerting/slack_blocks.py` lays out each Slack post,
+  also the digest. The email keeps its text.
+
 ## 2026-12-22
 
 - The CI pods of our project runner prefer West and can run in each US region, and they wait up

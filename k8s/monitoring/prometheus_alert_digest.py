@@ -35,6 +35,7 @@ from zoneinfo import ZoneInfo
 from common.config.environment import text_env
 from k8s.alerting.state_runtime import load_transition_state
 from k8s.alerting.send_digest import AlertDigest, send_digest
+from k8s.alerting.slack_blocks import MAX_BLOCKS, SECTION_CHARACTERS, code, escape
 from k8s.monitoring import prometheus_alert_history, prometheus_alert_query
 from k8s.monitoring.prometheus_alert_contract import IMMEDIATE_SEVERITY
 from k8s.monitoring.prometheus_alert_scope import AlertScope
@@ -311,22 +312,6 @@ def render_digest(
     return DIGEST_TITLE, "\n".join(lines)
 
 
-SLACK_SECTION_CHARACTERS = 3000
-SLACK_MAX_BLOCKS = 50
-
-
-def _slack_escape(text: str) -> str:
-    """Escape the three characters that Slack mrkdwn reads as markup."""
-
-    return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-
-
-def _slack_code(text: str) -> str:
-    """Return text as Slack inline code. A backtick in it becomes a quote."""
-
-    return f"`{_slack_escape(text).replace('`', "'")}`"
-
-
 def _slack_time(moment: datetime, end: datetime) -> str:
     """Return a Pacific clock time, with the date when it is not the date of ``end``."""
 
@@ -341,11 +326,9 @@ def _slack_row(row: DigestRow, end: datetime) -> str:
 
     labels = row.target_labels
     if len(labels) == 1:
-        target = _slack_code(f"{row.namespace}/{labels[0][1]}")
+        target = code(f"{row.namespace}/{labels[0][1]}")
     else:
-        target = " ".join(
-            [_slack_code(row.namespace)] + [_slack_code(f"{k}={v}") for k, v in labels]
-        )
+        target = " ".join([code(row.namespace)] + [code(f"{k}={v}") for k, v in labels])
     start = ("before " if row.started_before else "") + _slack_time(row.first_start, end)
     if row.still_firing:
         when = f":red_circle: {target}  since {start}"
@@ -374,7 +357,7 @@ def _slack_critical(critical_now: Mapping[str, int] | None) -> str:
     if not total:
         return "Critical now: 0"
     names = ", ".join(f"{name} {count}" for name, count in sorted(critical_now.items()))
-    return f":rotating_light: Critical now: *{total}* ({_slack_escape(names)})"
+    return f":rotating_light: Critical now: *{total}* ({escape(names)})"
 
 
 def render_slack_digest(
@@ -455,9 +438,9 @@ def render_slack_digest(
         name = group[0].alertname
         summary = group[0].summary
         lines = [
-            f"*{_slack_escape(summary)}*  ·  {len(group)}  ·  {_slack_code(name)}"
+            f"*{escape(summary)}*  ·  {len(group)}  ·  {code(name)}"
             if summary
-            else f"*{_slack_escape(name)}*  ·  {len(group)}"
+            else f"*{escape(name)}*  ·  {len(group)}"
         ]
         lines += [
             _slack_row(row, window.end)
@@ -465,8 +448,8 @@ def render_slack_digest(
         ]
         text = ""
         for line in lines:
-            line = line[:SLACK_SECTION_CHARACTERS]
-            if text and len(text) + 1 + len(line) > SLACK_SECTION_CHARACTERS:
+            line = line[:SECTION_CHARACTERS]
+            if text and len(text) + 1 + len(line) > SECTION_CHARACTERS:
                 sections.append({"type": "section", "text": {"type": "mrkdwn", "text": text}})
                 last_of.append("")
                 text = line
@@ -474,7 +457,7 @@ def render_slack_digest(
                 text = f"{text}\n{line}" if text else line
         sections.append({"type": "section", "text": {"type": "mrkdwn", "text": text}})
         last_of.append(name)
-    room = SLACK_MAX_BLOCKS - len(blocks)
+    room = MAX_BLOCKS - len(blocks)
     if len(sections) > room:
         missing = len(ordered) - sum(1 for name in last_of[: room - 1] if name)
         sections = sections[: room - 1] + [

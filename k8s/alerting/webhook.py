@@ -13,6 +13,8 @@ Two more scopes give each bot post more signs. With ``chat:write.customize``, ea
 a sender name from the subject labels and an icon for its kind. With ``reactions:write``, a
 recovery marks the first post of its thread with a check mark, and a new failure in that
 thread removes the mark. A mark that fails prints one warning and changes no alert state.
+
+Both Slack routes post the blocks of :mod:`k8s.alerting.slack_blocks`.
 """
 
 from __future__ import annotations
@@ -35,6 +37,7 @@ from k8s.alerting.notification import (
     base_subject,
     select_notification_kind,
 )
+from k8s.alerting.slack_blocks import alert_blocks, alert_text, text_blocks
 from k8s.alerting.state import (
     STATUS_OK,
     previous_status,
@@ -72,10 +75,8 @@ _SLACK_ICONS = {
 }
 _SLACK_USERNAME_CHARACTERS = 80
 _SLACK_ERROR_CODE = re.compile(r"[a-z_]{1,64}")
-_SLACK_BLOCK_CHARACTERS = 3000
 DIGEST_POST_ATTEMPTS = 3
 DIGEST_POST_RETRY_DELAY_SECONDS = 5
-_SLACK_MAX_BLOCKS = 50
 
 
 def _endpoint_timeout(url: str) -> int:
@@ -311,35 +312,6 @@ def _record_slack_thread(
     )
 
 
-def _slack_blocks(text: str) -> list[dict[str, Any]]:
-    """Split plain text into Slack section blocks at line ends where possible."""
-
-    chunks: list[str] = []
-    current = ""
-    for line in text.split("\n"):
-        while len(line) > _SLACK_BLOCK_CHARACTERS:
-            if current:
-                chunks.append(current)
-                current = ""
-            chunks.append(line[:_SLACK_BLOCK_CHARACTERS])
-            line = line[_SLACK_BLOCK_CHARACTERS:]
-        candidate = f"{current}\n{line}" if current else line
-        if len(candidate) > _SLACK_BLOCK_CHARACTERS:
-            chunks.append(current)
-            candidate = line
-        current = candidate
-    if current or not chunks:
-        chunks.append(current)
-    if len(chunks) > _SLACK_MAX_BLOCKS:
-        chunks = chunks[: _SLACK_MAX_BLOCKS - 1] + [
-            "The message is too long for Slack. Read the email for the full text."
-        ]
-    return [
-        {"type": "section", "text": {"type": "plain_text", "text": chunk, "emoji": False}}
-        for chunk in chunks
-    ]
-
-
 def _notify_channel(
     context: AlertMessageContext,
     *,
@@ -387,26 +359,9 @@ def _notify_channel(
                 "pod_name": context.pod_name,
             }
             if channel_name == "slack":
-                text = (
-                    f"{base_subject(context, kind)}\n{kind.upper()}\n"
-                    f"Resource: {context.namespace}/"
-                    f"{context.resource_type}/{context.resource_name}\n"
-                    f"Status: {context.status}\nReason: {context.reason}\n"
-                    f"Exit code: {context.exit_code or 'n/a'}\n"
-                    f"Pod: {context.pod_name or 'n/a'}\nObserved: {context.observed_at}"
-                )
                 payload = {
-                    "text": text,
-                    "blocks": [
-                        {
-                            "type": "section",
-                            "text": {
-                                "type": "plain_text",
-                                "text": text[:3000],
-                                "emoji": False,
-                            },
-                        }
-                    ],
+                    "text": alert_text(context, kind),
+                    "blocks": alert_blocks(context, kind),
                     "mrkdwn": False,
                     "unfurl_links": False,
                     "unfurl_media": False,
@@ -562,7 +517,7 @@ def notify_digest_webhooks(
                 text = f"{subject}\n{headline}"
             payload: dict[str, Any] = {
                 "text": text,
-                "blocks": list(context.slack_blocks) or _slack_blocks(text),
+                "blocks": list(context.slack_blocks) or text_blocks(text),
                 "mrkdwn": False,
                 "unfurl_links": False,
                 "unfurl_media": False,

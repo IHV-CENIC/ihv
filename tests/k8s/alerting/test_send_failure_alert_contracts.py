@@ -20,9 +20,11 @@ def test_notification_policy_is_direct_without_command_exports() -> None:
 
     assert notification.__all__ == [
         "AlertMessageContext",
+        "alert_headline",
         "base_subject",
         "build_message",
         "opened_at",
+        "read_details",
         "select_notification_kind",
         "status_reason",
     ]

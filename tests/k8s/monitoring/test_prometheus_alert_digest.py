@@ -10,6 +10,7 @@ from typing import Any
 import pytest
 
 from k8s.alerting import audit
+from k8s.alerting import slack_blocks
 from k8s.alerting import smtp
 from k8s.alerting import webhook
 from k8s.monitoring import prometheus_alert_digest as digest
@@ -287,12 +288,12 @@ def test_slack_digest_splits_a_long_type_and_keeps_the_block_limit() -> None:
     blocks = digest.render_slack_digest(long_type, window=WINDOW, critical_now={})
     sections = _sections(blocks)
     assert len(sections) > 1
-    assert all(len(text) <= digest.SLACK_SECTION_CHARACTERS for text in sections)
+    assert all(len(text) <= slack_blocks.SECTION_CHARACTERS for text in sections)
     assert sum(text.count("\n• ") + text.startswith("• ") for text in sections) == 80
 
     many_types = [_row(f"IHVAlert{index:02d}") for index in range(60)]
     blocks = digest.render_slack_digest(many_types, window=WINDOW, critical_now={})
-    assert len(blocks) == digest.SLACK_MAX_BLOCKS
+    assert len(blocks) == slack_blocks.MAX_BLOCKS
     assert blocks[-1] == {
         "type": "context",
         "elements": [{"type": "mrkdwn", "text": "15 more alert types are in the email."}],

@@ -121,14 +121,15 @@ def test_a_bot_token_posts_each_incident_as_one_slack_thread(
     first, recovery, refire = slack.payloads
     assert first["channel"] == "C0TEST"
     assert "thread_ts" not in first and "reply_broadcast" not in first
-    assert first["text"].splitlines()[:2] == [
+    assert first["text"].splitlines() == [
         "[CRITICAL][IHV][test] CronJob - Example",
-        "FAILURE",
+        "Failed: CronJob - Example",
     ]
-    assert recovery["text"].splitlines()[:2] == [
+    assert recovery["text"].splitlines() == [
         "[CRITICAL][IHV][test] CronJob - Example",
-        "RECOVERY",
+        "Recovered: CronJob - Example",
     ]
+    assert [first["blocks"][0]["type"], recovery["blocks"][0]["type"]] == ["header", "section"]
     assert (recovery["thread_ts"], recovery["reply_broadcast"]) == ("1700000000.000001", False)
     assert (refire["thread_ts"], refire["reply_broadcast"]) == ("1700000000.000001", True)
     record = _state(tmp_path)["slack"]["resources"][SLACK_KEY]

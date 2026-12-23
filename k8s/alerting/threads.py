@@ -131,8 +131,21 @@ def new_email_thread(
 
     if severity == SEVERITY_WARNING:
         return EmailThread(subject=base_subject)
-    local = opened_at.astimezone(ZoneInfo(THREAD_TIMEZONE))
-    return EmailThread(subject=f"{base_subject} [{local:%b} {local.day} {local:%H:%M %Z}]")
+    return EmailThread(subject=f"{base_subject} [{local_time_label(opened_at)}]")
+
+
+def local_time_label(moment: datetime) -> str:
+    """Return a Pacific date and time, such as ``Dec 22 14:18 PST``, as subjects show it.
+
+    Args:
+        moment: Aware time.
+
+    Returns:
+        The month, day, clock time, and zone name in :data:`THREAD_TIMEZONE`.
+    """
+
+    local = moment.astimezone(ZoneInfo(THREAD_TIMEZONE))
+    return f"{local:%b} {local.day} {local:%H:%M %Z}"
 
 
 def _within_reopen_window(record: Mapping[str, Any], now: datetime) -> bool:
@@ -250,6 +263,7 @@ __all__ = [
     "EmailThread",
     "Severity",
     "continues_thread",
+    "local_time_label",
     "new_email_thread",
     "plan_email_thread",
     "slack_thread_ts",

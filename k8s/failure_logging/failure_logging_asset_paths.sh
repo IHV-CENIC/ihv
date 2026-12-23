@@ -22,6 +22,7 @@ k8s/alerting/threads.py
 k8s/alerting/titles.py
 k8s/alerting/notification.py
 k8s/alerting/delivery.py
+k8s/alerting/slack_blocks.py
 k8s/alerting/webhook.py
 k8s/alerting/send_failure_alert.py
 k8s/alerting/monitor.py

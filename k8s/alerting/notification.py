@@ -33,6 +33,7 @@ from k8s.alerting.titles import alert_title
 
 NotificationKind = Literal["failure", "recovery", "digest"]
 _DIGEST_BODY_LIMIT = 100_000
+_DETAILS_CHARACTERS = 4000
 
 
 @dataclass(frozen=True)
@@ -113,6 +114,24 @@ def select_notification_kind(
     return None
 
 
+def read_details(path_value: str, *, characters: int = _DETAILS_CHARACTERS) -> str:
+    """Return the tail of an optional details file.
+
+    Args:
+        path_value: Optional path of captured stderr or of JSON details.
+        characters: Most characters to return. The email body uses 4000.
+
+    Returns:
+        The last ``characters`` of the stripped file, or an empty string when the path is
+        blank, the file does not exist, or the file has only white space.
+    """
+
+    if not path_value or not Path(path_value).exists():
+        return ""
+    content = Path(path_value).read_text(encoding="utf-8", errors="replace").strip()
+    return content[-characters:]
+
+
 def _details_text(path_value: str) -> str:
     """Return a tail-bounded details block from an optional stderr file.
 
@@ -128,10 +147,28 @@ def _details_text(path_value: str) -> str:
     path = Path(path_value)
     if not path.exists():
         return f"Details file was not found: {path}"
-    content = path.read_text(encoding="utf-8", errors="replace").strip()
-    if not content:
-        return f"Details file was empty: {path}"
-    return content[-4000:]
+    return read_details(path_value) or f"Details file was empty: {path}"
+
+
+def alert_headline(context: AlertMessageContext, notification_kind: NotificationKind) -> str:
+    """Return the first body line, which gives the status in words and the alert title.
+
+    Args:
+        context: Alert identity and exit code.
+        notification_kind: Selected failure or recovery notification. A digest has its title.
+
+    Returns:
+        A line such as ``Failed with exit code 2: CronJob - Example`` or
+        ``Recovered: CronJob - Example``.
+    """
+
+    if notification_kind == "digest":
+        return context.reason
+    title = alert_title(context.resource_type, context.resource_name)
+    if notification_kind == "recovery":
+        return f"Recovered: {title}"
+    exit_code = f" with exit code {context.exit_code}" if context.exit_code else ""
+    return f"Failed{exit_code}: {title}"
 
 
 def base_subject(context: AlertMessageContext, notification_kind: NotificationKind) -> str:
@@ -214,18 +251,14 @@ def build_message(
         context.resource_type,
         context.resource_name,
     )
-    title = alert_title(context.resource_type, context.resource_name)
     if notification_kind == "recovery":
-        headline = f"Recovered: {title}"
         details = "The wrapped command completed successfully."
     else:
-        exit_code = f" with exit code {context.exit_code}" if context.exit_code else ""
-        headline = f"Failed{exit_code}: {title}"
         details = _details_text(context.details_file)
     message.set_content(
         "\n".join(
             [
-                headline,
+                alert_headline(context, notification_kind),
                 "",
                 f"Namespace: {context.namespace}",
                 f"Target: {label}",
@@ -258,9 +291,11 @@ def _digest_text(context: AlertMessageContext) -> str:
 
 __all__ = [
     "AlertMessageContext",
+    "alert_headline",
     "base_subject",
     "build_message",
     "opened_at",
+    "read_details",
     "select_notification_kind",
     "status_reason",
 ]

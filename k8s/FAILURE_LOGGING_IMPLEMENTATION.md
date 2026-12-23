@@ -310,8 +310,8 @@ holds the rules, and `k8s/alerting/delivery.py` applies them.
   Prometheus warning digest uses the subject `[WARNING][IHV][Prometheus] Alert Digest`. Its
   first body line gives the window time and the series count. When the generic subject changes,
   the next warning opens a new thread with the new subject.
-- A Slack post starts with the same labels and title, without the time, and then the
-  notification kind, such as `FAILURE`.
+- The notification text of a Slack post gives the same labels and title, without the time, and
+  then the first body line, such as `Failed: CronJob - Example`.
 
 All transition messages are critical. The digest sets the `warning` severity on its
 `AlertMessageContext`. The thread is stored in the `thread` field of the transition record: the
@@ -341,10 +341,15 @@ duplicates. Webhook delivery does not use the SMTP audit archive.
 Set `SLACK_WEBHOOK_URL` through the `ihv-failure-slack` Kubernetes Secret in each workload
 namespace. The incoming webhook fixes the destination workspace and channel. `SLACK_WORKSPACE`
 and `SLACK_ALERT_CHANNEL` are informational labels. They do not change Slack routing. The
-shared runtime sends plain-text failure and recovery messages with resource, pod, time, reason,
-and exit code. It does not send captured log bodies or generic webhook bearer tokens. Slack
-keeps separate transition state from SMTP and the generic webhook. Failed sends remain eligible
-for retry at the next observation. `SEND_RECOVERY_ALERTS` controls recovery messages.
+shared runtime sends failure and recovery messages as Slack blocks, which
+`k8s.alerting.slack_blocks` lays out. A failure has a header with the status, the exit code,
+and the title. A context line gives the severity, the Pacific time, the target, and the Pod.
+The reason follows as plain text, so Slack reads no mention or markup in it. The last block
+gives the JSON details of the alert, such as the labels of a Prometheus alert, one line for
+each key. A recovery is one bold status line and a context line. It does not send captured log
+bodies or generic webhook bearer tokens. Slack keeps separate transition state from SMTP and
+the generic webhook. Failed sends remain eligible for retry at the next observation.
+`SEND_RECOVERY_ALERTS` controls recovery messages.
 
 #### Slack threads
 
