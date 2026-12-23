@@ -2,6 +2,13 @@
 
 ## 2026-12-22
 
+- Rolled out failure runtime `5f7f81ed` with the Slack digest blocks on December 23 from 06:33
+  to 06:36 UTC. We applied 32 objects from `45c74dfc9`. `kubectl diff` showed only the image,
+  and for `ihv-purpleair-sync` also the `nrp.ai/username` last-writer annotation. We set the
+  runtime image of `ihv-sort-unsorted-nightly`, applied the mcp CronJobs from mcp `1361b21`,
+  and deployed the two Mac monitors. All 35 live objects use `5f7f81ed`. A preview Job on this
+  image posted the digest of 15:00 to 19:00 PST to Slack with no warning.
+
 - The warning digest posts to Slack as Slack blocks in place of one block of plain text. A
   header gives the window end time and the series count. A context line gives the window, the
   still-firing count, and the critical count. Each alert type has one section with its summary,
