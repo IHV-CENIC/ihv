@@ -2,6 +2,11 @@
 
 ## 2026-12-22
 
+- Added the weekly CronJob `ihv-image-parity` to the admin change watch manifest. It runs the
+  parity report on Mondays at 16:30 UTC, and the watch ConfigMap acknowledges the 15 findings
+  of the first run until January 12. Both CronJobs of the manifest name
+  `ihv-operations@sha256:78798169…`. The apply waits for our approval.
+  [Parity](tmp/tasks/k8s/version-audit-1222/README.md#parity-report)
 - Added `k8s/monitoring/image_parity.py`, the live parity report of the admin change watch. It
   clones the YAML files of this repo and our `mcp` repo, and compares each live container image
   with them. The first run found 11 image differences and 4 live workloads with no repo

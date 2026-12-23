@@ -93,11 +93,12 @@ done.
         [Waiver](tmp/tasks/dev/node-classes-1222/README.md#waiver-for-fiona8-1)
   - [WAIT] Check that `hub` and `proxy` took their lists at their 02:00 and 03:00 UTC restarts.
     Wait: the restarts on December 23.
-  - [ ] Bring the mcp repository in line with the node classes. Its
-        `scripts/check_node_policy.py` calls `sync` without a manifest path, so `make lint`
-        fails, and `k8s/qdrant.yaml` keeps 11 of the 36 `core-services` hosts (10 live). Fix
-        the call, sync the mcp lists, and apply Qdrant and the MCP API, which restarts both.
-        [Found](tmp/tasks/k8s/alert-threads-1222/README.md#found-during-the-rollout)
+  - [WAIT] Bring the mcp repository in line with the node classes. mcp `243f4be` fixed the
+    `sync` call of `scripts/check_node_policy.py`, so its `make lint` passes, and wrote the
+    lists from the node classes: Qdrant excludes the 36 `core-services` hosts, and the
+    reference ingest CronJob 29. Qdrant runs on `nautilus-it-cpu13.fullerton.edu`, which stays
+    allowed. Wait: our approval of the Qdrant and MCP API restart that the apply starts.
+    [Found](tmp/tasks/k8s/alert-threads-1222/README.md#found-during-the-rollout)
 
 - [x] Patch the nginx of `thingsboard-native-gateway` and `influx-read-proxy`. Another NRP
       account moved them live on November 20 to 1.30.7 and 1.31.9, after the nginx security
@@ -213,15 +214,16 @@ done.
   - [x] Page on a failed, stale, or long watch run. Commit 0f4bfac3f of the alert session adds
         `ihv-admin-change-watch` to the three name lists of `ihv-cronjob-alerts.yaml` and a row
         to `MONITOR_COVERAGE.md`.
-  - [WAIT] Apply the watch with the rule file from the same commit, then set the coverage row
-    to the live state. Wait: our approval to apply `k8s/monitoring/admin-change-watch.yaml` and
+  - [WAIT] Apply the watch and the parity CronJob with the rule file, then set the coverage
+    rows to the live state. The alert session adds `ihv-image-parity` to the rule file. Wait:
+    our approval to apply `k8s/monitoring/admin-change-watch.yaml` and
     `k8s/monitoring/ihv-cronjob-alerts.yaml`.
-  - [/] Add the weekly live parity report of plan step 3.
-    [Parity](tmp/tasks/k8s/version-audit-1222/README.md#parity-report)
-    - [x] Write the report, with tests. Each run clones the YAML files of both public repos.
-          The first run lists 11 image differences and 4 live workloads with no repo manifest.
-    - [ ] Add the weekly CronJob on a new operations image, with acknowledgements for the 15
-          known findings.
+  - [x] Add the weekly live parity report of plan step 3. Each run clones the YAML files of
+        both public repos. The first run lists 11 image differences and 4 live workloads with
+        no repo manifest. The CronJob `ihv-image-parity` runs it on Mondays on
+        `ihv-operations@sha256:78798169…`, and the watch ConfigMap acknowledges the 15 known
+        findings until January 12.
+        [Parity](tmp/tasks/k8s/version-audit-1222/README.md#parity-report)
   - [ ] Give `influx-read-proxy`, `influxdb-standby`, `ihv-reference-ingest-coordinator`, and
         `ihv-sort-unsorted-nightly` repo manifests, and pin the two WebDAV Deployments to the
         digest in their manifests.

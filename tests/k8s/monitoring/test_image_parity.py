@@ -265,3 +265,60 @@ def test_the_report_clones_each_repo_and_reports_a_failed_clone(
     missing = (tmp_path / "missing.git").as_uri()
     assert parity.main([*argv, "--clone", missing]) == 1
     assert json.loads(capsys.readouterr().out)["errors"][0].startswith("git: ")
+
+
+def _manifest_objects() -> dict[tuple[str, str], dict[str, Any]]:
+    """Return each object of the watch manifest by kind and name."""
+    import yaml
+
+    from k8s.monitoring.admin_change_watch import MANIFEST
+
+    return {
+        (document["kind"], document["metadata"]["name"]): document
+        for document in yaml.safe_load_all(MANIFEST.read_text())
+        if document
+    }
+
+
+def _pod(cron_job: dict[str, Any]) -> dict[str, Any]:
+    return cron_job["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+
+
+def test_the_weekly_cron_job_clones_both_repos_into_its_only_writable_folder() -> None:
+    """The root stays read-only, so git gets HOME and an emptyDir at /tmp.
+
+    The report and the admin change watch run one operations image.
+    """
+    objects = _manifest_objects()
+    pod = _pod(objects[("CronJob", "ihv-image-parity")])
+    (container,) = pod["containers"]
+    command = container["command"]
+    assert command[3:7] == [
+        "k8s.monitoring.image_parity",
+        "report",
+        "--config",
+        "/config/parity.json",
+    ]
+    clones = [command[number + 1] for number, arg in enumerate(command) if arg == "--clone"]
+    assert clones == [
+        "https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv.git",
+        "https://gitlab.nrp-nautilus.io/ihv-cenic1/mcp.git",
+    ]
+    assert {"name": "HOME", "value": "/tmp"} in container["env"]
+    assert {"name": "tmp", "mountPath": "/tmp"} in container["volumeMounts"]
+    assert container["securityContext"]["readOnlyRootFilesystem"] is True
+    assert "emptyDir" in {volume["name"]: volume for volume in pod["volumes"]}["tmp"]
+    watch = _pod(objects[("CronJob", "ihv-admin-change-watch")])
+    assert container["image"] == watch["containers"][0]["image"]
+
+
+def test_each_parity_acknowledgement_has_a_reason_and_a_review_date() -> None:
+    """An acknowledgement covers one finding of the report until its ISO review date."""
+    data = _manifest_objects()[("ConfigMap", "ihv-admin-change-watch")]["data"]
+    acknowledged = json.loads(data["parity.json"])["acknowledged"]
+    assert acknowledged
+    for entry in acknowledged:
+        assert entry["check"] in {"image", "unmanaged"}, entry
+        assert entry["reason"], entry
+        date.fromisoformat(entry["review"])
+        assert {"object", "detail"} <= set(entry), entry

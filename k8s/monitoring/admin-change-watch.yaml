@@ -3,6 +3,8 @@
 # workload that is gone, smaller, or suspended otherwise. k8s/monitoring/admin_change_watch.py
 # explains each check. `python3 -m k8s.monitoring.admin_change_watch workloads` writes the
 # workloads.json block from the node registry targets.
+# Once a week, the parity report of k8s/monitoring/image_parity.py compares the live images
+# with the YAML files of this repo and the mcp repo.
 apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -80,8 +82,8 @@ roleRef:
   kind: Role
   name: ihv-admin-change-watch-read
 ---
-# Parameters of the watch. An acknowledgement has the check, object, and detail of one finding,
-# a reason, and a review date.
+# Parameters of the watch and of the weekly parity report. An acknowledgement has the check,
+# object, and detail of one finding, a reason, and a review date.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -109,6 +111,116 @@ data:
         }
       ]
     }
+  parity.json: |
+    {
+      "acknowledged": [
+        {
+          "check": "unmanaged",
+          "object": "CronJob ihv-cenic/ihv-reference-ingest-coordinator",
+          "detail": "no repo manifest",
+          "reason": "The workload has no repo manifest yet. The TODO item for the four such workloads tracks it.",
+          "review": "2027-01-12"
+        },
+        {
+          "check": "unmanaged",
+          "object": "CronJob ihv-cenic/ihv-sort-unsorted-nightly",
+          "detail": "no repo manifest",
+          "reason": "The workload has no repo manifest yet. The TODO item for the four such workloads tracks it.",
+          "review": "2027-01-12"
+        },
+        {
+          "check": "image",
+          "object": "CronJob nrp-thingsboard/influxdb-metadata-snapshot",
+          "detail": "snap: live gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-influx-runtime@sha256:eab07485eb13522e8786e43feee99a82517f449077db8de55b5280db6c5f4e20, repo gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-influx-runtime@sha256:0e31506294b474f6e865388f4322d5df2efffa779d86942dfb3771ddd740d5cd",
+          "reason": "The apply of the Influx runtime image waits for our approval.",
+          "review": "2027-01-12"
+        },
+        {
+          "check": "image",
+          "object": "CronJob nrp-thingsboard/influxdb-metadata-snapshot-central",
+          "detail": "snap: live gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-influx-runtime@sha256:eab07485eb13522e8786e43feee99a82517f449077db8de55b5280db6c5f4e20, repo gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-influx-runtime@sha256:0e31506294b474f6e865388f4322d5df2efffa779d86942dfb3771ddd740d5cd",
+          "reason": "The apply of the Influx runtime image waits for our approval.",
+          "review": "2027-01-12"
+        },
+        {
+          "check": "image",
+          "object": "CronJob nrp-thingsboard/influxdb-snapshot-check-central",
+          "detail": "watchdog: live gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-influx-runtime@sha256:eab07485eb13522e8786e43feee99a82517f449077db8de55b5280db6c5f4e20, repo gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-influx-runtime@sha256:0e31506294b474f6e865388f4322d5df2efffa779d86942dfb3771ddd740d5cd",
+          "reason": "The apply of the Influx runtime image waits for our approval.",
+          "review": "2027-01-12"
+        },
+        {
+          "check": "image",
+          "object": "CronJob nrp-thingsboard/influxdb-snapshot-check-west",
+          "detail": "watchdog: live gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-influx-runtime@sha256:eab07485eb13522e8786e43feee99a82517f449077db8de55b5280db6c5f4e20, repo gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-influx-runtime@sha256:0e31506294b474f6e865388f4322d5df2efffa779d86942dfb3771ddd740d5cd",
+          "reason": "The apply of the Influx runtime image waits for our approval.",
+          "review": "2027-01-12"
+        },
+        {
+          "check": "image",
+          "object": "CronJob nrp-thingsboard/influxdb-standby-reconcile",
+          "detail": "reconcile: live gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-influx-runtime@sha256:eab07485eb13522e8786e43feee99a82517f449077db8de55b5280db6c5f4e20, repo gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-influx-runtime@sha256:0e31506294b474f6e865388f4322d5df2efffa779d86942dfb3771ddd740d5cd",
+          "reason": "The apply of the Influx runtime image waits for our approval.",
+          "review": "2027-01-12"
+        },
+        {
+          "check": "image",
+          "object": "CronJob nrp-thingsboard/influxdb-watchdog",
+          "detail": "watchdog: live gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-influx-runtime@sha256:eab07485eb13522e8786e43feee99a82517f449077db8de55b5280db6c5f4e20, repo gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-influx-runtime@sha256:0e31506294b474f6e865388f4322d5df2efffa779d86942dfb3771ddd740d5cd",
+          "reason": "The apply of the Influx runtime image waits for our approval.",
+          "review": "2027-01-12"
+        },
+        {
+          "check": "image",
+          "object": "Deployment ihv-cenic/ihv-cephfs-webdav",
+          "detail": "webdav: live rclone/rclone:1.75.0, repo rclone/rclone:1.75.0@sha256:b06aed988cf5967de7c25be5925240983981c757f4ed1ac9d2fa659d51d60548",
+          "reason": "The manifest pins the digest of rclone 1.75.0, and the live Deployment takes it at its next apply.",
+          "review": "2027-01-12"
+        },
+        {
+          "check": "image",
+          "object": "Deployment ihv-cenic/ihv-dagster-webdav",
+          "detail": "webdav: live rclone/rclone:1.75.0, repo rclone/rclone:1.75.0@sha256:b06aed988cf5967de7c25be5925240983981c757f4ed1ac9d2fa659d51d60548",
+          "reason": "The manifest pins the digest of rclone 1.75.0, and the live Deployment takes it at its next apply.",
+          "review": "2027-01-12"
+        },
+        {
+          "check": "image",
+          "object": "Deployment ihv-cenic/map-better-auth",
+          "detail": "auth: live gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-better-auth@sha256:d71eb1bd4df59ee2df373672e89c7297e1135b1ae86431636a73d835d585986f, repo gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-better-auth@sha256:fd1130d51afe5675591b3ef2b2675917037a507e51d94f8772925f781f10e3f1",
+          "reason": "The rollout of the auth image with hono 5 and nodemailer 11 waits for our approval.",
+          "review": "2027-01-12"
+        },
+        {
+          "check": "image",
+          "object": "Deployment ihv-cenic/map-better-auth",
+          "detail": "migrate: live gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-better-auth@sha256:d71eb1bd4df59ee2df373672e89c7297e1135b1ae86431636a73d835d585986f, repo gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-better-auth@sha256:fd1130d51afe5675591b3ef2b2675917037a507e51d94f8772925f781f10e3f1",
+          "reason": "The rollout of the auth image with hono 5 and nodemailer 11 waits for our approval.",
+          "review": "2027-01-12"
+        },
+        {
+          "check": "unmanaged",
+          "object": "Deployment nrp-thingsboard/influx-read-proxy",
+          "detail": "no repo manifest",
+          "reason": "The workload has no repo manifest yet. The TODO item for the four such workloads tracks it.",
+          "review": "2027-01-12"
+        },
+        {
+          "check": "image",
+          "object": "Deployment nrp-thingsboard/influxdb-timescaledb-bridge",
+          "detail": "bridge: live gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-influx-runtime@sha256:eab07485eb13522e8786e43feee99a82517f449077db8de55b5280db6c5f4e20, repo gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-influx-runtime@sha256:0e31506294b474f6e865388f4322d5df2efffa779d86942dfb3771ddd740d5cd",
+          "reason": "The apply of the Influx runtime image waits for our approval.",
+          "review": "2027-01-12"
+        },
+        {
+          "check": "unmanaged",
+          "object": "StatefulSet nrp-thingsboard/influxdb-standby",
+          "detail": "no repo manifest",
+          "reason": "The workload has no repo manifest yet. The TODO item for the four such workloads tracks it.",
+          "review": "2027-01-12"
+        }
+      ]
+    }
   workloads.json: |
     [
       {"kind": "CronJob", "namespace": "ihv-cenic", "name": "chirpstack-archive-backup-east", "suspend": false},
@@ -132,6 +244,7 @@ data:
       {"kind": "CronJob", "namespace": "ihv-cenic", "name": "ihv-data-mirror-east", "suspend": false},
       {"kind": "CronJob", "namespace": "ihv-cenic", "name": "ihv-data-mirror-pacific", "suspend": false},
       {"kind": "CronJob", "namespace": "ihv-cenic", "name": "ihv-failed-job-archive", "suspend": false},
+      {"kind": "CronJob", "namespace": "ihv-cenic", "name": "ihv-image-parity", "suspend": false},
       {"kind": "CronJob", "namespace": "ihv-cenic", "name": "ihv-s3-to-cephfs-nightly", "suspend": false},
       {"kind": "CronJob", "namespace": "ihv-cenic", "name": "ihv-weather-gov-observation-sync", "suspend": false},
       {"kind": "CronJob", "namespace": "ihv-cenic", "name": "label-studio-postgres-walg-backup", "suspend": false},
@@ -282,7 +395,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: watch
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:127e8977dd7bc619e0fa61f0b84428e13d02c116f1195fc4612124bb442fcfd8
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:78798169c18d8196ecd3dc501c6abb10ba1b12c98c1ac28e396d83bdbbadf0ae
               command:
                 - python3
                 - -B
@@ -330,3 +443,154 @@ spec:
                       items:
                         - key: ca.crt
                           path: ca.crt
+---
+# The parity report of plan step 3 runs once a week. It clones the YAML files of both public
+# repos and fails on a live image that differs from them or a live workload with no repo
+# manifest. k8s/monitoring/image_parity.py explains each finding.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: ihv-image-parity
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/part-of: ihv-observability
+spec:
+  # Mondays at 16:30 UTC, after the weekly node review.
+  schedule: "30 16 * * 1"
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 86400
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 600
+      template:
+        spec:
+          # The kubelet ends a stalled Pod 60 s before the Job deadline, so the archive keeps its log.
+          activeDeadlineSeconds: 540
+          restartPolicy: Never
+          serviceAccountName: ihv-admin-change-watch
+          automountServiceAccountToken: false
+          nodeSelector:
+            kubernetes.io/arch: amd64
+          affinity:
+            nodeAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                  - matchExpressions:
+                      - key: kubernetes.io/hostname
+                        operator: NotIn
+                        values: # node-exclusions: monitoring
+                          - k8s-chase-ci-05.calit2.optiputer.net
+                          - hcc-chase-shor-c4705.unl.edu
+                          - nautilus02.hsrn.nyu.edu
+                          - ry-gpu-15.sdsc.optiputer.net
+                          - ry-gpu-16.sdsc.optiputer.net
+                          - nautilus-ext-gpu01.fullerton.edu
+                          - hcc-chase-shor-c4709.unl.edu
+                          - ucm-fiona01.ucmerced.edu
+                          - service-01.nrp.mghpcc.org
+                          - nautilus-it-gpu05.fullerton.edu
+                          - nautilus-it-gpu06.fullerton.edu
+                          - bw6600-01.ts.fresnostate.edu
+                          - cph-blade12.humboldt.edu
+                          - cph-blade16.humboldt.edu
+                          - dtn-sp.testbeds.rnp.br
+                          - gpu-01.csusb.edu
+                          - hcc-nrp-sec-c1109.unl.edu
+                          - k8s-chase-ci-02.calit2.optiputer.net
+                          - k8s-chase-ci-07.calit2.optiputer.net
+                          - k8s-haosu-03.sdsc.optiputer.net
+                          - k8s-haosu-06.sdsc.optiputer.net
+                          - k8s-haosu-09.sdsc.optiputer.net
+                          - k8s-haosu-12.sdsc.optiputer.net
+                          - k8s-haosu-15.sdsc.optiputer.net
+                          - k8s-haosu-17.sdsc.optiputer.net
+                          - k8s-haosu-18.sdsc.optiputer.net
+                          - k8s-haosu-21.sdsc.optiputer.net
+                          - k8s-haosu-22.sdsc.optiputer.net
+                          - nrp-01.laccd.edu
+                          - patternlab.calit2.optiputer.net
+                          - prp-gpu-2.t2.ucsd.edu
+                          - ry-gpu-06.sdsc.optiputer.net
+                          - ry-gpu-08.sdsc.optiputer.net
+                          - suncave-14
+                          - tusk-ps.sox.net
+                          - ucsd-nrp.cern.ch
+              preferredDuringSchedulingIgnoredDuringExecution:
+                - weight: 100
+                  preference:
+                    matchExpressions:
+                      - key: topology.kubernetes.io/region
+                        operator: In
+                        values:
+                          - us-west
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            fsGroup: 65532
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: parity
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:78798169c18d8196ecd3dc501c6abb10ba1b12c98c1ac28e396d83bdbbadf0ae
+              command:
+                - python3
+                - -B
+                - -m
+                - k8s.monitoring.image_parity
+                - report
+                - --config
+                - /config/parity.json
+                - --clone
+                - https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv.git
+                - --clone
+                - https://gitlab.nrp-nautilus.io/ihv-cenic1/mcp.git
+              env:
+                - name: KUBERNETES_SERVICEACCOUNT_DIR
+                  value: /var/run/secrets/ihv-admin-change-watch
+                # git clones into /tmp, the only writable folder.
+                - name: HOME
+                  value: /tmp
+              resources:
+                requests:
+                  cpu: 200m
+                  memory: 256Mi
+                limits:
+                  cpu: 200m
+                  memory: 256Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              volumeMounts:
+                - name: config
+                  mountPath: /config
+                  readOnly: true
+                - name: api-token
+                  mountPath: /var/run/secrets/ihv-admin-change-watch
+                  readOnly: true
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: config
+              configMap:
+                name: ihv-admin-change-watch
+            - name: api-token
+              projected:
+                sources:
+                  - serviceAccountToken:
+                      path: token
+                      expirationSeconds: 600
+                  - configMap:
+                      name: kube-root-ca.crt
+                      items:
+                        - key: ca.crt
+                          path: ca.crt
+            - name: tmp
+              emptyDir:
+                sizeLimit: 64Mi

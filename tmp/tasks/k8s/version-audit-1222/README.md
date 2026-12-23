@@ -618,3 +618,12 @@ The Influx runtime workloads run `ihv-influx-runtime@sha256:eab07485…`, and th
 Deployments run `rclone/rclone:1.75.0` with no digest, and the repo pins the digest of that
 tag. A script installs `ihv-sort-unsorted-nightly`, and the other three have no source in
 either repo.
+
+The CronJob `ihv-image-parity` in the watch manifest runs the report on Mondays at 16:30 UTC,
+after the weekly node review. It uses the watch ServiceAccount, whose Roles already list the
+three workload kinds in both namespaces. Its root stays read-only, so git clones into an
+`emptyDir` at `/tmp`, with `HOME` set to `/tmp`. `parity.json` in the watch ConfigMap
+acknowledges the 15 findings of the first run until January 12. Each acknowledgement then
+expires and fails the run, so we review it. Job 213685 published the operations image with the
+report as `ihv-operations@sha256:78798169…`, and both CronJobs of the manifest now name it. The
+apply waits for our approval, with the watch.

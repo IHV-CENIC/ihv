@@ -138,6 +138,7 @@ rules:
       - ihv-data-mirror-east
       - ihv-data-mirror-pacific
       - ihv-failed-job-archive
+      - ihv-image-parity
       - ihv-s3-to-cephfs-nightly
       - ihv-weather-gov-observation-sync
       - label-studio-postgres-walg-backup
