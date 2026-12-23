@@ -1,0 +1,269 @@
+{
+  "apiVersion": "v1",
+  "items": [
+    {
+      "action": "Binding",
+      "apiVersion": "v1",
+      "eventTime": "2026-12-23T01:21:17.761915Z",
+      "firstTimestamp": null,
+      "involvedObject": {
+        "apiVersion": "v1",
+        "kind": "Pod",
+        "name": "cvattls-probe-17aib-0-mrfw4",
+        "namespace": "ihv-cenic",
+        "resourceVersion": "16082995684",
+        "uid": "71193be5-8b85-49ac-b1e0-0e5c01145901"
+      },
+      "kind": "Event",
+      "lastTimestamp": null,
+      "message": "Successfully assigned ihv-cenic/cvattls-probe-17aib-0-mrfw4 to k8s-haosu-07.sdsc.optiputer.net",
+      "metadata": {
+        "creationTimestamp": "2026-12-23T01:21:17Z",
+        "name": "cvattls-probe-17aib-0-mrfw4.18f3bd5bb11a454c",
+        "namespace": "ihv-cenic",
+        "resourceVersion": "16082995696",
+        "uid": "88d7e589-be7b-4e84-a0f2-bd61e8ee4bd0"
+      },
+      "reason": "Scheduled",
+      "reportingComponent": "default-scheduler",
+      "reportingInstance": "default-scheduler-controller0.calit2.optiputer.net",
+      "source": {},
+      "type": "Normal"
+    },
+    {
+      "apiVersion": "v1",
+      "count": 1,
+      "eventTime": null,
+      "firstTimestamp": "2026-12-23T01:21:18Z",
+      "involvedObject": {
+        "apiVersion": "v1",
+        "fieldPath": "spec.initContainers{install-failure-archive}",
+        "kind": "Pod",
+        "name": "cvattls-probe-17aib-0-mrfw4",
+        "namespace": "ihv-cenic",
+        "resourceVersion": "16082995692",
+        "uid": "71193be5-8b85-49ac-b1e0-0e5c01145901"
+      },
+      "kind": "Event",
+      "lastTimestamp": "2026-12-23T01:21:18Z",
+      "message": "Pulling image \"gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:4b7e7e8e0c9785cddb1363e8b1734ea723643d4d7c4b9399fb5fa33d57b489a4\"",
+      "metadata": {
+        "creationTimestamp": "2026-12-23T01:21:18Z",
+        "name": "cvattls-probe-17aib-0-mrfw4.18f3bd5bf3f1c5a1",
+        "namespace": "ihv-cenic",
+        "resourceVersion": "16082995836",
+        "uid": "42b0791f-e47a-461f-8015-f56ec3c6c11f"
+      },
+      "reason": "Pulling",
+      "reportingComponent": "kubelet",
+      "reportingInstance": "k8s-haosu-07.sdsc.optiputer.net",
+      "source": {
+        "component": "kubelet",
+        "host": "k8s-haosu-07.sdsc.optiputer.net"
+      },
+      "type": "Normal"
+    },
+    {
+      "apiVersion": "v1",
+      "count": 1,
+      "eventTime": null,
+      "firstTimestamp": "2026-12-23T01:21:19Z",
+      "involvedObject": {
+        "apiVersion": "v1",
+        "fieldPath": "spec.initContainers{install-failure-archive}",
+        "kind": "Pod",
+        "name": "cvattls-probe-17aib-0-mrfw4",
+        "namespace": "ihv-cenic",
+        "resourceVersion": "16082995692",
+        "uid": "71193be5-8b85-49ac-b1e0-0e5c01145901"
+      },
+      "kind": "Event",
+      "lastTimestamp": "2026-12-23T01:21:19Z",
+      "message": "Successfully pulled image \"gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:4b7e7e8e0c9785cddb1363e8b1734ea723643d4d7c4b9399fb5fa33d57b489a4\" in 946ms (946ms including waiting). Image size: 18273259 bytes.",
+      "metadata": {
+        "creationTimestamp": "2026-12-23T01:21:19Z",
+        "name": "cvattls-probe-17aib-0-mrfw4.18f3bd5c2c5dacdc",
+        "namespace": "ihv-cenic",
+        "resourceVersion": "16082995970",
+        "uid": "bbc890e5-50e9-4c6f-9836-0cd31f8f17bd"
+      },
+      "reason": "Pulled",
+      "reportingComponent": "kubelet",
+      "reportingInstance": "k8s-haosu-07.sdsc.optiputer.net",
+      "source": {
+        "component": "kubelet",
+        "host": "k8s-haosu-07.sdsc.optiputer.net"
+      },
+      "type": "Normal"
+    },
+    {
+      "apiVersion": "v1",
+      "count": 1,
+      "eventTime": null,
+      "firstTimestamp": "2026-12-23T01:21:19Z",
+      "involvedObject": {
+        "apiVersion": "v1",
+        "fieldPath": "spec.initContainers{install-failure-archive}",
+        "kind": "Pod",
+        "name": "cvattls-probe-17aib-0-mrfw4",
+        "namespace": "ihv-cenic",
+        "resourceVersion": "16082995692",
+        "uid": "71193be5-8b85-49ac-b1e0-0e5c01145901"
+      },
+      "kind": "Event",
+      "lastTimestamp": "2026-12-23T01:21:19Z",
+      "message": "Container created",
+      "metadata": {
+        "creationTimestamp": "2026-12-23T01:21:19Z",
+        "name": "cvattls-probe-17aib-0-mrfw4.18f3bd5c2ed98796",
+        "namespace": "ihv-cenic",
+        "resourceVersion": "16082995975",
+        "uid": "467685ec-44b2-475d-8af7-97ac630d17d9"
+      },
+      "reason": "Created",
+      "reportingComponent": "kubelet",
+      "reportingInstance": "k8s-haosu-07.sdsc.optiputer.net",
+      "source": {
+        "component": "kubelet",
+        "host": "k8s-haosu-07.sdsc.optiputer.net"
+      },
+      "type": "Normal"
+    },
+    {
+      "apiVersion": "v1",
+      "count": 1,
+      "eventTime": null,
+      "firstTimestamp": "2026-12-23T01:21:20Z",
+      "involvedObject": {
+        "apiVersion": "v1",
+        "fieldPath": "spec.initContainers{install-failure-archive}",
+        "kind": "Pod",
+        "name": "cvattls-probe-17aib-0-mrfw4",
+        "namespace": "ihv-cenic",
+        "resourceVersion": "16082995692",
+        "uid": "71193be5-8b85-49ac-b1e0-0e5c01145901"
+      },
+      "kind": "Event",
+      "lastTimestamp": "2026-12-23T01:21:20Z",
+      "message": "Container started",
+      "metadata": {
+        "creationTimestamp": "2026-12-23T01:21:20Z",
+        "name": "cvattls-probe-17aib-0-mrfw4.18f3bd5c422fc576",
+        "namespace": "ihv-cenic",
+        "resourceVersion": "16082996032",
+        "uid": "9d48cdc3-0677-4416-b1d3-621d38727a30"
+      },
+      "reason": "Started",
+      "reportingComponent": "kubelet",
+      "reportingInstance": "k8s-haosu-07.sdsc.optiputer.net",
+      "source": {
+        "component": "kubelet",
+        "host": "k8s-haosu-07.sdsc.optiputer.net"
+      },
+      "type": "Normal"
+    },
+    {
+      "apiVersion": "v1",
+      "count": 1,
+      "eventTime": null,
+      "firstTimestamp": "2026-12-23T01:21:20Z",
+      "involvedObject": {
+        "apiVersion": "v1",
+        "fieldPath": "spec.containers{tls-health}",
+        "kind": "Pod",
+        "name": "cvattls-probe-17aib-0-mrfw4",
+        "namespace": "ihv-cenic",
+        "resourceVersion": "16082995692",
+        "uid": "71193be5-8b85-49ac-b1e0-0e5c01145901"
+      },
+      "kind": "Event",
+      "lastTimestamp": "2026-12-23T01:21:20Z",
+      "message": "Container image \"gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-postgres-tls@sha256:448188064e3bf6f0eee731d2e388179155d3bc79a86075da23415f195cf86222\" already present on machine and can be accessed by the pod",
+      "metadata": {
+        "creationTimestamp": "2026-12-23T01:21:20Z",
+        "name": "cvattls-probe-17aib-0-mrfw4.18f3bd5c6c98bded",
+        "namespace": "ihv-cenic",
+        "resourceVersion": "16082996142",
+        "uid": "b308fcbb-ee87-4858-a9b1-7283fcbc9926"
+      },
+      "reason": "Pulled",
+      "reportingComponent": "kubelet",
+      "reportingInstance": "k8s-haosu-07.sdsc.optiputer.net",
+      "source": {
+        "component": "kubelet",
+        "host": "k8s-haosu-07.sdsc.optiputer.net"
+      },
+      "type": "Normal"
+    },
+    {
+      "apiVersion": "v1",
+      "count": 1,
+      "eventTime": null,
+      "firstTimestamp": "2026-12-23T01:21:20Z",
+      "involvedObject": {
+        "apiVersion": "v1",
+        "fieldPath": "spec.containers{tls-health}",
+        "kind": "Pod",
+        "name": "cvattls-probe-17aib-0-mrfw4",
+        "namespace": "ihv-cenic",
+        "resourceVersion": "16082995692",
+        "uid": "71193be5-8b85-49ac-b1e0-0e5c01145901"
+      },
+      "kind": "Event",
+      "lastTimestamp": "2026-12-23T01:21:20Z",
+      "message": "Container created",
+      "metadata": {
+        "creationTimestamp": "2026-12-23T01:21:20Z",
+        "name": "cvattls-probe-17aib-0-mrfw4.18f3bd5c6e4b8351",
+        "namespace": "ihv-cenic",
+        "resourceVersion": "16082996144",
+        "uid": "c46dc22b-b0f1-43bf-8f07-32dab9827c2b"
+      },
+      "reason": "Created",
+      "reportingComponent": "kubelet",
+      "reportingInstance": "k8s-haosu-07.sdsc.optiputer.net",
+      "source": {
+        "component": "kubelet",
+        "host": "k8s-haosu-07.sdsc.optiputer.net"
+      },
+      "type": "Normal"
+    },
+    {
+      "apiVersion": "v1",
+      "count": 1,
+      "eventTime": null,
+      "firstTimestamp": "2026-12-23T01:21:21Z",
+      "involvedObject": {
+        "apiVersion": "v1",
+        "fieldPath": "spec.containers{tls-health}",
+        "kind": "Pod",
+        "name": "cvattls-probe-17aib-0-mrfw4",
+        "namespace": "ihv-cenic",
+        "resourceVersion": "16082995692",
+        "uid": "71193be5-8b85-49ac-b1e0-0e5c01145901"
+      },
+      "kind": "Event",
+      "lastTimestamp": "2026-12-23T01:21:21Z",
+      "message": "Container started",
+      "metadata": {
+        "creationTimestamp": "2026-12-23T01:21:21Z",
+        "name": "cvattls-probe-17aib-0-mrfw4.18f3bd5c7d32440e",
+        "namespace": "ihv-cenic",
+        "resourceVersion": "16082996183",
+        "uid": "55f1647b-28b8-4048-81b5-1ad44320fc16"
+      },
+      "reason": "Started",
+      "reportingComponent": "kubelet",
+      "reportingInstance": "k8s-haosu-07.sdsc.optiputer.net",
+      "source": {
+        "component": "kubelet",
+        "host": "k8s-haosu-07.sdsc.optiputer.net"
+      },
+      "type": "Normal"
+    }
+  ],
+  "kind": "List",
+  "metadata": {
+    "resourceVersion": ""
+  }
+}

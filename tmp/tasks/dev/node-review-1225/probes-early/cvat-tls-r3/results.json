@@ -1,0 +1,17 @@
+{
+  "namespace": "ihv-cenic",
+  "cronjob": "cvat-postgres-tls-health",
+  "schedule": "*/15 * * * *",
+  "last_schedule_before": "2026-12-23T01:15:00Z",
+  "last_schedule_after": "2026-12-23T01:30:00Z",
+  "source_stalled": false,
+  "probes": [
+    {
+      "job": "cvattls-probe-juez4-0",
+      "node": "k8s-haosu-07.sdsc.optiputer.net",
+      "result": "Complete",
+      "exit_codes": [0],
+      "startup_seconds": 3
+    }
+  ]
+}

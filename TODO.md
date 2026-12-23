@@ -604,8 +604,11 @@ done.
     `k8s-haosu-07`. [December 18 review](tmp/tasks/dev/node-review-1218/README.md) On December
     20 three image pulls waited 7 to 10 minutes in the kubelet pull queue of `k8s-haosu-07`,
     and a pinned copy passed at 04:33.
-    [Recheck](tmp/tasks/dev/alert-audit-1219/README.md#recheck-at-0426-on-december-20) Wait:
-    their review date, December 25.
+    [Recheck](tmp/tasks/dev/alert-audit-1219/README.md#recheck-at-0426-on-december-20) On
+    December 23 three rounds of each TLS check passed on `k8s-haosu-07`, and a time rule
+    preview gave each record's earliest pass.
+    [Early evidence](tmp/tasks/dev/node-review-1225/README.md) Wait: their review date,
+    December 25.
   - [x] Review the 14 records kept on December 11. Done December 18. `bak-hpc1`,
         `hcc-prp-c5038` and `starlightdtn108` left the registry, and four more nodes left the
         profiles that their copies cleared. All 26 copies passed, and the Northwestern DNS
