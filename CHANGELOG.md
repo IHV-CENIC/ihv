@@ -2,6 +2,14 @@
 
 ## 2026-12-23
 
+- `python -m k8s.jobs.follow_job` can start or find the Job that it follows.
+  `--job JOB --from-cronjob CRONJOB` makes the Job from a CronJob first, and follows a Job that
+  a timed-out create made. `--cronjob CRONJOB [--since TIME]` waits for the first scheduled run
+  at or after `TIME`, and reads only the CronJob on each poll. `--delete-on-success` deletes
+  the Job after a success with no failed read, with a UID precondition, after it saves the
+  evidence. On December 23 it followed three runs of `ihv-failed-job-archive` live.
+  [Launch options](tmp/tasks/k8s/follow-job-1223/README.md#launch-options-of-december-23)
+
 - `python3 -m dev.tools.tmp_audit` keeps a repository copy whole when it holds a kept path,
   such as a top-level record of a history unit or a `--keep` path. Before, the plan split such
   a copy into its `.git` folder and its other files, and apply stopped at the `.git` folder,

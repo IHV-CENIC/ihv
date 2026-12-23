@@ -7,6 +7,7 @@ import inspect
 import json
 from pathlib import Path
 import re
+import subprocess
 from typing import Any
 
 import pytest
@@ -32,11 +33,42 @@ def line(second: int, text: str, nanos: int = 0) -> str:
     return f"2026-12-23T10:00:{second:02d}{'.' + fraction if fraction else ''}Z {text}\n"
 
 
-def job(*conditions: str, uid: str = "uid-1") -> dict[str, Any]:
-    """Return a Job object whose named conditions are true."""
+def job(
+    *conditions: str,
+    uid: str = "uid-1",
+    owner: str = "",
+    created: str = "",
+    manual: bool = False,
+) -> dict[str, Any]:
+    """Return a Job whose named conditions are true, made by CronJob ``nightly`` of ``owner``.
+
+    With ``manual``, the Job has the annotation of ``kubectl create job --from``.
+    """
 
     rows = [{"type": name, "status": "True"} for name in conditions]
-    return {"metadata": {"name": "work", "uid": uid}, "status": {"conditions": rows}}
+    metadata: dict[str, Any] = {"name": "work", "uid": uid}
+    if owner:
+        metadata["ownerReferences"] = [{"kind": "CronJob", "name": "nightly", "uid": owner}]
+    if created:
+        metadata["creationTimestamp"] = created
+    if manual:
+        metadata["annotations"] = {"cronjob.kubernetes.io/instantiate": "manual"}
+    return {"metadata": metadata, "status": {"conditions": rows}}
+
+
+def cronjob(
+    active: tuple[str, ...] = (), last: str = "", suspend: bool = False
+) -> dict[str, Any]:
+    """Return CronJob ``nightly`` with these running Jobs and last scheduled time."""
+
+    status: dict[str, Any] = {"active": [{"kind": "Job", "name": name} for name in active]}
+    if last:
+        status["lastScheduleTime"] = last
+    return {
+        "metadata": {"name": "nightly", "uid": "cj-uid"},
+        "spec": {"suspend": suspend},
+        "status": status,
+    }
 
 
 def pod(
@@ -128,6 +160,12 @@ class FakeKubectl:
         reads: Number of reads of each log and event list.
         log_reads: Pod, container, ``--previous``, ``--since-time``, and poll of each log read.
         options: Keyword options of each kubectl call.
+        cronjobs: Values of the CronJob at each read. An exception value raises.
+        job_names: Name of each read of a Job.
+        writes: Arguments of each ``create`` and ``delete`` call.
+        write_error: An error that each ``create`` and ``delete`` raises, else ``None``. A
+            delete whose UID precondition differs from the UID of the last poll raises a
+            conflict, as the API server does.
     """
 
     def __init__(self, polls: list[Poll], logs: dict[LogKey, list[Any]] | None = None) -> None:
@@ -139,6 +177,10 @@ class FakeKubectl:
         self.reads: Counter[tuple[object, ...]] = Counter()
         self.log_reads: list[tuple[str, str, bool, str | None, int]] = []
         self.options: list[dict[str, object]] = []
+        self.cronjobs: list[Any] = [None]
+        self.job_names: list[str] = []
+        self.writes: list[tuple[str, ...]] = []
+        self.write_error: Exception | None = None
 
     def next_value(self, values: list[Any], key: tuple[object, ...]) -> Any:
         """Return the value of this read of a key."""
@@ -152,7 +194,18 @@ class FakeKubectl:
 
         RUN_JSON.bind(*args, **options)
         self.options.append(options)
+        if args[:2] == ("create", "job"):
+            self.writes.append(args)
+            if self.write_error is not None:
+                raise self.write_error
+            return job()
+        if args[:2] == ("get", "cronjob"):
+            value = self.next_value(self.cronjobs, ("cronjob",))
+            if isinstance(value, Exception):
+                raise value
+            return value
         if args[:2] == ("get", "job"):
+            self.job_names.append(args[2])
             if self.job_error is not None:
                 raise self.job_error
             self.index = min(self.index + 1, len(self.polls) - 1)
@@ -169,6 +222,14 @@ class FakeKubectl:
 
         RUN.bind(*args, **options)
         self.options.append(options)
+        if args[:2] == ("delete", "--raw"):
+            self.writes.append(args)
+            if self.write_error is not None:
+                raise self.write_error
+            wanted = json.loads(str(options["input_text"]))["preconditions"]["uid"]
+            if wanted != (self.polls[-1][0] or {})["metadata"]["uid"]:
+                raise KubectlError(1, ["kubectl"], stderr="Error from server (Conflict): UID")
+            return f"{args[2]} deleted\n"
         assert "--timestamps" in args
         since = next((a.split("=", 1)[1] for a in args if a.startswith("--since-time=")), None)
         key = (args[1], args[3], "--previous" in args)
@@ -200,19 +261,27 @@ class Clock:
         self.now += seconds
 
 
+def launch(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, fake: FakeKubectl, *options: str
+) -> int:
+    """Run the command with these options against the fake, and return its status."""
+
+    monkeypatch.setattr(job_evidence.kubectl, "run_json", fake.run_json)
+    monkeypatch.setattr(job_evidence.kubectl, "run", fake.run)
+    clock = Clock()
+    argv = ["--out", str(tmp_path / "out"), "--poll", "15", *options]
+    return follow_job.main(argv, clock=clock, sleep=clock.sleep)
+
+
 def follow_fake(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
     fake: FakeKubectl,
     *options: str,
 ) -> tuple[int, dict[str, Any]]:
-    """Run the command against the fake, and return its status and the saved summary."""
+    """Follow Job ``work`` against the fake, and return its status and the saved summary."""
 
-    monkeypatch.setattr(job_evidence.kubectl, "run_json", fake.run_json)
-    monkeypatch.setattr(job_evidence.kubectl, "run", fake.run)
-    clock = Clock()
-    argv = ["--job", "work", "--out", str(tmp_path / "out"), "--poll", "15", *options]
-    exit_status = follow_job.main(argv, clock=clock, sleep=clock.sleep)
+    exit_status = launch(monkeypatch, tmp_path, fake, "--job", "work", *options)
     summary = json.loads((tmp_path / "out/summary.json").read_text())
     return exit_status, summary
 
@@ -744,6 +813,288 @@ def test_saved_logs_and_objects_lose_credentials(
     assert container["args"] == ["--password", "[REDACTED]", "--mode", "fast"]
     assert saved["spec"]["automountServiceAccountToken"] is False
     assert saved["spec"]["volumes"][0]["secret"]["secretName"] == "s3-credentials"
+
+
+def done_job(**metadata: Any) -> list[Poll]:
+    """Return the polls of a Job that runs once and succeeds, with this metadata."""
+
+    return [
+        (job(**metadata), [pod("work-a", running("main"))]),
+        (job("Complete", **metadata), [pod("work-a", ended("main", 0))]),
+    ]
+
+
+CREATE = ("create", "job", "work", "--from=cronjob/nightly", "-o", "json")
+FROM_CRONJOB = ("--job", "work", "--from-cronjob", "nightly")
+
+
+def test_from_cronjob_makes_the_job_and_follows_it(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """``--from-cronjob`` makes the Job with ``kubectl create job --from``, then follows it."""
+
+    fake = FakeKubectl([(None, []), *done_job()], {MAIN: [line(1, "done")]})
+
+    exit_status = launch(monkeypatch, tmp_path, fake, *FROM_CRONJOB)
+
+    assert exit_status == 0
+    assert fake.writes == [CREATE]
+    assert json.loads((tmp_path / "out/summary.json").read_text())["uid"] == "uid-1"
+
+
+def test_from_cronjob_refuses_a_job_that_exists(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A Job with the name exists already, so nothing is made or followed: status 2."""
+
+    fake = FakeKubectl(done_job())
+
+    assert launch(monkeypatch, tmp_path, fake, *FROM_CRONJOB) == 2
+    assert fake.writes == []
+    assert "exists already" in capsys.readouterr().err
+
+
+def test_a_create_that_fails_and_makes_nothing_exits_2(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A refused create, with no Job after it, gives status 2 and the kubectl error."""
+
+    fake = FakeKubectl([(None, [])])
+    fake.write_error = KubectlError(1, ["kubectl"], stderr="(Forbidden) cronjobs nightly")
+
+    assert launch(monkeypatch, tmp_path, fake, *FROM_CRONJOB) == 2
+    assert fake.writes == [CREATE]
+    assert fake.job_names == ["work"]
+    assert "kubectl create job" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("second_read", ["no Job", "read error", "other Job"])
+def test_an_unclear_create_failure_without_our_job_does_not_exit_2(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    second_read: str,
+) -> None:
+    """After a timeout the Job can still appear, so no Job or no read gives status 4.
+
+    A Job of that name that is no manual run of the CronJob is not ours: status 2.
+    """
+
+    seen: dict[str, Poll] = {
+        "no Job": (None, []),
+        "read error": (None, []),
+        "other Job": (job(), []),
+    }
+    fake = FakeKubectl([(None, []), seen[second_read]])
+    fake.write_error = subprocess.TimeoutExpired(["kubectl"], 60)
+    if second_read == "read error":
+        first = fake.run_json
+
+        def fail_second(*args: str, **options: object) -> Any:
+            """Answer the first Job read, and fail each later one."""
+
+            if args[:2] == ("get", "job") and fake.job_names:
+                raise KubectlError(1, ["kubectl"], stderr="Unable to connect")
+            return first(*args, **options)
+
+        fake.run_json = fail_second  # type: ignore[method-assign]
+
+    status = launch(monkeypatch, tmp_path, fake, *FROM_CRONJOB)
+
+    assert status == (2 if second_read == "other Job" else 4)
+    assert "kubectl create job" in capsys.readouterr().err
+
+
+def test_a_create_that_times_out_still_follows_the_job_it_made(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """The server can make the Job after kubectl stops, so the follow reads the name again."""
+
+    made = job(owner="cj-uid", manual=True)
+    fake = FakeKubectl([(None, []), (made, []), *done_job()], {MAIN: [line(1, "done")]})
+    fake.write_error = subprocess.TimeoutExpired(["kubectl"], 60)
+
+    assert launch(monkeypatch, tmp_path, fake, *FROM_CRONJOB) == 0
+    assert fake.writes == [CREATE]
+
+
+def test_cronjob_waits_for_its_next_run_and_follows_it(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """``--cronjob`` reads the CronJob until a Job of its own starts at or after ``--since``.
+
+    The time of the Job counts in whole seconds, as the API gives it.
+    """
+
+    fake = FakeKubectl(
+        done_job(owner="cj-uid", created="2026-12-23T10:00:00Z"), {MAIN: [line(1, "done")]}
+    )
+    fake.cronjobs = [cronjob(), cronjob(active=("work",))]
+    options = ("--cronjob", "nightly", "--since", "2026-12-23T10:00:00.5Z")
+
+    exit_status = launch(monkeypatch, tmp_path, fake, *options)
+
+    assert exit_status == 0
+    assert fake.reads[("cronjob",)] == 2
+    summary = json.loads((tmp_path / "out/summary.json").read_text())
+    assert (summary["job"], summary["uid"]) == ("work", "uid-1")
+
+
+@pytest.mark.parametrize(
+    ("since", "created"),
+    [
+        ("2026-12-23T09:59:00Z", "2026-12-23T10:00:01Z"),
+        ("2026-12-23T10:00:30Z", "2026-12-23T10:00:40Z"),
+    ],
+)
+def test_cronjob_reads_the_job_of_its_last_scheduled_time(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, since: str, created: str
+) -> None:
+    """A run that ended between two reads has the name that the controller gives it.
+
+    Its creation time decides, so a Job made late after the minute of its schedule counts.
+    """
+
+    fake = FakeKubectl(done_job(owner="cj-uid", created=created), {MAIN: [line(1, "done")]})
+    fake.cronjobs = [cronjob(last="2026-12-23T10:00:00Z")]
+    options = ("--cronjob", "nightly", "--since", since)
+
+    assert launch(monkeypatch, tmp_path, fake, *options) == 0
+    # 2026-12-23T10:00:00Z is minute 29,967,000 after the epoch.
+    assert fake.job_names[0] == "nightly-29967000"
+
+
+@pytest.mark.parametrize(
+    ("owner", "created", "manual"),
+    [
+        ("cj-uid", "2026-12-23T09:59:59Z", False),
+        ("old-cj-uid", "2026-12-23T10:00:00Z", False),
+        ("cj-uid", "2026-12-23T10:00:00Z", True),
+    ],
+)
+def test_cronjob_skips_an_early_manual_or_foreign_job(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    owner: str,
+    created: str,
+    manual: bool,
+) -> None:
+    """A Job made before ``--since``, a manual run, or a Job of another CronJob: exit 1."""
+
+    fake = FakeKubectl(done_job(owner=owner, created=created, manual=manual))
+    fake.cronjobs = [cronjob(active=("work",))]
+    options = ("--cronjob", "nightly", "--since", "2026-12-23T10:00:00Z", "--timeout", "60")
+
+    exit_status = launch(monkeypatch, tmp_path, fake, *options)
+
+    assert exit_status == 1
+    assert fake.job_names == ["work"]
+    assert "no run" in capsys.readouterr().out
+    assert not (tmp_path / "out/summary.json").exists()
+
+
+@pytest.mark.parametrize(
+    ("value", "status"),
+    [
+        (None, 3),
+        (KubectlError(1, ["kubectl"], stderr="Error from server (Forbidden): cronjobs"), 4),
+    ],
+)
+def test_cronjob_that_is_missing_or_forbidden_ends_the_wait(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, value: object, status: int
+) -> None:
+    """A CronJob that does not exist gives status 3, and a forbidden read status 4."""
+
+    fake = FakeKubectl(done_job())
+    fake.cronjobs = [value]
+
+    assert launch(monkeypatch, tmp_path, fake, "--cronjob", "nightly") == status
+
+
+DELETE = ("delete", "--raw", "/apis/batch/v1/namespaces/ihv-cenic/jobs/work", "-f", "-")
+
+
+def test_delete_on_success_deletes_the_job_after_its_evidence(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """After a success with no failed read, the Job goes, and the summary says so."""
+
+    fake = FakeKubectl(done_job(), {MAIN: [line(1, "done")]})
+
+    exit_status, summary = follow_fake(monkeypatch, tmp_path, fake, "--delete-on-success")
+
+    assert exit_status == 0
+    assert fake.writes == [DELETE]
+    assert summary["deletion"] == "deleted"
+    assert (tmp_path / "out/logs/work-a/main.log").read_text() == line(1, "done")
+
+
+@pytest.mark.parametrize("case", ["failed", "read error", "new uid", "delete error"])
+def test_delete_on_success_keeps_a_job_without_a_full_success(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, case: str
+) -> None:
+    """A failed Job, a failed read, a new UID, or a failed delete keeps the Job."""
+
+    polls = done_job()
+    logs: dict[LogKey, list[Any]] = {MAIN: [line(1, "done")]}
+    if case == "failed":
+        polls[-1] = (job("Failed"), [pod("work-a", ended("main", 1))])
+    if case == "read error":
+        logs = {MAIN: [KubectlError(1, ["kubectl"], stderr="timeout"), line(1, "done")]}
+    if case == "new uid":
+        polls.append((job("Complete", uid="uid-2"), []))
+    fake = FakeKubectl(polls, logs)
+    if case == "delete error":
+        fake.write_error = KubectlError(1, ["kubectl"], stderr="(InternalError) etcd")
+
+    _, summary = follow_fake(monkeypatch, tmp_path, fake, "--delete-on-success")
+
+    assert (
+        summary["deletion"]
+        == {
+            "failed": "not deleted: the outcome is failed",
+            "read error": "not deleted: 1 reads failed",
+            "new uid": "not deleted: the Job is gone, or it has a new UID",
+            "delete error": "not confirmed: the delete failed, so the Job can still exist",
+        }[case]
+    )
+    assert len(summary["errors"]) == (0 if case in ("failed", "new uid") else 1)
+    assert fake.writes == ([DELETE] if case in ("new uid", "delete error") else [])
+
+
+def test_a_job_without_delete_on_success_has_no_deletion(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Without ``--delete-on-success`` the follow deletes nothing, and says so as ``None``."""
+
+    fake = FakeKubectl(done_job(), {MAIN: [line(1, "done")]})
+
+    _, summary = follow_fake(monkeypatch, tmp_path, fake)
+
+    assert summary["deletion"] is None
+    assert fake.writes == []
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        ("--job", "work", "--cronjob", "nightly"),
+        ("--from-cronjob", "nightly"),
+        ("--cronjob", "nightly", "--from-cronjob", "nightly"),
+        ("--job", "work", "--since", "2026-12-23T10:00:00Z"),
+        ("--cronjob", "nightly", "--since", "yesterday"),
+    ],
+)
+def test_launch_options_that_do_not_fit_are_a_usage_error(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, options: tuple[str, ...]
+) -> None:
+    """Exactly one of ``--job`` and ``--cronjob``, and each option with its partner."""
+
+    with pytest.raises(SystemExit) as stop:
+        launch(monkeypatch, tmp_path, FakeKubectl(done_job()), *options)
+
+    assert stop.value.code == 2
 
 
 @pytest.mark.parametrize(

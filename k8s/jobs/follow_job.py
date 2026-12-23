@@ -4,6 +4,24 @@ Run it in the background from the repository root::
 
     python -m k8s.jobs.follow_job --job JOB --out tmp/tasks/<area>/<task>/job [-n NAMESPACE]
 
+These options start, find, or delete the Job:
+
+- ``--job JOB --from-cronjob CRONJOB`` first makes the Job from the CronJob, as
+  ``kubectl create job --from`` does. This starts a run, so the approvals of a manual run of
+  that CronJob apply. A Job with that name must not exist. A clear refusal of the create, such
+  as ``Forbidden``, exits 2. After another failure, such as a timeout, the follow reads the
+  name again and follows the manual run there. With no Job there, it exits 4, because the Job
+  can still appear.
+- ``--cronjob CRONJOB [--since TIME]`` waits for a scheduled run of the CronJob whose Job was
+  made at or after ``TIME``, in whole seconds, and follows it. ``TIME`` is ISO 8601, and the
+  default is 5 seconds before now. Each read gets the CronJob only: its running Jobs, and the
+  Job that the controller names after the last scheduled time. So with a ``TIME`` in the past,
+  the follow takes one of these runs, not an older one. A run must have the CronJob as its
+  owner, and a manual run does not count. The wait and the follow each get ``--timeout``.
+- ``--delete-on-success`` deletes the Job after a success with no failed read. It deletes the
+  Job after it saves the evidence, and only while the Job has the UID of the follow.
+  ``deletion`` in ``summary.json`` says what happened.
+
 Each poll reads the Job and its Pods, and saves both. The follow saves the new lines of a
 container log when it first sees the container. It saves them again each ``--log-every``
 seconds while the container runs, and once more when the container ends or its Pod is deleted.
@@ -15,9 +33,10 @@ new or empty, so a second follow never mixes its logs with the logs of the first
 The exit status has the classes of ``k8s/jobs/check_job.sh``, and one more:
 
 - 0: the Job succeeded.
-- 1: the Job still runs at ``--timeout``.
+- 1: the Job still runs at ``--timeout``, or no run of the CronJob started.
 - 2: the Job failed.
-- 3: the Job does not exist, or it disappears or gets a new UID during the follow.
+- 3: the Job or the CronJob does not exist, or it disappears or gets a new UID during the
+  follow.
 - 4: the follow cannot read the Job. Kubectl is not authorized, or each read fails for
   30 minutes.
 
@@ -27,9 +46,10 @@ A usage error, such as an ``--out`` folder that holds files, exits 2, as in ``ch
 from __future__ import annotations
 
 import argparse
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
+import json
 from pathlib import Path
 import re
 import subprocess
@@ -37,9 +57,12 @@ import sys
 import time
 from typing import Any, Literal
 
+from common.io import kubectl
 from common.io.kubectl import KubectlError
 from k8s.jobs.job_evidence import (
     GAP_LINE,
+    PROCESS_SECONDS,
+    REQUEST_SECONDS,
     Container,
     Evidence,
     JobState,
@@ -48,6 +71,7 @@ from k8s.jobs.job_evidence import (
     event_time,
     job_state,
     pod_summary,
+    read_cronjob,
     read_events,
     read_job,
     read_log,
@@ -66,7 +90,49 @@ EXIT_STATUS: dict[Outcome, int] = {
 READ_ERRORS = (KubectlError, subprocess.TimeoutExpired, ValueError)
 # Errors that a later read does not fix: the namespace is forbidden, or the login ended.
 DENIED = re.compile(r"\((?:Forbidden|Unauthorized)\)")
+# Answers of the API server that mean it made nothing.
+REFUSED = re.compile(
+    r"\((?:Forbidden|Unauthorized|Invalid|BadRequest|NotFound|AlreadyExists)\)"
+)
 UNREAD_SECONDS = 1800
+# The default --since starts this early, so a small clock skew does not reject the next run.
+SKEW_SECONDS = 5
+# kubectl create job --from sets this annotation on the Job that it makes.
+MANUAL_RUN = ("cronjob.kubernetes.io/instantiate", "manual")
+WAIT_TEXT: dict[Outcome, str] = {
+    "gone": "it does not exist, or it was made again with a new UID.",
+    "running": "no run started before --timeout.",
+    "unread": "the follow cannot read it.",
+}
+
+
+def gives_up(error: BaseException, failing_since: float, now: float) -> bool:
+    """Return whether a failed read ends the follow: no access, or failures for too long."""
+
+    return bool(DENIED.search(str(error))) or now - failing_since >= UNREAD_SECONDS
+
+
+def uid_of(found: Mapping[str, Any] | None) -> str | None:
+    """Return the UID of an object, or ``None`` for no object or an object without one."""
+
+    uid = (found or {}).get("metadata", {}).get("uid")
+    return str(uid) if uid else None
+
+
+def is_manual_run(job: Mapping[str, Any]) -> bool:
+    """Return whether ``kubectl create job --from`` made the Job."""
+
+    key, value = MANUAL_RUN
+    return (job.get("metadata", {}).get("annotations") or {}).get(key) == value
+
+
+def is_owned_by(job: Mapping[str, Any], *, uid: str = "", name: str = "") -> bool:
+    """Return whether a CronJob with this UID, or with this name, owns the Job."""
+
+    return any(
+        ref.get("kind") == "CronJob" and (ref.get("uid") == uid or ref.get("name") == name)
+        for ref in job.get("metadata", {}).get("ownerReferences") or []
+    )
 
 
 @dataclass
@@ -89,6 +155,8 @@ class Follower:
         unread_since: Clock time of the first failed read of the Job in a row.
         errors: Reads that failed, in order.
         gaps: Log files that can miss lines, because the kubelet rotated the log.
+        delete_on_success: Whether the follow deletes the Job after a success with no failed
+            read. It deletes the Job after it saves the evidence.
     """
 
     namespace: str
@@ -105,6 +173,7 @@ class Follower:
     unread_since: float | None = None
     errors: list[str] = field(default_factory=list)
     gaps: list[str] = field(default_factory=list)
+    delete_on_success: bool = False
 
     def poll(self) -> Outcome:
         """Save the Job, its Pods, and the due logs and events, and return the Job state."""
@@ -116,11 +185,11 @@ class Follower:
             self.errors.append(f"read of the Job: {error}")
             if self.unread_since is None:
                 self.unread_since = now
-            if DENIED.search(str(error)) or now - self.unread_since >= UNREAD_SECONDS:
+            if gives_up(error, self.unread_since, now):
                 return "unread"
             return "running"
         self.unread_since = None
-        uid = (job or {}).get("metadata", {}).get("uid")
+        uid = uid_of(job)
         if job is None or (self.uid is not None and uid != self.uid):
             return "gone"
         self.uid = uid
@@ -225,6 +294,7 @@ class Follower:
             for cursor in runs.values():
                 if cursor.pending and not cursor.done:
                     self.evidence.append_log(cursor.path, cursor.pending)
+        deletion = self.delete(outcome) if self.delete_on_success else None
         summary = {
             "namespace": self.namespace,
             "job": self.name,
@@ -237,9 +307,45 @@ class Follower:
             ],
             "errors": self.errors,
             "gaps": self.gaps,
+            "deletion": deletion,
         }
         self.evidence.write_json("summary.json", summary)
         return summary
+
+    def delete(self, outcome: Outcome) -> str:
+        """Delete the Job after a success with no failed read, and return what happened.
+
+        The request carries the UID of the follow as a precondition, so the API server keeps
+        a Job that has a new UID. Its Pods go in the background.
+        """
+
+        if outcome != "succeeded":
+            return f"not deleted: the outcome is {outcome}"
+        if self.errors:
+            return f"not deleted: {len(self.errors)} reads failed"
+        options = {
+            "kind": "DeleteOptions",
+            "apiVersion": "v1",
+            "preconditions": {"uid": self.uid},
+            "propagationPolicy": "Background",
+        }
+        try:
+            kubectl.run(
+                "delete",
+                "--raw",
+                f"/apis/batch/v1/namespaces/{self.namespace}/jobs/{self.name}",
+                "-f",
+                "-",
+                input_text=json.dumps(options),
+                request_timeout=REQUEST_SECONDS,
+                timeout=PROCESS_SECONDS,
+            )
+        except READ_ERRORS as error:
+            if re.search(r"\((?:Conflict|NotFound)\)", str(error)):
+                return "not deleted: the Job is gone, or it has a new UID"
+            self.errors.append(f"delete of the Job: {error}")
+            return "not confirmed: the delete failed, so the Job can still exist"
+        return "deleted"
 
     def container_rows(self, pod_name: str) -> list[dict[str, Any]]:
         """Return the last state and the log files of each container of a Pod."""
@@ -255,6 +361,184 @@ class Follower:
             for key, container in self.seen.items()
             if container.pod == pod_name
         ]
+
+
+def api_time(text: str) -> datetime:
+    """Return an ISO 8601 time as a UTC time. A time without a zone is UTC."""
+
+    when = datetime.fromisoformat(text)
+    return (when if when.tzinfo else when.replace(tzinfo=UTC)).astimezone(UTC)
+
+
+def since_option(text: str) -> datetime:
+    """Return the ``--since`` time, or refuse a text that is not an ISO 8601 time."""
+
+    try:
+        return api_time(text)
+    except ValueError as error:
+        raise argparse.ArgumentTypeError(f"not an ISO 8601 time: {text}") from error
+
+
+def scheduled_name(cronjob: str, scheduled: datetime) -> str:
+    """Return the name that the CronJob controller gives the Job of one scheduled time."""
+
+    return f"{cronjob}-{int(scheduled.timestamp()) // 60}"
+
+
+@dataclass
+class RunWatch:
+    """The wait for the first run of a CronJob that starts at or after a time.
+
+    Each read gets the CronJob only, because a list of all Jobs of a namespace can be tens of
+    MB. The candidates are its running Jobs and the Job of its last scheduled time.
+
+    Attributes:
+        namespace: Namespace of the CronJob.
+        cronjob: CronJob name.
+        since: Earliest creation time of the run, in whole seconds.
+        owner: UID of the CronJob, from its first read.
+        rejected: Names of Jobs that are not a run since ``since``.
+        errors: Reads that failed, in order.
+    """
+
+    namespace: str
+    cronjob: str
+    since: datetime
+    owner: str | None = None
+    rejected: set[str] = field(default_factory=set)
+    errors: list[str] = field(default_factory=list)
+
+    def find(self) -> dict[str, Any] | None:
+        """Read the CronJob, and return the earliest Job of a run since ``since``, if any.
+
+        Raises:
+            LookupError: The CronJob does not exist, or it has a new UID.
+        """
+
+        live = read_cronjob(self.namespace, self.cronjob)
+        uid = uid_of(live)
+        if live is None or uid is None or (self.owner is not None and uid != self.owner):
+            raise LookupError(self.cronjob)
+        if self.owner is None and live.get("spec", {}).get("suspend"):
+            print(f"CronJob {self.cronjob} is suspended, so no scheduled run starts.")
+        self.owner = uid
+        status = live.get("status") or {}
+        names = [str(ref.get("name") or "") for ref in status.get("active") or []]
+        last = status.get("lastScheduleTime")
+        if last:
+            # A Job can start after the minute of its schedule, so its creation time decides.
+            names.append(scheduled_name(self.cronjob, api_time(last)))
+        runs: list[tuple[datetime, str, dict[str, Any]]] = []
+        for name in dict.fromkeys(names):
+            if not name or name in self.rejected:
+                continue
+            job = read_job(self.namespace, name)
+            if job is None:
+                continue
+            created = job.get("metadata", {}).get("creationTimestamp")
+            if (
+                is_owned_by(job, uid=uid)
+                and not is_manual_run(job)
+                and created
+                and api_time(created) >= self.since
+            ):
+                runs.append((api_time(created), name, job))
+            else:
+                self.rejected.add(name)
+        return min(runs, key=lambda run: run[:2])[2] if runs else None
+
+
+def wait_for_run(
+    watch: RunWatch,
+    *,
+    deadline: float,
+    poll_seconds: float,
+    clock: Callable[[], float],
+    sleep: Callable[[float], None],
+) -> dict[str, Any] | Outcome:
+    """Read the CronJob until a run starts, and return its Job, or the outcome of the wait.
+
+    The outcome is ``gone`` without the CronJob, ``unread`` when the reads give up, and
+    ``running`` when no run starts before ``deadline``.
+    """
+
+    failing_since: float | None = None
+    while True:
+        now = clock()
+        try:
+            run = watch.find()
+        except LookupError:
+            return "gone"
+        except READ_ERRORS as error:
+            watch.errors.append(f"read of the CronJob: {error}")
+            failing_since = now if failing_since is None else failing_since
+            if gives_up(error, failing_since, now):
+                return "unread"
+        else:
+            failing_since = None
+            if run is not None:
+                return run
+        if clock() >= deadline:
+            return "running"
+        sleep(poll_seconds)
+
+
+def create_job(namespace: str, name: str, cronjob: str) -> dict[str, Any]:
+    """Make a Job from the Job template of a CronJob, and return the new Job.
+
+    Raises:
+        KubectlError: Kubectl refused, for example because the Job exists.
+        subprocess.TimeoutExpired: Kubectl took too long, so the Job can exist.
+        ValueError: Kubectl gave no Job.
+    """
+
+    job = kubectl.run_json(
+        "create",
+        "job",
+        name,
+        f"--from=cronjob/{cronjob}",
+        "-o",
+        "json",
+        namespace=namespace,
+        request_timeout=REQUEST_SECONDS,
+        timeout=PROCESS_SECONDS,
+    )
+    if not isinstance(job, dict) or uid_of(job) is None:
+        raise ValueError(f"kubectl create job {name} gave no Job")
+    return job
+
+
+def start_run(namespace: str, name: str, cronjob: str) -> tuple[Outcome, str]:
+    """Make Job ``name`` from a CronJob, and return ``running`` with the UID of the Job.
+
+    A clear refusal of the create gives ``failed``. Another failure, such as a timeout, can
+    still make the Job. So the function reads the name again, and takes a manual run of the
+    CronJob there. With no Job there, it gives ``unread``, because the Job can still appear.
+
+    Returns:
+        ``running`` and the UID. Else ``failed`` or ``unread``, and the reason.
+    """
+
+    try:
+        if read_job(namespace, name) is not None:
+            return "failed", "the Job exists already. Give a new name."
+    except READ_ERRORS as error:
+        return "unread", f"the read of the Job failed: {error}"
+    try:
+        return "running", str(uid_of(create_job(namespace, name, cronjob)))
+    except READ_ERRORS as error:
+        failure = f"kubectl create job --from=cronjob/{cronjob} failed: {error}"
+        if REFUSED.search(str(error)):
+            return "failed", failure
+    try:
+        job = read_job(namespace, name)
+    except READ_ERRORS as error:
+        return "unread", f"{failure}. The Job can exist, and its read failed: {error}"
+    if job is None:
+        return "unread", f"{failure}. The Job can still appear: read it before a new run."
+    if is_manual_run(job) and is_owned_by(job, name=cronjob):
+        return "running", str(uid_of(job))
+    return "failed", f"{failure}. Job {name} now exists, but it is no manual run of {cronjob}."
 
 
 def follow(
@@ -288,7 +572,24 @@ def main(
         prog="python -m k8s.jobs.follow_job",
         description="Follow a Job to its end and save its logs, Pods, events, and summary.",
     )
-    parser.add_argument("--job", required=True, help="Job name")
+    target = parser.add_mutually_exclusive_group(required=True)
+    target.add_argument("--job", help="Job name")
+    target.add_argument("--cronjob", help="follow the first run of this CronJob since --since")
+    parser.add_argument(
+        "--from-cronjob",
+        metavar="CRONJOB",
+        help="with --job: make the Job from this CronJob first, as kubectl create job --from",
+    )
+    parser.add_argument(
+        "--since",
+        type=since_option,
+        help="with --cronjob: earliest creation time of the run, ISO 8601 (default: 5 s ago)",
+    )
+    parser.add_argument(
+        "--delete-on-success",
+        action="store_true",
+        help="delete the Job after a success with no failed read, after it saves the evidence",
+    )
     parser.add_argument("-n", "--namespace", default="ihv-cenic", help="namespace of the Job")
     parser.add_argument("--out", type=Path, required=True, help="evidence folder")
     parser.add_argument(
@@ -302,19 +603,47 @@ def main(
         help="seconds between two log and event reads of a running Job",
     )
     args = parser.parse_args(sys.argv[1:] if argv is None else argv)
+    if args.from_cronjob and not args.job:
+        parser.error("--from-cronjob needs --job, the name of the new Job.")
+    if args.since and not args.cronjob:
+        parser.error("--since needs --cronjob.")
     if args.out.exists() and (not args.out.is_dir() or any(args.out.iterdir())):
         parser.error(f"--out {args.out} is a file or holds files already. Give a new folder.")
+    namespace = args.namespace
+    name, uid = args.job, None
+    if args.cronjob:
+        default_since = datetime.now(UTC) - timedelta(seconds=SKEW_SECONDS)
+        since = (args.since or default_since).replace(microsecond=0)
+        watch = RunWatch(namespace, args.cronjob, since)
+        deadline = clock() + args.timeout
+        run = wait_for_run(
+            watch, deadline=deadline, poll_seconds=args.poll, clock=clock, sleep=sleep
+        )
+        if isinstance(run, str):
+            print(f"CronJob {namespace}/{args.cronjob}: {WAIT_TEXT[run]}", *watch.errors[-1:])
+            return EXIT_STATUS[run]
+        name, uid = run["metadata"]["name"], uid_of(run)
+        print(f"CronJob {namespace}/{args.cronjob}: following its run {name}.")
+    elif args.from_cronjob:
+        state, detail = start_run(namespace, name, args.from_cronjob)
+        if state != "running":
+            print(f"Job {namespace}/{name}: {detail}", file=sys.stderr)
+            return EXIT_STATUS[state]
+        uid = detail
+        print(f"Job {namespace}/{name}: made from CronJob {args.from_cronjob}.")
     follower = Follower(
-        namespace=args.namespace,
-        name=args.job,
+        namespace=namespace,
+        name=name,
         evidence=Evidence(args.out),
         log_every=args.log_every,
         clock=clock,
+        uid=uid,
+        delete_on_success=args.delete_on_success,
     )
     outcome = follow(follower, timeout=args.timeout, poll_seconds=args.poll, sleep=sleep)
     logs = sum(len(runs) for runs in follower.runs.values())
     print(
-        f"Job {args.namespace}/{args.job}: {outcome}. Pods: {len(follower.pods)}, "
+        f"Job {namespace}/{name}: {outcome}. Pods: {len(follower.pods)}, "
         f"logs: {logs}, read errors: {len(follower.errors)}, log gaps: {len(follower.gaps)}. "
         f"Evidence: {args.out}"
     )

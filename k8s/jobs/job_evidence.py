@@ -356,9 +356,21 @@ class Evidence:
 def read_job(namespace: str, name: str) -> dict[str, Any] | None:
     """Return the Job object, or ``None`` when the Job does not exist."""
 
+    return read_object(namespace, "job", name)
+
+
+def read_cronjob(namespace: str, name: str) -> dict[str, Any] | None:
+    """Return the CronJob object, or ``None`` when the CronJob does not exist."""
+
+    return read_object(namespace, "cronjob", name)
+
+
+def read_object(namespace: str, kind: str, name: str) -> dict[str, Any] | None:
+    """Return one object of a kind, or ``None`` when it does not exist."""
+
     found = kubectl.run_json(
         "get",
-        "job",
+        kind,
         name,
         "--ignore-not-found",
         "-o",

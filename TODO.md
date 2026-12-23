@@ -961,9 +961,13 @@ done.
         keeps its start. On the ODM rerun `rerun-06` it saved a 6.9 MB log that equals a fresh
         full read. `common/io/redaction.py` now holds the shared redaction.
         [Record](tmp/tasks/k8s/follow-job-1223/README.md)
-  - [ ] Jobs: add the launch options of `follow_job.py` from the survey:
-        `--from-cronjob CJ --name N`, `--cronjob CJ --since TIME`, and `--delete-on-success`.
-        `--apply REV:PATH` waits for `k8s/dev/apply_committed.py`.
+  - [x] Jobs: add the launch options of `follow_job.py` from the survey.
+        `--job N --from-cronjob CJ` makes the Job first, and takes its name from `--job`, not
+        from a second `--name`. `--cronjob CJ --since TIME` waits for the first scheduled run,
+        and reads only the CronJob on each poll. `--delete-on-success` deletes the Job with a
+        UID precondition, after it saves the evidence. Three live runs of
+        `ihv-failed-job-archive` passed on December 23.
+        [Launch options](tmp/tasks/k8s/follow-job-1223/README.md#launch-options-of-december-23)
   - [ ] Jobs: close three gaps of `follow_job.py` that the review found. A Pod status that lags
         a restart can send the read of an ended run to the next run. The summary does not name
         the S3 bundle of a failed Job below `_logs/job/`. A follow that starts after a log
@@ -977,7 +981,9 @@ done.
         the commit reader of `k8s/images/apply_image_pin.py`. Fix the three scripts that apply
         working files: `k8s/jobs/apply_keeping_suspend.sh` (lines 41 and 42),
         `k8s/failure_logging/apply_restart_failure_logging_manifests.sh` (lines 45, 49, and
-        51), and `k8s/nodes/publish_node_exclusions.sh`.
+        51), and `k8s/nodes/publish_node_exclusions.sh`. Then add
+        `follow_job.py --apply REV:PATH`, which applies a committed Job manifest and follows
+        the Job.
   - [ ] Rollouts: add the staged order and the first-run watch of an image rollout, on
         `follow_job.py`. Since December 23, `k8s/images/apply_image_pin.py` applies the pins.
         Together they replace 10 rollout kits.
