@@ -128,62 +128,6 @@ data:
       "acknowledged": [
         {
           "check": "image",
-          "object": "CronJob nrp-thingsboard/influxdb-metadata-snapshot",
-          "detail": "snap: live gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-influx-runtime@sha256:eab07485eb13522e8786e43feee99a82517f449077db8de55b5280db6c5f4e20, repo gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-influx-runtime@sha256:0e31506294b474f6e865388f4322d5df2efffa779d86942dfb3771ddd740d5cd",
-          "reason": "The apply of the Influx runtime image waits for our approval.",
-          "review": "2027-01-12"
-        },
-        {
-          "check": "image",
-          "object": "CronJob nrp-thingsboard/influxdb-metadata-snapshot-central",
-          "detail": "snap: live gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-influx-runtime@sha256:eab07485eb13522e8786e43feee99a82517f449077db8de55b5280db6c5f4e20, repo gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-influx-runtime@sha256:0e31506294b474f6e865388f4322d5df2efffa779d86942dfb3771ddd740d5cd",
-          "reason": "The apply of the Influx runtime image waits for our approval.",
-          "review": "2027-01-12"
-        },
-        {
-          "check": "image",
-          "object": "CronJob nrp-thingsboard/influxdb-snapshot-check-central",
-          "detail": "watchdog: live gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-influx-runtime@sha256:eab07485eb13522e8786e43feee99a82517f449077db8de55b5280db6c5f4e20, repo gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-influx-runtime@sha256:0e31506294b474f6e865388f4322d5df2efffa779d86942dfb3771ddd740d5cd",
-          "reason": "The apply of the Influx runtime image waits for our approval.",
-          "review": "2027-01-12"
-        },
-        {
-          "check": "image",
-          "object": "CronJob nrp-thingsboard/influxdb-snapshot-check-west",
-          "detail": "watchdog: live gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-influx-runtime@sha256:eab07485eb13522e8786e43feee99a82517f449077db8de55b5280db6c5f4e20, repo gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-influx-runtime@sha256:0e31506294b474f6e865388f4322d5df2efffa779d86942dfb3771ddd740d5cd",
-          "reason": "The apply of the Influx runtime image waits for our approval.",
-          "review": "2027-01-12"
-        },
-        {
-          "check": "image",
-          "object": "CronJob nrp-thingsboard/influxdb-standby-reconcile",
-          "detail": "reconcile: live gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-influx-runtime@sha256:eab07485eb13522e8786e43feee99a82517f449077db8de55b5280db6c5f4e20, repo gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-influx-runtime@sha256:0e31506294b474f6e865388f4322d5df2efffa779d86942dfb3771ddd740d5cd",
-          "reason": "The apply of the Influx runtime image waits for our approval.",
-          "review": "2027-01-12"
-        },
-        {
-          "check": "image",
-          "object": "CronJob nrp-thingsboard/influxdb-watchdog",
-          "detail": "watchdog: live gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-influx-runtime@sha256:eab07485eb13522e8786e43feee99a82517f449077db8de55b5280db6c5f4e20, repo gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-influx-runtime@sha256:0e31506294b474f6e865388f4322d5df2efffa779d86942dfb3771ddd740d5cd",
-          "reason": "The apply of the Influx runtime image waits for our approval.",
-          "review": "2027-01-12"
-        },
-        {
-          "check": "image",
-          "object": "Deployment ihv-cenic/ihv-cephfs-webdav",
-          "detail": "webdav: live rclone/rclone:1.75.0, repo rclone/rclone:1.75.0@sha256:b06aed988cf5967de7c25be5925240983981c757f4ed1ac9d2fa659d51d60548",
-          "reason": "The manifest pins the digest of rclone 1.75.0, and the live Deployment takes it at its next apply.",
-          "review": "2027-01-12"
-        },
-        {
-          "check": "image",
-          "object": "Deployment ihv-cenic/ihv-dagster-webdav",
-          "detail": "webdav: live rclone/rclone:1.75.0, repo rclone/rclone:1.75.0@sha256:b06aed988cf5967de7c25be5925240983981c757f4ed1ac9d2fa659d51d60548",
-          "reason": "The manifest pins the digest of rclone 1.75.0, and the live Deployment takes it at its next apply.",
-          "review": "2027-01-12"
-        },
-        {
-          "check": "image",
           "object": "Deployment ihv-cenic/map-better-auth",
           "detail": "auth: live gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-better-auth@sha256:d71eb1bd4df59ee2df373672e89c7297e1135b1ae86431636a73d835d585986f, repo gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-better-auth@sha256:fd1130d51afe5675591b3ef2b2675917037a507e51d94f8772925f781f10e3f1",
           "reason": "The rollout of the auth image with hono 5 and nodemailer 11 waits for our approval.",
@@ -194,13 +138,6 @@ data:
           "object": "Deployment ihv-cenic/map-better-auth",
           "detail": "migrate: live gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-better-auth@sha256:d71eb1bd4df59ee2df373672e89c7297e1135b1ae86431636a73d835d585986f, repo gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-better-auth@sha256:fd1130d51afe5675591b3ef2b2675917037a507e51d94f8772925f781f10e3f1",
           "reason": "The rollout of the auth image with hono 5 and nodemailer 11 waits for our approval.",
-          "review": "2027-01-12"
-        },
-        {
-          "check": "image",
-          "object": "Deployment nrp-thingsboard/influxdb-timescaledb-bridge",
-          "detail": "bridge: live gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-influx-runtime@sha256:eab07485eb13522e8786e43feee99a82517f449077db8de55b5280db6c5f4e20, repo gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-influx-runtime@sha256:0e31506294b474f6e865388f4322d5df2efffa779d86942dfb3771ddd740d5cd",
-          "reason": "The apply of the Influx runtime image waits for our approval.",
           "review": "2027-01-12"
         }
       ]

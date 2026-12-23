@@ -12,17 +12,18 @@ done.
 
 - [WAIT] Update the dependencies with known advisories in our images, and rebuild and roll out
   each image. [Advisories](tmp/tasks/k8s/version-audit-1222/README.md#first-run) Wait: our
-  approvals of the two rollouts below.
-  - [WAIT] The Influx runtime pinned `certifi` 2026.7.22, which trusts emSign roots with leaked
-    intermediate keys, and `urllib3` 2.7.0 with two high advisories. We pinned 2026.11.20 and
-    2.8.1 and published `ihv-influx-runtime@sha256:0e315062…`, which the seven manifests now
-    name. Wait: our approval to apply the six CronJobs and to roll out the bridge, which pauses
-    until the new Pod resumes from its watermark.
+  approval of the auth rollout below.
+  - [x] The Influx runtime pinned `certifi` 2026.7.22, which trusts emSign roots with leaked
+        intermediate keys, and `urllib3` 2.7.0 with two high advisories. We pinned 2026.11.20
+        and 2.8.1 and published `ihv-influx-runtime@sha256:0e315062…`, which the seven
+        manifests now name. We applied the six CronJobs and the bridge at 03:16 UTC on December
+        23, as routine applies. The new bridge Pod resumed from its watermark at 03:17 UTC with
+        no gap. [Rollouts](tmp/tasks/k8s/version-audit-1222/README.md#december-23-rollouts)
   - [WAIT] The map auth service locked `better-auth` 1.7.14 with a high advisory, `hono`
     4.13.14 with six, and `@hono/node-server` 2.1.5 with two. We locked 1.7.31 and 2.1.13, and
     the audit then moved `hono` to 5.0.5 and `nodemailer` to 11.1.0. Job 213661 published
     `ihv-map-better-auth@sha256:fd1130d5…`, which `map/k8s/better-auth.yaml` now names. Wait:
-    our approval to roll it out.
+    our approval to roll it out, because `hono` 5 and `nodemailer` 11 are major versions.
   - [x] The map frontend locked `vite` 8.3.5, whose development server allows remote code
         execution when it listens on the network. We locked 8.4.5 and rolled out
         `ihv-map-frontend@sha256:5f3f8e28…` at 21:48 UTC on December 22.
@@ -225,10 +226,12 @@ done.
     [Vision](tmp/tasks/k8s/version-audit-1222/README.md#vision-findings)
   - [WAIT] `boto3` 1.44.19 in `Dockerfile.s3-mirror`. Wait: the end of the mirror seed that
     runs on this image.
-  - [WAIT] Roll out the images of batches 6 and 9. Jobs 213651 and 213666 published
-    `ihv-map-frontend@sha256:3db4bd29…` and `ihv-map-field-capture-stt@sha256:a5945766…`. The
-    live frontend runs `5f3f8e28…`, and the speech Deployment runs no Pod. After the speech
-    rollout, load the SALM model on a GPU. Wait: our approval for each rollout.
+  - [WAIT] Roll out the speech image of batch 9, `ihv-map-field-capture-stt@sha256:a5945766…`
+    of Job 213666. The speech Deployment runs no Pod. After the rollout, load the SALM model on
+    a GPU. The frontend of batch 6, `ihv-map-frontend@sha256:3db4bd29…`, went live at 03:21 UTC
+    on December 23. [Rollouts](tmp/tasks/k8s/version-audit-1222/README.md#december-23-rollouts)
+    Wait: our approval, because `huggingface-hub` 2 is a major version and the check needs a
+    GPU Pod.
   - [WAIT] Image findings: 52 open in three groups, the data services, the job tools, and the
     build bases. `alpine/k8s` can go to 1.35 or 1.36, within one minor of the NRP server. Wait:
     our choice of groups. [Images](tmp/tasks/k8s/version-audit-1222/README.md#image-findings)
@@ -239,8 +242,8 @@ done.
   with no controller cause, or a maintained workload that is gone or scaled down. A failed run
   fires our CronJob failure alert. Once a week, the watch also lists each live image that
   differs from the repo and each live workload with no repo manifest.
-  [Plan](tmp/tasks/k8s/version-audit-1222/README.md#plan) Wait: our approvals of the two
-  applies below.
+  [Plan](tmp/tasks/k8s/version-audit-1222/README.md#plan) Wait: our approval of the apply
+  below.
   - [x] Write the three checks, with tests. A dry run found no writer finding in 1,150 objects,
         and the runner Pods that a name pattern now covers.
         [Watch](tmp/tasks/k8s/version-audit-1222/README.md#admin-change-watch)
@@ -253,7 +256,8 @@ done.
   - [WAIT] Apply the watch and the parity CronJob with the rule file, then set the coverage
     rows to the live state. The alert session adds `ihv-image-parity` to the rule file. Wait:
     our approval to apply `k8s/monitoring/admin-change-watch.yaml` and
-    `k8s/monitoring/ihv-cronjob-alerts.yaml`.
+    `k8s/monitoring/ihv-cronjob-alerts.yaml`. On December 23 a parity run from the Mac with its
+    config found 0 open and 2 acknowledged findings, both of `map-better-auth`.
   - [x] Add the weekly live parity report of plan step 3. Each run clones the YAML files of
         both public repos. The first run lists 11 image differences and 4 live workloads with
         no repo manifest. The CronJob `ihv-image-parity` runs it on Mondays on
@@ -264,8 +268,10 @@ done.
         `parity-source` comment names the workload of the Influx read proxy and standby patch
         files, and the config names the scripts that render the sorter and coordinator
         CronJobs. [Sources](tmp/tasks/k8s/version-audit-1222/README.md#parity-report)
-  - [WAIT] Apply `ihv-cephfs-webdav` and `ihv-dagster-webdav`, so they run the
-    `rclone/rclone:1.75.0` digest of their manifests. Wait: our approval of the two restarts.
+  - [x] Apply `ihv-cephfs-webdav` and `ihv-dagster-webdav`, so they run the
+        `rclone/rclone:1.75.0` digest of their manifests. We applied both at 03:19 UTC on
+        December 23. They already ran these bytes by tag.
+        [Rollouts](tmp/tasks/k8s/version-audit-1222/README.md#december-23-rollouts)
 
 - [WAIT] Read the NRP admin announcements from email and the NRP Slack, and link each one to
   the watch findings. Wait: our approval to start.
