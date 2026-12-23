@@ -555,10 +555,14 @@ def notify_digest_webhooks(
         if not url:
             continue
         if channel_name == "slack":
-            text = f"{base_subject(context, 'digest')}\n\n{context.body}"
+            subject = base_subject(context, "digest")
+            text = f"{subject}\n\n{context.body}"
+            if context.slack_blocks:
+                headline = context.body.split("\n", 1)[0]
+                text = f"{subject}\n{headline}"
             payload: dict[str, Any] = {
                 "text": text,
-                "blocks": _slack_blocks(text),
+                "blocks": list(context.slack_blocks) or _slack_blocks(text),
                 "mrkdwn": False,
                 "unfurl_links": False,
                 "unfurl_media": False,

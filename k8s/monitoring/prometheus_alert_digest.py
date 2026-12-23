@@ -83,6 +83,7 @@ class DigestRow:
         still_firing: Whether the series was firing at the window end.
         windows: Count of firing periods. A pause longer than ``GAP_SECONDS`` starts a new one.
         firing_minutes: Count of one-minute samples in which the series fired.
+        target_labels: The labels of ``target`` as ``(key, value)`` pairs, sorted by key.
     """
 
     alertname: str
@@ -95,6 +96,7 @@ class DigestRow:
     still_firing: bool
     windows: int
     firing_minutes: int
+    target_labels: tuple[tuple[str, str], ...] = ()
 
 
 def _zone() -> ZoneInfo:
@@ -217,15 +219,16 @@ def summarize_history(
             if later - earlier - STEP_SECONDS > GAP_SECONDS
         )
         alertname = labels.get("alertname", "unknown-alert")
+        target_labels = tuple(
+            (key, value)
+            for key, value in sorted(labels.items())
+            if key not in _ROW_EXCLUDED_LABELS
+        )
         rows.append(
             DigestRow(
                 alertname=alertname,
                 namespace=labels.get("namespace", ""),
-                target=", ".join(
-                    f"{key}={value}"
-                    for key, value in sorted(labels.items())
-                    if key not in _ROW_EXCLUDED_LABELS
-                ),
+                target=", ".join(f"{key}={value}" for key, value in target_labels),
                 summary=summaries.get(alertname, ""),
                 first_start=_as_utc(stamps[0] - STEP_SECONDS),
                 last_end=_as_utc(stamps[-1]),
@@ -233,6 +236,7 @@ def summarize_history(
                 still_firing=stamps[-1] >= end,
                 windows=pauses + 1,
                 firing_minutes=len(stamps),
+                target_labels=target_labels,
             )
         )
     return sorted(
@@ -305,6 +309,186 @@ def render_digest(
             f"   Firing windows: {row.windows}. Firing minutes: {row.firing_minutes}."
         )
     return DIGEST_TITLE, "\n".join(lines)
+
+
+SLACK_SECTION_CHARACTERS = 3000
+SLACK_MAX_BLOCKS = 50
+
+
+def _slack_escape(text: str) -> str:
+    """Escape the three characters that Slack mrkdwn reads as markup."""
+
+    return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+def _slack_code(text: str) -> str:
+    """Return text as Slack inline code. A backtick in it becomes a quote."""
+
+    return f"`{_slack_escape(text).replace('`', "'")}`"
+
+
+def _slack_time(moment: datetime, end: datetime) -> str:
+    """Return a Pacific clock time, with the date when it is not the date of ``end``."""
+
+    local = moment.astimezone(_zone())
+    if local.date() == end.astimezone(_zone()).date():
+        return f"{local:%H:%M}"
+    return f"{local:%b} {local.day} {local:%H:%M}"
+
+
+def _slack_row(row: DigestRow, end: datetime) -> str:
+    """Return one bullet line: the target, the firing time, and the firing minutes."""
+
+    labels = row.target_labels
+    if len(labels) == 1:
+        target = _slack_code(f"{row.namespace}/{labels[0][1]}")
+    else:
+        target = " ".join(
+            [_slack_code(row.namespace)] + [_slack_code(f"{k}={v}") for k, v in labels]
+        )
+    start = ("before " if row.started_before else "") + _slack_time(row.first_start, end)
+    if row.still_firing:
+        when = f":red_circle: {target}  since {start}"
+    else:
+        when = f"{target}  {start} to {_slack_time(row.last_end, end)}"
+    windows = f", {row.windows} windows" if row.windows > 1 else ""
+    return f"• {when}  ({row.firing_minutes} min{windows})"
+
+
+def _slack_window(window: DigestWindow) -> str:
+    """Return the window as Pacific times, with the date once when both are on one day."""
+
+    start = window.start.astimezone(_zone())
+    end = window.end.astimezone(_zone())
+    if start.date() == end.date():
+        return f"{start:%b} {start.day} {start:%H:%M} to {end:%H:%M %Z}"
+    return f"{start:%b} {start.day} {start:%H:%M} to {end:%b} {end.day} {end:%H:%M %Z}"
+
+
+def _slack_critical(critical_now: Mapping[str, int] | None) -> str:
+    """Return the count of critical alerts that fire at run time, for a context line."""
+
+    if critical_now is None:
+        return "Critical now: unknown, the query failed"
+    total = sum(critical_now.values())
+    if not total:
+        return "Critical now: 0"
+    names = ", ".join(f"{name} {count}" for name, count in sorted(critical_now.items()))
+    return f":rotating_light: Critical now: *{total}* ({_slack_escape(names)})"
+
+
+def render_slack_digest(
+    rows: Sequence[DigestRow],
+    *,
+    window: DigestWindow,
+    critical_now: Mapping[str, int] | None,
+) -> tuple[dict[str, Any], ...]:
+    """Write the digest as Slack Block Kit blocks, with the same facts as the email text.
+
+    A header gives the window end time and the series count. A context line gives the window,
+    the still-firing count, and the critical count. Below a divider, one section lists each
+    alert type: its summary, its alert name, and one bullet line for each series. Types with
+    a firing series come first, then the types with more series. A section that is longer
+    than Slack allows continues in the next section. When the blocks are more than Slack
+    allows, a last context line gives the count of types that only the email lists.
+
+    Args:
+        rows: Warning series summaries.
+        window: Window that the digest covers.
+        critical_now: Firing critical series counts by alert name, or ``None`` when the
+            query failed.
+
+    Returns:
+        The blocks of one Slack post.
+    """
+
+    count = len(rows)
+    noun = "warning alert" if count == 1 else "warning alerts"
+    still_firing = sum(1 for row in rows if row.still_firing)
+    headline = f"Alert Digest {window.end.astimezone(_zone()):%H:%M %Z}: {count} {noun}"
+    context = [
+        _slack_window(window),
+        f"Still firing: *{still_firing}*",
+        _slack_critical(critical_now),
+    ]
+    if window.capped:
+        context.append("Capped at 24 hours")
+    blocks: list[dict[str, Any]] = [
+        {
+            "type": "header",
+            "text": {
+                "type": "plain_text",
+                "text": headline,
+            },
+        },
+        {
+            "type": "context",
+            "elements": [{"type": "mrkdwn", "text": text} for text in context],
+        },
+        {
+            "type": "context",
+            "elements": [
+                {
+                    "type": "mrkdwn",
+                    "text": "Critical alerts get immediate messages. "
+                    "This digest does not repeat them.",
+                }
+            ],
+        },
+        {"type": "divider"},
+    ]
+    groups: dict[str, list[DigestRow]] = {}
+    for row in rows:
+        groups.setdefault(row.alertname, []).append(row)
+    ordered = sorted(
+        groups.values(),
+        key=lambda group: (
+            not any(row.still_firing for row in group),
+            -len(group),
+            group[0].alertname,
+        ),
+    )
+    sections: list[dict[str, Any]] = []
+    # For each section: the alert type that it ends, or "" when that type continues.
+    last_of: list[str] = []
+    for group in ordered:
+        name = group[0].alertname
+        summary = group[0].summary
+        lines = [
+            f"*{_slack_escape(summary)}*  ·  {len(group)}  ·  {_slack_code(name)}"
+            if summary
+            else f"*{_slack_escape(name)}*  ·  {len(group)}"
+        ]
+        lines += [
+            _slack_row(row, window.end)
+            for row in sorted(group, key=lambda row: (not row.still_firing, row.first_start))
+        ]
+        text = ""
+        for line in lines:
+            line = line[:SLACK_SECTION_CHARACTERS]
+            if text and len(text) + 1 + len(line) > SLACK_SECTION_CHARACTERS:
+                sections.append({"type": "section", "text": {"type": "mrkdwn", "text": text}})
+                last_of.append("")
+                text = line
+            else:
+                text = f"{text}\n{line}" if text else line
+        sections.append({"type": "section", "text": {"type": "mrkdwn", "text": text}})
+        last_of.append(name)
+    room = SLACK_MAX_BLOCKS - len(blocks)
+    if len(sections) > room:
+        missing = len(ordered) - sum(1 for name in last_of[: room - 1] if name)
+        sections = sections[: room - 1] + [
+            {
+                "type": "context",
+                "elements": [
+                    {
+                        "type": "mrkdwn",
+                        "text": f"{missing} more alert types are in the email.",
+                    }
+                ],
+            }
+        ]
+    return tuple(blocks + sections)
 
 
 def _rule_summaries(scope: AlertScope) -> dict[str, str]:
@@ -402,7 +586,8 @@ def run_digest(now: datetime | None = None) -> int:
         state_owner.write(state)
         print(f"No warning alerts fired from {_local(window.start)} to {_local(window.end)}.")
         return 0
-    title, text = render_digest(rows, window=window, critical_now=_critical_now(scope, now))
+    critical_now = _critical_now(scope, now)
+    title, text = render_digest(rows, window=window, critical_now=critical_now)
     send_digest(
         AlertDigest(
             namespace=scope.namespace,
@@ -410,6 +595,7 @@ def run_digest(now: datetime | None = None) -> int:
             resource_name=DIGEST_RESOURCE_NAME,
             title=title,
             text=text,
+            slack_blocks=render_slack_digest(rows, window=window, critical_now=critical_now),
         ),
         state=state,
         state_owner=state_owner,

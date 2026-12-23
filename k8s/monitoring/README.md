@@ -229,6 +229,13 @@ gives the window end time and the series count. A digest is a warning message, s
 continue one email thread. See "Email threads" in
 [FAILURE_LOGGING_IMPLEMENTATION.md](../FAILURE_LOGGING_IMPLEMENTATION.md#email-threads).
 
+The Slack post gives the same facts as Slack blocks. A header gives the window end time and the
+series count. A context line gives the window, the still-firing count, and the critical count.
+Each alert type has one section with its summary, its alert name, and one line for each series.
+A firing series has the `:red_circle:` mark, and types with a firing series come first. A post
+that is longer than 50 blocks ends with the count of types that only the email lists. The
+notification text of the post is the subject and the first body line.
+
 The email goes through the audited path with the notification kind `digest`. The state records
 the window end with the accepted email in one write. A failed Prometheus read or a failed email
 fails the Job and keeps the state. The next run sends the same window again. A failed Slack
@@ -427,8 +434,8 @@ These owners split the bridge and the digest:
 - `k8s.monitoring.prometheus_alert_poll_state` keeps the consecutive-failure and
   recovery-confirmation counts in the bridge state.
 - The bridge itself retains SMTP, outage, and CLI orchestration.
-- `k8s.monitoring.prometheus_alert_digest` owns the digest window, summary, and text.
-  `k8s.alerting.send_digest` sends it through the audited path.
+- `k8s.monitoring.prometheus_alert_digest` owns the digest window, summary, email text, and
+  Slack blocks. `k8s.alerting.send_digest` sends it through the audited path.
 
 ### Job-failure recording rules
 

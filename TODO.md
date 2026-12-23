@@ -329,6 +329,10 @@ done.
         01:44 UTC, to 33 IHV objects, the 2 mcp CronJobs, and the 2 Mac monitors. All 35 live
         objects use it.
         [Subjects](tmp/tasks/k8s/alert-threads-1222/README.md#readable-subjects)
+  - [/] Post the warning digest to Slack as Slack blocks, because its plain text shows as one
+    wall of text. A header gives the window end and the series count, a context line gives the
+    window and the firing counts, and each alert type gets one short section with one line for
+    each series. The email keeps its text. Then publish, pin, and roll out the failure runtime.
   - [ ] Move the rollout helper `apply_runtime_pin.py` to `k8s/images/` with a test. It applies
         each live object whose `kubectl diff` shows only the new runtime image. Two rollouts
         used it from a task folder, and the second one needed an allowance for the changed

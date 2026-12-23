@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from email.message import EmailMessage
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 from common.values.time_helpers import parse_aware_rfc3339_utc
 from k8s.alerting.smtp import SmtpSettings
@@ -54,6 +54,8 @@ class AlertMessageContext:
         body: Complete message text of a digest. Transitions leave it empty.
         severity: ``critical`` for a subject unique to each incident, ``warning`` for one
             generic subject that stacks.
+        slack_blocks: Optional Slack Block Kit blocks of a digest. Slack posts them in place
+            of the text blocks that :mod:`k8s.alerting.webhook` makes from ``body``.
     """
 
     namespace: str
@@ -68,6 +70,7 @@ class AlertMessageContext:
     subject_prefix: str
     body: str = ""
     severity: Severity = SEVERITY_CRITICAL
+    slack_blocks: tuple[dict[str, Any], ...] = ()
 
 
 def status_reason(status: str, reason: str) -> str:

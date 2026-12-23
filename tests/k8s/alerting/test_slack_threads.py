@@ -339,3 +339,25 @@ def test_the_incoming_webhook_route_sends_no_sender_fields(
         "https://hooks.slack.com/services/test"
     ] * 2
     assert all("username" not in json.loads(r.data) for r in slack.requests)
+
+
+def test_a_digest_with_slack_blocks_posts_them_with_a_short_notification_text(
+    slack: SlackApi, tmp_path: Path
+) -> None:
+    """Post the formatted blocks of the digest owner, and keep the digest thread."""
+    blocks = ({"type": "header", "text": {"type": "plain_text", "text": "Alert Digest"}},)
+    context = replace(
+        _digest_context(),
+        body="Alert digest 07:00 PST: 2 warning alerts\nWindow: x",
+        slack_blocks=blocks,
+    )
+    store = FileAlertStateStore(tmp_path / "digest-state.json")
+    for _ in range(2):
+        webhook.notify_digest_webhooks(context, state=store.load(), state_owner=store)
+
+    first, second = slack.payloads
+    assert first["blocks"] == list(blocks)
+    assert first["text"] == (
+        "[WARNING][IHV][Prometheus] Alert Digest\nAlert digest 07:00 PST: 2 warning alerts"
+    )
+    assert second["thread_ts"] == "1700000000.000001"

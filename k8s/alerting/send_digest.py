@@ -55,6 +55,8 @@ class AlertDigest:
             warning message, so each digest of one identity continues one email thread. Keep
             the title the same for each digest, and put times and counts in ``text``.
         text: Complete plain message text.
+        slack_blocks: Optional Slack Block Kit blocks with the same facts as ``text``. Without
+            them, Slack gets ``text`` in plain text sections.
     """
 
     namespace: str
@@ -62,6 +64,7 @@ class AlertDigest:
     resource_name: str
     title: str
     text: str
+    slack_blocks: tuple[dict[str, Any], ...] = ()
 
 
 def send_digest(
@@ -111,6 +114,7 @@ def send_digest(
         ),
         body=digest.text,
         severity=SEVERITY_WARNING,
+        slack_blocks=digest.slack_blocks,
     )
     record(state)
     if skipped is not None or audit_settings is None:

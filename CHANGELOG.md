@@ -2,6 +2,12 @@
 
 ## 2026-12-22
 
+- The warning digest posts to Slack as Slack blocks in place of one block of plain text. A
+  header gives the window end time and the series count. A context line gives the window, the
+  still-firing count, and the critical count. Each alert type has one section with its summary,
+  its alert name, and one line for each series, and firing series come first with a
+  `:red_circle:` mark. The email keeps its text.
+
 - The Influx runtime with `certifi` 2026.11.20 and `urllib3` 2.8.1, the digest pins of both
   WebDAV Deployments, and the map frontend of batch 6 went live at 03:16 to 03:21 UTC on
   December 23, as routine applies of checked patch and minor versions. The bridge resumed from
