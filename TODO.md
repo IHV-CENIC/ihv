@@ -89,7 +89,10 @@ done.
         note folders. Name the remote or the branch of each copy that stays, and tell a
         submodule from a linked worktree.
         [Review](tmp/tasks/dev/tmp-audit-1222/README.md#review-of-december-22)
-  - [ ] Add project skills for the procedures that sessions rebuilt.
+  - [x] Add project skills for the procedures that sessions rebuilt.
+        [.claude/skills/land/SKILL.md](.claude/skills/land/SKILL.md) lands a change in this
+        checkout: a private-index commit, a check of the commit, the push, the pipeline, and
+        the Mac Studio clone. Each later skill follows its tool in the promotion item below.
   - [x] Write down our rules for deleting data, by a tool or by hand, in
         [storage/README.md](storage/README.md#deleting-data). The checks before we delete a
         worktree or a clone are in [GIT.md](GIT.md#remove-a-worktree-or-a-clone).
@@ -910,6 +913,8 @@ done.
         for restore drills and health probes.
   - [ ] Add `k8s/images/verify_image.py`. It replaces 96 new-image smoke Jobs.
   - [ ] Add `k8s/jobs/reader_pod.py`. It replaces 70 sleeping-Pod manifests.
+  - [ ] Write the project skills `run-job`, `alert-audit`, `node-review`, `rollout`, and
+        `s3-read` after their tools, then `splat-release` and `gpu-trial`.
 
 ### Maintenance
 

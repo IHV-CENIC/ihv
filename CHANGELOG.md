@@ -57,6 +57,10 @@
   runtime image, as for `ihv-sort-unsorted-nightly`. The mcp CronJobs `ihv-mcp-restart` and
   `qdrant-restart` and the two Mac monitors run it too. All 35 live objects use `b47af98f`.
   Gmail showed each validation pair as one conversation.
+- The project skill `land` lands a change in this shared checkout. It commits our paths and
+  record hunks from a private index, checks the commit on a clean worktree, and pushes. Then it
+  follows the pipeline and fast-forwards the Mac Studio clone.
+  [Skill](.claude/skills/land/SKILL.md)
 - `python3 -m dev.tools.check_commit` runs make targets, such as `lint` and `test`, on a clean
   worktree of one commit. So an untracked file or an edit of another session cannot make a
   check pass. It links the `.venv` and `node_modules` folders of the checkout into the
