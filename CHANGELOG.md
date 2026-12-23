@@ -2,6 +2,13 @@
 
 ## 2026-12-23
 
+- `dev.tools.shared_commit` moves a stale shared index entry to the new commit. A stale entry
+  holds the file of an earlier commit and differs from the working file. A commit that skipped
+  the refresh leaves one, and a plain `git commit` then reverts the file. On December 23 such
+  entries held the `TODO.md` and `CHANGELOG.md` of commit `8a2984df8`. The command prints each
+  move. An entry that already holds our commit gives no warning.
+  [Record](tmp/tasks/dev/shared-commit-stale-index-1223/README.md)
+
 - `python -m k8s.jobs.follow_job --job JOB --out DIR` follows a Job to its end and saves its
   evidence before NRP deletes its Pods. It saves the Job, each Pod, the log of each container
   run, the events, and a summary. It appends the new log lines with `--since-time`, so a log

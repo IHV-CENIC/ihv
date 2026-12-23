@@ -43,7 +43,8 @@ while we work. Keep their work safe:
   Or commit from a private index with `python3 -m dev.tools.shared_commit`. It stages our whole
   paths, and only our hunks of `TODO.md` and `CHANGELOG.md`, in a private index. It runs the
   pre-commit hook, commits, and moves `main` with a compare-and-swap. It updates only the
-  entries of the shared index that no other session staged. For example:
+  entries of the shared index that no other session staged, and moves a stale entry of an
+  earlier commit forward. For example:
 
   ```sh
   python3 -m dev.tools.shared_commit -F message.txt --path dev/tools/x.py \

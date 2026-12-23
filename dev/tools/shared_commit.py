@@ -19,7 +19,11 @@ of that procedure, so no session writes its own copy of it:
    ``OLD`` to the commit with a compare-and-swap. When another session moved the branch first,
    stop. Running the command again builds the commit on the new branch head.
 7. In the shared index, update only the committed paths whose entry still equals ``OLD``.
-   An entry that another session staged stays, and the command names it.
+   An entry that another session staged stays, and the command names it. An entry that holds
+   the file of an earlier commit, and differs from the working file, is stale: a commit that
+   skipped this step left it. It moves to the new commit, because a plain ``git commit``
+   would revert the file. A deliberate revert keeps the working file equal to its entry, so
+   it stays.
 
 Run it from the repository root, for example::
 
@@ -46,6 +50,7 @@ import tempfile
 
 SHARED_RECORDS = frozenset({"TODO.md", "CHANGELOG.md"})
 NULL_SHA = "0" * 40
+STALE_DEPTH = 1000
 ENCODING = "utf-8"
 ERRORS = "surrogateescape"
 _HUNK_HEADER = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
@@ -396,11 +401,66 @@ def run_pre_commit_hook(private: Git) -> None:
         raise RequestError(f"pre-commit hook failed:\n{result.stdout}{result.stderr}".strip())
 
 
-def refresh_shared_index(shared: Git, old: str, new: str) -> list[str]:
-    """Move unstaged entries of the committed paths in the shared index to the new commit.
+def earlier_blobs(shared: Git, old: str, path: str) -> set[str]:
+    """Return the blobs of ``path`` in the last ``STALE_DEPTH`` commits that changed it.
+
+    Args:
+        shared: Runner of the shared checkout.
+        old: Commit whose history we read.
+        path: Repository path.
 
     Returns:
-        The committed paths whose shared entry another session staged, which stay unchanged.
+        The old and new blob of each change, without the null blob of an add or a delete.
+    """
+
+    output = shared.run(
+        "log",
+        "--format=",
+        "--raw",
+        "-z",
+        "--no-abbrev",
+        "--no-renames",
+        f"-n{STALE_DEPTH}",
+        old,
+        "--",
+        path,
+    )
+    blobs: set[str] = set()
+    for token in output.split("\0"):
+        meta = token.strip()
+        if meta.startswith(":"):
+            blobs.update(meta.split()[2:4])
+    return blobs - {NULL_SHA}
+
+
+def is_stale(shared: Git, old: str, path: str, sha: str) -> bool:
+    """Return whether a shared entry of ``path`` is a leftover of an earlier commit.
+
+    Args:
+        shared: Runner of the shared checkout.
+        old: Branch commit before our commit.
+        path: Repository path.
+        sha: Blob of the shared entry.
+
+    Returns:
+        ``True`` when the blob is an earlier version of the path and differs from the
+        working file.
+    """
+
+    working = shared.root / path
+    if working.is_file() and shared.run("hash-object", "--", path).strip() == sha:
+        return False
+    return sha in earlier_blobs(shared, old, path)
+
+
+def refresh_shared_index(shared: Git, old: str, new: str) -> tuple[list[str], list[str]]:
+    """Move the entries of the committed paths in the shared index to the new commit.
+
+    An entry moves when it equals ``OLD``, or when ``is_stale`` finds it a leftover.
+
+    Returns:
+        The committed paths whose shared entry another session staged, which stay
+        unchanged, and the paths whose stale entry moved.
     """
 
     changes = shared.run("diff-tree", "-r", "-z", "--no-renames", old, new).split("\0")
@@ -412,20 +472,32 @@ def refresh_shared_index(shared: Git, old: str, new: str) -> list[str]:
             entries[path] = (mode, sha) if stage == "0" else ("conflict", stage)
     records: list[str] = []
     kept: list[str] = []
+    moved: list[str] = []
     for meta, path in zip(changes[0::2], changes[1::2]):
         if not meta:
             continue
         old_mode, new_mode, old_sha, new_sha, _status = meta.lstrip(":").split()
         before = None if old_sha == NULL_SHA else (old_mode, old_sha)
-        if entries.get(path) != before:
-            kept.append(path)
-        elif new_sha == NULL_SHA:
+        after = None if new_sha == NULL_SHA else (new_mode, new_sha)
+        entry = entries.get(path)
+        if entry == after:
+            continue
+        if entry != before:
+            if (
+                entry is None
+                or entry[0] == "conflict"
+                or not is_stale(shared, old, path, entry[1])
+            ):
+                kept.append(path)
+                continue
+            moved.append(path)
+        if after is None:
             records.append(f"0 {NULL_SHA}\t{path}\0")
         else:
             records.append(f"{new_mode} {new_sha}\t{path}\0")
     if records:
         shared.run("update-index", "-z", "--index-info", stdin="".join(records))
-    return kept
+    return kept, moved
 
 
 def commit(request: Request, old: str | None = None) -> str:
@@ -475,8 +547,11 @@ def commit(request: Request, old: str | None = None) -> str:
         new = private.run("commit-tree", tree, "-p", old, stdin=request.message).strip()
     if not shared.succeeds("update-ref", branch, new, old):
         raise MainMoved(f"{branch} moved from {old[:12]}: run the command again")
-    for path in refresh_shared_index(shared, old, new):
+    kept, moved = refresh_shared_index(shared, old, new)
+    for path in kept:
         print(f"kept the entry that another session staged for {path}")
+    for path in moved:
+        print(f"moved the stale entry of {path} to the new commit")
     if request.untrack:
         stray = shared.run(
             "status", "--porcelain", "--untracked-files=all", "--", *request.untrack

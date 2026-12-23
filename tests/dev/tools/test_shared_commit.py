@@ -120,6 +120,67 @@ def test_keeps_a_record_that_another_session_staged(
     assert "TODO.md" in capsys.readouterr().out
 
 
+def test_moves_a_stale_entry_of_an_earlier_commit_forward(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """An entry that holds the file of an earlier commit is stale, so it moves to the commit.
+
+    A commit that skipped this refresh left it behind. Kept, it would make a plain
+    ``git commit`` revert the file to that earlier commit.
+    """
+
+    base_blob = git(repo, "ls-files", "-s", "TODO.md").split()[1]
+    second = TODO_TEXT.replace("keep", "keep, second")
+    (repo / "TODO.md").write_text(second, encoding="utf-8")
+    git(repo, "commit", "-q", "-am", "second")
+    git(repo, "update-index", "--cacheinfo", f"100644,{base_blob},TODO.md")
+    (repo / "TODO.md").write_text(
+        second.replace("- [ ] first item", "- [x] first item, ours"), encoding="utf-8"
+    )
+
+    assert run(repo, "--hunks", "TODO.md=first item, ours") == 0
+
+    head_blob = git(repo, "rev-parse", "main:TODO.md").strip()
+    assert git(repo, "ls-files", "-s", "TODO.md").split()[1] == head_blob
+    assert git(repo, "diff", "--cached", "--name-only") == ""
+    assert "moved the stale entry of TODO.md" in capsys.readouterr().out
+
+
+def test_keeps_an_earlier_version_that_the_working_file_also_holds(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A revert staged with its working file, such as a ``git checkout``, stays in place."""
+
+    second = TODO_TEXT.replace("keep", "keep, second").replace("end", "end, second")
+    (repo / "TODO.md").write_text(second, encoding="utf-8")
+    git(repo, "commit", "-q", "-am", "second")
+    git(repo, "checkout", "HEAD~1", "--", "TODO.md")
+    base_blob = git(repo, "ls-files", "-s", "TODO.md").split()[1]
+
+    assert run(repo, "--hunks", "TODO.md=keep") == 0
+
+    assert head_file(repo, "TODO.md") == TODO_TEXT.replace("end", "end, second")
+    assert git(repo, "ls-files", "-s", "TODO.md").split()[1] == base_blob
+    assert "kept the entry that another session staged for TODO.md" in capsys.readouterr().out
+
+
+def test_says_nothing_of_an_entry_that_already_holds_the_commit(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """An entry staged with the same text as our commit needs no move and no warning."""
+
+    ours = TODO_TEXT.replace("- [ ] first item", "- [x] first item, ours")
+    (repo / "TODO.md").write_text(ours, encoding="utf-8")
+    git(repo, "add", "TODO.md")
+
+    assert run(repo, "--hunks", "TODO.md=first item, ours") == 0
+
+    assert git(repo, "diff", "--cached", "--name-only") == ""
+    output = capsys.readouterr().out
+    assert "kept the entry" not in output
+    assert "moved the stale entry" not in output
+
+
 def test_untrack_keeps_the_working_files(repo: Path) -> None:
     """Untracking removes paths from the commit and the shared index, not from the disk."""
 
