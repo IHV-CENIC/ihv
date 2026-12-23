@@ -160,7 +160,7 @@ def test_render_uses_pacific_times_and_counts_critical_alerts() -> None:
         critical_now={"IHVWorkloadEvicted": 1, "IHVCronJobLastSuccessStale": 2},
     )
 
-    assert title == "Warning alert digest"
+    assert title == "Alert Digest"
     lines = text.splitlines()
     assert lines[:4] == [
         "Alert digest 07:00 PST: 3 warning alerts",
@@ -189,7 +189,7 @@ def test_render_reports_capped_window_and_unknown_critical_count() -> None:
         rows, window=digest.DigestWindow(WINDOW.start, WINDOW.end, True), critical_now=None
     )
     assert (title, text.splitlines()[0]) == (
-        "Warning alert digest",
+        "Alert Digest",
         "Alert digest 07:00 PST: 1 warning alert",
     )
     assert "Critical alerts firing now: unknown. The query failed." in text
@@ -233,7 +233,7 @@ def live(monkeypatch, tmp_path: Path) -> dict[str, Any]:
         "FAILURE_ALERT_AUDIT_URL": "https://audit.example.test/events",
         "FAILURE_ALERT_AUDIT_TOKEN": "audit-token",
         "SLACK_WEBHOOK_URL": "https://hooks.slack.com/services/test",
-        "ALERT_EMAIL_SUBJECT_PREFIX": "[IHV Prometheus]",
+        "ALERT_EMAIL_SUBJECT_PREFIX": "[IHV][Prometheus]",
         "SMTP_HOST": "smtp.example.test",
         "SMTP_PORT": "587",
         "SMTP_SECURITY": "none",
@@ -317,7 +317,7 @@ def test_digest_sends_one_email_and_one_slack_post_then_skips_a_rerun(live) -> N
 
     assert len(live["messages"]) == 1
     message = live["messages"][0]
-    assert message["Subject"] == "[IHV Prometheus] Warning alert digest"
+    assert message["Subject"] == "[WARNING][IHV][Prometheus] Alert Digest"
     body = message.get_content()
     assert body.startswith("Alert digest 07:00 PST: 3 warning alerts\n")
     assert "1. IHVCronJobRunFailed in nrp-thingsboard" in body
@@ -330,7 +330,7 @@ def test_digest_sends_one_email_and_one_slack_post_then_skips_a_rerun(live) -> N
     assert len(live["slack"]) == 1
     slack = json.loads(live["slack"][0].data)
     assert slack["text"].startswith(
-        "[IHV Prometheus] Warning alert digest\n\nAlert digest 07:00 PST: 3 warning alerts\n"
+        "[WARNING][IHV][Prometheus] Alert Digest\n\nAlert digest 07:00 PST: 3 warning alerts\n"
     )
     assert slack["mrkdwn"] is False
     assert _saved_state(live)[digest.STATE_KEY] == {

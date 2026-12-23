@@ -488,7 +488,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     _configure_file_alert_environment(
         notifications_enabled=True,
         pod_name="ihv-mac-studio",
-        subject_prefix="[IHV External Cluster]",
+        subject_prefix="[IHV][External Cluster]",
     )
     if validate_alert_delivery:
         return _validate_delivery()

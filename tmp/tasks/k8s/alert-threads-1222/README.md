@@ -225,3 +225,51 @@ The results:
 
 The [mcp-node-classes](mcp-node-classes/) folder has the diffs, the YAML before and after, the
 apply log, and the check results.
+
+## Readable subjects
+
+After the validation pair of December 22, we asked for subjects in this form:
+`[CRITICAL][IHV][Prometheus] Prometheus Alert Validation - Intentional Delivery Test [timestamp]`.
+The validation subject was
+`[IHV Prometheus] prometheus-alert-validation/intentional-delivery-test since Dec 22 14:18 PST`.
+
+The new subject has three parts:
+
+1. Labels. The severity comes first, such as `[CRITICAL]` or `[WARNING]`. The labels of
+   `ALERT_EMAIL_SUBJECT_PREFIX` follow. We set `[IHV][Prometheus]` for the bridge and the
+   digest, `[IHV][Mac Studio][Deadman]` and `[IHV][Mac Studio][Backup Deadman]` for the two
+   deadman CronJobs, and `[IHV][ihv-cenic]` for the hub restart. The default is
+   `[IHV][<namespace>]`. The Mac monitors use `[IHV][External Cluster]` and
+   `[IHV][Mac Studio]`.
+2. A readable title from the new `k8s/alerting/titles.py`. It writes the type and the name as
+   words, joined by `-`. Known acronyms and brand names keep their case, such as `IHV`, `MCP`,
+   `CronJob`, `CephFS`, and `LoRaWAN`. A CamelCase alert name splits into words, such as
+   `IHV CronJob Run Failed`. A Prometheus series keeps its label values exact in parentheses,
+   because we search for them, and drops UIDs. All 95 alert names of our rules read correctly.
+3. For a critical alert only, the time of the first message in brackets, such as
+   `[Dec 22 14:18 PST]`.
+
+Examples:
+
+| Alert               | Subject                                                                                                      |
+| ------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Delivery validation | `[CRITICAL][IHV][Prometheus] Prometheus Alert Validation - Intentional Delivery Test [Dec 22 14:18 PST]`     |
+| A CronJob failure   | `[CRITICAL][IHV][ihv-cenic] CronJob - IHV MCP Restart [Dec 22 14:18 PST]`                                    |
+| A Prometheus series | `[CRITICAL][IHV][Prometheus] Prometheus Alert - IHV CronJob Run Failed (ihv-mcp-restart) [Dec 22 14:18 PST]` |
+| The warning digest  | `[WARNING][IHV][Prometheus] Alert Digest`                                                                    |
+
+Other changes:
+
+- The first body line gives the status in words, such as `Failed with exit code 7: <title>` or
+  `Recovered: <title>`. Gmail shows this line in the conversation list. The `Target` line keeps
+  the exact `type/name`.
+- The digest title is `Alert Digest`, because the `[WARNING]` label now gives the severity.
+- A Slack post starts with the same labels and title, without the time, and then `FAILURE` or
+  `RECOVERY`.
+- An open critical incident keeps its stored subject, so its recovery stays in its old
+  conversation. A warning thread continues only while its stored subject equals the new generic
+  subject. So the first digest after the rollout opens one new conversation.
+
+Tests: `tests/k8s/alerting/test_titles.py` and `test_notification_subjects.py` are new. The
+thread, digest, Slack, and command tests use the new subjects. The 1072 tests of the alert,
+monitoring, failure logging, watchdog, and notebook folders pass.

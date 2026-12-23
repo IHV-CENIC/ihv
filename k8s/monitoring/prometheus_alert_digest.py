@@ -41,7 +41,7 @@ from k8s.monitoring.prometheus_alert_scope import AlertScope
 
 
 DIGEST_TIMEZONE = "America/Los_Angeles"
-DIGEST_TITLE = "Warning alert digest"
+DIGEST_TITLE = "Alert Digest"
 DIGEST_HOURS = (3, 7, 11, 15, 19, 23)
 STATE_KEY = "prometheus_alert_digest"
 DEFAULT_STATE_OWNER_NAME = "ihv-prometheus-alert-digest"

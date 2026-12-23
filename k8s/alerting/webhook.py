@@ -27,6 +27,7 @@ from common.config.environment import positive_int_env
 from k8s.alerting.notification import (
     AlertMessageContext,
     NotificationKind,
+    base_subject,
     select_notification_kind,
 )
 from k8s.alerting.state import previous_status, record_status, record_thread, status_record
@@ -283,7 +284,7 @@ def _notify_channel(
             }
             if channel_name == "slack":
                 text = (
-                    f"IHV Kubernetes {kind.upper()}\n"
+                    f"{base_subject(context, kind)}\n{kind.upper()}\n"
                     f"Resource: {context.namespace}/"
                     f"{context.resource_type}/{context.resource_name}\n"
                     f"Status: {context.status}\nReason: {context.reason}\n"
@@ -440,7 +441,7 @@ def notify_digest_webhooks(
         if not url:
             continue
         if channel_name == "slack":
-            text = f"{context.subject_prefix} {context.reason}\n\n{context.body}"
+            text = f"{base_subject(context, 'digest')}\n\n{context.body}"
             payload: dict[str, Any] = {
                 "text": text,
                 "blocks": _slack_blocks(text),

@@ -29,7 +29,7 @@ def _record(status: str, since: datetime, thread: EmailThread | None = None) -> 
 
 
 STORED = EmailThread(
-    subject=f"{BASE} since Jul 2 05:53 PDT", root_message_id=ROOT, last_message_id=LAST
+    subject=f"{BASE} [Jul 2 05:53 PDT]", root_message_id=ROOT, last_message_id=LAST
 )
 
 
@@ -38,10 +38,10 @@ def test_a_critical_thread_subject_names_its_first_message_time_in_pacific_time(
 
     thread = new_email_thread(BASE, severity="critical", opened_at=OPENED)
 
-    assert thread.subject == f"{BASE} since Jul 2 05:53 PDT"
+    assert thread.subject == f"{BASE} [Jul 2 05:53 PDT]"
     assert thread.reply_headers() == {}
     winter = new_email_thread(BASE, severity="critical", opened_at=NOW)
-    assert winter.subject == f"{BASE} since Dec 22 13:00 PST"
+    assert winter.subject == f"{BASE} [Dec 22 13:00 PST]"
 
 
 def test_a_warning_thread_keeps_the_generic_subject() -> None:
@@ -115,7 +115,7 @@ def test_a_critical_alert_that_fires_again_soon_continues_its_thread() -> None:
     fresh = plan_email_thread(
         later, base_subject=BASE, severity="critical", kind="failure", opened_at=NOW, now=NOW
     )
-    assert fresh == EmailThread(subject=f"{BASE} since Dec 22 13:00 PST")
+    assert fresh == EmailThread(subject=f"{BASE} [Dec 22 13:00 PST]")
 
 
 def test_a_warning_alert_always_continues_its_thread() -> None:
@@ -130,6 +130,35 @@ def test_a_warning_alert_always_continues_its_thread() -> None:
         assert thread == EmailThread(BASE, ROOT, LAST)
 
 
+def test_a_warning_thread_with_another_subject_opens_a_new_thread() -> None:
+    """Move a warning to the current generic subject after its prefix or format changes."""
+
+    old = _record("ok", NOW, EmailThread("[IHV Prometheus] Warning alert digest", ROOT, LAST))
+
+    thread = plan_email_thread(
+        old, base_subject=BASE, severity="warning", kind="digest", opened_at=NOW, now=NOW
+    )
+
+    assert thread == EmailThread(subject=BASE)
+
+
+def test_a_critical_thread_keeps_its_stored_subject_after_a_format_change() -> None:
+    """Keep an open incident in its conversation after the subject format changes."""
+
+    legacy = EmailThread("[demo-ns] job/demo-job since Jul 2 05:53 PDT", ROOT, LAST)
+
+    for kind in ("failure", "recovery"):
+        thread = plan_email_thread(
+            _record("failing", OPENED, legacy),
+            base_subject=BASE,
+            severity="critical",
+            kind=kind,
+            opened_at=NOW,
+            now=NOW,
+        )
+        assert thread == legacy
+
+
 def test_a_record_without_a_thread_or_a_readable_time_opens_a_new_thread() -> None:
     """Start a conversation for a first alert or a record kept by an older sender."""
 
@@ -142,7 +171,7 @@ def test_a_record_without_a_thread_or_a_readable_time_opens_a_new_thread() -> No
             opened_at=OPENED,
             now=NOW,
         )
-        assert thread == EmailThread(subject=f"{BASE} since Jul 2 05:53 PDT")
+        assert thread == EmailThread(subject=f"{BASE} [Jul 2 05:53 PDT]")
 
 
 def test_a_recovery_without_a_stored_thread_names_the_failure_start() -> None:
@@ -154,4 +183,4 @@ def test_a_recovery_without_a_stored_thread_names_the_failure_start() -> None:
         record, base_subject=BASE, severity="critical", kind="recovery", opened_at=NOW, now=NOW
     )
 
-    assert thread == EmailThread(subject=f"{BASE} since Jul 2 05:53 PDT")
+    assert thread == EmailThread(subject=f"{BASE} [Jul 2 05:53 PDT]")

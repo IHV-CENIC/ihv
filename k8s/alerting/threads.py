@@ -4,9 +4,12 @@ A mail client such as Gmail puts messages in one conversation when they have the
 and reply headers that link them. These rules use that behavior:
 
 * A critical alert opens a thread with a subject unique to its first message time, so two
-  incidents never stack. Its later messages reuse that subject and reply to the last message.
+  incidents never stack. The subject ends with that time in brackets, such as
+  ``[Dec 22 14:18 PST]``. Its later messages reuse that subject and reply to the last message,
+  also after a sender changes how it writes subjects.
 * A warning alert, such as the warning digest, keeps one generic subject, and each message
-  continues the same thread.
+  continues the same thread. When that generic subject changes, the next message opens a new
+  thread with the new subject.
 * A recovery always continues the thread of the failure it clears.
 * A critical alert that fires again less than :data:`REOPEN_WINDOW` after it recovered
   continues the old thread. After that window, its next failure opens a new thread.
@@ -129,7 +132,7 @@ def new_email_thread(
     if severity == SEVERITY_WARNING:
         return EmailThread(subject=base_subject)
     local = opened_at.astimezone(ZoneInfo(THREAD_TIMEZONE))
-    return EmailThread(subject=f"{base_subject} since {local:%b} {local.day} {local:%H:%M %Z}")
+    return EmailThread(subject=f"{base_subject} [{local:%b} {local.day} {local:%H:%M %Z}]")
 
 
 def _within_reopen_window(record: Mapping[str, Any], now: datetime) -> bool:
@@ -215,11 +218,21 @@ def plan_email_thread(
         now: Aware current time, compared with the recorded recovery time.
 
     Returns:
-        The stored thread when the next message continues it, otherwise a new thread.
+        The stored thread when the next message continues it, otherwise a new thread. A
+        warning failure or digest continues its stored thread only while the thread has
+        ``base_subject``.
     """
 
     stored = EmailThread.from_record(record.get(THREAD_KEY))
-    if stored is not None and continues_thread(record, severity=severity, kind=kind, now=now):
+    if (
+        stored is not None
+        and continues_thread(record, severity=severity, kind=kind, now=now)
+        and (
+            kind == "recovery"
+            or severity == SEVERITY_CRITICAL
+            or stored.subject == base_subject
+        )
+    ):
         return stored
     if kind == "recovery" and record.get("status") == STATUS_FAILING:
         try:

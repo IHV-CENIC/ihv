@@ -268,7 +268,7 @@ spec:
                 - name: FAILURE_ALERT_AUDIT_RETRY_DELAY_SECONDS
                   value: "1"
                 - name: ALERT_EMAIL_SUBJECT_PREFIX
-                  value: "[IHV Prometheus]"
+                  value: "[IHV][Prometheus]"
                 - name: SMTP_TIMEOUT_SECONDS
                   value: "30"
                 - name: POD_NAME

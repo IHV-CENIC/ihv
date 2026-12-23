@@ -96,8 +96,13 @@ def test_alert_helper_suppresses_repeated_failure_until_ok_transition(
 
     assert send_failure_alert.main(failure_argv) == 0
     assert len(sent_messages) == 1
-    assert sent_messages[0]["Subject"] == "[demo-ns] job/demo-job since Jul 2 05:53 PDT"
-    assert sent_messages[0].get_content().startswith("job/demo-job failed exit 7\n")
+    assert (
+        sent_messages[0]["Subject"]
+        == "[CRITICAL][IHV][demo-ns] Job - Demo Job [Jul 2 05:53 PDT]"
+    )
+    assert (
+        sent_messages[0].get_content().startswith("Failed with exit code 7: Job - Demo Job\n")
+    )
     assert "Observed at: 2026-07-02T12:53:57Z" in sent_messages[0].get_content()
 
     assert send_failure_alert.main(failure_argv) == 0
@@ -308,7 +313,7 @@ def test_alert_helper_sends_recovery_when_enabled(
 
     assert len(sent_messages) == 2
     assert sent_messages[1]["Subject"] == sent_messages[0]["Subject"]
-    assert sent_messages[1].get_content().startswith("job/demo-job recovered\n")
+    assert sent_messages[1].get_content().startswith("Recovered: Job - Demo Job\n")
     assert "Status: ok" in sent_messages[1].get_content()
 
 
@@ -335,7 +340,7 @@ def test_alert_helper_keeps_one_incident_in_one_email_thread(
     send("failing")
     assert len(sent) == 3
     subjects = {message["Subject"] for message in sent}
-    assert subjects == {"[demo-ns] job/demo-job since Dec 20 10:04 PST"}
+    assert subjects == {"[CRITICAL][IHV][demo-ns] Job - Demo Job [Dec 20 10:04 PST]"}
     first, recovery, refire = (str(message["Message-ID"]) for message in sent)
     assert len({first, recovery, refire}) == 3
     assert all(value.startswith("<") and value.endswith(">") for value in (first, refire))
@@ -349,7 +354,7 @@ def test_alert_helper_keeps_one_incident_in_one_email_thread(
         iter(json.loads(state_file.read_text(encoding="utf-8"))["resources"].values())
     )
     assert record["thread"] == {
-        "subject": "[demo-ns] job/demo-job since Dec 20 10:04 PST",
+        "subject": "[CRITICAL][IHV][demo-ns] Job - Demo Job [Dec 20 10:04 PST]",
         "root": first,
         "last": refire,
     }
@@ -362,5 +367,5 @@ def test_alert_helper_keeps_one_incident_in_one_email_thread(
     monkeypatch.setenv("FAILURE_ALERT_OBSERVED_AT", "2026-12-22T09:30:00Z")
     send("failing")
 
-    assert sent[-1]["Subject"] == "[demo-ns] job/demo-job since Dec 22 01:30 PST"
+    assert sent[-1]["Subject"] == "[CRITICAL][IHV][demo-ns] Job - Demo Job [Dec 22 01:30 PST]"
     assert sent[-1]["In-Reply-To"] is None and sent[-1]["References"] is None

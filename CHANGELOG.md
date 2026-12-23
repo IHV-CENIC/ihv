@@ -2,6 +2,13 @@
 
 ## 2026-12-22
 
+- Alert subjects start with labels, the severity first, such as `[CRITICAL][IHV][Prometheus]`.
+  A readable title follows, such as `Prometheus Alert Validation - Intentional Delivery Test`,
+  from the new `k8s/alerting/titles.py`. A critical subject ends with the start time in
+  brackets, such as `[Dec 22 14:18 PST]`. The first body line gives the status in words, and a
+  Slack post starts with the same labels and title. The warning digest subject is
+  `[WARNING][IHV][Prometheus] Alert Digest`. The subjects go live with the next failure
+  runtime. [Subjects](tmp/tasks/k8s/alert-threads-1222/README.md#readable-subjects)
 - The node review of December 23 released `k8s-haosu-11` from the CVAT autoscaler profile after
   three pinned copies passed there. `k8s-haosu-23` keeps its three holds, because the kubelet
   could not stop one copy's Pod sandbox. Five `unstable` records had new not-Ready minutes and

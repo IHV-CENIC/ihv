@@ -211,7 +211,7 @@ spec:
                 - name: FAILURE_ALERT_NOTIFICATIONS_ENABLED
                   value: "0"
                 - name: ALERT_EMAIL_SUBJECT_PREFIX
-                  value: "[IHV Mac Studio Deadman]"
+                  value: "[IHV][Mac Studio][Deadman]"
                 - name: SMTP_TIMEOUT_SECONDS
                   value: "30"
                 - name: POD_NAME

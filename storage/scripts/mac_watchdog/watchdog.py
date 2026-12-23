@@ -235,7 +235,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     _configure_file_alert_environment(
         notifications_enabled=False,
         pod_name="ihv-mac-studio",
-        subject_prefix="[IHV Mac Studio]",
+        subject_prefix="[IHV][Mac Studio]",
     )
     missing = smtp.missing_required_environment()
     if missing:

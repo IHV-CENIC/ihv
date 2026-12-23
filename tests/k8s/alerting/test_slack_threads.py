@@ -92,7 +92,14 @@ def test_a_bot_token_posts_each_incident_as_one_slack_thread(
     first, recovery, refire = slack.payloads
     assert first["channel"] == "C0TEST"
     assert "thread_ts" not in first and "reply_broadcast" not in first
-    assert "FAILURE" in first["text"] and "RECOVERY" in recovery["text"]
+    assert first["text"].splitlines()[:2] == [
+        "[CRITICAL][IHV][test] CronJob - Example",
+        "FAILURE",
+    ]
+    assert recovery["text"].splitlines()[:2] == [
+        "[CRITICAL][IHV][test] CronJob - Example",
+        "RECOVERY",
+    ]
     assert (recovery["thread_ts"], recovery["reply_broadcast"]) == ("1700000000.000001", False)
     assert (refire["thread_ts"], refire["reply_broadcast"]) == ("1700000000.000001", True)
     record = _state(tmp_path)["slack"]["resources"][SLACK_KEY]
@@ -159,12 +166,12 @@ def _digest_context() -> AlertMessageContext:
         resource_type="prometheus-alert-digest",
         resource_name="warning-alerts",
         status="ok",
-        reason="Warning alert digest",
+        reason="Alert Digest",
         exit_code="",
         details_file="",
         observed_at="2026-12-03T15:00:05Z",
         pod_name="digest-pod",
-        subject_prefix="[IHV Prometheus]",
+        subject_prefix="[IHV][Prometheus]",
         body="Alert digest 07:00 PST: 2 warning alerts",
         severity="warning",
     )
@@ -181,7 +188,7 @@ def test_each_digest_continues_one_slack_thread(slack: SlackApi, tmp_path: Path)
     first, second = slack.payloads
     assert "thread_ts" not in first
     assert (second["thread_ts"], second["reply_broadcast"]) == ("1700000000.000001", True)
-    assert second["text"].startswith("[IHV Prometheus] Warning alert digest\n\n")
+    assert second["text"].startswith("[WARNING][IHV][Prometheus] Alert Digest\n\n")
 
 
 def test_a_digest_without_a_slack_channel_posts_nothing(

@@ -1,8 +1,10 @@
 """Select Kubernetes failure-alert notifications and compose their messages.
 
 A subject holds no status word, so a failure, its repeats, and its recovery can share one
-email thread. The first body line gives the status, and a mail client shows it in the
-conversation list. :mod:`k8s.alerting.threads` selects the thread and its exact subject.
+email thread. It starts with labels, such as ``[CRITICAL][IHV][Prometheus]``, the severity
+first. A readable title from :mod:`k8s.alerting.titles` follows. The first body line gives the
+status in words, such as ``Recovered:``, and a mail client shows it in the conversation list.
+:mod:`k8s.alerting.threads` selects the thread and its exact subject.
 """
 
 from __future__ import annotations
@@ -26,6 +28,7 @@ from k8s.alerting.threads import (
     Severity,
     new_email_thread,
 )
+from k8s.alerting.titles import alert_title
 
 
 NotificationKind = Literal["failure", "recovery", "digest"]
@@ -46,7 +49,8 @@ class AlertMessageContext:
         details_file: Optional captured-stderr file.
         observed_at: Date-bearing UTC observation timestamp.
         pod_name: Pod that observed the workload status.
-        subject_prefix: Exact operator-configured email subject prefix.
+        subject_prefix: Subject labels after the severity label, such as
+            ``[IHV][Prometheus]``.
         body: Complete message text of a digest. Transitions leave it empty.
         severity: ``critical`` for a subject unique to each incident, ``warning`` for one
             generic subject that stacks.
@@ -128,20 +132,25 @@ def _details_text(path_value: str) -> str:
 
 
 def base_subject(context: AlertMessageContext, notification_kind: NotificationKind) -> str:
-    """Return the subject prefix and alert name, without a status word or time.
+    """Return the subject labels and the alert title, without a status word or time.
 
     Args:
-        context: Alert identity and subject prefix.
+        context: Alert identity, severity, and subject labels.
         notification_kind: Selected failure, recovery, or digest notification.
 
     Returns:
-        The digest title or the workload label after the configured prefix.
+        The severity label, the configured labels, and the digest title or the readable
+        alert title, such as ``[CRITICAL][IHV][Prometheus] Prometheus Alert - IHV CronJob Run
+        Failed (ihv-mcp-restart)``.
     """
 
+    labels = f"[{context.severity.upper()}]"
+    prefix = context.subject_prefix.strip()
+    if prefix:
+        labels += prefix if prefix.startswith("[") else f" {prefix}"
     if notification_kind == "digest":
-        return f"{context.subject_prefix} {context.reason}"
-    label = resource_label(context.namespace, context.resource_type, context.resource_name)
-    return f"{context.subject_prefix} {label}"
+        return f"{labels} {context.reason}"
+    return f"{labels} {alert_title(context.resource_type, context.resource_name)}"
 
 
 def opened_at(context: AlertMessageContext) -> datetime:
@@ -202,12 +211,13 @@ def build_message(
         context.resource_type,
         context.resource_name,
     )
-    exit_code = f" exit {context.exit_code}" if context.exit_code else ""
+    title = alert_title(context.resource_type, context.resource_name)
     if notification_kind == "recovery":
-        headline = f"{label} recovered"
+        headline = f"Recovered: {title}"
         details = "The wrapped command completed successfully."
     else:
-        headline = f"{label} failed{exit_code}"
+        exit_code = f" with exit code {context.exit_code}" if context.exit_code else ""
+        headline = f"Failed{exit_code}: {title}"
         details = _details_text(context.details_file)
     message.set_content(
         "\n".join(

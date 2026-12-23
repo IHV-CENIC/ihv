@@ -313,7 +313,7 @@ spec:
                 - name: TARGET_LABEL_SELECTOR
                   value: "app=jupyterhub,component=hub,release=jhub"
                 - name: ALERT_EMAIL_SUBJECT_PREFIX
-                  value: "[ihv-cenic]"
+                  value: "[IHV][ihv-cenic]"
                 - name: SMTP_TIMEOUT_SECONDS
                   value: "30"
                 - name: PERSIST_FAILURE_LOGS

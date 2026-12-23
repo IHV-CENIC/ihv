@@ -291,16 +291,27 @@ send. Local fixture results do not establish production SMTP or archive availabi
 Each alert identity keeps its messages in one email conversation. `k8s/alerting/threads.py`
 holds the rules, and `k8s/alerting/delivery.py` applies them.
 
-- A subject has no status word. The first body line gives the status, for example
-  `job/demo-job failed exit 7` or `job/demo-job recovered`.
-- A critical alert opens a thread with a subject unique to its first message, for example
-  `[ihv-cenic] job/demo-job since Dec 22 13:05 PST`. Two incidents never share a subject.
+- A subject has no status word. It starts with labels: the severity, `[IHV]`, and the source,
+  such as `[CRITICAL][IHV][Prometheus]`. `ALERT_EMAIL_SUBJECT_PREFIX` sets the labels after the
+  severity, and its default is `[IHV][<namespace>]`. A readable title from
+  `k8s/alerting/titles.py` follows, such as `Job - Demo Job` for `job/demo-job`. A Prometheus
+  series keeps its label values exact in parentheses, but not its UIDs.
+- The first body line gives the status in words, for example
+  `Failed with exit code 7: Job - Demo Job` or `Recovered: Job - Demo Job`. The `Target` line
+  keeps the exact `job/demo-job`.
+- A critical alert opens a thread with a subject unique to its first message. The subject ends
+  with that time, for example `[CRITICAL][IHV][ihv-cenic] Job - Demo Job [Dec 22 13:05 PST]`.
+  Two incidents never share a subject. An open incident keeps its stored subject after a sender
+  changes the subject format.
 - A recovery, and a failure less than 24 hours after a recovery, use the same subject. They
   reply to the last message with `In-Reply-To` and `References`.
 - A failure 24 hours or more after the last recovery opens a new thread.
 - A warning message keeps one generic subject, and each message continues the same thread. The
-  Prometheus warning digest uses the subject `Warning alert digest`. Its first body line gives
-  the window time and the series count.
+  Prometheus warning digest uses the subject `[WARNING][IHV][Prometheus] Alert Digest`. Its
+  first body line gives the window time and the series count. When the generic subject changes,
+  the next warning opens a new thread with the new subject.
+- A Slack post starts with the same labels and title, without the time, and then the
+  notification kind, such as `FAILURE`.
 
 All transition messages are critical. The digest sets the `warning` severity on its
 `AlertMessageContext`. The thread is stored in the `thread` field of the transition record: the

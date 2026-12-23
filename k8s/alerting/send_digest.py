@@ -106,7 +106,9 @@ def send_digest(
         details_file="",
         observed_at=_observed_at(),
         pod_name=os.environ.get("POD_NAME", "unknown"),
-        subject_prefix=os.environ.get("ALERT_EMAIL_SUBJECT_PREFIX", f"[{digest.namespace}]"),
+        subject_prefix=os.environ.get(
+            "ALERT_EMAIL_SUBJECT_PREFIX", f"[IHV][{digest.namespace}]"
+        ),
         body=digest.text,
         severity=SEVERITY_WARNING,
     )

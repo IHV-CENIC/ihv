@@ -247,7 +247,7 @@ done.
   subject than its failure, such as `... failed exit 1` and `... recovered` from
   `k8s/alerting/notification.py`, so Gmail splits them. Some different alerts share one
   subject, so they stack in one thread. The code and the rollout are done. Wait: our check in
-  Gmail, and our Slack app token.
+  Gmail, and our Slack app token. The readable subjects are in progress.
   - [x] Reuse the subject of the first notification of an alert on each repeat and on its
         recovery. Send `In-Reply-To` and `References` with the first `Message-ID`, because
         Gmail threads on the subject and these headers. The transition record keeps the thread
@@ -274,6 +274,13 @@ done.
   - [WAIT] Check that Gmail shows the validation failure and recovery of 22:18 UTC on December
     22 as one conversation. Wait: our check in Gmail.
     [Validation](tmp/tasks/k8s/alert-threads-1222/README.md#delivery-validation)
+  - [/] Write each subject as labels, a readable title, and for a critical alert its start
+    time, such as
+    `[CRITICAL][IHV][Prometheus] Prometheus Alert Validation - Intentional Delivery Test [Dec 22 14:18 PST]`.
+    The first body line gives the status in words, and a Slack post starts with the same labels
+    and title. The code is done. Next: build the failure runtime, probe it, and send a
+    validation pair. The rollout waits for our approval.
+    [Subjects](tmp/tasks/k8s/alert-threads-1222/README.md#readable-subjects)
 
 - [x] Require `us-west` for the direct-ODM stages that read or write the West scratch claim in
       bulk: the source download, the workspace upload, the metadata stage, and the CephFS

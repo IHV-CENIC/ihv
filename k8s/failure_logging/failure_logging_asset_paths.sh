@@ -19,6 +19,7 @@ k8s/alerting/state_kubernetes.py
 k8s/alerting/state_runtime.py
 k8s/alerting/smtp.py
 k8s/alerting/threads.py
+k8s/alerting/titles.py
 k8s/alerting/notification.py
 k8s/alerting/delivery.py
 k8s/alerting/webhook.py
