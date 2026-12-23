@@ -21,6 +21,7 @@ run changes nothing, so it reports each object. Each run stops before the next o
 stop file exists. It writes ``results.json`` after each object.
 
 Usage:
+    python -m k8s.nodes.sync_live_lists --out DIR --all [--apply]
     python -m k8s.nodes.sync_live_lists --out DIR --drift REPORT.json [--apply]
     python -m k8s.nodes.sync_live_lists --out DIR --target NAMESPACE/KIND/NAME ... [--apply]
 """
@@ -329,6 +330,7 @@ def main(argv: Sequence[str] | None = None, *, kubectl: Kubectl = kubectl_cli.ru
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--out", type=Path, required=True, help="Folder for the evidence")
     source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--all", action="store_true", help="Each published consumer")
     source.add_argument("--drift", type=Path, help="A JSON report of live_drift report")
     source.add_argument("--target", type=Target.parse, action="append", help="NS/KIND/NAME")
     parser.add_argument(
@@ -345,8 +347,11 @@ def main(argv: Sequence[str] | None = None, *, kubectl: Kubectl = kubectl_cli.ru
     )
     args = parser.parse_args(argv)
     args.out.mkdir(parents=True, exist_ok=True)
-    targets = args.target or drift_targets(json.loads(args.drift.read_text()))
     data, consumers = read_published(kubectl, args.out, args.published)
+    if args.all:
+        targets = [Target(e["namespace"], e["kind"], e["name"]) for e in consumers]
+    else:
+        targets = args.target or drift_targets(json.loads(args.drift.read_text()))
     results = sync(
         targets,
         data,

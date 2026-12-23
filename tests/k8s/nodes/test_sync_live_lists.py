@@ -399,7 +399,7 @@ def test_target_text_needs_three_parts() -> None:
 
 
 def test_main_reads_the_published_configmap_and_applies(tmp_path: Path) -> None:
-    """Without --published, the run reads and saves the archives of the live ConfigMap."""
+    """With --all and without --published, the run syncs each consumer of the ConfigMap."""
     data = json.loads(MANIFEST.read_text())
     profile, hosts = next(
         (name, hosts) for name, hosts in data["profiles"].items() if len(hosts) > 1
@@ -429,9 +429,7 @@ def test_main_reads_the_published_configmap_and_applies(tmp_path: Path) -> None:
     cluster = FakeCluster([configmap, web])
     out = tmp_path / "out"
 
-    code = module.main(
-        ["--out", str(out), "--target", "ns/Deployment/web", "--apply"], kubectl=cluster
-    )
+    code = module.main(["--out", str(out), "--all", "--apply"], kubectl=cluster)
 
     assert code == 0
     assert (out / "published" / module.REGISTRY_FILE).exists()

@@ -2,6 +2,11 @@
 
 ## 2026-12-23
 
+- The project skill [`node-review`](.claude/skills/node-review/SKILL.md) gives the steps of a
+  node exclusion review: the time rule and node state, the probes, the decisions, the record,
+  the publish, and the live list sync. `python -m k8s.nodes.sync_live_lists --all` takes each
+  consumer of the published index.
+
 - `python -m k8s.nodes.sync_live_lists` sets the hostname lists of live consumers to the
   published node exclusion registry, one object at a time. It saves each object and its patch,
   runs a server dry run, and with `--apply` waits for the rollout or the database instances. It

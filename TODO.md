@@ -925,7 +925,10 @@ done.
         patches, the tool held 9 database clusters, and the NRP utilization webhook refused 20
         Deployment and StatefulSet patches.
         [Dry runs](tmp/tasks/dev/node-review-1225/README.md#live-list-sync-dry-runs)
-  - [ ] Write the project skill `node-review`.
+  - [x] Write the project skill `node-review`.
+        [.claude/skills/node-review/SKILL.md](.claude/skills/node-review/SKILL.md) gives the
+        eight steps of a review, from the time rule to the live list sync, with the approvals
+        and the gotchas of past reviews. `sync_live_lists --all` takes each published consumer.
   - [ ] Jobs: add `k8s/jobs/follow_job.py` on a shared `k8s/jobs/job_evidence.py`. It follows a
         Job and saves its logs and events before NRP deletes the Pods. It replaces 73 Job
         watchers.
