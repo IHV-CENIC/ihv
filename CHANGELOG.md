@@ -45,8 +45,9 @@
   [Port plan](tmp/tasks/map/odm-production-port-1222/README.md#progress)
 - Grew the West scratch claim `map-direct-odm-scratch-west-v1` from 4 to 6 TiB on December 23
   at 08:36 PT (commit `f6ad84fcf`). It had 175 GiB free, and each sweep rerun takes 52 to 77
-  GiB per 1,000 band files. The Job `scratch-archive-west-1223` archives 27 older trial folders
-  (1,658.5 GiB) to `_backups/odm-scratch-west-1223/` and removes each folder after its checks.
+  GiB per 1,000 band files. By 11:44 PT the Job `scratch-archive-west-1223` archived 27 older
+  trial folders (1,658.5 GiB, 123,725 files) to `_backups/odm-scratch-west-1223/`. It removed
+  each folder after its name, size, and count checks passed.
   [Claim space](tmp/tasks/map/catalog-quality-1222/rerun-35/README.md#claim-space)
 
 - Published the combined Cd 2025-12-17 map of the oblique sets `_011` to `_014` on December 23
