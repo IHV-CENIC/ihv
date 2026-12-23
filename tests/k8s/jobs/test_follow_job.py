@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections import Counter
+from datetime import UTC, datetime, timedelta
 import inspect
 import json
 from pathlib import Path
@@ -14,7 +15,9 @@ import pytest
 
 from common.io import kubectl
 from common.io.kubectl import KubectlError
+from k8s.failure_logging.failure_log_upload_settings import FailureLogUploadSettings
 from k8s.jobs import follow_job, job_evidence
+from tests.support.k8s_manifest_support import manifest_resource, pod_spec_of
 
 # The real signatures, which each call to the fake must fit.
 RUN = inspect.signature(kubectl.run)
@@ -39,13 +42,18 @@ def job(
     owner: str = "",
     created: str = "",
     manual: bool = False,
+    failed: int = 0,
 ) -> dict[str, Any]:
     """Return a Job whose named conditions are true, made by CronJob ``nightly`` of ``owner``.
 
-    With ``manual``, the Job has the annotation of ``kubectl create job --from``.
+    With ``manual``, the Job has the annotation of ``kubectl create job --from``. ``failed`` is
+    the count of its failed Pods. Each condition became true at 10:01:00.
     """
 
-    rows = [{"type": name, "status": "True"} for name in conditions]
+    rows = [
+        {"type": name, "status": "True", "lastTransitionTime": "2026-12-23T10:01:00Z"}
+        for name in conditions
+    ]
     metadata: dict[str, Any] = {"name": "work", "uid": uid}
     if owner:
         metadata["ownerReferences"] = [{"kind": "CronJob", "name": "nightly", "uid": owner}]
@@ -53,7 +61,7 @@ def job(
         metadata["creationTimestamp"] = created
     if manual:
         metadata["annotations"] = {"cronjob.kubernetes.io/instantiate": "manual"}
-    return {"metadata": metadata, "status": {"conditions": rows}}
+    return {"metadata": metadata, "status": {"conditions": rows, "failed": failed}}
 
 
 def cronjob(
@@ -93,12 +101,20 @@ def pod(
     }
 
 
-def status(name: str, state: dict[str, Any], restarts: int, last_run: str) -> dict[str, Any]:
-    """Return a container status, with the run before it when ``last_run`` is set."""
+def status(
+    name: str, state: dict[str, Any], restarts: int, last_run: str, last_finished: str = ""
+) -> dict[str, Any]:
+    """Return a container status, with the run before it when ``last_run`` is set.
+
+    ``last_finished`` is the end time of the run before it.
+    """
 
     row: dict[str, Any] = {"name": name, "restartCount": restarts, "state": state}
     if last_run:
-        row["lastState"] = {"terminated": {"exitCode": 1, "containerID": last_run}}
+        last = {"exitCode": 1, "containerID": last_run}
+        if last_finished:
+            last["finishedAt"] = last_finished
+        row["lastState"] = {"terminated": last}
     return row
 
 
@@ -110,10 +126,18 @@ def waiting(
     return status(name, {"waiting": {"reason": reason}}, restarts, last_run)
 
 
-def running(name: str, run: str = "run-1", restarts: int = 0, last_run: str = "") -> dict:
-    """Return the status of a running container."""
+def running(
+    name: str,
+    run: str = "run-1",
+    restarts: int = 0,
+    last_run: str = "",
+    started: str = "",
+    last_finished: str = "",
+) -> dict[str, Any]:
+    """Return the status of a running container that started at ``started``."""
 
-    return {**status(name, {"running": {}}, restarts, last_run), "containerID": run}
+    state = {"running": {"startedAt": started} if started else {}}
+    return {**status(name, state, restarts, last_run, last_finished), "containerID": run}
 
 
 def ended(
@@ -123,11 +147,15 @@ def ended(
     run: str = "run-1",
     restarts: int = 0,
     last_run: str = "",
+    last_finished: str = "",
+    started: str = "",
 ) -> dict[str, Any]:
-    """Return the status of a terminated container."""
+    """Return the status of a terminated container that started at ``started``."""
 
-    state = {"terminated": {"exitCode": code, "reason": reason, "containerID": run}}
-    return status(name, state, restarts, last_run)
+    detail = {"exitCode": code, "reason": reason, "containerID": run}
+    if started:
+        detail["startedAt"] = started
+    return status(name, {"terminated": detail}, restarts, last_run, last_finished)
 
 
 def from_second(text: str, since: str | None) -> str:
@@ -441,6 +469,20 @@ def test_a_rotation_gap_is_recorded_once() -> None:
     assert empty.take("", ended=False) == ("", False)
 
 
+def test_only_a_read_of_the_current_log_can_end_after_a_time() -> None:
+    """A read of the run before a restart cannot hold lines of the next run, so it passes."""
+
+    cursor = job_evidence.LogCursor(Path("main.log"))
+    cursor.take(line(9, "last"), ended=True)
+    when = job_evidence.line_time(line(9, "last"))
+    assert when is not None
+
+    assert not cursor.ends_after(when[0] - 4)
+    cursor.read_current = True
+    assert cursor.ends_after(when[0] - 1)
+    assert not cursor.ends_after(when[0])
+
+
 def test_a_line_without_its_end_waits_while_the_run_goes_on() -> None:
     """The last line of a running container can still grow, so the next read saves it."""
 
@@ -477,7 +519,7 @@ def test_line_times_compare_as_times(earlier: str, later: str) -> None:
 def test_a_failed_job_keeps_the_log_of_each_run(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """A restart closes the log of the run before it, and the new run gets its own file."""
+    """A restart closes the log of the run before it, and the next run gets its own file."""
 
     fake = FakeKubectl(
         [
@@ -487,7 +529,16 @@ def test_a_failed_job_keeps_the_log_of_each_run(
                 [
                     pod(
                         "work-a",
-                        ended("main", 1, "Error", run="run-2", restarts=1, last_run="run-1"),
+                        ended(
+                            "main",
+                            1,
+                            "Error",
+                            run="run-2",
+                            restarts=1,
+                            last_run="run-1",
+                            # The last line of the run comes after this end time.
+                            last_finished="2026-12-23T10:00:01Z",
+                        ),
                     )
                 ],
             ),
@@ -509,6 +560,7 @@ def test_a_failed_job_keeps_the_log_of_each_run(
         "logs/work-a/main.log",
         "logs/work-a/main.2.log",
     ]
+    assert summary["mixed"] == []
 
 
 def test_a_crash_loop_wait_still_saves_the_run_that_crashed(
@@ -1030,16 +1082,24 @@ def test_delete_on_success_deletes_the_job_after_its_evidence(
     assert (tmp_path / "out/logs/work-a/main.log").read_text() == line(1, "done")
 
 
-@pytest.mark.parametrize("case", ["failed", "read error", "new uid", "delete error"])
+@pytest.mark.parametrize(
+    "case", ["failed", "failed pods", "read error", "new uid", "delete error"]
+)
 def test_delete_on_success_keeps_a_job_without_a_full_success(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, case: str
 ) -> None:
-    """A failed Job, a failed read, a new UID, or a failed delete keeps the Job."""
+    """A failed Job, failed Pods, a failed read, a new UID, or a failed delete keeps the Job.
+
+    The failed-Job archive must read a Job with failed Pods before the Job goes.
+    """
 
     polls = done_job()
     logs: dict[LogKey, list[Any]] = {MAIN: [line(1, "done")]}
     if case == "failed":
         polls[-1] = (job("Failed"), [pod("work-a", ended("main", 1))])
+    if case == "failed pods":
+        done = job("Complete", failed=1, created="2026-12-23T09:59:00Z")
+        polls[-1] = (done, [pod("work-a", ended("main", 0))])
     if case == "read error":
         logs = {MAIN: [KubectlError(1, ["kubectl"], stderr="timeout"), line(1, "done")]}
     if case == "new uid":
@@ -1054,12 +1114,13 @@ def test_delete_on_success_keeps_a_job_without_a_full_success(
         summary["deletion"]
         == {
             "failed": "not deleted: the outcome is failed",
+            "failed pods": "not deleted: a Pod failed, so the archive must read the Job first",
             "read error": "not deleted: 1 reads failed",
             "new uid": "not deleted: the Job is gone, or it has a new UID",
             "delete error": "not confirmed: the delete failed, so the Job can still exist",
         }[case]
     )
-    assert len(summary["errors"]) == (0 if case in ("failed", "new uid") else 1)
+    assert len(summary["errors"]) == (0 if case in ("failed", "failed pods", "new uid") else 1)
     assert fake.writes == ([DELETE] if case in ("new uid", "delete error") else [])
 
 
@@ -1113,3 +1174,203 @@ def test_a_job_ends_only_at_complete_or_failed(
     """The early conditions of a Job come before its Pods stop, so it still runs."""
 
     assert job_evidence.job_state(job(*conditions)) == state
+
+
+@pytest.mark.parametrize(
+    ("final", "bundle"),
+    [
+        (job("Failed"), "s3://ihv-cenic/_logs/job/ihv-cenic/work/20261223T100100Z/"),
+        (
+            job("Complete", failed=2, created="2026-12-23T09:59:00Z"),
+            "s3://ihv-cenic/_logs/job/ihv-cenic/work/20261223T095900Z-failed-pods-2/",
+        ),
+        # At the timeout the count of failed Pods can still grow, so no folder is final.
+        (job(failed=1, created="2026-12-23T09:59:00Z"), None),
+        (job("Complete"), None),
+    ],
+)
+def test_the_summary_names_the_archive_bundle_folder_of_a_job_with_a_failure(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    final: dict[str, Any],
+    bundle: str | None,
+) -> None:
+    """A Job that failed, or that succeeded with a failed Pod, gets its S3 bundle folder."""
+
+    fake = FakeKubectl(
+        [
+            (job(), [pod("work-a", running("main"))]),
+            (final, [pod("work-a", ended("main", 0))]),
+        ],
+        {MAIN: [line(1, "done")]},
+    )
+
+    _, summary = follow_fake(monkeypatch, tmp_path, fake)
+
+    assert summary["bundle"] == bundle
+
+
+def test_the_bundle_folder_is_the_prefix_of_the_deployed_archive() -> None:
+    """The folder is the prefix that the archive gives with its bucket, prefix, and namespaces.
+
+    A new bucket or prefix in the manifest fails this test, so ``BUNDLE_ROOT`` changes with it.
+    """
+
+    cronjob = manifest_resource("k8s/monitoring/failed-job-archive.yaml", "CronJob")
+    (container,) = pod_spec_of(cronjob)["containers"]
+    env = {row["name"]: row.get("value") for row in container["env"]}
+    settings = FailureLogUploadSettings(
+        bucket=env["LOG_S3_BUCKET"],
+        prefix=env["LOG_S3_PREFIX"],
+        endpoint_url="",
+        access_key_id="",
+        secret_access_key="",
+        region="",
+    )
+    command = container["command"]
+    swept = [command[i + 1] for i, part in enumerate(command) if part == "--namespace"]
+    prefix = settings.object_prefix("job", "nrp-thingsboard", "work", "20261223T100100Z")
+
+    assert follow_job.ARCHIVED_NAMESPACES == tuple(swept)
+    assert follow_job.bundle_folder("nrp-thingsboard", job("Failed")) == (
+        f"s3://{settings.bucket}/{prefix}/"
+    )
+    # The archive reads no other namespace, so no folder appears there.
+    assert follow_job.bundle_folder("other", job("Failed")) is None
+
+
+def stamp(when: datetime) -> str:
+    """Return a time as the API server gives it."""
+
+    return when.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+@pytest.mark.parametrize(
+    ("started_ago", "first_after", "marked"),
+    [
+        # The follow begins 2 hours after the run, and the log starts 30 minutes in.
+        (7200, 1800, True),
+        (7200, 30, False),
+        # The follow saw the start of the run, so a quiet start is no rotation.
+        (10, 300, False),
+    ],
+)
+def test_a_log_that_starts_late_in_a_run_older_than_the_follow_gets_a_mark(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    started_ago: int,
+    first_after: int,
+    marked: bool,
+) -> None:
+    """A log that starts long after an older run started gets a mark and goes into the gaps.
+
+    A rotation before the follow began can have removed its start.
+    """
+
+    start = datetime.now(UTC).replace(microsecond=0) - timedelta(seconds=started_ago)
+    first = f"{stamp(start + timedelta(seconds=first_after))} first\n"
+    # Only the first lines of a run can start late. A later read gets no mark.
+    later = f"{stamp(start + timedelta(seconds=first_after + 100))} later\n"
+    fake = FakeKubectl(
+        [
+            (job(), [pod("work-a", running("main", started=stamp(start)))]),
+            (job("Complete"), [pod("work-a", ended("main", 0, started=stamp(start)))]),
+        ],
+        {MAIN: [first, first + later]},
+    )
+
+    _, summary = follow_fake(monkeypatch, tmp_path, fake)
+
+    mark = job_evidence.LATE_LINE.format(seconds=first_after) if marked else ""
+    assert (tmp_path / "out/logs/work-a/main.log").read_text() == mark + first + later
+    assert summary["gaps"] == (["logs/work-a/main.log"] if marked else [])
+
+
+@pytest.mark.parametrize("next_start", ["", "2026-12-23T10:00:19Z"])
+@pytest.mark.parametrize("status_shows", ["running", "ended"])
+def test_a_status_that_lags_a_restart_gets_the_run_before_read_again(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, status_shows: str, next_start: str
+) -> None:
+    """Lines of the next run in the file of the run before get one mark and a full read.
+
+    The kubelet serves the log of the next run while the Pod status still shows the run before.
+    """
+
+    before = running("main") if status_shows == "running" else ended("main", 1, "Error")
+    restarted = ended(
+        "main",
+        1,
+        "Error",
+        run="run-2",
+        restarts=1,
+        last_run="run-1",
+        last_finished="2026-12-23T10:00:05Z",
+        # The first line of the next run comes one second after the run starts.
+        started=next_start,
+    )
+    fake = FakeKubectl(
+        [
+            (job(), [pod("work-a", running("main"))]),
+            (job(), [pod("work-a", before)]),
+            (job("Failed"), [pod("work-a", restarted)]),
+        ],
+        {
+            MAIN: [line(1, "first"), line(20, "second")],
+            # The last line comes after the end time. A read of the run before a restart
+            # cannot get lines of the next run, so it gets no second mark.
+            MAIN_BEFORE: [line(1, "first") + line(2, "ends") + line(6, "flushed")],
+        },
+    )
+
+    _, summary = follow_fake(monkeypatch, tmp_path, fake, "--log-every", "15")
+
+    logs = tmp_path / "out/logs/work-a"
+    assert (logs / "main.log").read_text() == (
+        line(1, "first")
+        + job_evidence.GAP_LINE
+        + line(20, "second")
+        + job_evidence.MIXED_LINE.format(finished="2026-12-23T10:00:05Z")
+        + line(1, "first")
+        + line(2, "ends")
+        + line(6, "flushed")
+    )
+    assert (logs / "main.2.log").read_text() == line(20, "second")
+    assert summary["mixed"] == ["logs/work-a/main.log"]
+
+
+# The first restart has no back-off, so the next run can start in the second after the end.
+@pytest.mark.parametrize("next_start", ["", "2026-12-23T10:00:16Z", "2026-12-23T10:00:06Z"])
+def test_a_last_line_just_after_the_end_of_a_run_is_no_lag(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, next_start: str
+) -> None:
+    """A run whose last line has a time one second after its end keeps one copy of its log.
+
+    The Pod status shows the end in time, so the read of the current log gets this run.
+    """
+
+    restarted = running(
+        "main",
+        run="run-2",
+        restarts=1,
+        last_run="run-1",
+        started=next_start,
+        last_finished="2026-12-23T10:00:05Z",
+    )
+    fake = FakeKubectl(
+        [
+            (job(), [pod("work-a", running("main"))]),
+            (job(), [pod("work-a", ended("main", 1, "Error"))]),
+            (job("Failed"), [pod("work-a", restarted)]),
+        ],
+        {
+            MAIN: [line(1, "first"), line(1, "first") + line(6, "flushed"), line(16, "next")],
+            MAIN_BEFORE: [line(1, "first") + line(6, "flushed")],
+        },
+    )
+
+    _, summary = follow_fake(monkeypatch, tmp_path, fake, "--log-every", "15")
+
+    logs = tmp_path / "out/logs/work-a"
+    assert (logs / "main.log").read_text() == line(1, "first") + line(6, "flushed")
+    assert (logs / "main.2.log").read_text() == line(16, "next")
+    assert summary["mixed"] == []

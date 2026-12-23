@@ -2,6 +2,15 @@
 
 ## 2026-12-23
 
+- `python -m k8s.jobs.follow_job` marks three cases that can leave a saved log incomplete. When
+  the log of a run older than the follow starts 60 s or more after the run, the log goes into
+  `gaps`. A Pod status that lags a restart can put lines of the next run in the log of the run
+  before. The follow then marks that log, lists it in `mixed`, and reads the run before again.
+  For a Job that failed, or that succeeded with a failed Pod, the summary names the S3 bundle
+  folder of the failed-Job archive in `bundle`. The option `--delete-on-success` now keeps such
+  a Job, so the archive can read it at its next run.
+  [Gaps](tmp/tasks/k8s/follow-job-1223/README.md#gaps-of-december-23)
+
 - `python -m k8s.jobs.follow_job` can start or find the Job that it follows.
   `--job JOB --from-cronjob CRONJOB` makes the Job from a CronJob first, and follows a Job that
   a timed-out create made. `--cronjob CRONJOB [--since TIME]` waits for the first scheduled run

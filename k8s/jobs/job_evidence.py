@@ -18,7 +18,17 @@ The evidence folder holds:
   ``<container>.3.log``.
 - ``events.json``: the events of the Job and of its Pods.
 - ``summary.json``: the state of the Job and of each container, the log files, the read errors,
-  and the logs that can miss lines.
+  the logs that can miss lines, and the logs that can hold lines of the next run.
+
+A log file can hold one of these marks, which start with ``[follow_job:``:
+
+- ``GAP_LINE``: lines can be missing between two reads. The kubelet rotated the log, or the
+  read got the next run. In the second case, a ``MIXED_LINE`` comes later in the file.
+- ``LATE_LINE``: a run started before the follow, and its log starts long after the start of
+  the run. The kubelet can have rotated out the lines before it.
+- ``MIXED_LINE``: the lines above it can belong to the next run, because the Pod status lagged
+  the restart. After the mark comes the log of the run that the kubelet still keeps,
+  read after its end.
 
 Each saved log and each string value of a saved object goes through
 ``common.io.redaction.redact``. The saved Job and Pod objects also
@@ -54,7 +64,19 @@ LOG_REQUEST_SECONDS = 300
 LOG_PROCESS_SECONDS = 360
 # The time that ``kubectl logs --timestamps`` puts at the start of each line.
 LINE_TIME = re.compile(r"(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.(\d{1,9}))?(Z|[+-]\d\d:\d\d) ")
-GAP_LINE = "[follow_job: lines can be missing here, because the kubelet rotated the log]\n"
+GAP_LINE = (
+    "[follow_job: lines can be missing here. The kubelet rotated the log,"
+    " or this read got the next run]\n"
+)
+LATE_LINE = (
+    "[follow_job: the log starts {seconds} s after the run started."
+    " The kubelet can have rotated out the lines before it]\n"
+)
+MIXED_LINE = (
+    "[follow_job: lines above with a time after {finished}, when this run ended, can belong"
+    " to the next run. The Pod status lagged the restart."
+    " Next comes the log of this run that the kubelet still keeps]\n"
+)
 
 
 def job_state(job: Mapping[str, Any]) -> JobState:
@@ -89,6 +111,9 @@ class Container:
         reason: Reason of a waiting or terminated container, such as ``OOMKilled``.
         run_id: Container ID of the run that runs or ended, else empty.
         last_run_id: Container ID of the run before it, from ``lastState``, else empty.
+        started: Start time of the run of ``run_id``, as the API gives it, else empty.
+        last_started: Start time of the run before it, else empty.
+        last_finished: End time of the run before it, else empty.
     """
 
     pod: str
@@ -99,6 +124,9 @@ class Container:
     reason: str = ""
     run_id: str = ""
     last_run_id: str = ""
+    started: str = ""
+    last_started: str = ""
+    last_finished: str = ""
 
     @property
     def key(self) -> tuple[str, str]:
@@ -134,6 +162,9 @@ def containers(pod: Mapping[str, Any]) -> list[Container]:
                 reason=detail.get("reason", ""),
                 run_id=run_id or "",
                 last_run_id=last.get("containerID") or "",
+                started=detail.get("startedAt") or "",
+                last_started=last.get("startedAt") or "",
+                last_finished=last.get("finishedAt") or "",
             )
         )
     return found
@@ -208,6 +239,12 @@ def _scrub_env(env: Any) -> Any:
     ]
 
 
+def first_line_time(text: str) -> tuple[int, int] | None:
+    """Return the time of the first line of a text that starts with a time, else ``None``."""
+
+    return next((when for row in text.split("\n") if (when := line_time(row))), None)
+
+
 def line_time(line: str) -> tuple[int, int] | None:
     """Return the time at the start of a log line, as whole seconds and nanoseconds.
 
@@ -240,6 +277,9 @@ class LogCursor:
         pending: The last line of the last read, held back because it had no end yet.
         read_at: Clock time of the last read, or ``None`` before the first read.
         done: Whether the run ended and the log was read after its end.
+        read_current: Whether the last read was of the current log, not of the run before a
+            restart. Only such a read can get lines of the next run, unless the Pod status lags
+            two restarts.
     """
 
     path: Path
@@ -250,6 +290,18 @@ class LogCursor:
     pending: str = ""
     read_at: float | None = None
     done: bool = False
+    read_current: bool = False
+
+    def ends_after(self, seconds: int) -> bool:
+        """Return whether a read of the current log saved a line from after this second.
+
+        After a restart, the kubelet serves the log of the next run. The Pod status can still
+        show the run before, so a read of the current log saves lines of the next run. A read
+        of the run before a restart gets that run, unless the status lags two restarts. Its
+        last line can come after the end of the run and still belong to the run.
+        """
+
+        return self.read_current and self.last is not None and self.last[0] > seconds
 
     def take(self, text: str, *, ended: bool) -> tuple[str, bool]:
         """Return the new lines of a read, and whether lines can be missing before them.

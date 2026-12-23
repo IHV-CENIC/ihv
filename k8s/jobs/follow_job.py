@@ -18,9 +18,9 @@ These options start, find, or delete the Job:
   Job that the controller names after the last scheduled time. So with a ``TIME`` in the past,
   the follow takes one of these runs, not an older one. A run must have the CronJob as its
   owner, and a manual run does not count. The wait and the follow each get ``--timeout``.
-- ``--delete-on-success`` deletes the Job after a success with no failed read. It deletes the
-  Job after it saves the evidence, and only while the Job has the UID of the follow.
-  ``deletion`` in ``summary.json`` says what happened.
+- ``--delete-on-success`` deletes the Job after a full success: no failed read and no failed
+  Pod. It deletes the Job after it saves the evidence, and only while the Job has the UID of
+  the follow. ``deletion`` in ``summary.json`` says what happened.
 
 Each poll reads the Job and its Pods, and saves both. The follow saves the new lines of a
 container log when it first sees the container. It saves them again each ``--log-every``
@@ -29,6 +29,22 @@ It reads the events on the same interval, because Kubernetes keeps an event for 
 the end it saves ``summary.json``. A read that fails goes into the summary, and the follow goes
 on. ``k8s/jobs/job_evidence.py`` describes the evidence folder. The ``--out`` folder must be
 new or empty, so a second follow never mixes its logs with the logs of the first.
+
+Three cases can leave a log incomplete, so the follow marks them in the log and the summary:
+
+- The kubelet rotates the log between two reads, or a read gets the next run, as the third
+  case says. ``gaps`` lists the log.
+- A run started 60 s or more before the follow, and its log starts 60 s or more after the
+  start of the run. The kubelet can have rotated out the start of the log. ``gaps`` lists the
+  log.
+- The Pod status lags a restart, and a read in that time gets the log of the next run.
+  When the restart shows, the follow marks the log of the run before. Then it reads that run
+  again, as far back as the kubelet keeps its log. ``mixed`` lists the log.
+
+``bundle`` in ``summary.json`` is the S3 bundle folder of a Job that failed, or that succeeded
+with a failed Pod, in ``ihv-cenic`` or ``nrp-thingsboard``, else ``None``. The failed-Job
+archive (``k8s/failure_logging/archive_failed_jobs.py``) writes it at its next run, within 5
+minutes. It cannot write the folder of a Job that something deletes before that run.
 
 The exit status has the classes of ``k8s/jobs/check_job.sh``, and one more:
 
@@ -59,8 +75,12 @@ from typing import Any, Literal
 
 from common.io import kubectl
 from common.io.kubectl import KubectlError
+from k8s.failure_logging.archive_failed_jobs import failure_state
+from k8s.failure_logging.failure_log_upload_settings import slugify_path_component
 from k8s.jobs.job_evidence import (
     GAP_LINE,
+    LATE_LINE,
+    MIXED_LINE,
     PROCESS_SECONDS,
     REQUEST_SECONDS,
     Container,
@@ -69,6 +89,7 @@ from k8s.jobs.job_evidence import (
     LogCursor,
     containers,
     event_time,
+    first_line_time,
     job_state,
     pod_summary,
     read_cronjob,
@@ -99,6 +120,12 @@ UNREAD_SECONDS = 1800
 SKEW_SECONDS = 5
 # kubectl create job --from sets this annotation on the Job that it makes.
 MANUAL_RUN = ("cronjob.kubernetes.io/instantiate", "manual")
+# A log that starts this long after its run started can have lost its start to a rotation.
+LATE_START_SECONDS = 60
+# The failed-Job archive writes its bundles here: LOG_S3_BUCKET, then LOG_S3_PREFIX/job.
+BUNDLE_ROOT = "s3://ihv-cenic/_logs/job"
+# The namespaces that the failed-Job archive reads, from its --namespace options.
+ARCHIVED_NAMESPACES = ("ihv-cenic", "nrp-thingsboard")
 WAIT_TEXT: dict[Outcome, str] = {
     "gone": "it does not exist, or it was made again with a new UID.",
     "running": "no run started before --timeout.",
@@ -135,6 +162,39 @@ def is_owned_by(job: Mapping[str, Any], *, uid: str = "", name: str = "") -> boo
     )
 
 
+def bundle_folder(namespace: str, job: dict[str, Any] | None) -> str | None:
+    """Return the S3 bundle folder that the failed-Job archive writes for a Job, else ``None``.
+
+    A Job that failed, or that succeeded with a failed Pod, gets a folder in a namespace that
+    the archive reads. The name comes from the rule of the archive.
+    """
+
+    if namespace not in ARCHIVED_NAMESPACES:
+        return None
+    state = None if job is None else failure_state(job, datetime.now(UTC))
+    if job is None or state is None:
+        return None
+    _, folder = state
+    parts = [namespace, job["metadata"]["name"]]
+    return "/".join([BUNDLE_ROOT, *map(slugify_path_component, parts), folder]) + "/"
+
+
+def last_line_limit(container: Container) -> int | None:
+    """Return the last second that a line of the run before a restart can have, else ``None``.
+
+    The run before ends before the next run starts, and the first restart has no back-off. So
+    the limit is the start of the next run. Before the next run has a start time, the limit is
+    one second after the end of the run before. The time of a last line can pass the end of its
+    run by part of a second, because the log shim gives the time.
+    """
+
+    if not container.last_finished:
+        return None
+    if container.started:
+        return int(api_time(container.started).timestamp())
+    return int(api_time(container.last_finished).timestamp()) + 1
+
+
 @dataclass
 class Follower:
     """The follow of one Job: what it saved, and the reads that failed.
@@ -154,9 +214,14 @@ class Follower:
         events_at: Clock time of the last read of the events.
         unread_since: Clock time of the first failed read of the Job in a row.
         errors: Reads that failed, in order.
-        gaps: Log files that can miss lines, because the kubelet rotated the log.
-        delete_on_success: Whether the follow deletes the Job after a success with no failed
-            read. It deletes the Job after it saves the evidence.
+        gaps: Log files that can miss lines: after a rotation, after a read of the next run,
+            or at a late start.
+        delete_on_success: Whether the follow deletes the Job after a full success: no
+            failed read and no failed Pod. It deletes the Job after it saves the evidence.
+        began: Time at which the follow began.
+        job: Last Job object, else ``None``.
+        mixed: Log files that can hold lines of the next run, because the Pod status lagged
+            a restart.
     """
 
     namespace: str
@@ -174,6 +239,9 @@ class Follower:
     errors: list[str] = field(default_factory=list)
     gaps: list[str] = field(default_factory=list)
     delete_on_success: bool = False
+    began: datetime = field(default_factory=lambda: datetime.now(UTC))
+    job: dict[str, Any] | None = None
+    mixed: list[str] = field(default_factory=list)
 
     def poll(self) -> Outcome:
         """Save the Job, its Pods, and the due logs and events, and return the Job state."""
@@ -193,6 +261,7 @@ class Follower:
         if job is None or (self.uid is not None and uid != self.uid):
             return "gone"
         self.uid = uid
+        self.job = job
         self.evidence.write_json("job.json", job)
         try:
             pods = read_pods(self.namespace, str(uid))
@@ -215,14 +284,24 @@ class Follower:
 
         The run before a restart ended, so the follow reads it once more and closes it. The log
         of the latest run is due when the follow first sees the run, and after ``log_every``.
-        It is also due when the run ends, and when ``force`` is true.
+        It is also due when the run ends, and when ``force`` is true. A run before a restart
+        whose log holds lines from after its end gets a full read again, also when it is done.
         """
 
         self.seen[container.key] = container
         if container.last_run_id:
             cursor = self.cursor(container, container.last_run_id)
+            limit = last_line_limit(container)
+            if limit is not None and cursor.ends_after(limit):
+                cursor = self.reopen(container, cursor)
             if not cursor.done:
-                self.read_run(container, cursor, previous=True, ended=True)
+                self.read_run(
+                    container,
+                    cursor,
+                    previous=True,
+                    ended=True,
+                    started=container.last_started,
+                )
         if container.run_id:
             cursor = self.cursor(container, container.run_id)
             ended = container.state == "terminated"
@@ -233,7 +312,9 @@ class Follower:
                 or self.clock() - cursor.read_at >= self.log_every
             )
             if due and not cursor.done:
-                self.read_run(container, cursor, previous=False, ended=ended)
+                self.read_run(
+                    container, cursor, previous=False, ended=ended, started=container.started
+                )
 
     def cursor(self, container: Container, run_id: str) -> LogCursor:
         """Return the cursor of a run, and give a new run the next log file."""
@@ -244,22 +325,68 @@ class Follower:
         return runs[run_id]
 
     def read_run(
-        self, container: Container, cursor: LogCursor, *, previous: bool, ended: bool
+        self,
+        container: Container,
+        cursor: LogCursor,
+        *,
+        previous: bool,
+        ended: bool,
+        started: str,
     ) -> None:
-        """Append the new lines of one run to its log file, and record a read error or gap."""
+        """Append the new lines of one run to its log file, and record a read error or gap.
+
+        ``started`` is the start time of the run, for the check of a log that starts late.
+        """
 
         try:
             text = read_log(self.namespace, container, previous=previous, since=cursor.since)
         except READ_ERRORS as error:
             self.errors.append(f"log of {container.pod}/{container.name}: {error}")
             return
+        first_read = cursor.last is None
         new, gap = cursor.take(text, ended=ended)
         if gap:
+            mark = GAP_LINE
+        elif first_read:
+            mark = self.late_mark(new, started)
+        else:
+            mark = ""
+        if mark:
             self.gaps.append(self.evidence.relative(cursor.path))
-            new = GAP_LINE + new
+            new = mark + new
         self.evidence.append_log(cursor.path, new)
         cursor.read_at = self.clock()
         cursor.done = ended
+        cursor.read_current = not previous
+
+    def late_mark(self, new: str, started: str) -> str:
+        """Return the mark for the first lines of a run that start late, else empty.
+
+        Only a run that started ``LATE_START_SECONDS`` before the follow began can get it. The
+        follow saw the start of each other run. So a late first line there means a quiet start,
+        not a rotation. The rule is a guess. A run that writes 10 MiB in less than 60 s can
+        lose its start without a mark. A run that is quiet for 60 s or more at its start gets
+        a mark.
+        """
+
+        when = first_line_time(new)
+        if not started or when is None:
+            return ""
+        start = int(api_time(started).timestamp())
+        late = when[0] - start
+        if self.began.timestamp() - start < LATE_START_SECONDS or late < LATE_START_SECONDS:
+            return ""
+        return LATE_LINE.format(seconds=late)
+
+    def reopen(self, container: Container, cursor: LogCursor) -> LogCursor:
+        """Mark the log of the run before a restart, and return a cursor for a full read."""
+
+        self.mixed.append(self.evidence.relative(cursor.path))
+        mark = MIXED_LINE.format(finished=container.last_finished)
+        self.evidence.append_log(cursor.path, mark)
+        fresh = LogCursor(cursor.path)
+        self.runs[container.key][container.last_run_id] = fresh
+        return fresh
 
     def save_events(self) -> None:
         """Read the events of the Job and of its Pods, keep each one by UID, and save them."""
@@ -294,7 +421,9 @@ class Follower:
             for cursor in runs.values():
                 if cursor.pending and not cursor.done:
                     self.evidence.append_log(cursor.path, cursor.pending)
-        deletion = self.delete(outcome) if self.delete_on_success else None
+        final = outcome in ("succeeded", "failed")
+        bundle = bundle_folder(self.namespace, self.job) if final else None
+        deletion = self.delete(outcome, bundle) if self.delete_on_success else None
         summary = {
             "namespace": self.namespace,
             "job": self.name,
@@ -307,22 +436,28 @@ class Follower:
             ],
             "errors": self.errors,
             "gaps": self.gaps,
+            "mixed": self.mixed,
+            "bundle": bundle,
             "deletion": deletion,
         }
         self.evidence.write_json("summary.json", summary)
         return summary
 
-    def delete(self, outcome: Outcome) -> str:
-        """Delete the Job after a success with no failed read, and return what happened.
+    def delete(self, outcome: Outcome, bundle: str | None) -> str:
+        """Delete the Job after a full success, and return what happened.
 
-        The request carries the UID of the follow as a precondition, so the API server keeps
-        a Job that has a new UID. Its Pods go in the background.
+        A full success has no failed read and no failed Pod. A Job with a failed Pod stays, so
+        the failed-Job archive can write its ``bundle`` folder. The request carries the UID of
+        the follow as a precondition, so the API server keeps a Job that has a new UID. Its
+        Pods go in the background.
         """
 
         if outcome != "succeeded":
             return f"not deleted: the outcome is {outcome}"
         if self.errors:
             return f"not deleted: {len(self.errors)} reads failed"
+        if bundle is not None:
+            return "not deleted: a Pod failed, so the archive must read the Job first"
         options = {
             "kind": "DeleteOptions",
             "apiVersion": "v1",

@@ -127,8 +127,12 @@ outside this directory.
   `--job JOB --from-cronjob CRONJOB` first makes the Job from the CronJob, as
   `kubectl create job --from` does, so the approvals of a manual run apply. `--cronjob CRONJOB`
   waits for a scheduled run made at or after `--since` (default: 5 seconds before now), and
-  follows it. `--delete-on-success` deletes the Job after a success with no failed read, after
-  it saves the evidence.
+  follows it. `--delete-on-success` deletes the Job after a success with no failed read and no
+  failed Pod, after it saves the evidence. In `summary.json`, `gaps` lists the logs that can
+  miss lines. `mixed` lists the logs that can hold lines of the next run, because the Pod
+  status lagged a restart. For a Job that failed, or that succeeded with a failed Pod, `bundle`
+  names the S3 bundle folder that the failed-Job archive writes below `_logs/job/`, in the two
+  namespaces that the archive reads.
 
 - `retry_k8s_job.py`: recreates a Kubernetes Job from a previous manifest/spec. Run it as
   `python3 -m k8s.jobs.retry_k8s_job` from the repo root.

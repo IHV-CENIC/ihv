@@ -59,6 +59,12 @@ done.
 
 ### Priority
 
+- [ ] Find why three runs of the alert email bridge `ihv-prometheus-alert-email` failed on
+      December 23, at 09:59, 17:18, and 21:30 UTC. Each run waited more than 5 minutes, and a
+      normal run ends in seconds. Two reached the backoff limit, and one its deadline. Read
+      their three bundles below `_logs/job/nrp-thingsboard/` from a readback Pod.
+      [Failures](tmp/tasks/k8s/alert-email-failures-1223/README.md)
+
 - [x] Stop `tmp/` from filling up. Audit the tracked and untracked files in `tmp/` and in the
       session scratchpads. Untrack the task records and artifacts, as
       [dev/TEMPORARY_FILES.md](dev/TEMPORARY_FILES.md) says. Move reusable code to its owner.
@@ -968,11 +974,12 @@ done.
         UID precondition, after it saves the evidence. Three live runs of
         `ihv-failed-job-archive` passed on December 23.
         [Launch options](tmp/tasks/k8s/follow-job-1223/README.md#launch-options-of-december-23)
-  - [ ] Jobs: close three gaps of `follow_job.py` that the review found. A Pod status that lags
+  - [x] Jobs: close three gaps of `follow_job.py` that the review found. A Pod status that lags
         a restart can send the read of an ended run to the next run. The summary does not name
         the S3 bundle of a failed Job below `_logs/job/`. A follow that starts after a log
         rotation does not mark the missing start of the log.
         [Review](tmp/tasks/k8s/follow-job-1223/README.md#review-of-december-23)
+        [Gaps](tmp/tasks/k8s/follow-job-1223/README.md#gaps-of-december-23)
   - [ ] Jobs: add `k8s/jobs/reader_pod.py`. It replaces 70 sleeping-Pod manifests.
   - [ ] Jobs: add `k8s/jobs/derived_job.py` and the WAL-G drill renderer in
         `storage/recovery/walg`, for restore drills and health probes.

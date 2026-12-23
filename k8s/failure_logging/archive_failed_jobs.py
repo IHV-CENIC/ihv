@@ -97,7 +97,7 @@ def _failure_time(job: dict[str, Any]) -> datetime | None:
     return None if time is None else parse_aware_rfc3339_utc(time)
 
 
-def _failure_state(job: dict[str, Any], now: datetime) -> tuple[datetime, str] | None:
+def failure_state(job: dict[str, Any], now: datetime) -> tuple[datetime, str] | None:
     """Return the time and the bundle folder of the Job's latest failure state, if it has one.
 
     A failure condition gives both. A Job with failed Pods but no failure condition uses its
@@ -123,7 +123,7 @@ def select_jobs(
     """Return each Job with a failure state within the window, with its bundle folder."""
     selected = []
     for job in jobs:
-        state = _failure_state(job, now)
+        state = failure_state(job, now)
         if state is None:
             continue
         state_time, folder = state
