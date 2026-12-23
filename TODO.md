@@ -216,7 +216,15 @@ done.
   - [WAIT] Apply the watch with the rule file from the same commit, then set the coverage row
     to the live state. Wait: our approval to apply `k8s/monitoring/admin-change-watch.yaml` and
     `k8s/monitoring/ihv-cronjob-alerts.yaml`.
-  - [ ] Add the weekly live parity report of plan step 3.
+  - [/] Add the weekly live parity report of plan step 3.
+    [Parity](tmp/tasks/k8s/version-audit-1222/README.md#parity-report)
+    - [x] Write the report, with tests. Each run clones the YAML files of both public repos.
+          The first run lists 11 image differences and 4 live workloads with no repo manifest.
+    - [ ] Add the weekly CronJob on a new operations image, with acknowledgements for the 15
+          known findings.
+  - [ ] Give `influx-read-proxy`, `influxdb-standby`, `ihv-reference-ingest-coordinator`, and
+        `ihv-sort-unsorted-nightly` repo manifests, and pin the two WebDAV Deployments to the
+        digest in their manifests.
 
 - [WAIT] Read the NRP admin announcements from email and the NRP Slack, and link each one to
   the watch findings. Wait: our approval to start.

@@ -584,3 +584,37 @@ January 12, because that CronJob is committed suspended and goes live after its 
 
 The watch goes live when we approve the apply. Its failed runs page only after the alert
 session adds it to `ihv-cronjob-alerts.yaml` and `MONITOR_COVERAGE.md`.
+
+### Parity report
+
+[`k8s/monitoring/image_parity.py`](../../../../k8s/monitoring/image_parity.py) has plan step 3.
+It compares the image of each container of our live Deployments, StatefulSets, and CronJobs
+with the repo manifests of the same workload. Its index reads the tracked YAML files of this
+repo and of our `mcp` repo, and skips `tmp/`, `tests/`, and archive folders. A workload of a
+Helm release or of the Spilo operator has another source, so the report counts it and gives no
+finding. A placeholder image such as `__SPLAT_COMMENTS_IMAGE__` is filled in at apply time, so
+the report does not compare it.
+
+Both repos are public. With `--clone`, the report builds its index from a sparse clone of depth
+1 of the newest commit of each repo, with only the YAML files. The clone of both repos took 7 s
+and 8 MB. So a weekly Pod reads the repos as they are on that day and needs no index that can
+go stale. In the current operations image, with a read-only root and a writable `/tmp`, the
+report gave the same result as on our Mac, where the clone and the report took 24 s and 68 MB.
+
+The first run compared the live objects of 23:55 UTC on December 22 with the repos at
+`ceb785d68` and `mcp` `b45cc8dd5`:
+
+| Result                  | Count | Workloads                                                                                                                                       |
+| ----------------------- | ----- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| live workloads          | 146   | 122 repo manifest entries                                                                                                                       |
+| Helm releases           | 21    | `cvat` 15, `cvat-nuclio` 2, `jhub` 2, `ihv-image-runner` 1, `nrp-thingsboard-influxdb` 1                                                        |
+| Spilo clusters          | 3     | `thingsboard-timescaledb`, `-east`, and `-pacific`                                                                                              |
+| image differs from repo | 11    | 7 Influx runtime workloads, 2 containers of `map-better-auth`, and the WebDAV Deployments `ihv-cephfs-webdav` and `ihv-dagster-webdav`          |
+| no repo manifest        | 4     | CronJobs `ihv-reference-ingest-coordinator` and `ihv-sort-unsorted-nightly`, Deployment `influx-read-proxy`, and StatefulSet `influxdb-standby` |
+
+The Influx runtime workloads run `ihv-influx-runtime@sha256:eab07485…`, and the repo names
+`0e315062…`, because the Influx apply waits for our approval. `map-better-auth` runs
+`d71eb1bd…`, and the repo names `fd1130d5…` until we approve the rollout. The two WebDAV
+Deployments run `rclone/rclone:1.75.0` with no digest, and the repo pins the digest of that
+tag. A script installs `ihv-sort-unsorted-nightly`, and the other three have no source in
+either repo.

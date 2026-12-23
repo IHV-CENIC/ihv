@@ -70,7 +70,7 @@ METADATA_ACCEPT = "application/json;as=PartialObjectMetadataList;g=meta.k8s.io;v
 Lister = Callable[[str, str], list[dict[str, Any]]]
 
 
-def _object(kind: str, namespace: str, name: str) -> str:
+def object_label(kind: str, namespace: str, name: str) -> str:
     """Return the label of one object in findings and acknowledgements."""
     return f"{kind} {namespace}/{name}"
 
@@ -98,7 +98,7 @@ def writer_findings(
             found.append(
                 {
                     "check": "writer",
-                    "object": _object(kind, namespace, metadata.get("name", "")),
+                    "object": object_label(kind, namespace, metadata.get("name", "")),
                     "detail": writer,
                 }
             )
@@ -145,7 +145,12 @@ def kill_findings(
         ):
             continue
         found.setdefault(
-            pod, {"check": "kill", "object": _object("Pod", namespace, pod), "detail": message}
+            pod,
+            {
+                "check": "kill",
+                "object": object_label("Pod", namespace, pod),
+                "detail": message,
+            },
         )
     return list(found.values())
 
@@ -167,7 +172,7 @@ def workload_findings(
     found = []
     for entry in expected:
         key = (entry["kind"], entry["namespace"], entry["name"])
-        label = _object(*key)
+        label = object_label(*key)
         item = live.get(key)
         if item is None:
             found.append({"check": "workload", "object": label, "detail": "gone"})

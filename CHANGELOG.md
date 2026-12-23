@@ -2,6 +2,10 @@
 
 ## 2026-12-22
 
+- Added `k8s/monitoring/image_parity.py`, the live parity report of the admin change watch. It
+  clones the YAML files of this repo and our `mcp` repo, and compares each live container image
+  with them. The first run found 11 image differences and 4 live workloads with no repo
+  manifest. [Parity](tmp/tasks/k8s/version-audit-1222/README.md#parity-report)
 - Recorded the published frontend and speech images, `ihv-map-frontend@sha256:3db4bd29…` and
   `ihv-map-field-capture-stt@sha256:a5945766…`, as rollouts that wait for our approval. The 38
   PyPI findings in `vision/` wait for one batch of the three shims that share a FastAPI stack.
