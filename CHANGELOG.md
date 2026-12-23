@@ -2,6 +2,15 @@
 
 ## 2026-12-23
 
+- The WAL-G receiver watch passed at 17:37 UTC on December 23. With a 60 s sender time-out, no
+  receiver restarted after the planned database restarts of December 22, and no primary ended a
+  `wal-g` walsender.
+  [Check](tmp/tasks/dev/walg-sender-timeout-1222/README.md#final-check-at-1840-utc-on-december-23)
+
+- The December 23 data-protection check found 2 failed Jobs, a West S3 time-out of one
+  alert-audit backup and a planned restart under one Label Studio WAL-G check. Later runs of
+  both pass. [Check](tmp/tasks/dev/data-protection-check-1223/README.md)
+
 - The Vitest case
   `SensorHistoryDialog reads the form window, shares its settings, and charts every alias without a focus`
   now waits for the `onChartDevices` call before it reads it. The dialog makes that call from a

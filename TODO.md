@@ -116,14 +116,14 @@ done.
   after it passes. [Mirror](storage/regional-s3-artifacts.md#whole-bucket-mirror-in-east) Wait:
   the end of the seed Job. It copied 928 GiB by 00:53 UTC on December 23.
 
-- [WAIT] Stop the stream time-outs of the WAL-G receivers. Since 05:11 UTC on December 22 the
-  Map PostGIS West receiver restarted 14 times, and the ThingsBoard native receiver 3 times,
-  after the CloudNativePG `wal_sender_timeout` of 5 s. A test showed that WAL-G 3.0.10 sends
-  `PGOPTIONS`. At 17:36 UTC we gave the walsender of each of the six archives 60 s, and each
-  new receiver reads `1min`. At 01:20 UTC on December 23 no primary had logged a `wal-g`
-  time-out, and each receiver restart came during a planned database restart. Wait: no receiver
-  restart and no `wal-g` sender time-out until 17:37 UTC on December 23.
-  [Test and rollout](tmp/tasks/dev/walg-sender-timeout-1222/README.md)
+- [x] Stop the stream time-outs of the WAL-G receivers. Since 05:11 UTC on December 22 the Map
+      PostGIS West receiver restarted 14 times, and the ThingsBoard native receiver 3 times,
+      after the CloudNativePG `wal_sender_timeout` of 5 s. A test showed that WAL-G 3.0.10
+      sends `PGOPTIONS`. At 17:36 UTC we gave the walsender of each of the six archives 60 s,
+      and each new receiver reads `1min`. The watch to 17:37 UTC on December 23 passed. No
+      receiver restarted after the planned database restarts of December 22, and the 3
+      walsender time-outs after 01:20 UTC each ended a CloudNativePG standby, not `wal-g`.
+      [Test and rollout](tmp/tasks/dev/walg-sender-timeout-1222/README.md)
 
 - [x] Build the node exclusion profiles from node classes. Each node gets a class: Unusable,
       Unstable, GPU or driver, One workload, or Held. Each profile names the classes it avoids.
@@ -1005,7 +1005,11 @@ done.
   09:25 UTC found 3 Jobs to review, and each passed on its next run. A planned database restart
   failed one alert-audit backup. Fullerton GPU 06 cannot complete TLS to NRP S3, so the WAL
   receipt check and the first central S3 copy failed there.
-  [Check](tmp/tasks/dev/data-protection-check-1222/README.md) Wait: the December 23 run.
+  [Check](tmp/tasks/dev/data-protection-check-1222/README.md) The December 23 check at 18:32
+  UTC found 2 failed Jobs. A West S3 version list timed out for one West alert-audit backup,
+  and a planned database restart failed one Label Studio WAL-G check. Later runs of both
+  passed. The failed-Job archive kept a full bundle of each, after their Pods were gone.
+  [Check](tmp/tasks/dev/data-protection-check-1223/README.md) Wait: the December 24 run.
 
 - [x] Deploy the bisync log change to the Mac Studio. From 12:15 to about 13:38 UTC on December
       20 one `IHV-UPLOAD` bisync run held the media-tree lock and changed no file. Media
