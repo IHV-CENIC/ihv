@@ -2,6 +2,9 @@
 
 ## 2026-12-22
 
+- Reviewed the 47 Pod templates that require `us-west`. 26 have West CephFS or RBD data, 9 are
+  services next to their West data, and 12 are work Pods with no West data, which can prefer
+  West. [Review](tmp/tasks/k8s/us-west-rules-1223/README.md)
 - Added the weekly CronJob `ihv-image-parity` to the admin change watch manifest. It runs the
   parity report on Mondays at 16:30 UTC, and the watch ConfigMap acknowledges the 15 findings
   of the first run until January 12. Both CronJobs of the manifest name

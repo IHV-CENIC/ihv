@@ -275,11 +275,13 @@ done.
         the build of `7134df871` since 19:01 UTC on December 22.
         [Qualification](tmp/tasks/dev/node-classes-1222/odm-west-qualify/README.md)
 
-- [ ] Review each required `us-west` rule against our December 22 rule: a work Pod prefers
-      `us-west`, and requires it only when its work needs West, such as bulk reads or writes of
-      a West CephFS claim. About 30 manifests require it, such as the Dagster run Pods, the CI
-      runner, the image build Jobs, and the backups.
-      `git grep -n 'topology.kubernetes.io/region: *"\?us-west' -- '*.yaml'` lists them.
+- [WAIT] Review each required `us-west` rule against our December 22 rule: a work Pod prefers
+  `us-west`, and requires it only when its work needs West. 47 Pod templates require it. 26
+  have West data: 18 do bulk I/O on a West CephFS claim, and 8 mount a West RBD claim. 9 are
+  services next to their West data. 12 are work Pods with no West data, such as the build Jobs,
+  `influxdb-watchdog`, and the regional S3 copies, and the CI runner with its job Pods. Wait:
+  our choice of the rows that change to a preference.
+  [Review](tmp/tasks/k8s/us-west-rules-1223/README.md)
 
 - [x] Add unit tests to the map frontend that can load any module. Today 17 Node runs sit as
       JavaScript strings in 12 Python files, and they load only modules whose imports end in
