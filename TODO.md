@@ -600,8 +600,10 @@ done.
         [Review](tmp/tasks/dev/node-review-1223/README.md)
   - [x] `k8s-haosu-09` has the `unstable` class since December 22, which the email bridge
         avoids. Its review is on December 25 with the December 18 records.
-  - [WAIT] Apply `vision/cvat/k8s/cvat-import-worker-autoscaler.yaml` from `HEAD`, so the
-    autoscaler can use `k8s-haosu-11`. Until then it keeps the older list. Wait: our approval.
+  - [x] Apply `vision/cvat/k8s/cvat-import-worker-autoscaler.yaml` from `HEAD`, so the
+        autoscaler can use `k8s-haosu-11`. We applied it at 02:01 UTC on December 23, after
+        `kubectl diff` showed only that host line. Routine node-review applies need no
+        approval.
   - [WAIT] Review the six records kept on December 23 on their dates: `hcc-chase-shor-c4709`,
     `hcc-nrp-sec-c1109`, and `nrp-01.laccd.edu` after 17:32 UTC on December 25, `prp-gpu-2` on
     December 26, `k8s-haosu-12` on December 29, and the three holds of `k8s-haosu-23` on

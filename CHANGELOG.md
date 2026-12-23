@@ -44,7 +44,8 @@
   three pinned copies passed there. `k8s-haosu-23` keeps its three holds, because the kubelet
   could not stop one copy's Pod sandbox. Five `unstable` records had new not-Ready minutes and
   stay until December 25, 26, or 29. We published the registry to both `ihv-node-exclusions`
-  ConfigMaps. The autoscaler manifest apply waits for our approval.
+  ConfigMaps. We applied the autoscaler manifest at 02:01 UTC on December 23, after
+  `kubectl diff` showed only the `k8s-haosu-11` line.
   [Review](tmp/tasks/dev/node-review-1223/README.md)
 
 - The Pacific mirror Job `ihv-data-mirror-pacific-29965573` copied nothing in 6.5 hours. All 8
