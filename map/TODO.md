@@ -813,11 +813,15 @@ done.
   home shots. 28 runs cover 33 maps, as maps with the same sources share one run. The Pix4D map
   has no ODM source, and the E 2025-12-13 alternate waits for our review of its rerun. The 8
   runs of waves 1 and 2 passed by 07:02 PT on the production `ihv-odm` image. They remove the
-  hole of B North 2026-06-26 and the G and Q defects of the Big 3 route of 2026-06-01. The
-  other six keep their row turns within 1.1°, so the turn flag may not fit those parts of the
-  blocks. Wave 3 (6 runs) started at 08:45 PT on the 6 TiB claim. Next: our review of the 8
-  maps on the local page `rerun-review-1223/`, then the later waves as the claim allows. A
-  rerun folder can go after its S3 copy checks and our decision.
+  hole of B North 2026-06-26. They also remove the G and Q defects of the Big 3 route of
+  2026-06-01. The other six, and rr10 of wave 3, keep their row turns within 1.1° of the
+  published maps. In the Big 3 route of 2026-06-01 block E turns −7.5°. In that of 2026-06-29
+  it turns +6.9°. So the rows of E turn or bend wrongly in at least one of the two maps. The
+  reruns hold each camera to its heading tag with no offset. So they repeat any heading error
+  in the tags. Waves 3 and 4 (12 runs) started at 08:45 and 11:02 PT. Next: our review of the 9
+  maps on the local page `rerun-review-1223/`. Then we compare the turned maps with the
+  headings that the production recipe measures. A rerun folder can go after its S3 copy checks
+  and our decision.
   [Sweep](../tmp/tasks/map/catalog-quality-1222/README.md#row-and-hole-sweep),
   [rerun plan](../tmp/tasks/map/catalog-quality-1222/rerun-35/README.md#rerun-plan),
   [review](../tmp/tasks/map/catalog-quality-1222/rerun-35/README.md#review-of-waves-1-and-2)
