@@ -2,6 +2,11 @@
 
 ## 2026-12-22
 
+- The Pacific mirror Job `ihv-data-mirror-pacific-29965573` copied nothing in 6.5 hours. All 8
+  rclone checkers wait on the Pacific metadata server, which still reports 5 incomplete
+  placement groups, as on December 3. The Job stays until its deadline, and the Pacific item
+  waits for the NRP repair. [Stall](tmp/tasks/dev/pacific-mirror-stall-1223/README.md)
+
 - The image parity report now reads the Influx read proxy and standby patch files, which a
   `parity-source` comment ties to their workloads, and a `rendered` list in `parity.json` that
   names the scripts of the sorter and reference ingest coordinator CronJobs. The four

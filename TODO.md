@@ -32,18 +32,23 @@ done.
   destination lock, loads the saved proofs, and continues with the next unproven batch. Record
   the lock wait. Wait: the next failed East writer Pod.
 
-- [/] Verify the Pacific mirror of West ihv-data. Keep the West refresh and its writers active.
-  Reuse the existing Pacific claim and paths, retain replaced files and disable destination
-  deletions. East passed its independent readback on December 12 and runs daily. We enabled
-  Pacific on December 22 to run the missed copy. Before using Pacific for recovery, verify the
-  full receipt with an independent destination-only reader.
+- [WAIT] Verify the Pacific mirror of West ihv-data. Keep the West refresh and its writers
+  active. Reuse the existing Pacific claim and paths, retain replaced files and disable
+  destination deletions. East passed its independent readback on December 12 and runs daily. We
+  enabled Pacific on December 22 to run the missed copy. Before using Pacific for recovery,
+  verify the full receipt with an independent destination-only reader.
   [December 11 run](tmp/tasks/dev/backup-retries-1210/README.md#cronjob-run-of-december-11)
-  [Natural copy](tmp/tasks/dev/east-natural-copy-1205/README.md)
-  - [/] Track Job `ihv-data-mirror-pacific-29965573` through its 72-hour deadline on December
-    25 at 17:50 UTC. The read-only and write probes passed, the original lock was free and the
-    Job started on the original claims with requests of one CPU and 2 GiB. The daily schedule
-    remains at 10:13 UTC with overlapping runs forbidden.
+  [Natural copy](tmp/tasks/dev/east-natural-copy-1205/README.md) Wait: NRP repair of the 5
+  incomplete placement groups of `rook-pacific`.
+  - [WAIT] Track Job `ihv-data-mirror-pacific-29965573` through its 72-hour deadline on
+    December 25 at 17:50 UTC. The read-only and write probes passed, the original lock was free
+    and the Job started on the original claims with requests of one CPU and 2 GiB. The daily
+    schedule remains at 10:13 UTC with overlapping runs forbidden.
     [Resumption record](tmp/ihv-health-evidence/ihv-pacific-resume-20261222-174837/README.md)
+    Since 18:11 UTC on December 22 its 8 checkers wait on the Pacific metadata server, which
+    still reports 5 incomplete placement groups and slow metadata I/O.
+    [Stall](tmp/tasks/dev/pacific-mirror-stall-1223/README.md) Wait: the NRP repair, which only
+    we can report. The deadline ends the Job at 17:50 UTC on December 25.
   - The previous retry expired on December 2. Pacific Ceph reported slow metadata I/O and five
     incomplete placement groups on December 3. The December 22 probes tested client access.
     [Retry end and health](tmp/tasks/dev/pacific-retry-end-1202-jHLagzzP/README.md),
