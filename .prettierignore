@@ -18,6 +18,7 @@ __MACOSX/
 _private/
 splat/3dgrut
 splat/skysplat_blender_mac_0.4.1.zip
+tmp/*
 splat/_vendor/
 Thumbs.db
 Desktop.ini
@@ -35,6 +36,7 @@ __pycache__/
 .ruff_cache/
 .tmp/
 temp/
+tmp/
 /ihv-sensor-data-2026.csv
 reference/
 splat/data/
@@ -68,6 +70,7 @@ metadata/Windows_CameraSDK-2.1.1_MediaSDK-3.1.3.zip
 .qwen*
 .playwright-cli/
 .playwright-mcp/
+/tmp/
 STUDIO.md
 /sensors/dragino-gateway/source/
 /sensors/dragino-gateway/reference-pages/

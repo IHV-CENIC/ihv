@@ -6,9 +6,11 @@
   has said since October. GIT.md asked for each task record with `git add -f` from December 19,
   and sessions then also added their logs and captures. Git tracked 1,546 files there, and
   1,133 of them came after December 19. The files stay on disk.
-  `tests/dev/test_project_layout.py` now fails when Git tracks a file under `tmp/`, so the count
-  cannot grow back, as it did after the October cleanup. Nine docs that linked to a tracked
-  record now link to it at commit `e9b2efb4adfc`.
+  `tests/dev/test_project_layout.py` now fails when Git tracks a file under `tmp/`, so the
+  count cannot grow back, as it did after the October cleanup. Nine docs that linked to a
+  tracked record now link to it at commit `e9b2efb4adfc`. `dev/tools/lint_scope.py` now writes
+  the `tmp/` patterns of `.gitignore` into the Prettier and markdownlint ignore lists, because
+  no tracked file matches them now.
 
 - `python3 -m dev.tools.shared_commit` commits our own changes from a private index in the
   shared checkout. It takes whole paths, and only the hunks of `TODO.md` and `CHANGELOG.md`
