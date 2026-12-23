@@ -2,6 +2,13 @@
 
 ## 2026-12-23
 
+- The Vitest case
+  `SensorHistoryDialog reads the form window, shares its settings, and charts every alias without a focus`
+  now waits for the `onChartDevices` call before it reads it. The dialog makes that call from a
+  `useEffect` after it renders the loaded region. On December 23 the case failed once in
+  pipeline 99743 and passed on retry. 56 local runs, 36 of them under load, did not reproduce
+  it. [Record](tmp/tasks/map/sensor-history-vitest-race-1223/README.md)
+
 - The project skill `land` names the files of this repository as paths, not as relative links.
   A copy of it is in the `skills/ihv/` folder of our skills repository, whose check fails on a
   link that does not resolve there. [Project skills](dev/README.md#project-skills)

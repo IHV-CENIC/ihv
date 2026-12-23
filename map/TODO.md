@@ -6,15 +6,6 @@ done.
 
 ## Priority
 
-- [ ] Make the Vitest case
-      `SensorHistoryDialog reads the form window, shares its settings, and charts every alias without a focus`
-      pass every time. On December 23 it failed in pipeline 99743 at
-      `test/components/SensorHistoryDialog.test.tsx:291`, because `onChartDevices` had no call
-      yet. The dialog makes that call from a `useEffect` after it renders the loaded region.
-      The retry passed, and the suite passed 3 of 3 times on our machine. Next: reproduce it
-      under CPU load, then make the test wait for the call if the effect timing is the cause.
-      [Record](../tmp/tasks/map/vitest-dialog-flake-1223/README.md)
-
 - [ ] Fit the direct ODM resource profiles to the NRP utilization rule. NRP refuses new Pods of
       a user who has more than 4 Pods outside the limits. A Pod must use 20% to 150% of its
       memory request and 20% to 200% of its CPU request. On December 23 at 03:50 PT the NRP
