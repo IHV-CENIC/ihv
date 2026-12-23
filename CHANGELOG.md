@@ -2,6 +2,12 @@
 
 ## 2026-12-23
 
+- `python -m k8s.nodes.cluster_node_exclusions record` writes the decisions of a node review
+  from a JSON file: keep, trim holds, or release. It rewrites only the named records, in the
+  layout that Prettier gives the registry. `python -m k8s.nodes.review_time_rule --state` adds
+  the current state of each due node, and repeats a read that a Prometheus replica answers with
+  no series. [Review steps](k8s/config/README.md#weekly-review)
+
 - The Splat scene resource tests give each submitter and runner subprocess 120 s, in place of
   10 to 30 s. In pipeline 99752 two cases that take 1.3 s on our Mac reached their 20 s limit
   on the NRP runner, where these cases take 12 to 20 s.

@@ -910,9 +910,15 @@ done.
       [splat/TODO.md](splat/TODO.md), [map/TODO.md](map/TODO.md), and
       [vision/TODO.md](vision/TODO.md).
       [Survey](tmp/tasks/dev/tmp-audit-1222/README.md#code-to-promote)
-  - [ ] Node review: add `cluster_node_exclusions record`, `review_time_rule --state`, and
-        `sync_live_lists.py` before the node reviews of December 25 to January 2. They replace
-        57 node-review files.
+  - [x] Node review: add `cluster_node_exclusions record` and `review_time_rule --state`.
+        `record` writes the keep, trim, and release decisions of one review from a JSON file,
+        in the layout that Prettier gives the registry, and fails on any other change.
+        `--state` adds whether NRP lists each node, its Ready status, other true conditions,
+        taints, and a cordon. They replace the `update_registry.py` and `state.py` copies. A
+        read on December 23 found `CPUFailed` on `k8s-haosu-03` and `CperHardwareErrorFatal` on
+        `suncave-14`, two of the records due December 25.
+  - [ ] Node review: add `sync_live_lists.py` before the node reviews of December 25 to
+        January 2. It patches the live lists that `live_drift` reports, one object at a time.
   - [ ] Write the project skill `node-review`.
   - [ ] Jobs: add `k8s/jobs/follow_job.py` on a shared `k8s/jobs/job_evidence.py`. It follows a
         Job and saves its logs and events before NRP deletes the Pods. It replaces 73 Job

@@ -159,10 +159,14 @@ to the records due on one day. A release needs at most 10 not-Ready minutes in s
 none in the last 72 hours. The tool reads each not-Ready minute from the public Prometheus at
 1-minute steps, and prints each record's count, last minute, and earliest pass time if no new
 fault comes. `--out` saves the rows and minutes as evidence. A 1-minute read can miss a shorter
-fault.
+fault. `--state` adds a column with the current state of each node: whether NRP still lists it,
+its Ready status, other true conditions such as `CPUFailed`, taints, and a cordon. The public
+endpoint spreads reads over Prometheus replicas, and one replica can answer with no series, so
+the tool repeats an empty read of a metric that every listed node has.
 
 ```sh
-python -m k8s.nodes.review_time_rule --due 2026-12-25 --out tmp/tasks/dev/<task>/rule.json
+python -m k8s.nodes.review_time_rule --due 2026-12-25 --state \
+  --out tmp/tasks/dev/<task>/rule.json
 ```
 
 For step 2, `python -m k8s.nodes.native_probe` copies a live CronJob's Job template to one
@@ -179,6 +183,30 @@ It exits with status 1 when a probe fails or a minute-level source CronJob stops
 python -m k8s.nodes.native_probe --namespace ihv-cenic --cronjob map-postgis-tls-health \
   --prefix postgistls-probe-ab12cd --node node-a.example --node node-b.example \
   --out tmp/tasks/dev/<task>/probes
+```
+
+For steps 3 to 5, `python -m k8s.nodes.cluster_node_exclusions record` writes the decisions of
+one review from a JSON file. Each reviewed record is kept with a new reason and review date,
+trimmed to fewer holds, or released. A kept or trimmed record gets the prefix
+`Retain after <Month> <day> review.`, the evidence path once, and both dates. The command
+rewrites only the named records, in the layout that Prettier gives the file, and fails on any
+other change or on a registry that does not load. Without `--write` it is a dry run. Then run
+`make cluster-nodes-sync`.
+
+```json
+{
+  "reviewed": "2026-12-25",
+  "evidence": "tmp/tasks/dev/<task>/README.md",
+  "keep": { "HOST": { "reason": "...", "review_due": "2026-12-29" } },
+  "trim": { "HOST": { "reason": "...", "review_due": "2026-12-29", "holds": ["..."] } },
+  "release": ["HOST"]
+}
+```
+
+```sh
+python -m k8s.nodes.cluster_node_exclusions record \
+  --decisions tmp/tasks/dev/<task>/decisions.json --write
+make cluster-nodes-sync
 ```
 
 ## Review input and placement
