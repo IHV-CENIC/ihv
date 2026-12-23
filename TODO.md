@@ -131,12 +131,10 @@ done.
     `IHV_SCHEDULE=dependency-audit`. GitLab emails the owner of the schedule about a failed
     pipeline. Wait: our approval.
 
-<!-- working-on: Update or hold each open finding of the first dependency audit -->
-
-- [/] Update or hold each open finding of the first dependency audit: 43 image updates in our
-  major lines, 9 newer major lines, 38 PyPI pins or bounds, and 26 npm direct dependencies. The
-  three holds keep the PostgreSQL and PostGIS major lines until March 22. The CVAT server and
-  UI images are behind v2.87.0.
+- [WAIT] Update or hold each open finding of the first dependency audit: 43 image updates in
+  our major lines, 9 newer major lines, 38 PyPI pins or bounds, and 26 npm direct dependencies.
+  The three holds keep the PostgreSQL and PostGIS major lines until March 22. The CVAT server
+  and UI images are behind v2.87.0. Wait: our approvals and choices in the items below.
   [First run](tmp/tasks/k8s/version-audit-1222/README.md#first-run)
   - [x] Development tools: Prettier 3.10.3, markdownlint-cli2 0.25.0, and `cryptography` 51.0.1
         pass their checks. New holds keep `jupyterhub` on the major line of the hub chart,
@@ -184,8 +182,17 @@ done.
   - [x] Nerfstudio notebook image: the newest Jupyter releases for its Python 3.10, with holds
         on JupyterLab 4.6.7, Notebook 7.6.6, and Jupyter Builder 1.3.0.
         [Batch 10](tmp/tasks/k8s/version-audit-1222/README.md#batch-10-nerfstudio-notebook-image-and-auth-pin)
-  - [ ] Next PyPI batches: 39 open findings, 38 of them only in `vision/` files, and `boto3` in
-        `Dockerfile.s3-mirror` after its seed.
+  - [WAIT] Vision PyPI findings: 38 open in the SAM3 shim, the YOLO26 shim, the serverless
+    gateway, and the semantic launcher. The three shims share one FastAPI stack, and other
+    sessions change `vision/cvat/` often. Wait: one batch for all five files, with a GPU check
+    of `torch` 2.16.0 in the SAM3 shim.
+    [Vision](tmp/tasks/k8s/version-audit-1222/README.md#vision-findings)
+  - [WAIT] `boto3` 1.44.19 in `Dockerfile.s3-mirror`. Wait: the end of the mirror seed that
+    runs on this image.
+  - [WAIT] Roll out the images of batches 6 and 9. Jobs 213651 and 213666 published
+    `ihv-map-frontend@sha256:3db4bd29…` and `ihv-map-field-capture-stt@sha256:a5945766…`. The
+    live frontend runs `5f3f8e28…`, and the speech Deployment runs no Pod. After the speech
+    rollout, load the SALM model on a GPU. Wait: our approval for each rollout.
   - [WAIT] Image findings: 52 open in three groups, the data services, the job tools, and the
     build bases. `alpine/k8s` can go to 1.35 or 1.36, within one minor of the NRP server. Wait:
     our choice of groups. [Images](tmp/tasks/k8s/version-audit-1222/README.md#image-findings)

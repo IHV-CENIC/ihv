@@ -407,6 +407,11 @@ The 4 left are `hono` 5 and `nodemailer` 11 in the auth service, both majors, `t
 splat review page, and `@playcanvas/splat-transform` in the splat tools. The frontend image
 goes live only with a rollout that we approve.
 
+Job 213651 published the frontend as
+`ihv-map-frontend@sha256:3db4bd298c8e96cddaff339e7e141b7f4aff52bbe1b3282c4d874c0b08370311`.
+`map/k8s/map-frontend.yaml` and the live Deployment still name `5f3f8e28…` until we approve the
+rollout.
+
 ### Batch 7: splat viewer and splat tools
 
 | Change                                                          | Check                                                                              |
@@ -464,6 +469,11 @@ after we approve it.
 The PyPI audit has 46 open findings and 7 held. 38 are only in `vision/` files. The other 8 are
 `boto3` in `Dockerfile.s3-mirror` and seven pins of the Nerfstudio notebook image.
 
+Job 213666 published the speech image as
+`ihv-map-field-capture-stt@sha256:a5945766f070ac0bad6fc24a002ac2570ea68f69c4d9c633bfcef46187fa6e92`.
+`map/k8s/field-capture-stt.yaml` still names `1bb5db02…`, and the live Deployment runs no Pod.
+The model load needs a GPU Pod of the new image, which we start only after we approve it.
+
 ### Batch 10: Nerfstudio notebook image and auth pin
 
 The Nerfstudio notebook image runs on the Python 3.10 of the Nerfstudio 1.1.5 image, the newest
@@ -491,6 +501,25 @@ Deployment still runs `d71eb1bd…` until we approve the rollout.
 
 The PyPI audit has 39 open findings and 10 held. 38 are only in `vision/` files. The last one
 is `boto3` 1.44.19 in `Dockerfile.s3-mirror`, whose image runs the mirror seed now.
+
+### Vision findings
+
+The 38 PyPI findings that are only in `vision/` files are in four files and one Dockerfile:
+
+| File                                              | Findings | Examples                                               |
+| ------------------------------------------------- | -------- | ------------------------------------------------------ |
+| `vision/cvat/semantic_launcher/requirements.txt`  | 15       | `boto3`, `fastapi`, `starlette`, `uvicorn`, `pyyaml`   |
+| `vision/cvat/yolo26_shim/requirements.txt`        | 8        | `fastapi` 0.168.4, `starlette`, `uvicorn` 0.58.0       |
+| `vision/cvat/serverless_gateway/requirements.txt` | 7        | `fastapi`, `starlette`, `uvicorn`                      |
+| `vision/sam3_shim/requirements.txt`               | 4        | `fastapi`, `kernels` 0.19.3, `torch` 2.16.0, `uvicorn` |
+| `vision/k8s/Dockerfile.sam3-shim`                 | 18       | the CUDA wheels that `torch` 2.15.0 installs           |
+
+The SAM3 shim, the YOLO26 shim, and the serverless gateway share one FastAPI stack, `fastapi`
+0.165.2 and `uvicorn` 0.55.0, and the SAM3 image copies `cvat_shim.py` from `vision/cvat/`. An
+update of the SAM3 shim alone would split that stack. Other sessions change `vision/cvat/`
+often, so we keep those files out of our commits. The SAM3 shim also serves the Label Studio
+backend that we annotate with, and `torch` 2.16.0 changes its CUDA wheels, so its rollout needs
+a GPU check. These findings wait for one batch that updates all five files together.
 
 ### Image findings
 

@@ -2,6 +2,10 @@
 
 ## 2026-12-22
 
+- Recorded the published frontend and speech images, `ihv-map-frontend@sha256:3db4bd29…` and
+  `ihv-map-field-capture-stt@sha256:a5945766…`, as rollouts that wait for our approval. The 38
+  PyPI findings in `vision/` wait for one batch of the three shims that share a FastAPI stack.
+  [Vision](tmp/tasks/k8s/version-audit-1222/README.md#vision-findings)
 - Raised the Nerfstudio notebook image to the newest Jupyter releases for its Python 3.10, with
   holds on JupyterLab 4.6.7, Notebook 7.6.6, and Jupyter Builder 1.3.0. The auth manifest now
   names `ihv-map-better-auth@sha256:fd1130d5…` with `hono` 5 and `nodemailer` 11. The PyPI
