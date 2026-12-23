@@ -98,10 +98,10 @@ done.
   restart and no `wal-g` sender time-out until 17:37 UTC on December 23.
   [Test and rollout](tmp/tasks/dev/walg-sender-timeout-1222/README.md)
 
-- [WAIT] Build the node exclusion profiles from node classes. Each node gets a class: Unusable,
-  Unstable, GPU or driver, One workload, or Held. Each profile names the classes it avoids. The
-  Unstable class keeps `k8s-haosu-09.sdsc.optiputer.net` off the alert email bridge.
-  [Classes](tmp/tasks/dev/node-classes-1222/README.md) Wait: the `hub` and `proxy` check below.
+- [x] Build the node exclusion profiles from node classes. Each node gets a class: Unusable,
+      Unstable, GPU or driver, One workload, or Held. Each profile names the classes it avoids.
+      The Unstable class keeps `k8s-haosu-09.sdsc.optiputer.net` off the alert email bridge.
+      [Classes](tmp/tasks/dev/node-classes-1222/README.md)
   - [x] Write the class table for our review. [Table](tmp/tasks/dev/node-classes-1222/table.md)
   - [x] Make `make cluster-nodes-sync` build each profile from the classes, with tests. The
         registry has no classes yet, so no list changed.
@@ -123,8 +123,11 @@ done.
         for `fiona8-1.calit2.uci.edu` on December 22. Both clusters were healthy again by 21:13
         UTC, and a second diff was empty.
         [Waiver](tmp/tasks/dev/node-classes-1222/README.md#waiver-for-fiona8-1)
-  - [WAIT] Check that `hub` and `proxy` took their lists at their 02:00 and 03:00 UTC restarts.
-    Wait: the restarts on December 23.
+  - [x] Check that `hub` and `proxy` took their lists at their 02:00 and 03:00 UTC restarts.
+        Both now avoid the 36 hosts of their profiles. `hub` also keeps an old list of one
+        host, `ren-gp-argo-01.madren.org`, which the restart cannot tie to a profile. The
+        weekly drift review shows it until a Helm upgrade of JupyterHub.
+        [Check](tmp/tasks/dev/node-review-1223/README.md#hub-and-proxy-lists)
   - [x] Bring the mcp repository in line with the node classes. mcp `243f4be` fixed the `sync`
         call of `scripts/check_node_policy.py` and wrote the lists from the node classes. We
         applied Qdrant and the reference ingest CronJob at 00:27 UTC on December 23. Qdrant

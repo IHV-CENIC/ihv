@@ -2,6 +2,11 @@
 
 ## 2026-12-22
 
+- `proxy` and `hub` took their node lists at their restarts of 02:00 and 03:00 UTC on
+  December 23. Both avoid the 36 hosts of their profiles. `hub` also keeps an old one-host list
+  that the restart cannot tie to a profile, until a Helm upgrade of JupyterHub. This ends the
+  node class rollout. [Check](tmp/tasks/dev/node-review-1223/README.md#hub-and-proxy-lists)
+
 - Our rules for deleting data are now in [storage/README.md](storage/README.md#deleting-data),
   with the media rules of December 14 and 22. A deletion takes only an approved list, tied to
   the SHA-256 sum of its file. It checks each item again just before the deletion, stops at the
