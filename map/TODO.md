@@ -720,14 +720,49 @@ done.
   and one camera setting, but keep two sets apart when they overlap by more than 50%, or by
   more than 20% while the second adds less than 20% new coverage. All 6 wave 1 sets and all 7
   wave 2 sets pass, with rows that match the clean maps of their blocks. The combined Cd
-  2025-12-17 run restarted on December 22 at 17:35 PT, after the scratch archive freed space.
-  Next: its result, then before and after views for our per-set replacement decisions. Wait:
-  for the drifting sets, the production heading correction. On December 22 we chose to apply it
-  automatically and to flag each set that is not a straightforward correction for our review
+  2025-12-17 run restarted on December 22 at 17:56 PT as `-r3`, without the two launch captures
+  of `_011`. The single `_011` trial placed both, so a `_011` replacement needs a rerun without
+  them. Next: the `-r3` result, then before and after views for our per-set replacement
+  decisions. Wait: for the drifting sets, the production heading correction. On December 22 we
+  chose to apply it automatically and to flag each set that is not a straightforward correction
+  for our review
   ([port plan](../tmp/tasks/map/odm-production-port-1222/README.md#answers-of-december-22)).
   [Catalog survey](../tmp/tasks/map/catalog-heading-survey-1221/README.md),
   [trials](../tmp/tasks/map/catalog-pose-trial-1221/README.md),
   [holds](../tmp/tasks/map/catalog-quality-1222/README.md#holds-on-the-oblique-maps)
+
+- [ ] Leave launch and landing captures out of every ODM generation. On December 22 we decided
+      that no launch or landing shot enters a generation. A launch or landing capture is a
+      leading or trailing capture of a flight in or near I, H2, or H4. It stays in its set
+      folder, but ODM input leaves out all of its bands. A panel capture is a home capture that
+      shows our reflectance panel. It stays out of blocks and maps too, and only a calibration
+      step can read it. Three earlier steps handle these shots, but none of them reaches the
+      ODM photo list. `_trim_home_endpoints` (`ingestion/spatial/footprints/points.py`) trims
+      them from the footprint as `home_block_endpoint`. The split policy keeps small H2, H4,
+      and I counts as shared context (`ingestion/contracts/split_candidate_policy.py`). Block
+      assignment drops them from its counts (`ingestion/spatial/assignment/outliers.py`).
+      `excluded_native_image_names` is a hand-written list for one folder. Approval refuses it
+      for joint sets and exact family selections. 38 trials kept a photo list, and 4 of their
+      captures qualify. 2 are in Cd 2025-12-17 `_011`, 1 is in the Big 2 grouped trial, and 1
+      is in Ca-Cc 2026-08-07 `_001`. Both `_011` captures hover over our panel in H2 before the
+      mission. At 5.6 m, OpenCV finds the panel's ArUco marker (6x6 dictionary, ID 63) in the
+      RGB and NIR frames. At 9.2 m the marker is too small for the detector. Production runs
+      keep no photo list, so we have not counted the published maps. Next: in the metadata job,
+      mark each home capture as a panel capture (marker found) or a launch or landing capture.
+      Then leave both out of the source selection for single and joint sets, and count them in
+      the published sets.
+
+- [WAIT] Calibrate our multispectral maps to reflectance. Wait: our choice of method. ODM has
+  no panel calibration (`compute_irradiance` in `opendm/multispectral.py` keeps it as a TODO).
+  With `--radiometric-calibration camera`, ODM divides the M3M radiance by an irradiance of
+  1.0. ODM reads `Camera:Irradiance`, but the M3M writes `drone-dji:Irradiance`. Our maps thus
+  hold scaled radiance, not reflectance. Over vine rows the NIR median is 0.047 to 0.057 in
+  three maps. True reflectance there is near 0.4. Band ratios such as NDVI shift with the
+  light, and dates do not compare. Option (a): read `drone-dji:Irradiance` in our ODM fork.
+  Each photo then divides by its own sunlight sensor reading. Option (b): scale each band of
+  the finished map from the panel capture of that flight. This needs the reflectance of the
+  panel per band. Option (c): use (a), and check it against the panel. Our ODM fork has no
+  irradiance patch today.
 
 - [/] Check every public derived raster for bent rows and enclosed holes, and rerun the maps
   that fail with the pose recipe. `sweep.py` measures the row direction per block in 30 m tiles
