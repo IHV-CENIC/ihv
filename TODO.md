@@ -93,12 +93,12 @@ done.
         [Waiver](tmp/tasks/dev/node-classes-1222/README.md#waiver-for-fiona8-1)
   - [WAIT] Check that `hub` and `proxy` took their lists at their 02:00 and 03:00 UTC restarts.
     Wait: the restarts on December 23.
-  - [WAIT] Bring the mcp repository in line with the node classes. mcp `243f4be` fixed the
-    `sync` call of `scripts/check_node_policy.py`, so its `make lint` passes, and wrote the
-    lists from the node classes: Qdrant excludes the 36 `core-services` hosts, and the
-    reference ingest CronJob 29. Qdrant runs on `nautilus-it-cpu13.fullerton.edu`, which stays
-    allowed. Wait: our approval of the Qdrant and MCP API restart that the apply starts.
-    [Found](tmp/tasks/k8s/alert-threads-1222/README.md#found-during-the-rollout)
+  - [x] Bring the mcp repository in line with the node classes. mcp `243f4be` fixed the `sync`
+        call of `scripts/check_node_policy.py` and wrote the lists from the node classes. We
+        applied Qdrant and the reference ingest CronJob at 00:27 UTC on December 23. Qdrant
+        excludes the 36 `core-services` hosts, and the CronJob 29. Qdrant was Ready again in 55
+        seconds on its old node, so the MCP API did not need a restart, and its search works.
+        [Apply](tmp/tasks/k8s/alert-threads-1222/README.md#the-mcp-node-class-apply)
 
 - [x] Patch the nginx of `thingsboard-native-gateway` and `influx-read-proxy`. Another NRP
       account moved them live on November 20 to 1.30.7 and 1.31.9, after the nginx security

@@ -2,6 +2,10 @@
 
 ## 2026-12-22
 
+- Applied the mcp Qdrant StatefulSet and reference ingest CronJob from mcp `243f4be` at 00:27
+  UTC on December 23. Qdrant excludes the 36 `core-services` hosts, and the CronJob 29. Qdrant
+  was Ready again in 55 seconds on its old node, and the MCP API search returned hits with no
+  API restart. [Apply](tmp/tasks/k8s/alert-threads-1222/README.md#the-mcp-node-class-apply)
 - Reviewed the 47 Pod templates that require `us-west`. 26 have West CephFS or RBD data, 9 are
   services next to their West data, and 12 are work Pods with no West data, which can prefer
   West. [Review](tmp/tasks/k8s/us-west-rules-1223/README.md)

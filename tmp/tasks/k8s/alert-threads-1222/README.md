@@ -198,3 +198,30 @@ this:
 
 A new Priority item in `TODO.md` holds the repair. An apply of the new list restarts Qdrant and
 the MCP API.
+
+### The mcp node-class apply
+
+mcp `243f4be` repaired the script and wrote both lists from the node classes. After our
+approval, we applied `k8s/qdrant.yaml` and `k8s/reference-ingest-cronjob.yaml` from that commit
+at 00:27:55 UTC on December 23, with `git show HEAD:<path> | kubectl apply -f -`.
+
+Before the apply, `kubectl diff` showed changes in two objects only:
+
+- The `qdrant` StatefulSet list went from 10 to 36 hosts. 28 hosts came in, and
+  `bak-hpc2.csub.edu` and `fiona8-1.calit2.uci.edu` went out.
+- The `ihv-reference-ingest-nightly` CronJob list went from 4 to 29 hosts.
+
+The results:
+
+- `qdrant-0` was Ready again at 00:28:50 UTC on `nautilus-it-cpu13.fullerton.edu`, its node
+  before the apply.
+- The MCP API Pod stayed on that node, so we did not restart it. Its required pod affinity to
+  Qdrant applies only when the scheduler places the Pod.
+- A second diff was empty. The live lists have 36 and 29 hosts.
+- From the API Pod, `ihv_chunks` was green with 19,923 points. With the key of the Pod,
+  `/health` returned 200, and `/search` returned 3 hits in 1.3 s.
+- `src/ihv/smoke_mcp_sse.py` got 401 on `/health`, because it sends no API key. The mcp
+  `TODO.md` has a follow-up.
+
+The [mcp-node-classes](mcp-node-classes/) folder has the diffs, the YAML before and after, the
+apply log, and the check results.

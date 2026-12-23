@@ -1,0 +1,10 @@
+service/qdrant unchanged
+serviceaccount/qdrant-restart unchanged
+role.rbac.authorization.k8s.io/qdrant-restart unchanged
+rolebinding.rbac.authorization.k8s.io/qdrant-restart unchanged
+cronjob.batch/qdrant-restart unchanged
+statefulset.apps/qdrant configured
+service/qdrant-headless unchanged
+configmap/ihv-reference-ingest-config unchanged
+persistentvolumeclaim/ihv-index-state unchanged
+cronjob.batch/ihv-reference-ingest-nightly configured
