@@ -126,6 +126,10 @@ without checking anything, so review each `check` line. After a move, run `ruff 
 rewritten Python files and prettier on the rewritten Markdown. The tool does not change the Git
 index.
 
+Use `python3 -m dev.tools.shared_commit` to commit our own changes from a private index when
+other sessions work in the same checkout. It takes whole paths and only our hunks of `TODO.md`
+and `CHANGELOG.md`. [GIT.md](../GIT.md#shared-checkout) shows its use.
+
 ## Code index and orphan report
 
 We keep facts about our Python, TypeScript, and shell code in JSON Lines files, so a script or

@@ -37,8 +37,20 @@ Several sessions work in the main checkout at the same time. They commit, push, 
 while we work. Keep their work safe:
 
 - Do the work in a separate worktree, made with `git worktree add --detach <path> origin/main`.
-  Or commit from a private index: set `GIT_INDEX_FILE` to a new file, run `git read-tree HEAD`,
-  add our files, then use `git write-tree`, `git commit-tree`, and `git update-ref`.
+  Or commit from a private index with `python3 -m dev.tools.shared_commit`. It stages our whole
+  paths, and only our hunks of `TODO.md` and `CHANGELOG.md`, in a private index. It runs the
+  pre-commit hook, commits, and moves `main` with a compare-and-swap. It updates only the
+  entries of the shared index that no other session staged. For example:
+
+  ```sh
+  python3 -m dev.tools.shared_commit -F message.txt --path dev/tools/x.py \
+    --hunks 'TODO.md=Stop tmp/ from filling up' --hunks 'CHANGELOG.md=dev.tools.x'
+  ```
+
+  `--hunks FILE=TEXT` takes each hunk whose changed lines contain the text, also across line
+  breaks. Add `--dry-run` to see the hunks that it takes and the hunks that it leaves. When it
+  stops because another session moved `main`, run it again.
+
 - Do not use `git stash`. It also takes the changes of other sessions.
 - Do not reset, restore, or check out files that we did not change.
 

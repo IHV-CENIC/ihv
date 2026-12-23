@@ -2,6 +2,13 @@
 
 ## 2026-12-22
 
+- `python3 -m dev.tools.shared_commit` commits our own changes from a private index in the
+  shared checkout. It takes whole paths, and only the hunks of `TODO.md` and `CHANGELOG.md`
+  whose changed lines contain a given text. It runs the pre-commit hook, moves `main` with a
+  compare-and-swap, and updates only the shared index entries that no other session staged.
+  From December 2 to 22, seven sessions ran these Git steps by hand about 700 times.
+  [Shared checkout](GIT.md#shared-checkout)
+
 - `python -m k8s.nodes.review_time_rule --due DATE` applies the time rule of the Unstable node
   class to the registry records due that day. It reads each not-Ready minute from the public
   Prometheus and prints each record's count, last minute, and earliest pass time. It replaces

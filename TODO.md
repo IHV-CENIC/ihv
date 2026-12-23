@@ -58,6 +58,24 @@ done.
 
 ### Priority
 
+<!-- working-on: Stop tmp/ from filling up -->
+
+- [/] Stop `tmp/` from filling up. Audit the tracked and untracked files in `tmp/` and in the
+  session scratchpads. Untrack the task records and artifacts, as
+  [dev/TEMPORARY_FILES.md](dev/TEMPORARY_FILES.md) says. Move reusable code to its owner. Make
+  parameterized tools and project skills for the scripts and procedures that we rebuilt in many
+  tasks. Delete stale content only with our approval.
+  [Audit](tmp/tasks/dev/tmp-audit-1222/README.md)
+  - [x] Add `python3 -m dev.tools.shared_commit`, which commits our own changes from a private
+        index. From December 2 to 22, seven sessions ran its Git steps by hand about 700 times
+        and wrote about 2,000 inline scripts to edit `TODO.md` and `CHANGELOG.md`.
+  - [ ] Untrack the files that Git tracks in `tmp/`, and fail the tests when Git tracks one.
+  - [ ] Promote the code that tasks copied from each other to its owner, with parameters and
+        tests.
+  - [ ] Add a command that reports stale content in `tmp/` and in the session scratchpads.
+  - [ ] Add project skills for the procedures that sessions rebuilt.
+  - [ ] Delete the stale content that we approve.
+
 - [WAIT] Mirror the whole `ihv-cenic` bucket outside the West Ceph cluster, in the private,
   versioned East bucket `ihv-cenic-mirror`. The CronJob `s3-bucket-mirror-east` copies without
   deletes and checks every West object. The seed Job `s3-bucket-mirror-east-seed` started at
