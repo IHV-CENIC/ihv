@@ -725,9 +725,13 @@ done.
   and one camera setting, but keep two sets apart when they overlap by more than 50%, or by
   more than 20% while the second adds less than 20% new coverage. All 6 wave 1 sets and all 7
   wave 2 sets pass, with rows that match the clean maps of their blocks. The combined Cd
-  2025-12-17 run restarted on December 22 at 17:56 PT as `-r3`, without the two launch captures
-  of `_011`. The single `_011` trial placed both, so a `_011` replacement needs a rerun without
-  them. Next: the `-r3` result, then before and after views for our per-set replacement
+  2025-12-17 run `-r3` ended on December 23 at 01:08 PT, without the two home shots of `_011`.
+  It placed 2,004 of 2,061 shots, all within 8.4° of their tags, and its rows run at 29.5°. It
+  has 8 small patches of smooth fill (about 10 m²) in one area in the north middle of the
+  block, and the single maps have none
+  ([result](../tmp/tasks/map/catalog-quality-1222/README.md#combined-cd-result)). The single
+  `_011` trial placed both home shots, so a `_011` replacement needs a rerun without them.
+  Next: our review of the combined map, then before and after views for our per-set replacement
   decisions. Wait: for the drifting sets, the production heading correction. On December 22 we
   chose to apply it automatically and to flag each set that is not a straightforward correction
   for our review
