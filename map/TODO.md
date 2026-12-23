@@ -764,12 +764,14 @@ done.
   panel per band. Option (c): use (a), and check it against the panel. Our ODM fork has no
   irradiance patch today.
 
-- [/] Check every public derived raster for bent rows and enclosed holes, and rerun the maps
+- [WAIT] Check every public derived raster for bent rows and enclosed holes, and rerun the maps
   that fail with the pose recipe. `sweep.py` measures the row direction per block in 30 m tiles
   at 10 cm and counts holes that valid pixels enclose. The sweep read all 146 maps, and
   `flag_sweep.py` ranks each block against its own history: 61 of the 144 public maps fail, 34
-  of them badly. Next: review the 34 worst maps by eye, then choose which to rerun. The sweep
-  has not read the Big 2026-07-27 joint map yet.
+  of them badly. Wait: our choice to rerun, keep, or mark unsure for each map on the local
+  review page. The page shows the 34 worst maps and the Big 2026-07-27 joint map. Each map sits
+  next to a clean map of the same blocks, with close-ups of each defect. The joint map fails
+  only in block G, which turned +4.0° (not severe).
   [Sweep](../tmp/tasks/map/catalog-quality-1222/README.md#row-and-hole-sweep)
 
 - [/] Sort the 69 unsorted sets that need a block decision, and split the Big route sets into
