@@ -156,6 +156,11 @@ done.
         [Recheck](../tmp/tasks/map/product-availability-1205/README.md) and
         [June 8 Big 2](../tmp/tasks/dev/june8-big2-retry-20261205/README.md#product)
 
+- [ ] Add the ODM diagnostics package `ingestion/odm/diagnostics/` and
+      `ingestion/odm/direct/trial_job.py`, with parameters and tests. They replace 91 ODM
+      diagnostics and 12 trial generators in `tmp/`.
+      [Survey](../tmp/tasks/dev/tmp-audit-1222/README.md#code-to-promote)
+
 ## Same-day survey-area recovery
 
 - [WAIT] Check the March 26, 2026 Ironhorse survey for duplicates, then ingest the missing

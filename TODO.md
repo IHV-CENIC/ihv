@@ -74,8 +74,10 @@ done.
         Git tracked 1,546 task files there, 1,133 of them added after GIT.md asked for
         `git add -f` on December 19. The files stay on disk. `tests/dev/test_project_layout.py`
         now fails when Git tracks a file under `tmp/`.
-  - [ ] Promote the code that tasks copied from each other to its owner, with parameters and
-        tests.
+  - [x] Promote the code that tasks copied from each other to its owner, with parameters and
+        tests. `python3 -m dev.tools.check_commit lint test` runs make targets on a clean
+        worktree of a commit. The other tools wait in a priority item below, ranked by copies
+        and next use.
   - [x] Add a command that reports stale content in `tmp/` and in the session scratchpads.
         `python3 -m dev.tools.tmp_audit` sorts `tmp/` into five classes and writes a deletion
         plan with its SHA-256 sum. `--apply` deletes only the plan with that sum, and stops at
@@ -876,6 +878,38 @@ done.
       `.githooks/pre-commit`. `make lint` and so the CI `lint` job now read the 10 module files
       and the hook, and a Makefile test pins both lists.
       [Record](tmp/tasks/dev/test-audit-1220/README.md#other-findings)
+
+- [ ] Promote the scripts that tasks rebuilt to owner tools, with parameters and tests, in this
+      order. A project skill can point at a tool only after it exists. The Splat, map, and
+      Label Studio tools are in [splat/TODO.md](splat/TODO.md), [map/TODO.md](map/TODO.md), and
+      [vision/TODO.md](vision/TODO.md).
+      [Survey](tmp/tasks/dev/tmp-audit-1222/README.md#code-to-promote)
+  - [ ] Add `k8s/jobs/follow_job.py` on a shared `k8s/jobs/job_evidence.py`. It follows a Job
+        and saves its logs and events before NRP deletes the Pods. It replaces 73 Job watchers.
+  - [ ] Add `k8s/dev/apply_committed.py`, which applies a manifest from `HEAD`. Fix the three
+        scripts that apply working files: `k8s/jobs/apply_keeping_suspend.sh` (lines 41 and
+        42), `k8s/failure_logging/apply_restart_failure_logging_manifests.sh` (lines 45, 49,
+        and 51), and `k8s/nodes/publish_node_exclusions.sh`.
+  - [ ] Add `k8s/images/rollout_pin.py` for staged image rollouts and their first-run watches.
+        It replaces 10 rollout kits.
+  - [ ] Add `native_probe --image`, `qualify_runtime.py`, and `RUNTIME_IMAGE` in the
+        validation. They replace 112 files in 21 failure-runtime kits.
+  - [ ] Add `cluster_node_exclusions record`, `review_time_rule --state`, and
+        `sync_live_lists.py` before the node reviews of December 25 to January 2. They replace
+        57 node-review files.
+  - [ ] Add `dev/tools/pipeline.py` to wait for a pipeline, trace a failed job, and print the
+        image digests. It replaces 17 pipeline watchers.
+  - [ ] Fix the guide of `k8s/diagnostics/prometheus_query.py` and add `--via-pod`. It replaces
+        750 query files and 301 raw `curl` calls.
+  - [ ] Add `k8s/dev/health_snapshot.py`. It replaces 5 `health.sh` and 6 identical
+        `failed_detail.sh` scripts.
+  - [ ] Add `k8s/failure_logging/read_bundle.py` and a committed readback Pod. They replace 99
+        bundle readers and 66 readback Pods.
+  - [ ] Add `storage/recovery/protection/claim_archive.py`. It replaces 55 claim-archive files.
+  - [ ] Add `k8s/jobs/derived_job.py` and the WAL-G drill renderer in `storage/recovery/walg`,
+        for restore drills and health probes.
+  - [ ] Add `k8s/images/verify_image.py`. It replaces 96 new-image smoke Jobs.
+  - [ ] Add `k8s/jobs/reader_pod.py`. It replaces 70 sleeping-Pod manifests.
 
 ### Maintenance
 

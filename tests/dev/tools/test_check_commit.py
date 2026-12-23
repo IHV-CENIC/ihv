@@ -1,0 +1,165 @@
+"""Behavior of the clean-worktree check: what it checks, links, reports, and removes."""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+
+import pytest
+
+from dev.tools import check_commit
+from tests.support.git_repository_support import isolated_git_repository
+
+MAKEFILE = (
+    "show:\n\tcat value.txt\n"
+    "fail:\n\t@echo broken; exit 3\n"
+    "envs:\n\ttest -L .venv && test -L web/node_modules && echo linked\n"
+    'status:\n\ttest -z "$$GIT_INDEX_FILE" && echo clean\n'
+)
+
+
+@pytest.fixture
+def repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Return a committed repository with make targets and two environment folders."""
+
+    root = isolated_git_repository(monkeypatch)(
+        tmp_path / "repo",
+        {
+            "Makefile": MAKEFILE,
+            "value.txt": "committed\n",
+            "web/package.json": "{}\n",
+            ".gitignore": ".venv/\nnode_modules/\n",
+        },
+    )
+    subprocess.run(
+        [
+            "git",
+            "-c",
+            "user.name=Test",
+            "-c",
+            "user.email=test@example.invalid",
+            "-C",
+            str(root),
+            "commit",
+            "-q",
+            "-m",
+            "base",
+        ],
+        check=True,
+    )
+    (root / ".venv").mkdir()
+    (root / "web/node_modules").mkdir()
+    return root
+
+
+@pytest.fixture
+def base() -> Iterator[Path]:
+    """Return a short folder for worktrees, because the test temporary folder can be long."""
+
+    folder = Path(tempfile.mkdtemp(prefix="cc-", dir="/tmp"))
+    yield folder
+    shutil.rmtree(folder, ignore_errors=True)
+
+
+def run(repo: Path, base: Path, tmp_path: Path, *targets: str) -> tuple[int, list[str]]:
+    """Check HEAD of the repository and return the status and the printed lines."""
+
+    lines: list[str] = []
+    status = check_commit.check(
+        repo, "HEAD", targets, base=base, log_dir=tmp_path / "logs", out=lines.append
+    )
+    return status, lines
+
+
+def test_the_check_reads_the_commit_not_the_working_file(
+    repo: Path, base: Path, tmp_path: Path
+) -> None:
+    """An uncommitted edit in the main checkout does not reach the checked tree."""
+
+    (repo / "value.txt").write_text("edited\n", encoding="utf-8")
+
+    status, lines = run(repo, base, tmp_path, "show")
+
+    assert status == 0
+    assert lines[0].startswith("show rc=0 ")
+    assert lines[0].endswith(" committed")
+
+
+def test_a_failed_target_fails_the_check_and_keeps_its_log(
+    repo: Path, base: Path, tmp_path: Path
+) -> None:
+    """The next target still runs, and the log of the failed one stays for reading."""
+
+    status, lines = run(repo, base, tmp_path, "fail", "show")
+
+    assert status == 1
+    assert lines[0].startswith("fail rc=2 ")
+    assert lines[1].startswith("show rc=0 ")
+    assert "broken" in (tmp_path / "logs/fail.log").read_text(encoding="utf-8")
+
+
+def test_environment_folders_are_linked(repo: Path, base: Path, tmp_path: Path) -> None:
+    """The worktree reaches the main checkout's ``.venv`` and ``node_modules`` by links."""
+
+    status, lines = run(repo, base, tmp_path, "envs")
+
+    assert status == 0
+    assert lines[0].endswith(" linked")
+
+
+def test_the_worktree_is_removed_after_the_check(
+    repo: Path, base: Path, tmp_path: Path
+) -> None:
+    """No worktree and no temporary folder stay after the check."""
+
+    run(repo, base, tmp_path, "show")
+
+    worktrees = subprocess.run(
+        ["git", "-C", str(repo), "worktree", "list", "--porcelain"],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+    assert worktrees.count("worktree ") == 1
+    assert list(base.iterdir()) == []
+
+
+def test_a_private_index_does_not_reach_the_targets(
+    repo: Path, base: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A ``GIT_INDEX_FILE`` of a private index commit does not change Git in the worktree."""
+
+    monkeypatch.setenv("GIT_INDEX_FILE", str(tmp_path / "missing-index"))
+
+    status, lines = run(repo, base, tmp_path, "status")
+
+    assert status == 0
+    assert lines[0].endswith(" clean")
+
+
+def test_a_long_worktree_path_stops_before_any_change(repo: Path, tmp_path: Path) -> None:
+    """A base folder too long for the PostgreSQL test socket stops the check with a reason."""
+
+    long_base = tmp_path / ("x" * 80)
+    long_base.mkdir()
+
+    with pytest.raises(check_commit.SetupError, match="too long"):
+        run(repo, long_base, tmp_path, "show")
+
+    assert list(long_base.iterdir()) == []
+
+
+def test_an_unknown_commit_exits_2(
+    repo: Path, base: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The command exits 2 with a reason when Git cannot find the commit."""
+
+    status = check_commit.main(
+        ["--repo", str(repo), "--base", str(base), "--commit", "no-such-ref", "show"]
+    )
+
+    assert status == 2
+    assert "check_commit:" in capsys.readouterr().err

@@ -34,7 +34,8 @@ after the push, so run the local gate first.
 6. Run `make build` and `make map-test` when a change reaches `map/frontend/`.
 
 Commit before the final checks. The contract tests read the files that Git tracks, so they skip
-a new file until it is staged or committed.
+a new file until it is staged or committed. `python3 -m dev.tools.check_commit lint test` runs
+make targets on a clean worktree of the commit, as [GIT.md](GIT.md#before-a-push) says.
 
 ## Environments
 

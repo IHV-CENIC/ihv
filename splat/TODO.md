@@ -1288,5 +1288,13 @@ done.
   until same-day visual trials pass. See the [backend notes](DAGSTER_VIDEO_WORKFLOW.md). Wait:
   a qualified 3DGS baseline. Baseline adoption waits on the central-blob item.
 
+- [ ] Add `ingestion/workflows/splat_stage_job.py` and a qualification Job builder, with
+      parameters and tests. They replace 186 Splat stage launchers in `tmp/`.
+      [Survey](../tmp/tasks/dev/tmp-audit-1222/README.md#code-to-promote)
+
+- [ ] Add one command for the release of a Splat experiment: its publication, its catalog row,
+      and its viewer release. It replaces 73 scripts and 39 release folders made by hand.
+      [Survey](../tmp/tasks/dev/tmp-audit-1222/README.md#code-to-promote)
+
 The process and capability scope enhancement belongs to the
 [shared node-policy queue](../TODO.md#priority).

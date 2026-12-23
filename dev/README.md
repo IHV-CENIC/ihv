@@ -134,6 +134,9 @@ Use `python3 -m dev.tools.tmp_audit` to report stale content in `tmp/` and in th
 scratchpads, and to plan and apply its deletion.
 [dev/TEMPORARY_FILES.md](TEMPORARY_FILES.md#cleanup) gives the steps.
 
+Use `python3 -m dev.tools.check_commit lint test` to run make targets on a clean worktree of a
+commit. [GIT.md](../GIT.md#before-a-push) shows when.
+
 ## Code index and orphan report
 
 We keep facts about our Python, TypeScript, and shell code in JSON Lines files, so a script or

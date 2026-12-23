@@ -83,6 +83,12 @@ already gone, the same command removes only the record of that worktree. Our
 2. Run `make lint`. It includes the Mypy type gate, which the tests do not run.
 3. Run the tests that [TESTING.md](TESTING.md#which-checks-to-run) names for the change.
 
+Run steps 2 and 3 on the commit itself with `python3 -m dev.tools.check_commit lint test`. Add
+the other targets that the change needs, such as `test-dagster`. The command checks a clean
+worktree of the commit, so an untracked file or an edit of another session cannot make a check
+pass. It links our environment folders into the worktree, writes each log below
+`tmp/check-commit/`, and removes the worktree.
+
 ## Push
 
 - Push with `git push origin main`. Each push to `main` starts a pipeline in `.gitlab-ci.yml`
