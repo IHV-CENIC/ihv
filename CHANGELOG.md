@@ -2,6 +2,14 @@
 
 ## 2026-12-23
 
+- `python -m k8s.jobs.reader_pod` starts a reader Pod with a claim or S3 keys. It runs a script
+  in the Pod from standard input, fetches files, and stops the Pod. Five profiles take their
+  image pins from committed files at `HEAD`: `aws`, `rclone`, `python`, `odm`, and `dagster`.
+  `--s3` gives the read-only keys. `fetch` reads 8 MiB pieces and checks the SHA-256, in place
+  of `kubectl cp`. `constrain_job_nodes` now places a bare Pod as it places a Job, so each
+  reader avoids the held nodes. The NRP webhook that checks Pod use refused a server dry run on
+  December 23, so a live start waits. [Record](tmp/tasks/k8s/reader-pod-1223/README.md)
+
 - `python -m k8s.jobs.follow_job` marks three cases that can leave a saved log incomplete. When
   the log of a run older than the follow starts 60 s or more after the run, the log goes into
   `gaps`. A Pod status that lags a restart can put lines of the next run in the log of the run

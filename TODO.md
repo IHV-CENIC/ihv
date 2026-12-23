@@ -982,7 +982,14 @@ done.
         rotation does not mark the missing start of the log.
         [Review](tmp/tasks/k8s/follow-job-1223/README.md#review-of-december-23)
         [Gaps](tmp/tasks/k8s/follow-job-1223/README.md#gaps-of-december-23)
-  - [ ] Jobs: add `k8s/jobs/reader_pod.py`. It replaces 70 sleeping-Pod manifests.
+  - [WAIT] Jobs: add `k8s/jobs/reader_pod.py`. It replaces 70 sleeping-Pod manifests. The tool
+    starts a reader Pod with a claim or S3 keys. It runs a script from standard input, fetches
+    files in 8 MiB pieces with a SHA-256 check, and stops the Pod. Each profile takes the pin
+    of a committed file. `constrain_job_nodes` now places a bare Pod. We left out `push`,
+    because the survey found one push. We left out the `colmap` and `trainer` profiles, because
+    no committed file pins their images. [Record](tmp/tasks/k8s/reader-pod-1223/README.md)
+    Wait: the NRP webhook that checks Pod use refuses our Pod creates. One live start, exec,
+    fetch, and stop is still to run.
   - [ ] Jobs: add `k8s/jobs/derived_job.py` and the WAL-G drill renderer in
         `storage/recovery/walg`, for restore drills and health probes.
   - [ ] Write the project skill `run-job`.

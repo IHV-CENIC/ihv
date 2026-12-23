@@ -134,6 +134,21 @@ outside this directory.
   names the S3 bundle folder that the failed-Job archive writes below `_logs/job/`, in the two
   namespaces that the archive reads.
 
+- `reader_pod.py`: starts a Pod that sleeps for `--ttl`, so we can read a claim or S3 from
+  inside the cluster. Run
+  `python -m k8s.jobs.reader_pod start NAME --profile PROFILE --out FOLDER [--claim CLAIM] [--s3]`,
+  then `exec NAME --script FILE`, `fetch NAME REMOTE LOCAL`, and `stop NAME --out FOLDER`. A
+  profile (`aws`, `rclone`, `python`, `odm`, or `dagster`) takes its image tag and digest from
+  a committed file at `HEAD`. `--s3` adds the read-only keys of `s3-readonly-credentials`, and
+  `--s3 write` the keys of `s3-credentials`. The Pod gets the node exclusions of the
+  `monitoring` profile and prefers `us-west`. `--require-west` is for bulk I/O on a West CephFS
+  claim. A claim mounts read-only unless `--writable` is given. `exec` sends the script on
+  standard input and prints redacted output. `fetch` reads 8 MiB pieces and checks the SHA-256
+  before it writes the local file. `stop` saves the last Pod state and log, then deletes the
+  Pod with its UID as a precondition. Stop a Pod that did not start too: an unscheduled Pod
+  never reaches its deadline. `--dry-run` sends the Pod through the admission webhooks with
+  `--dry-run=server`.
+
 - `retry_k8s_job.py`: recreates a Kubernetes Job from a previous manifest/spec. Run it as
   `python3 -m k8s.jobs.retry_k8s_job` from the repo root.
 
