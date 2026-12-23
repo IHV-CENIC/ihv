@@ -224,9 +224,12 @@ done.
         `ihv-operations@sha256:78798169…`, and the watch ConfigMap acknowledges the 15 known
         findings until January 12.
         [Parity](tmp/tasks/k8s/version-audit-1222/README.md#parity-report)
-  - [ ] Give `influx-read-proxy`, `influxdb-standby`, `ihv-reference-ingest-coordinator`, and
-        `ihv-sort-unsorted-nightly` repo manifests, and pin the two WebDAV Deployments to the
-        digest in their manifests.
+  - [x] Give the four workloads with no repo manifest a source that the report reads. A
+        `parity-source` comment names the workload of the Influx read proxy and standby patch
+        files, and the config names the scripts that render the sorter and coordinator
+        CronJobs. [Sources](tmp/tasks/k8s/version-audit-1222/README.md#parity-report)
+  - [WAIT] Apply `ihv-cephfs-webdav` and `ihv-dagster-webdav`, so they run the
+    `rclone/rclone:1.75.0` digest of their manifests. Wait: our approval of the two restarts.
 
 - [WAIT] Read the NRP admin announcements from email and the NRP Slack, and link each one to
   the watch findings. Wait: our approval to start.

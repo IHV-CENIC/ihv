@@ -627,3 +627,15 @@ acknowledges the 15 findings of the first run until January 12. Each acknowledge
 expires and fails the run, so we review it. Job 213685 published the operations image with the
 report as `ihv-operations@sha256:78798169…`, and both CronJobs of the manifest now name it. The
 apply waits for our approval, with the watch.
+
+The four workloads with no repo manifest have other sources. The Influx read proxy and standby
+have only patch files, which `reconcile_influxdb_resources.sh`, the node registry, and tests
+use. A `# parity-source: KIND NAMESPACE/NAME` comment in each patch file now names its
+workload, and the report reads the images of the patch. The read proxy patch names the
+`nginx:1.30.9-alpine` digest that runs live. Install scripts render the sorter CronJob in this
+repo and the coordinator CronJob in `mcp`. The `rendered` list of `parity.json` names each
+script, and the report counts the workload under it. So the four acknowledgements of these
+workloads are gone, and the 11 image findings keep theirs. Job 213703 published the report with
+these changes as `ihv-operations@sha256:09401caa…`, which both CronJobs now name. A run of that
+image with the new config found 125 repo entries, 11 acknowledged findings, and no open
+finding.

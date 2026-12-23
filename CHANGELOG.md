@@ -2,6 +2,14 @@
 
 ## 2026-12-22
 
+- The image parity report now reads the Influx read proxy and standby patch files, which a
+  `parity-source` comment ties to their workloads, and a `rendered` list in `parity.json` that
+  names the scripts of the sorter and reference ingest coordinator CronJobs. The four
+  acknowledgements of these workloads are gone. Both CronJobs of
+  `k8s/monitoring/admin-change-watch.yaml` name the published
+  `ihv-operations@sha256:09401caa…`, and a run of it found no open finding. The apply still
+  waits for our approval. [Record](tmp/tasks/k8s/version-audit-1222/README.md#parity-report)
+
 - Applied the mcp Qdrant StatefulSet and reference ingest CronJob from mcp `243f4be` at 00:27
   UTC on December 23. Qdrant excludes the 36 `core-services` hosts, and the CronJob 29. Qdrant
   was Ready again in 55 seconds on its old node, and the MCP API search returned hits with no

@@ -113,21 +113,19 @@ data:
     }
   parity.json: |
     {
-      "acknowledged": [
+      "rendered": [
         {
-          "check": "unmanaged",
           "object": "CronJob ihv-cenic/ihv-reference-ingest-coordinator",
-          "detail": "no repo manifest",
-          "reason": "The workload has no repo manifest yet. The TODO item for the four such workloads tracks it.",
-          "review": "2027-01-12"
+          "source": "mcp:scripts/render_reference_ingest_preflight.py",
+          "reason": "The mcp README renders the suspended nightly coordinator with this script."
         },
         {
-          "check": "unmanaged",
           "object": "CronJob ihv-cenic/ihv-sort-unsorted-nightly",
-          "detail": "no repo manifest",
-          "reason": "The workload has no repo manifest yet. The TODO item for the four such workloads tracks it.",
-          "review": "2027-01-12"
-        },
+          "source": "ihv:ingestion/deploy/sorter/scripts/install_sort_unsorted_cronjob.sh",
+          "reason": "The install script renders the sorter CronJob with its image pin."
+        }
+      ],
+      "acknowledged": [
         {
           "check": "image",
           "object": "CronJob nrp-thingsboard/influxdb-metadata-snapshot",
@@ -199,24 +197,10 @@ data:
           "review": "2027-01-12"
         },
         {
-          "check": "unmanaged",
-          "object": "Deployment nrp-thingsboard/influx-read-proxy",
-          "detail": "no repo manifest",
-          "reason": "The workload has no repo manifest yet. The TODO item for the four such workloads tracks it.",
-          "review": "2027-01-12"
-        },
-        {
           "check": "image",
           "object": "Deployment nrp-thingsboard/influxdb-timescaledb-bridge",
           "detail": "bridge: live gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-influx-runtime@sha256:eab07485eb13522e8786e43feee99a82517f449077db8de55b5280db6c5f4e20, repo gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-influx-runtime@sha256:0e31506294b474f6e865388f4322d5df2efffa779d86942dfb3771ddd740d5cd",
           "reason": "The apply of the Influx runtime image waits for our approval.",
-          "review": "2027-01-12"
-        },
-        {
-          "check": "unmanaged",
-          "object": "StatefulSet nrp-thingsboard/influxdb-standby",
-          "detail": "no repo manifest",
-          "reason": "The workload has no repo manifest yet. The TODO item for the four such workloads tracks it.",
           "review": "2027-01-12"
         }
       ]
@@ -395,7 +379,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: watch
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:78798169c18d8196ecd3dc501c6abb10ba1b12c98c1ac28e396d83bdbbadf0ae
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:09401caa58ed0cfef96a8d95acdcea7c9df2f52139aac925a3c2c7df6626b77a
               command:
                 - python3
                 - -B
@@ -536,7 +520,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: parity
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:78798169c18d8196ecd3dc501c6abb10ba1b12c98c1ac28e396d83bdbbadf0ae
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:09401caa58ed0cfef96a8d95acdcea7c9df2f52139aac925a3c2c7df6626b77a
               command:
                 - python3
                 - -B

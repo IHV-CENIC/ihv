@@ -359,3 +359,15 @@ def test_a_workload_that_a_script_renders_counts_under_its_script() -> None:
     findings, managed = parity.parity_findings([], live, rendered)
     assert [finding["object"] for finding in findings] == ["CronJob ihv-cenic/other"]
     assert managed == {"Rendered by ihv:install.sh": 1}
+
+
+def test_each_rendered_workload_names_a_script_and_a_reason() -> None:
+    """A script of this repo must exist. A script of another repo names that repo."""
+    data = _manifest_objects()[("ConfigMap", "ihv-admin-change-watch")]["data"]
+    rendered = json.loads(data["parity.json"])["rendered"]
+    assert rendered
+    for entry in rendered:
+        repo, _, path = entry["source"].partition(":")
+        assert repo in {"ihv", "mcp"} and path and entry["reason"], entry
+        if repo == "ihv":
+            assert (parity.ROOT / path).is_file(), entry
