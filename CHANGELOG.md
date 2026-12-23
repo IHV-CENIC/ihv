@@ -2,6 +2,15 @@
 
 ## 2026-12-22
 
+- The CI pods of our project runner prefer West and can run in each US region, and they wait up
+  to 15 minutes for a node. On December 23 the test pods of pipelines 99660 and 99662 failed
+  with a runner system failure. Each asked for 4 CPUs, and no West node without a GPU had 4
+  free CPUs within the old 5-minute `poll_timeout`. Over 10 hours a test pod used 2.4 to 3.0
+  CPUs on average and at most 3.3 GiB, so the job keeps its 4 CPUs. The runner manager and the
+  native build Jobs stay on West. Helm revision 11 went live at 06:57 UTC on December 23, and
+  the four check pods of pipeline 99666 started on West nodes within 40 seconds.
+  [Runner](k8s/ci/README.md#image-backed-runner-startup)
+
 - Rolled out failure runtime `5f7f81ed` with the Slack digest blocks on December 23 from 06:33
   to 06:36 UTC. We applied 32 objects from `45c74dfc9`. `kubectl diff` showed only the image,
   and for `ihv-purpleair-sync` also the `nrp.ai/username` last-writer annotation. We set the
