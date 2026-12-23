@@ -67,6 +67,41 @@ It prints each result line to its log, and a waiter saves the log every 2 minute
 `sweep-r3.log`. It also logs the start and run time of each map and sets GDAL HTTP timeouts, so
 a stalled read fails instead of holding a worker.
 
+### Sweep results
+
+The r3 Job ended at 16:27 PT on December 22 with all 146 maps read and no errors
+([sweep.jsonl](sweep.jsonl)). Blocks differ: the typical row RMS runs from 0.2° in blocks 1 and
+2 to 2.2° in block I, whose rows change direction. So [flag_sweep.py](flag_sweep.py) judges
+each block against its own history over the maps where it has at least 5 tiles. A block is bent
+when its RMS exceeds twice its typical RMS and its typical RMS plus 1°. It is turned when its
+mean direction differs from the block median by more than 2.5 times its typical spread and
+2.5°. A map has a hole flag when an enclosed hole exceeds 10 m². Both replaced maps fail these
+rules in different ways. The old Cd 2025-12-13 map has straight rows (RMS 0.78°) but turns Cd
+by 3.3°. The old Ca-Cc 2026-08-07 map bends Ca (2.75° against a typical 0.69°), turns it by
+−3.5°, and has a 1,038 m² hole.
+
+61 of the 144 public maps fail at least one rule ([sweep-flags.jsonl](sweep-flags.jsonl)): 103
+turned blocks, 58 bent blocks, and 11 maps with a hole over 10 m². 34 maps fail badly, with a
+block turned more than 5°, an RMS over 3°, or a hole over 100 m². They are 20 set maps and 14
+Big route maps, most from May 27 to August 17, 2026. The list also holds the three H5
+2025-08-27 maps, the E 2025-12-13 alternate, the Pix4D map of June 1 (P7 turned −18.6°, a 1,455
+m² hole), and the C High PG boundary map of August 17 (a 1,722 m² hole). Within one map the
+turn often changes sign from block to block (Big 1 on May 27: B North +5.8°, Cf −3.6°, block 2
+−2.6°), so these maps are warped, not turned as a whole.
+
+To check one flag by eye, we read an 80 × 50 m patch of block E at full detail from Big 3 June
+22 (turned +6.6°) and from the clean Big 3 July 20 map. With the structure tensor, the June 22
+rows run at −2.8°, and the four quarters of the patch range from −5.9° to +3.9° (coherence
+0.30). The July 20 rows run at −12.5°, with quarters from −13.3° to −9.9° (coherence 0.60). The
+June 22 rows look wavy, and its tree line sits about 2 to 3 m off. The spectral peak of
+`preview_row_bearing.py` gave the same frequency bin for both patches, so it cannot tell maps
+this close apart.
+
+Limits: the Big 2026-07-27 joint map was on hold when we built `maps.jsonl`, so the sweep did
+not read it. Block I turns too much from map to map (typical spread 8.3°) for a turn flag. The
+rules take their baselines from these same maps, so a block that is bad in most maps would set
+a bad baseline.
+
 ## Oblique trials
 
 The generator in [../catalog-pose-trial-1221](../catalog-pose-trial-1221/gen_catalog_trial.py)
@@ -188,6 +223,25 @@ script and in cpu09 on its avoid list. It was queued at 15:24 PT and waits for a
 claim `map-direct-odm-scratch-west-v1`. The generator stops on an existing folder, so the rerun
 uses a new name. The partial folder stays until we approve its removal.
 
+At 16:25 PT we moved the rerun to the balanced profile (16 CPU, 192 GiB), which changes only
+resources and `--max-concurrency`. The balanced trials used about 5 GiB in their dense stage.
+The rerun then stopped at once at its own space check: the scratch claim had 149 GiB free,
+under the 300 GiB it needs.
+
+### Scratch archive
+
+No folder on the claim was older than two months (the oldest last changed on November 14), so a
+two-month cutoff would free nothing. CephFS does not keep reliable access times, so we read
+each folder's recursive change time. On December 22 we chose to archive and remove two sets:
+the five trial folders we published on December 21 and 22 (748 GiB) and the 50 folders with no
+change after November 22 (395 GiB, mostly November Splat work), listed in
+[scratch-archive-candidates.txt](scratch-archive-candidates.txt). The failed combined partial
+stays. The Job `scratch-archive-west-1222` ([generator](scratch_archive_job.py)) started at
+16:37 PT on cph-dgx-node2. For each folder it copies every file to
+`s3://ihv-cenic/_backups/odm-scratch-west-1222/<folder>/`, checks names, sizes, and the object
+count, and removes the folder only when that check passes and nothing in it changed after our
+16:25 PT listing. A waiter saves its log to `scratch-archive.log`.
+
 | Wave 2 set           | Cameras in model | Over 20° | Median whole rotation | Largest | Median roll |
 | -------------------- | ---------------: | -------: | --------------------: | ------: | ----------: |
 | E 2025-12-13 `_001`  |       178 of 220 |        0 |                  0.3° |    4.4° |        0.0° |
@@ -195,6 +249,7 @@ uses a new name. The partial folder stays until we approve its removal.
 | Ce 2025-12-16 `_006` |       114 of 114 |        0 |                  7.8° |   17.0° |        0.1° |
 | Ce 2025-12-16 `_005` |       258 of 264 |       13 |                 11.1° |   21.1° |        0.1° |
 | H4 2026-01-07 `_001` |       260 of 260 |        0 |                  0.9° |    3.4° |        0.2° |
+| E 2025-12-13 `_002`  |       545 of 565 |        0 |                  0.9° |    2.3° |        0.0° |
 
 E `_001` ended at 14:59 PT after 28 minutes. Its preview shows straight, whole rows, but a
 ragged outline with one detached piece.
@@ -219,6 +274,7 @@ first 46 maps of the sweep (RMS under 1.5°, at least 5 tiles):
 | Cd 2025-12-17 `_013` |      29.1° |      29.0° (Cd) |                  |
 | Cd 2025-12-17 `_014` |      28.7° |      29.0° (Cd) |                  |
 | E 2025-12-13 `_001`  |     −13.9° |      −12.5° (E) | 2, −13.4°–−11.6° |
+| E 2025-12-13 `_002`  |     −13.3° |      −12.5° (E) |                  |
 
 So the Ce `_006` model sits on the ground the right way, and its tags are off, probably from
 crab in the wind. The H4 and H5 previews read exactly 0.0°, near their block references (H5
@@ -237,6 +293,11 @@ H4 2026-01-07 `_001` ended at 15:59 PT after 88 minutes, 67 of them in the dense
 placed every shot within 3.4° of its tag. The January vines are bare, so the preview has low
 contrast, but its rows run straight north to south (−0.6°) over the same outline as H4
 2025-12-16 `_007`.
+
+E 2025-12-13 `_002` ended at 16:23 PT after 112 minutes, 60 of them in the dense stages. It
+placed 545 of 565 shots within 2.3° of their tags, and its rows run at −13.3°, inside the range
+of the clean E maps. The preview shows straight, whole rows. Long tree shadows from the low
+December sun cross its south half, and the west end is dark with a notch at the tree line.
 
 On December 22 we decided on oblique orthophotos. The Cd `_015` result was much better than we
 expected. If other oblique sets reach that quality, we can lift the filter that skips oblique
