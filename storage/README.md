@@ -89,6 +89,43 @@ The [S3 write contract guide](s3-write-contracts.md) identifies each maintained 
 content and version checks, and its limits. Keep conditional headers, client immutable flags,
 and exclusive writer ownership as separate guarantees.
 
+## Deleting data
+
+These rules apply to each deletion, by a tool or by hand. They cover S3 objects, claims and
+volumes, database resources, files in `tmp/` and in session scratchpads, and copies of the
+repository. [Copies and authority](ARCHITECTURE.md#copies-and-authority) says which copy each
+workflow relies on.
+
+- Delete only the items of a list that we approved. A request to clean up is not approval. The
+  list names each object, its size, and the copies that remain. It also names each deletion
+  that follows, such as the claim that an operator deletes with its database resource.
+- Tie the approval to the exact list. A tool writes the list to a file and prints the SHA-256
+  sum of the file. Its delete step takes that sum and refuses any other list. A list that we
+  make again needs a new approval.
+- Check each item again just before its deletion. Run the slow checks first. Then look at the
+  item one last time. Delete it only when its size, file count, newest change, or object
+  version still match the list.
+- Stop at the first failed check or error. Print each result when it is known, so that a
+  stopped run shows what it deleted.
+- Change nothing outside the list. A cleanup runs no command that acts beyond its items, such
+  as `git worktree prune`, which removes the record of each missing worktree.
+- Measure the age of a file from the newer of `st_mtime` and `st_ctime`. A copy with `cp -p`,
+  `rsync -a`, `tar`, or `rclone` keeps the old content change time (`st_mtime`) of each file.
+  The status change time (`st_ctime`) shows when the copy arrived. An rclone age filter on S3
+  needs `--use-server-modtime`. Without it, rclone uses the file time that it saved in the
+  object metadata at upload.
+- A tool that deletes takes no option that weakens its checks, such as a fake clock or a skip
+  of a check. Tests replace the clock or the check inside the test.
+- Keep a verified second copy, preferably in versioned S3, before a deletion or an overwrite of
+  media. No sync, cleanup, or other single action may remove the last copy of a capture. Treat
+  two-way sync, a move of media, and emptying the Trash as deletions too. Two-way sync lost
+  media in 2026.
+- Delete media in S3 only with a plain delete, which leaves a noncurrent version that we can
+  restore. A delete that names a version ID removes that version for good.
+
+[GIT.md](../GIT.md#remove-a-worktree-or-a-clone) gives the checks before we delete a worktree
+or a clone. [Cleanup](../dev/TEMPORARY_FILES.md#cleanup) gives the rules for `tmp/`.
+
 ## Task records
 
 Migration plans, cutover checklists, dated drills, and verification notes live in the

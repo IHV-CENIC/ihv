@@ -57,6 +57,25 @@ while we work. Keep their work safe:
 - Do not use `git stash`. It also takes the changes of other sessions.
 - Do not reset, restore, or check out files that we did not change.
 
+## Remove a worktree or a clone
+
+A worktree or a clone can hold work that Git holds nowhere else. Before we delete one, we check
+these facts:
+
+- `git status --porcelain --ignored` lists no change, and no untracked or ignored file other
+  than caches, links, and operating system files.
+- `git for-each-ref --contains HEAD refs/heads refs/remotes` prints a branch or a remote
+  branch, so that no commit on a detached `HEAD` is lost.
+- `git worktree list --porcelain` shows no `locked` line for it.
+- In a clone, `git log --branches --not --remotes` and `git stash list` print nothing. A
+  worktree shares its branches and stashes with the main checkout.
+
+A cleanup keeps each bare repository for a check by hand, because it can hold the only copy of
+pushed commits. Remove a worktree with `git worktree remove <path>`. It refuses changes,
+untracked files, and a lock, but it deletes ignored files without a check. When the folder is
+already gone, the same command removes only the record of that worktree. Our
+[rules for deleting data](storage/README.md#deleting-data) apply too.
+
 ## Before a push
 
 1. Commit first. The contract tests read tracked files, so they skip a file that Git does not

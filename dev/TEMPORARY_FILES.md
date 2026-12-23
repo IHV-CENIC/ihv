@@ -34,6 +34,11 @@ storage tools. Keep sensor tools in `sensors/` and ingestion tools in `ingestion
 
 ## Cleanup
 
+Each cleanup follows our [rules for deleting data](../storage/README.md#deleting-data). A
+tracked file or an agent memory note can name a path in `tmp/`. So can a record or a script in
+`tmp/` or in a session scratchpad. Such a name keeps the path only while its own file stays. So
+two stale task folders that name each other do not keep each other.
+
 Delete reproducible caches and redundant copies after checking their retained counterpart.
 Compare complete hashes before classifying copies as identical. Retain unique failure evidence,
 active task inputs, and recovery snapshots while they support a current requirement. Age alone

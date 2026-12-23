@@ -2,6 +2,14 @@
 
 ## 2026-12-22
 
+- Our rules for deleting data are now in [storage/README.md](storage/README.md#deleting-data),
+  with the media rules of December 14 and 22. A deletion takes only an approved list, tied to
+  the SHA-256 sum of its file. It checks each item again just before the deletion, stops at the
+  first failed check, and changes nothing outside the list. File age counts from the newer of
+  `st_mtime` and `st_ctime`, because `cp -p` and `rsync -a` keep the old `st_mtime`. The checks
+  before we delete a worktree or a clone are in [GIT.md](GIT.md#remove-a-worktree-or-a-clone).
+  We need them because `git worktree remove` deletes ignored files without a check.
+
 - Rolled out failure runtime `da4099db` with the Slack sender names and recovered marks on
   December 23 from 02:47 to 02:52 UTC. We applied 32 objects from `262f98e6c` after
   `kubectl diff` showed only the image, set the runtime image of `ihv-sort-unsorted-nightly`,

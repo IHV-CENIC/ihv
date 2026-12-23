@@ -77,6 +77,9 @@ done.
         tests.
   - [ ] Add a command that reports stale content in `tmp/` and in the session scratchpads.
   - [ ] Add project skills for the procedures that sessions rebuilt.
+  - [x] Write down our rules for deleting data, by a tool or by hand, in
+        [storage/README.md](storage/README.md#deleting-data). The checks before we delete a
+        worktree or a clone are in [GIT.md](GIT.md#remove-a-worktree-or-a-clone).
   - [ ] Delete the stale content that we approve.
 
 - [WAIT] Mirror the whole `ihv-cenic` bucket outside the West Ceph cluster, in the private,
