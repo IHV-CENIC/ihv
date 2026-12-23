@@ -2,6 +2,13 @@
 
 ## 2026-12-22
 
+- Rolled out failure runtime `da4099db` with the Slack sender names and recovered marks on
+  December 23 from 02:47 to 02:52 UTC. We applied 32 objects from `262f98e6c` after
+  `kubectl diff` showed only the image, set the runtime image of `ihv-sort-unsorted-nightly`,
+  applied the mcp CronJobs `ihv-mcp-restart` and `qdrant-restart` from mcp `800774f`, and
+  deployed the two Mac monitors. All 35 live objects use `da4099db`. A validation pair on this
+  image at 02:35 UTC posted to Slack with no warning.
+
 - Slack alert posts now come from our Slack app bot, with the channel ID in
   `SLACK_ALERT_CHANNEL` since 02:10 UTC on December 23. Each recovery replies in the thread of
   its failure, which validation pairs at 02:09 and 02:10 UTC showed. The sender now gives each

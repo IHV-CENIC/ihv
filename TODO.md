@@ -268,9 +268,9 @@ done.
 - [/] Make each alert one email thread and one Slack thread. A recovery mail now has another
   subject than its failure, such as `... failed exit 1` and `... recovered` from
   `k8s/alerting/notification.py`, so Gmail splits them. Some different alerts share one
-  subject, so they stack in one thread. The code, the readable subjects, the Slack app, and
-  their rollouts are done. The sender names and the recovered marks (`reactions:write`) are
-  next.
+  subject, so they stack in one thread. The code, the readable subjects, the Slack app, the
+  sender names, the recovered marks, and their rollouts are done. Only the move of the rollout
+  helper below is open.
   - [x] Reuse the subject of the first notification of an alert on each repeat and on its
         recovery. Send `In-Reply-To` and `References` with the first `Message-ID`, because
         Gmail threads on the subject and these headers. The transition record keeps the thread
@@ -293,10 +293,13 @@ done.
         `reactions:write`, `channels:read`, and `groups:read`. `SLACK_ALERT_CHANNEL` holds the
         channel ID since 02:10 UTC. Validation pairs at 02:09 and 02:10 UTC each showed the
         recovery as a reply in the thread of its failure.
-  - [/] Give each bot post a sender name from the subject labels and an icon for its kind
-    (`chat:write.customize`). A recovery adds the `:white_check_mark:` reaction to the first
-    post of its thread, and a new failure in that thread removes it (`reactions:write`). Then
-    publish the failure runtime, send a validation pair, and roll it out.
+  - [x] Give each bot post a sender name from the subject labels and an icon for its kind
+        (`chat:write.customize`). A recovery adds the `:white_check_mark:` reaction to the
+        first post of its thread, and a new failure in that thread removes it
+        (`reactions:write`). Then publish the failure runtime, send a validation pair, and roll
+        it out. Failure runtime `da4099db` passed a validation pair at 02:35 UTC on
+        December 23. We rolled it out from 02:47 to 02:52 UTC to 33 IHV objects, the 2 mcp
+        CronJobs, and the 2 Mac monitors.
   - [x] Roll out the new sender in failure runtime `4b7e7e8e` to the CronJobs of this
         repository and the mcp repository, and to the Mac external monitor and archive
         watchdog. We applied it on December 22 from 22:20 to 22:25 UTC, after the probes and a
