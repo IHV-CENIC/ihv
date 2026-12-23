@@ -811,12 +811,16 @@ done.
   `flag_sweep.py` ranks each block against its own history: 61 of the 144 public maps fail, 34
   of them badly. On December 23 we chose to rerun all 35 maps of the review page, without their
   home shots. 28 runs cover 33 maps, as maps with the same sources share one run. The Pix4D map
-  has no ODM source, and the E 2025-12-13 alternate waits for our review of its rerun. Wave 1
-  (5 runs) started at 02:45 PT on the production `ihv-odm` image. Next: start the later waves
-  as the scratch claim allows, then our review of each map before it replaces the published
-  one. A rerun folder can go after its S3 copy checks and our decision.
+  has no ODM source, and the E 2025-12-13 alternate waits for our review of its rerun. The 8
+  runs of waves 1 and 2 passed by 07:02 PT on the production `ihv-odm` image. They remove the
+  hole of B North 2026-06-26 and the G and Q defects of the Big 3 route of 2026-06-01. The
+  other six keep their row turns within 1.1°, so the turn flag may not fit those parts of the
+  blocks. Wave 3 (6 runs) started at 08:45 PT on the 6 TiB claim. Next: our review of the 8
+  maps on the local page `rerun-review-1223/`, then the later waves as the claim allows. A
+  rerun folder can go after its S3 copy checks and our decision.
   [Sweep](../tmp/tasks/map/catalog-quality-1222/README.md#row-and-hole-sweep),
-  [rerun plan](../tmp/tasks/map/catalog-quality-1222/rerun-35/README.md#rerun-plan)
+  [rerun plan](../tmp/tasks/map/catalog-quality-1222/rerun-35/README.md#rerun-plan),
+  [review](../tmp/tasks/map/catalog-quality-1222/rerun-35/README.md#review-of-waves-1-and-2)
 
 - [/] Sort the 69 unsorted sets that need a block decision, and split the Big route sets into
   their routes. On December 22 we decided every row of the
