@@ -1,0 +1,310 @@
+{
+  "apiVersion": "batch/v1",
+  "kind": "CronJob",
+  "metadata": {
+    "annotations": {
+      "kubectl.kubernetes.io/last-applied-configuration": "{\"apiVersion\":\"batch/v1\",\"kind\":\"CronJob\",\"metadata\":{\"annotations\":{},\"name\":\"cvat-import-worker-autoscaler\",\"namespace\":\"ihv-cenic\"},\"spec\":{\"concurrencyPolicy\":\"Forbid\",\"failedJobsHistoryLimit\":3,\"jobTemplate\":{\"spec\":{\"activeDeadlineSeconds\":300,\"backoffLimit\":1,\"template\":{\"metadata\":{\"labels\":{\"app\":\"cvat-import-worker-autoscaler\"}},\"spec\":{\"activeDeadlineSeconds\":240,\"affinity\":{\"nodeAffinity\":{\"requiredDuringSchedulingIgnoredDuringExecution\":{\"nodeSelectorTerms\":[{\"matchExpressions\":[{\"key\":\"kubernetes.io/hostname\",\"operator\":\"NotIn\",\"values\":[\"k8s-chase-ci-05.calit2.optiputer.net\",\"hcc-chase-shor-c4705.unl.edu\",\"ry-gpu-15.sdsc.optiputer.net\",\"nautilus-ext-gpu01.fullerton.edu\",\"k8s-haosu-15.sdsc.optiputer.net\",\"k8s-haosu-18.sdsc.optiputer.net\",\"k8s-chase-ci-07.calit2.optiputer.net\",\"prp-gpu-2.t2.ucsd.edu\",\"k8s-haosu-03.sdsc.optiputer.net\",\"k8s-haosu-11.sdsc.optiputer.net\",\"k8s-haosu-23.sdsc.optiputer.net\",\"patternlab.calit2.optiputer.net\",\"service-01.nrp.mghpcc.org\",\"bw6600-01.ts.fresnostate.edu\",\"cph-blade12.humboldt.edu\",\"cph-blade16.humboldt.edu\",\"dtn-sp.testbeds.rnp.br\",\"gpu-01.csusb.edu\",\"hcc-chase-shor-c4709.unl.edu\",\"hcc-nrp-sec-c1109.unl.edu\",\"k8s-chase-ci-02.calit2.optiputer.net\",\"k8s-haosu-06.sdsc.optiputer.net\",\"k8s-haosu-09.sdsc.optiputer.net\",\"k8s-haosu-12.sdsc.optiputer.net\",\"k8s-haosu-17.sdsc.optiputer.net\",\"k8s-haosu-21.sdsc.optiputer.net\",\"k8s-haosu-22.sdsc.optiputer.net\",\"nautilus-it-gpu05.fullerton.edu\",\"nautilus-it-gpu06.fullerton.edu\",\"nautilus02.hsrn.nyu.edu\",\"nrp-01.laccd.edu\",\"ry-gpu-06.sdsc.optiputer.net\",\"ry-gpu-08.sdsc.optiputer.net\",\"ry-gpu-16.sdsc.optiputer.net\",\"suncave-14\",\"tusk-ps.sox.net\",\"ucm-fiona01.ucmerced.edu\",\"ucsd-nrp.cern.ch\"]}]}]}}},\"containers\":[{\"command\":[\"python3\",\"/failure-code/failure-logging.pyz\",\"--\",\"python3\",\"/opt/ihv/autoscaler.py\"],\"env\":[{\"name\":\"POD_NAMESPACE\",\"valueFrom\":{\"fieldRef\":{\"fieldPath\":\"metadata.namespace\"}}},{\"name\":\"CVAT_REDIS_INMEM_HOST\",\"value\":\"cvat-redis-master\"},{\"name\":\"CVAT_REDIS_INMEM_PORT\",\"value\":\"6379\"},{\"name\":\"CVAT_REDIS_INMEM_PASSWORD\",\"valueFrom\":{\"secretKeyRef\":{\"key\":\"password\",\"name\":\"cvat-redis-secret\"}}},{\"name\":\"PERSIST_COMMAND_LOGS_ONLY\",\"value\":\"1\"},{\"name\":\"PERSIST_FAILURE_LOGS\",\"value\":\"1\"},{\"name\":\"SEND_FAILURE_ALERTS\",\"value\":\"0\"},{\"name\":\"PERSIST_LOG_MAX_BYTES\",\"value\":\"1048576\"},{\"name\":\"PERSIST_LOG_REDACT_ENV\",\"value\":\"AWS_ACCESS_KEY_ID,AWS_SECRET_ACCESS_KEY,AWS_SESSION_TOKEN,CVAT_REDIS_INMEM_PASSWORD,THINGSBOARD_DEVICE_TOKEN,SENSOR_INGESTION_TOKEN,FAILURE_ALERT_AUDIT_TOKEN,SMTP_USERNAME,SMTP_PASSWORD,SLACK_WEBHOOK_URL\"},{\"name\":\"PERSIST_HELPER_TIMEOUT_SECONDS\",\"value\":\"30\"},{\"name\":\"LOG_S3_BUCKET\",\"value\":\"ihv-cenic\"},{\"name\":\"LOG_S3_PREFIX\",\"value\":\"_logs\"},{\"name\":\"POD_NAME\",\"valueFrom\":{\"fieldRef\":{\"fieldPath\":\"metadata.name\"}}},{\"name\":\"AWS_ACCESS_KEY_ID\",\"valueFrom\":{\"secretKeyRef\":{\"key\":\"AWS_ACCESS_KEY_ID\",\"name\":\"s3-credentials\"}}},{\"name\":\"AWS_SECRET_ACCESS_KEY\",\"valueFrom\":{\"secretKeyRef\":{\"key\":\"AWS_SECRET_ACCESS_KEY\",\"name\":\"s3-credentials\"}}},{\"name\":\"LOG_S3_ENDPOINT_URL\",\"valueFrom\":{\"secretKeyRef\":{\"key\":\"S3_ENDPOINT_URL\",\"name\":\"s3-credentials\"}}}],\"image\":\"gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:5cb177484e4b1c2d1ba28131a43461c4d25f434243b75a6691631350278a5efd\",\"imagePullPolicy\":\"IfNotPresent\",\"name\":\"autoscaler\",\"resources\":{\"limits\":{\"cpu\":\"50m\",\"memory\":\"64Mi\"},\"requests\":{\"cpu\":\"50m\",\"memory\":\"64Mi\"}},\"securityContext\":{\"allowPrivilegeEscalation\":false,\"capabilities\":{\"drop\":[\"ALL\"]},\"runAsNonRoot\":true,\"runAsUser\":1000},\"volumeMounts\":[{\"mountPath\":\"/failure-code\",\"name\":\"failure-code\",\"readOnly\":true},{\"mountPath\":\"/tmp\",\"name\":\"failure-temporary\"}]}],\"initContainers\":[{\"command\":[\"cp\",\"/opt/ihv-runtime/failure-logging.pyz\",\"/failure-code/failure-logging.pyz\"],\"image\":\"gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:4b7e7e8e0c9785cddb1363e8b1734ea723643d4d7c4b9399fb5fa33d57b489a4\",\"imagePullPolicy\":\"IfNotPresent\",\"name\":\"install-failure-archive\",\"resources\":{\"limits\":{\"cpu\":\"50m\",\"memory\":\"64Mi\"},\"requests\":{\"cpu\":\"50m\",\"memory\":\"64Mi\"}},\"securityContext\":{\"allowPrivilegeEscalation\":false,\"capabilities\":{\"drop\":[\"ALL\"]},\"readOnlyRootFilesystem\":true,\"runAsGroup\":65532,\"runAsNonRoot\":true,\"runAsUser\":65532},\"volumeMounts\":[{\"mountPath\":\"/failure-code\",\"name\":\"failure-code\"}]}],\"nodeSelector\":{\"topology.kubernetes.io/region\":\"us-west\"},\"restartPolicy\":\"Never\",\"securityContext\":{\"seccompProfile\":{\"type\":\"RuntimeDefault\"}},\"serviceAccountName\":\"cvat-import-worker-autoscaler\",\"volumes\":[{\"emptyDir\":{\"sizeLimit\":\"2Mi\"},\"name\":\"failure-code\"},{\"emptyDir\":{\"sizeLimit\":\"8Mi\"},\"name\":\"failure-temporary\"}]}},\"ttlSecondsAfterFinished\":86400}},\"schedule\":\"* * * * *\",\"startingDeadlineSeconds\":30,\"successfulJobsHistoryLimit\":2}}\n"
+    },
+    "creationTimestamp": "2026-08-20T20:14:14Z",
+    "generation": 59,
+    "name": "cvat-import-worker-autoscaler",
+    "namespace": "ihv-cenic",
+    "resourceVersion": "16082583023",
+    "uid": "e32c1700-e037-4331-bcc3-0d2fd574780a"
+  },
+  "spec": {
+    "concurrencyPolicy": "Forbid",
+    "failedJobsHistoryLimit": 3,
+    "jobTemplate": {
+      "metadata": {},
+      "spec": {
+        "activeDeadlineSeconds": 300,
+        "backoffLimit": 1,
+        "template": {
+          "metadata": {
+            "labels": {
+              "app": "cvat-import-worker-autoscaler"
+            }
+          },
+          "spec": {
+            "activeDeadlineSeconds": 240,
+            "affinity": {
+              "nodeAffinity": {
+                "requiredDuringSchedulingIgnoredDuringExecution": {
+                  "nodeSelectorTerms": [
+                    {
+                      "matchExpressions": [
+                        {
+                          "key": "kubernetes.io/hostname",
+                          "operator": "NotIn",
+                          "values": [
+                            "k8s-chase-ci-05.calit2.optiputer.net",
+                            "hcc-chase-shor-c4705.unl.edu",
+                            "ry-gpu-15.sdsc.optiputer.net",
+                            "nautilus-ext-gpu01.fullerton.edu",
+                            "k8s-haosu-15.sdsc.optiputer.net",
+                            "k8s-haosu-18.sdsc.optiputer.net",
+                            "k8s-chase-ci-07.calit2.optiputer.net",
+                            "prp-gpu-2.t2.ucsd.edu",
+                            "k8s-haosu-03.sdsc.optiputer.net",
+                            "k8s-haosu-11.sdsc.optiputer.net",
+                            "k8s-haosu-23.sdsc.optiputer.net",
+                            "patternlab.calit2.optiputer.net",
+                            "service-01.nrp.mghpcc.org",
+                            "bw6600-01.ts.fresnostate.edu",
+                            "cph-blade12.humboldt.edu",
+                            "cph-blade16.humboldt.edu",
+                            "dtn-sp.testbeds.rnp.br",
+                            "gpu-01.csusb.edu",
+                            "hcc-chase-shor-c4709.unl.edu",
+                            "hcc-nrp-sec-c1109.unl.edu",
+                            "k8s-chase-ci-02.calit2.optiputer.net",
+                            "k8s-haosu-06.sdsc.optiputer.net",
+                            "k8s-haosu-09.sdsc.optiputer.net",
+                            "k8s-haosu-12.sdsc.optiputer.net",
+                            "k8s-haosu-17.sdsc.optiputer.net",
+                            "k8s-haosu-21.sdsc.optiputer.net",
+                            "k8s-haosu-22.sdsc.optiputer.net",
+                            "nautilus-it-gpu05.fullerton.edu",
+                            "nautilus-it-gpu06.fullerton.edu",
+                            "nautilus02.hsrn.nyu.edu",
+                            "nrp-01.laccd.edu",
+                            "ry-gpu-06.sdsc.optiputer.net",
+                            "ry-gpu-08.sdsc.optiputer.net",
+                            "ry-gpu-16.sdsc.optiputer.net",
+                            "suncave-14",
+                            "tusk-ps.sox.net",
+                            "ucm-fiona01.ucmerced.edu",
+                            "ucsd-nrp.cern.ch"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "containers": [
+              {
+                "command": [
+                  "python3",
+                  "/failure-code/failure-logging.pyz",
+                  "--",
+                  "python3",
+                  "/opt/ihv/autoscaler.py"
+                ],
+                "env": [
+                  {
+                    "name": "POD_NAMESPACE",
+                    "valueFrom": {
+                      "fieldRef": {
+                        "apiVersion": "v1",
+                        "fieldPath": "metadata.namespace"
+                      }
+                    }
+                  },
+                  {
+                    "name": "CVAT_REDIS_INMEM_HOST",
+                    "value": "cvat-redis-master"
+                  },
+                  {
+                    "name": "CVAT_REDIS_INMEM_PORT",
+                    "value": "6379"
+                  },
+                  {
+                    "name": "CVAT_REDIS_INMEM_PASSWORD",
+                    "valueFrom": {
+                      "secretKeyRef": {
+                        "key": "password",
+                        "name": "cvat-redis-secret"
+                      }
+                    }
+                  },
+                  {
+                    "name": "PERSIST_COMMAND_LOGS_ONLY",
+                    "value": "1"
+                  },
+                  {
+                    "name": "PERSIST_FAILURE_LOGS",
+                    "value": "1"
+                  },
+                  {
+                    "name": "SEND_FAILURE_ALERTS",
+                    "value": "0"
+                  },
+                  {
+                    "name": "PERSIST_LOG_MAX_BYTES",
+                    "value": "1048576"
+                  },
+                  {
+                    "name": "PERSIST_LOG_REDACT_ENV",
+                    "value": "AWS_ACCESS_KEY_ID,AWS_SECRET_ACCESS_KEY,AWS_SESSION_TOKEN,CVAT_REDIS_INMEM_PASSWORD,THINGSBOARD_DEVICE_TOKEN,SENSOR_INGESTION_TOKEN,FAILURE_ALERT_AUDIT_TOKEN,SMTP_USERNAME,SMTP_PASSWORD,SLACK_WEBHOOK_URL"
+                  },
+                  {
+                    "name": "PERSIST_HELPER_TIMEOUT_SECONDS",
+                    "value": "30"
+                  },
+                  {
+                    "name": "LOG_S3_BUCKET",
+                    "value": "ihv-cenic"
+                  },
+                  {
+                    "name": "LOG_S3_PREFIX",
+                    "value": "_logs"
+                  },
+                  {
+                    "name": "POD_NAME",
+                    "valueFrom": {
+                      "fieldRef": {
+                        "apiVersion": "v1",
+                        "fieldPath": "metadata.name"
+                      }
+                    }
+                  },
+                  {
+                    "name": "AWS_ACCESS_KEY_ID",
+                    "valueFrom": {
+                      "secretKeyRef": {
+                        "key": "AWS_ACCESS_KEY_ID",
+                        "name": "s3-credentials"
+                      }
+                    }
+                  },
+                  {
+                    "name": "AWS_SECRET_ACCESS_KEY",
+                    "valueFrom": {
+                      "secretKeyRef": {
+                        "key": "AWS_SECRET_ACCESS_KEY",
+                        "name": "s3-credentials"
+                      }
+                    }
+                  },
+                  {
+                    "name": "LOG_S3_ENDPOINT_URL",
+                    "valueFrom": {
+                      "secretKeyRef": {
+                        "key": "S3_ENDPOINT_URL",
+                        "name": "s3-credentials"
+                      }
+                    }
+                  }
+                ],
+                "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:5cb177484e4b1c2d1ba28131a43461c4d25f434243b75a6691631350278a5efd",
+                "imagePullPolicy": "IfNotPresent",
+                "name": "autoscaler",
+                "resources": {
+                  "limits": {
+                    "cpu": "50m",
+                    "memory": "64Mi"
+                  },
+                  "requests": {
+                    "cpu": "50m",
+                    "memory": "64Mi"
+                  }
+                },
+                "securityContext": {
+                  "allowPrivilegeEscalation": false,
+                  "capabilities": {
+                    "drop": ["ALL"]
+                  },
+                  "runAsNonRoot": true,
+                  "runAsUser": 1000
+                },
+                "terminationMessagePath": "/dev/termination-log",
+                "terminationMessagePolicy": "File",
+                "volumeMounts": [
+                  {
+                    "mountPath": "/failure-code",
+                    "name": "failure-code",
+                    "readOnly": true
+                  },
+                  {
+                    "mountPath": "/tmp",
+                    "name": "failure-temporary"
+                  }
+                ]
+              }
+            ],
+            "dnsPolicy": "ClusterFirst",
+            "initContainers": [
+              {
+                "command": [
+                  "cp",
+                  "/opt/ihv-runtime/failure-logging.pyz",
+                  "/failure-code/failure-logging.pyz"
+                ],
+                "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:4b7e7e8e0c9785cddb1363e8b1734ea723643d4d7c4b9399fb5fa33d57b489a4",
+                "imagePullPolicy": "IfNotPresent",
+                "name": "install-failure-archive",
+                "resources": {
+                  "limits": {
+                    "cpu": "50m",
+                    "memory": "64Mi"
+                  },
+                  "requests": {
+                    "cpu": "50m",
+                    "memory": "64Mi"
+                  }
+                },
+                "securityContext": {
+                  "allowPrivilegeEscalation": false,
+                  "capabilities": {
+                    "drop": ["ALL"]
+                  },
+                  "readOnlyRootFilesystem": true,
+                  "runAsGroup": 65532,
+                  "runAsNonRoot": true,
+                  "runAsUser": 65532
+                },
+                "terminationMessagePath": "/dev/termination-log",
+                "terminationMessagePolicy": "File",
+                "volumeMounts": [
+                  {
+                    "mountPath": "/failure-code",
+                    "name": "failure-code"
+                  }
+                ]
+              }
+            ],
+            "nodeSelector": {
+              "topology.kubernetes.io/region": "us-west"
+            },
+            "restartPolicy": "Never",
+            "schedulerName": "default-scheduler",
+            "securityContext": {
+              "seccompProfile": {
+                "type": "RuntimeDefault"
+              }
+            },
+            "serviceAccount": "cvat-import-worker-autoscaler",
+            "serviceAccountName": "cvat-import-worker-autoscaler",
+            "terminationGracePeriodSeconds": 30,
+            "volumes": [
+              {
+                "emptyDir": {
+                  "sizeLimit": "2Mi"
+                },
+                "name": "failure-code"
+              },
+              {
+                "emptyDir": {
+                  "sizeLimit": "8Mi"
+                },
+                "name": "failure-temporary"
+              }
+            ]
+          }
+        },
+        "ttlSecondsAfterFinished": 86400
+      }
+    },
+    "schedule": "* * * * *",
+    "startingDeadlineSeconds": 30,
+    "successfulJobsHistoryLimit": 2,
+    "suspend": false
+  },
+  "status": {
+    "lastScheduleTime": "2026-12-23T00:45:00Z",
+    "lastSuccessfulTime": "2026-12-23T00:45:17Z"
+  }
+}

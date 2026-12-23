@@ -2,6 +2,13 @@
 
 ## 2026-12-22
 
+- The node review of December 23 released `k8s-haosu-11` from the CVAT autoscaler profile after
+  three pinned copies passed there. `k8s-haosu-23` keeps its three holds, because the kubelet
+  could not stop one copy's Pod sandbox. Five `unstable` records had new not-Ready minutes and
+  stay until December 25, 26, or 29. We published the registry to both `ihv-node-exclusions`
+  ConfigMaps. The autoscaler manifest apply waits for our approval.
+  [Review](tmp/tasks/dev/node-review-1223/README.md)
+
 - The Pacific mirror Job `ihv-data-mirror-pacific-29965573` copied nothing in 6.5 hours. All 8
   rclone checkers wait on the Pacific metadata server, which still reports 5 incomplete
   placement groups, as on December 3. The Job stays until its deadline, and the Pacific item

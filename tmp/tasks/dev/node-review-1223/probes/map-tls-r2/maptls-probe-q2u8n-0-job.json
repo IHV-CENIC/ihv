@@ -1,0 +1,182 @@
+{
+  "apiVersion": "batch/v1",
+  "kind": "Job",
+  "metadata": {
+    "annotations": {
+      "ihv-cenic.org/probe-node": "k8s-haosu-23.sdsc.optiputer.net",
+      "ihv-cenic.org/probe-source": "cronjob/map-postgis-tls-health",
+      "nrp.ai/username": "http://cilogon.org/serverE/users/415358"
+    },
+    "creationTimestamp": "2026-12-23T00:47:21Z",
+    "generation": 1,
+    "labels": {
+      "app.kubernetes.io/name": "node-review-probe",
+      "app.kubernetes.io/part-of": "ihv-observability"
+    },
+    "name": "maptls-probe-q2u8n-0",
+    "namespace": "ihv-cenic",
+    "resourceVersion": "16082614249",
+    "uid": "77413d7e-a970-4249-9899-1844dc80c941"
+  },
+  "spec": {
+    "activeDeadlineSeconds": 600,
+    "backoffLimit": 0,
+    "completionMode": "NonIndexed",
+    "completions": 1,
+    "manualSelector": false,
+    "parallelism": 1,
+    "podReplacementPolicy": "TerminatingOrFailed",
+    "selector": {
+      "matchLabels": {
+        "batch.kubernetes.io/controller-uid": "77413d7e-a970-4249-9899-1844dc80c941"
+      }
+    },
+    "suspend": false,
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "map-postgis-tls-health",
+          "batch.kubernetes.io/controller-uid": "77413d7e-a970-4249-9899-1844dc80c941",
+          "batch.kubernetes.io/job-name": "maptls-probe-q2u8n-0",
+          "controller-uid": "77413d7e-a970-4249-9899-1844dc80c941",
+          "job-name": "maptls-probe-q2u8n-0"
+        }
+      },
+      "spec": {
+        "activeDeadlineSeconds": 540,
+        "affinity": {
+          "nodeAffinity": {
+            "requiredDuringSchedulingIgnoredDuringExecution": {
+              "nodeSelectorTerms": [
+                {
+                  "matchExpressions": [
+                    {
+                      "key": "kubernetes.io/hostname",
+                      "operator": "In",
+                      "values": ["k8s-haosu-23.sdsc.optiputer.net"]
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        "automountServiceAccountToken": false,
+        "containers": [
+          {
+            "command": [
+              "python",
+              "-m",
+              "map.postgres.postgres_tls_probe",
+              "--host",
+              "map-postgis.ihv-cenic.svc",
+              "--ca-file",
+              "/tls/ca/tls.crt",
+              "--minimum-validity-days",
+              "21"
+            ],
+            "env": [
+              {
+                "name": "SLACK_WEBHOOK_URL"
+              },
+              {
+                "name": "FAILURE_ALERT_WEBHOOK_URL"
+              },
+              {
+                "name": "FAILURE_ALERT_NOTIFICATIONS_ENABLED",
+                "value": "0"
+              },
+              {
+                "name": "SEND_FAILURE_ALERTS",
+                "value": "0"
+              },
+              {
+                "name": "FAILURE_ALERT_STATE_BACKEND",
+                "value": "file"
+              }
+            ],
+            "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-postgres-tls@sha256:448188064e3bf6f0eee731d2e388179155d3bc79a86075da23415f195cf86222",
+            "imagePullPolicy": "IfNotPresent",
+            "name": "tls-health",
+            "resources": {
+              "limits": {
+                "cpu": "100m",
+                "memory": "128Mi"
+              },
+              "requests": {
+                "cpu": "100m",
+                "memory": "128Mi"
+              }
+            },
+            "securityContext": {
+              "allowPrivilegeEscalation": false,
+              "capabilities": {
+                "drop": ["ALL"]
+              },
+              "readOnlyRootFilesystem": true,
+              "runAsGroup": 70,
+              "runAsNonRoot": true,
+              "runAsUser": 70
+            },
+            "terminationMessagePath": "/dev/termination-log",
+            "terminationMessagePolicy": "File",
+            "volumeMounts": [
+              {
+                "mountPath": "/tls/ca",
+                "name": "tls-ca",
+                "readOnly": true
+              }
+            ]
+          }
+        ],
+        "dnsPolicy": "ClusterFirst",
+        "restartPolicy": "Never",
+        "schedulerName": "default-scheduler",
+        "securityContext": {},
+        "terminationGracePeriodSeconds": 30,
+        "volumes": [
+          {
+            "name": "tls-ca",
+            "secret": {
+              "defaultMode": 292,
+              "items": [
+                {
+                  "key": "tls.crt",
+                  "path": "tls.crt"
+                }
+              ],
+              "secretName": "map-postgis-native-ca"
+            }
+          }
+        ]
+      }
+    },
+    "ttlSecondsAfterFinished": 86400
+  },
+  "status": {
+    "completionTime": "2026-12-23T00:48:16Z",
+    "conditions": [
+      {
+        "lastProbeTime": "2026-12-23T00:48:16Z",
+        "lastTransitionTime": "2026-12-23T00:48:16Z",
+        "message": "Reached expected number of succeeded pods",
+        "reason": "CompletionsReached",
+        "status": "True",
+        "type": "SuccessCriteriaMet"
+      },
+      {
+        "lastProbeTime": "2026-12-23T00:48:16Z",
+        "lastTransitionTime": "2026-12-23T00:48:16Z",
+        "message": "Reached expected number of succeeded pods",
+        "reason": "CompletionsReached",
+        "status": "True",
+        "type": "Complete"
+      }
+    ],
+    "ready": 0,
+    "startTime": "2026-12-23T00:47:22Z",
+    "succeeded": 1,
+    "terminating": 0,
+    "uncountedTerminatedPods": {}
+  }
+}

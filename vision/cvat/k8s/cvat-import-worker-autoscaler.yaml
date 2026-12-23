@@ -75,7 +75,6 @@ spec:
                           - k8s-chase-ci-07.calit2.optiputer.net
                           - prp-gpu-2.t2.ucsd.edu
                           - k8s-haosu-03.sdsc.optiputer.net
-                          - k8s-haosu-11.sdsc.optiputer.net
                           - k8s-haosu-23.sdsc.optiputer.net
                           - patternlab.calit2.optiputer.net
                           - service-01.nrp.mghpcc.org

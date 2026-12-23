@@ -265,14 +265,16 @@ def test_map_tls_check_avoids_the_haosu_hosts_where_its_start_stalled():
 
 
 def test_cvat_autoscaler_avoids_the_haosu_hosts_where_its_start_stalled():
-    """Keep the CVAT import autoscaler off three haosu hosts where its Pods stalled at start.
+    """Keep the CVAT import autoscaler off two haosu hosts where its Pods stalled at start.
 
     In the 7 days to December 16 it failed in 0.7 percent of runs on all nodes, but in 12 of
     59 runs on ``k8s-haosu-03``, 7 of 37 on ``-11``, and 5 of 11 on ``-23``. Each of these
-    failed Pods waited in PodInitializing until the deadline.
+    failed Pods waited in PodInitializing until the deadline. On December 23 three pinned
+    copies passed on ``-11``, which left the profile. On ``-23`` the kubelet could not stop
+    one copy's Pod sandbox, so it stays.
     """
     data = load_manifest(MANIFEST)
-    haosu = {f"k8s-haosu-{n}.sdsc.optiputer.net" for n in ("03", "11", "23")}
+    haosu = {f"k8s-haosu-{n}.sdsc.optiputer.net" for n in ("03", "23")}
     profile = set(data["profiles"]["cvat-autoscaler"])
     assert haosu <= profile
     assert haosu <= set(data["nodes"])

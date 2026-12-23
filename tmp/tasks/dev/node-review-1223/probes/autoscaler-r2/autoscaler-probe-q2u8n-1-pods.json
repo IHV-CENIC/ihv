@@ -1,0 +1,575 @@
+{
+  "apiVersion": "v1",
+  "items": [
+    {
+      "apiVersion": "v1",
+      "kind": "Pod",
+      "metadata": {
+        "annotations": {
+          "cni.projectcalico.org/containerID": "52b6c697346fe35c493b8320cbab9f988e9c0d544306e00037c846010036072f",
+          "cni.projectcalico.org/podIP": "",
+          "cni.projectcalico.org/podIPs": "",
+          "kubernetes.io/limit-ranger": "LimitRanger plugin set: ephemeral-storage request for container autoscaler; ephemeral-storage limit for container autoscaler; ephemeral-storage request for init container install-failure-archive; ephemeral-storage limit for init container install-failure-archive",
+          "nrp.ai/username": "http://cilogon.org/serverE/users/415358"
+        },
+        "creationTimestamp": "2026-12-23T00:45:22Z",
+        "generateName": "autoscaler-probe-q2u8n-1-",
+        "generation": 1,
+        "labels": {
+          "app": "cvat-import-worker-autoscaler",
+          "batch.kubernetes.io/controller-uid": "d44758ba-9533-4148-ac0e-de1c93d4d59f",
+          "batch.kubernetes.io/job-name": "autoscaler-probe-q2u8n-1",
+          "controller-uid": "d44758ba-9533-4148-ac0e-de1c93d4d59f",
+          "job-name": "autoscaler-probe-q2u8n-1",
+          "topology.kubernetes.io/region": "us-west",
+          "topology.kubernetes.io/zone": "ucsd-sdsc"
+        },
+        "name": "autoscaler-probe-q2u8n-1-jvncm",
+        "namespace": "ihv-cenic",
+        "ownerReferences": [
+          {
+            "apiVersion": "batch/v1",
+            "blockOwnerDeletion": true,
+            "controller": true,
+            "kind": "Job",
+            "name": "autoscaler-probe-q2u8n-1",
+            "uid": "d44758ba-9533-4148-ac0e-de1c93d4d59f"
+          }
+        ],
+        "resourceVersion": "16082589535",
+        "uid": "092ef243-03c3-47cc-bbcf-578a72754dc5"
+      },
+      "spec": {
+        "activeDeadlineSeconds": 240,
+        "affinity": {
+          "nodeAffinity": {
+            "requiredDuringSchedulingIgnoredDuringExecution": {
+              "nodeSelectorTerms": [
+                {
+                  "matchExpressions": [
+                    {
+                      "key": "kubernetes.io/hostname",
+                      "operator": "In",
+                      "values": ["k8s-haosu-23.sdsc.optiputer.net"]
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        "containers": [
+          {
+            "command": [
+              "python3",
+              "/failure-code/failure-logging.pyz",
+              "--",
+              "python3",
+              "/opt/ihv/autoscaler.py"
+            ],
+            "env": [
+              {
+                "name": "POD_NAMESPACE",
+                "valueFrom": {
+                  "fieldRef": {
+                    "apiVersion": "v1",
+                    "fieldPath": "metadata.namespace"
+                  }
+                }
+              },
+              {
+                "name": "CVAT_REDIS_INMEM_HOST",
+                "value": "cvat-redis-master"
+              },
+              {
+                "name": "CVAT_REDIS_INMEM_PORT",
+                "value": "6379"
+              },
+              {
+                "name": "CVAT_REDIS_INMEM_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "key": "password",
+                    "name": "cvat-redis-secret"
+                  }
+                }
+              },
+              {
+                "name": "PERSIST_COMMAND_LOGS_ONLY",
+                "value": "1"
+              },
+              {
+                "name": "PERSIST_FAILURE_LOGS",
+                "value": "1"
+              },
+              {
+                "name": "PERSIST_LOG_MAX_BYTES",
+                "value": "1048576"
+              },
+              {
+                "name": "PERSIST_LOG_REDACT_ENV",
+                "value": "AWS_ACCESS_KEY_ID,AWS_SECRET_ACCESS_KEY,AWS_SESSION_TOKEN,CVAT_REDIS_INMEM_PASSWORD,THINGSBOARD_DEVICE_TOKEN,SENSOR_INGESTION_TOKEN,FAILURE_ALERT_AUDIT_TOKEN,SMTP_USERNAME,SMTP_PASSWORD,SLACK_WEBHOOK_URL"
+              },
+              {
+                "name": "PERSIST_HELPER_TIMEOUT_SECONDS",
+                "value": "30"
+              },
+              {
+                "name": "LOG_S3_BUCKET",
+                "value": "ihv-cenic"
+              },
+              {
+                "name": "LOG_S3_PREFIX",
+                "value": "_logs"
+              },
+              {
+                "name": "POD_NAME",
+                "valueFrom": {
+                  "fieldRef": {
+                    "apiVersion": "v1",
+                    "fieldPath": "metadata.name"
+                  }
+                }
+              },
+              {
+                "name": "AWS_ACCESS_KEY_ID",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "key": "AWS_ACCESS_KEY_ID",
+                    "name": "s3-credentials"
+                  }
+                }
+              },
+              {
+                "name": "AWS_SECRET_ACCESS_KEY",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "key": "AWS_SECRET_ACCESS_KEY",
+                    "name": "s3-credentials"
+                  }
+                }
+              },
+              {
+                "name": "LOG_S3_ENDPOINT_URL",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "key": "S3_ENDPOINT_URL",
+                    "name": "s3-credentials"
+                  }
+                }
+              },
+              {
+                "name": "SLACK_WEBHOOK_URL"
+              },
+              {
+                "name": "FAILURE_ALERT_WEBHOOK_URL"
+              },
+              {
+                "name": "FAILURE_ALERT_NOTIFICATIONS_ENABLED",
+                "value": "0"
+              },
+              {
+                "name": "SEND_FAILURE_ALERTS",
+                "value": "0"
+              },
+              {
+                "name": "FAILURE_ALERT_STATE_BACKEND",
+                "value": "file"
+              },
+              {
+                "name": "NVIDIA_VISIBLE_DEVICES",
+                "value": "void"
+              }
+            ],
+            "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:5cb177484e4b1c2d1ba28131a43461c4d25f434243b75a6691631350278a5efd",
+            "imagePullPolicy": "IfNotPresent",
+            "name": "autoscaler",
+            "resources": {
+              "limits": {
+                "cpu": "50m",
+                "ephemeral-storage": "50Gi",
+                "memory": "64Mi"
+              },
+              "requests": {
+                "cpu": "50m",
+                "ephemeral-storage": "0",
+                "memory": "64Mi"
+              }
+            },
+            "securityContext": {
+              "allowPrivilegeEscalation": false,
+              "capabilities": {
+                "drop": ["ALL"]
+              },
+              "runAsNonRoot": true,
+              "runAsUser": 1000
+            },
+            "terminationMessagePath": "/dev/termination-log",
+            "terminationMessagePolicy": "File",
+            "volumeMounts": [
+              {
+                "mountPath": "/failure-code",
+                "name": "failure-code",
+                "readOnly": true
+              },
+              {
+                "mountPath": "/tmp",
+                "name": "failure-temporary"
+              },
+              {
+                "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount",
+                "name": "kube-api-access-qmd8j",
+                "readOnly": true
+              }
+            ]
+          }
+        ],
+        "dnsPolicy": "ClusterFirst",
+        "enableServiceLinks": true,
+        "initContainers": [
+          {
+            "command": [
+              "cp",
+              "/opt/ihv-runtime/failure-logging.pyz",
+              "/failure-code/failure-logging.pyz"
+            ],
+            "env": [
+              {
+                "name": "SLACK_WEBHOOK_URL"
+              },
+              {
+                "name": "FAILURE_ALERT_WEBHOOK_URL"
+              },
+              {
+                "name": "FAILURE_ALERT_NOTIFICATIONS_ENABLED",
+                "value": "0"
+              },
+              {
+                "name": "SEND_FAILURE_ALERTS",
+                "value": "0"
+              },
+              {
+                "name": "FAILURE_ALERT_STATE_BACKEND",
+                "value": "file"
+              },
+              {
+                "name": "NVIDIA_VISIBLE_DEVICES",
+                "value": "void"
+              }
+            ],
+            "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:4b7e7e8e0c9785cddb1363e8b1734ea723643d4d7c4b9399fb5fa33d57b489a4",
+            "imagePullPolicy": "IfNotPresent",
+            "name": "install-failure-archive",
+            "resources": {
+              "limits": {
+                "cpu": "50m",
+                "ephemeral-storage": "50Gi",
+                "memory": "64Mi"
+              },
+              "requests": {
+                "cpu": "50m",
+                "ephemeral-storage": "0",
+                "memory": "64Mi"
+              }
+            },
+            "securityContext": {
+              "allowPrivilegeEscalation": false,
+              "capabilities": {
+                "drop": ["ALL"]
+              },
+              "readOnlyRootFilesystem": true,
+              "runAsGroup": 65532,
+              "runAsNonRoot": true,
+              "runAsUser": 65532
+            },
+            "terminationMessagePath": "/dev/termination-log",
+            "terminationMessagePolicy": "File",
+            "volumeMounts": [
+              {
+                "mountPath": "/failure-code",
+                "name": "failure-code"
+              },
+              {
+                "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount",
+                "name": "kube-api-access-qmd8j",
+                "readOnly": true
+              }
+            ]
+          }
+        ],
+        "nodeName": "k8s-haosu-23.sdsc.optiputer.net",
+        "nodeSelector": {
+          "topology.kubernetes.io/region": "us-west"
+        },
+        "preemptionPolicy": "PreemptLowerPriority",
+        "priority": 0,
+        "restartPolicy": "Never",
+        "schedulerName": "default-scheduler",
+        "securityContext": {
+          "seccompProfile": {
+            "type": "RuntimeDefault"
+          }
+        },
+        "serviceAccount": "cvat-import-worker-autoscaler",
+        "serviceAccountName": "cvat-import-worker-autoscaler",
+        "terminationGracePeriodSeconds": 30,
+        "tolerations": [
+          {
+            "effect": "NoExecute",
+            "key": "node.kubernetes.io/not-ready",
+            "operator": "Exists",
+            "tolerationSeconds": 300
+          },
+          {
+            "effect": "NoExecute",
+            "key": "node.kubernetes.io/unreachable",
+            "operator": "Exists",
+            "tolerationSeconds": 300
+          },
+          {
+            "effect": "PreferNoSchedule",
+            "key": "nvidia.com/gpu",
+            "operator": "Exists"
+          }
+        ],
+        "volumes": [
+          {
+            "emptyDir": {
+              "sizeLimit": "2Mi"
+            },
+            "name": "failure-code"
+          },
+          {
+            "emptyDir": {
+              "sizeLimit": "8Mi"
+            },
+            "name": "failure-temporary"
+          },
+          {
+            "name": "kube-api-access-qmd8j",
+            "projected": {
+              "defaultMode": 420,
+              "sources": [
+                {
+                  "serviceAccountToken": {
+                    "expirationSeconds": 3607,
+                    "path": "token"
+                  }
+                },
+                {
+                  "configMap": {
+                    "items": [
+                      {
+                        "key": "ca.crt",
+                        "path": "ca.crt"
+                      }
+                    ],
+                    "name": "kube-root-ca.crt"
+                  }
+                },
+                {
+                  "downwardAPI": {
+                    "items": [
+                      {
+                        "fieldRef": {
+                          "apiVersion": "v1",
+                          "fieldPath": "metadata.namespace"
+                        },
+                        "path": "namespace"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "status": {
+        "conditions": [
+          {
+            "lastProbeTime": null,
+            "lastTransitionTime": "2026-12-23T00:45:52Z",
+            "observedGeneration": 1,
+            "status": "False",
+            "type": "PodReadyToStartContainers"
+          },
+          {
+            "lastProbeTime": null,
+            "lastTransitionTime": "2026-12-23T00:45:34Z",
+            "observedGeneration": 1,
+            "reason": "PodCompleted",
+            "status": "True",
+            "type": "Initialized"
+          },
+          {
+            "lastProbeTime": null,
+            "lastTransitionTime": "2026-12-23T00:45:51Z",
+            "observedGeneration": 1,
+            "reason": "PodCompleted",
+            "status": "False",
+            "type": "Ready"
+          },
+          {
+            "lastProbeTime": null,
+            "lastTransitionTime": "2026-12-23T00:45:51Z",
+            "observedGeneration": 1,
+            "reason": "PodCompleted",
+            "status": "False",
+            "type": "ContainersReady"
+          },
+          {
+            "lastProbeTime": null,
+            "lastTransitionTime": "2026-12-23T00:45:22Z",
+            "observedGeneration": 1,
+            "status": "True",
+            "type": "PodScheduled"
+          }
+        ],
+        "containerStatuses": [
+          {
+            "allocatedResources": {
+              "cpu": "50m",
+              "ephemeral-storage": "0",
+              "memory": "64Mi"
+            },
+            "containerID": "containerd://52d075e08b214bc54cecf9736584c8ff13ab3ec647dfe93bdd352642044103e5",
+            "image": "sha256:d75e92b0266883852a3d45e335580e85dd5fab66ac0d09c879ef32af7ac870e2",
+            "imageID": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:5cb177484e4b1c2d1ba28131a43461c4d25f434243b75a6691631350278a5efd",
+            "lastState": {},
+            "name": "autoscaler",
+            "ready": false,
+            "resources": {
+              "limits": {
+                "cpu": "50m",
+                "ephemeral-storage": "50Gi",
+                "memory": "64Mi"
+              },
+              "requests": {
+                "cpu": "50m",
+                "ephemeral-storage": "0",
+                "memory": "64Mi"
+              }
+            },
+            "restartCount": 0,
+            "started": false,
+            "state": {
+              "terminated": {
+                "containerID": "containerd://52d075e08b214bc54cecf9736584c8ff13ab3ec647dfe93bdd352642044103e5",
+                "exitCode": 0,
+                "finishedAt": "2026-12-23T00:45:47Z",
+                "reason": "Completed",
+                "startedAt": "2026-12-23T00:45:36Z"
+              }
+            },
+            "user": {
+              "linux": {
+                "gid": 0,
+                "supplementalGroups": [0],
+                "uid": 1000
+              }
+            },
+            "volumeMounts": [
+              {
+                "mountPath": "/failure-code",
+                "name": "failure-code",
+                "readOnly": true,
+                "recursiveReadOnly": "Disabled"
+              },
+              {
+                "mountPath": "/tmp",
+                "name": "failure-temporary"
+              },
+              {
+                "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount",
+                "name": "kube-api-access-qmd8j",
+                "readOnly": true,
+                "recursiveReadOnly": "Disabled"
+              }
+            ]
+          }
+        ],
+        "hostIP": "67.58.63.22",
+        "hostIPs": [
+          {
+            "ip": "67.58.63.22"
+          }
+        ],
+        "initContainerStatuses": [
+          {
+            "allocatedResources": {
+              "cpu": "50m",
+              "ephemeral-storage": "0",
+              "memory": "64Mi"
+            },
+            "containerID": "containerd://6dfc82246a238b7796d7df8aaab5de6d6a6d0de866435f5ef04eb37937e9a88d",
+            "image": "sha256:8aaeebeadc8e468e76a73563be511d6f727453a5f9293fadc0854e520b210d44",
+            "imageID": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:4b7e7e8e0c9785cddb1363e8b1734ea723643d4d7c4b9399fb5fa33d57b489a4",
+            "lastState": {},
+            "name": "install-failure-archive",
+            "ready": true,
+            "resources": {
+              "limits": {
+                "cpu": "50m",
+                "ephemeral-storage": "50Gi",
+                "memory": "64Mi"
+              },
+              "requests": {
+                "cpu": "50m",
+                "ephemeral-storage": "0",
+                "memory": "64Mi"
+              }
+            },
+            "restartCount": 0,
+            "started": false,
+            "state": {
+              "terminated": {
+                "containerID": "containerd://6dfc82246a238b7796d7df8aaab5de6d6a6d0de866435f5ef04eb37937e9a88d",
+                "exitCode": 0,
+                "finishedAt": "2026-12-23T00:45:25Z",
+                "reason": "Completed",
+                "startedAt": "2026-12-23T00:45:25Z"
+              }
+            },
+            "user": {
+              "linux": {
+                "gid": 65532,
+                "supplementalGroups": [65532],
+                "uid": 65532
+              }
+            },
+            "volumeMounts": [
+              {
+                "mountPath": "/failure-code",
+                "name": "failure-code"
+              },
+              {
+                "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount",
+                "name": "kube-api-access-qmd8j",
+                "readOnly": true,
+                "recursiveReadOnly": "Disabled"
+              }
+            ]
+          }
+        ],
+        "observedGeneration": 1,
+        "phase": "Succeeded",
+        "podIP": "10.244.5.239",
+        "podIPs": [
+          {
+            "ip": "10.244.5.239"
+          },
+          {
+            "ip": "fdf0:17b3:c3ec:1f79:10:0:d:13e"
+          }
+        ],
+        "qosClass": "Guaranteed",
+        "startTime": "2026-12-23T00:45:22Z"
+      }
+    }
+  ],
+  "kind": "List",
+  "metadata": {
+    "resourceVersion": ""
+  }
+}

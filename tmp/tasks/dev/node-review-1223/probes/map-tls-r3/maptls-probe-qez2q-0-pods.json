@@ -1,0 +1,301 @@
+{
+  "apiVersion": "v1",
+  "items": [
+    {
+      "apiVersion": "v1",
+      "kind": "Pod",
+      "metadata": {
+        "annotations": {
+          "cni.projectcalico.org/containerID": "98d2ed3e49b891599d3c971b8a46d9a4d59e51f896114bf4c1fa863f14e073f6",
+          "cni.projectcalico.org/podIP": "",
+          "cni.projectcalico.org/podIPs": "",
+          "kubernetes.io/limit-ranger": "LimitRanger plugin set: ephemeral-storage request for container tls-health; ephemeral-storage limit for container tls-health",
+          "nrp.ai/username": "http://cilogon.org/serverE/users/415358"
+        },
+        "creationTimestamp": "2026-12-23T00:56:34Z",
+        "generateName": "maptls-probe-qez2q-0-",
+        "generation": 1,
+        "labels": {
+          "app": "map-postgis-tls-health",
+          "batch.kubernetes.io/controller-uid": "e71c901b-b05f-431b-8959-2f6de4800768",
+          "batch.kubernetes.io/job-name": "maptls-probe-qez2q-0",
+          "controller-uid": "e71c901b-b05f-431b-8959-2f6de4800768",
+          "job-name": "maptls-probe-qez2q-0",
+          "topology.kubernetes.io/region": "us-west",
+          "topology.kubernetes.io/zone": "ucsd-sdsc"
+        },
+        "name": "maptls-probe-qez2q-0-f9zds",
+        "namespace": "ihv-cenic",
+        "ownerReferences": [
+          {
+            "apiVersion": "batch/v1",
+            "blockOwnerDeletion": true,
+            "controller": true,
+            "kind": "Job",
+            "name": "maptls-probe-qez2q-0",
+            "uid": "e71c901b-b05f-431b-8959-2f6de4800768"
+          }
+        ],
+        "resourceVersion": "16082719464",
+        "uid": "731e2eab-2e78-416c-892c-d79bfca595be"
+      },
+      "spec": {
+        "activeDeadlineSeconds": 540,
+        "affinity": {
+          "nodeAffinity": {
+            "requiredDuringSchedulingIgnoredDuringExecution": {
+              "nodeSelectorTerms": [
+                {
+                  "matchExpressions": [
+                    {
+                      "key": "kubernetes.io/hostname",
+                      "operator": "In",
+                      "values": ["k8s-haosu-23.sdsc.optiputer.net"]
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        "automountServiceAccountToken": false,
+        "containers": [
+          {
+            "command": [
+              "python",
+              "-m",
+              "map.postgres.postgres_tls_probe",
+              "--host",
+              "map-postgis.ihv-cenic.svc",
+              "--ca-file",
+              "/tls/ca/tls.crt",
+              "--minimum-validity-days",
+              "21"
+            ],
+            "env": [
+              {
+                "name": "SLACK_WEBHOOK_URL"
+              },
+              {
+                "name": "FAILURE_ALERT_WEBHOOK_URL"
+              },
+              {
+                "name": "FAILURE_ALERT_NOTIFICATIONS_ENABLED",
+                "value": "0"
+              },
+              {
+                "name": "SEND_FAILURE_ALERTS",
+                "value": "0"
+              },
+              {
+                "name": "FAILURE_ALERT_STATE_BACKEND",
+                "value": "file"
+              },
+              {
+                "name": "NVIDIA_VISIBLE_DEVICES",
+                "value": "void"
+              }
+            ],
+            "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-postgres-tls@sha256:448188064e3bf6f0eee731d2e388179155d3bc79a86075da23415f195cf86222",
+            "imagePullPolicy": "IfNotPresent",
+            "name": "tls-health",
+            "resources": {
+              "limits": {
+                "cpu": "100m",
+                "ephemeral-storage": "50Gi",
+                "memory": "128Mi"
+              },
+              "requests": {
+                "cpu": "100m",
+                "ephemeral-storage": "0",
+                "memory": "128Mi"
+              }
+            },
+            "securityContext": {
+              "allowPrivilegeEscalation": false,
+              "capabilities": {
+                "drop": ["ALL"]
+              },
+              "readOnlyRootFilesystem": true,
+              "runAsGroup": 70,
+              "runAsNonRoot": true,
+              "runAsUser": 70
+            },
+            "terminationMessagePath": "/dev/termination-log",
+            "terminationMessagePolicy": "File",
+            "volumeMounts": [
+              {
+                "mountPath": "/tls/ca",
+                "name": "tls-ca",
+                "readOnly": true
+              }
+            ]
+          }
+        ],
+        "dnsPolicy": "ClusterFirst",
+        "enableServiceLinks": true,
+        "nodeName": "k8s-haosu-23.sdsc.optiputer.net",
+        "preemptionPolicy": "PreemptLowerPriority",
+        "priority": 0,
+        "restartPolicy": "Never",
+        "schedulerName": "default-scheduler",
+        "securityContext": {},
+        "serviceAccount": "default",
+        "serviceAccountName": "default",
+        "terminationGracePeriodSeconds": 30,
+        "tolerations": [
+          {
+            "effect": "NoExecute",
+            "key": "node.kubernetes.io/not-ready",
+            "operator": "Exists",
+            "tolerationSeconds": 300
+          },
+          {
+            "effect": "NoExecute",
+            "key": "node.kubernetes.io/unreachable",
+            "operator": "Exists",
+            "tolerationSeconds": 300
+          },
+          {
+            "effect": "PreferNoSchedule",
+            "key": "nvidia.com/gpu",
+            "operator": "Exists"
+          }
+        ],
+        "volumes": [
+          {
+            "name": "tls-ca",
+            "secret": {
+              "defaultMode": 292,
+              "items": [
+                {
+                  "key": "tls.crt",
+                  "path": "tls.crt"
+                }
+              ],
+              "secretName": "map-postgis-native-ca"
+            }
+          }
+        ]
+      },
+      "status": {
+        "conditions": [
+          {
+            "lastProbeTime": null,
+            "lastTransitionTime": "2026-12-23T00:57:37Z",
+            "observedGeneration": 1,
+            "status": "False",
+            "type": "PodReadyToStartContainers"
+          },
+          {
+            "lastProbeTime": null,
+            "lastTransitionTime": "2026-12-23T00:56:34Z",
+            "observedGeneration": 1,
+            "reason": "PodCompleted",
+            "status": "True",
+            "type": "Initialized"
+          },
+          {
+            "lastProbeTime": null,
+            "lastTransitionTime": "2026-12-23T00:57:08Z",
+            "observedGeneration": 1,
+            "reason": "PodCompleted",
+            "status": "False",
+            "type": "Ready"
+          },
+          {
+            "lastProbeTime": null,
+            "lastTransitionTime": "2026-12-23T00:57:08Z",
+            "observedGeneration": 1,
+            "reason": "PodCompleted",
+            "status": "False",
+            "type": "ContainersReady"
+          },
+          {
+            "lastProbeTime": null,
+            "lastTransitionTime": "2026-12-23T00:56:34Z",
+            "observedGeneration": 1,
+            "status": "True",
+            "type": "PodScheduled"
+          }
+        ],
+        "containerStatuses": [
+          {
+            "allocatedResources": {
+              "cpu": "100m",
+              "ephemeral-storage": "0",
+              "memory": "128Mi"
+            },
+            "containerID": "containerd://76e70321133b6e3dd5f5cf0b8b18e50b026c01da092cc2cfd3e44f4ac2a3f195",
+            "image": "sha256:64ea43dddf4ff3e5113cc1d12e86d9627f2eb62c5a5dd7ad87b932831a3ea133",
+            "imageID": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-postgres-tls@sha256:448188064e3bf6f0eee731d2e388179155d3bc79a86075da23415f195cf86222",
+            "lastState": {},
+            "name": "tls-health",
+            "ready": false,
+            "resources": {
+              "limits": {
+                "cpu": "100m",
+                "ephemeral-storage": "50Gi",
+                "memory": "128Mi"
+              },
+              "requests": {
+                "cpu": "100m",
+                "ephemeral-storage": "0",
+                "memory": "128Mi"
+              }
+            },
+            "restartCount": 0,
+            "started": false,
+            "state": {
+              "terminated": {
+                "containerID": "containerd://76e70321133b6e3dd5f5cf0b8b18e50b026c01da092cc2cfd3e44f4ac2a3f195",
+                "exitCode": 0,
+                "finishedAt": "2026-12-23T00:56:43Z",
+                "reason": "Completed",
+                "startedAt": "2026-12-23T00:56:37Z"
+              }
+            },
+            "user": {
+              "linux": {
+                "gid": 70,
+                "supplementalGroups": [70],
+                "uid": 70
+              }
+            },
+            "volumeMounts": [
+              {
+                "mountPath": "/tls/ca",
+                "name": "tls-ca",
+                "readOnly": true,
+                "recursiveReadOnly": "Disabled"
+              }
+            ]
+          }
+        ],
+        "hostIP": "67.58.63.22",
+        "hostIPs": [
+          {
+            "ip": "67.58.63.22"
+          }
+        ],
+        "observedGeneration": 1,
+        "phase": "Succeeded",
+        "podIP": "10.244.5.197",
+        "podIPs": [
+          {
+            "ip": "10.244.5.197"
+          },
+          {
+            "ip": "fdf0:17b3:c3ec:1f79:10:0:d:13c"
+          }
+        ],
+        "qosClass": "Guaranteed",
+        "startTime": "2026-12-23T00:56:34Z"
+      }
+    }
+  ],
+  "kind": "List",
+  "metadata": {
+    "resourceVersion": ""
+  }
+}

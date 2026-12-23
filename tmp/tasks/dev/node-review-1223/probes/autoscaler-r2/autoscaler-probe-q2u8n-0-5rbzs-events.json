@@ -1,0 +1,207 @@
+{
+  "apiVersion": "v1",
+  "items": [
+    {
+      "apiVersion": "v1",
+      "count": 1,
+      "eventTime": null,
+      "firstTimestamp": "2026-12-23T00:45:22Z",
+      "involvedObject": {
+        "apiVersion": "v1",
+        "fieldPath": "spec.initContainers{install-failure-archive}",
+        "kind": "Pod",
+        "name": "autoscaler-probe-q2u8n-0-5rbzs",
+        "namespace": "ihv-cenic",
+        "resourceVersion": "16082583594",
+        "uid": "7b872c6a-22ae-49f0-b756-c0a9e82aced2"
+      },
+      "kind": "Event",
+      "lastTimestamp": "2026-12-23T00:45:22Z",
+      "message": "Container image \"gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:4b7e7e8e0c9785cddb1363e8b1734ea723643d4d7c4b9399fb5fa33d57b489a4\" already present on machine and can be accessed by the pod",
+      "metadata": {
+        "creationTimestamp": "2026-12-23T00:45:22Z",
+        "name": "autoscaler-probe-q2u8n-0-5rbzs.18f3bb65d78cc835",
+        "namespace": "ihv-cenic",
+        "resourceVersion": "16082583932",
+        "uid": "d720ea60-2225-46ec-b3a6-5b2934c1f1b3"
+      },
+      "reason": "Pulled",
+      "reportingComponent": "kubelet",
+      "reportingInstance": "k8s-haosu-11.sdsc.optiputer.net",
+      "source": {
+        "component": "kubelet",
+        "host": "k8s-haosu-11.sdsc.optiputer.net"
+      },
+      "type": "Normal"
+    },
+    {
+      "apiVersion": "v1",
+      "count": 1,
+      "eventTime": null,
+      "firstTimestamp": "2026-12-23T00:45:22Z",
+      "involvedObject": {
+        "apiVersion": "v1",
+        "fieldPath": "spec.initContainers{install-failure-archive}",
+        "kind": "Pod",
+        "name": "autoscaler-probe-q2u8n-0-5rbzs",
+        "namespace": "ihv-cenic",
+        "resourceVersion": "16082583594",
+        "uid": "7b872c6a-22ae-49f0-b756-c0a9e82aced2"
+      },
+      "kind": "Event",
+      "lastTimestamp": "2026-12-23T00:45:22Z",
+      "message": "Container created",
+      "metadata": {
+        "creationTimestamp": "2026-12-23T00:45:22Z",
+        "name": "autoscaler-probe-q2u8n-0-5rbzs.18f3bb65d96bde9f",
+        "namespace": "ihv-cenic",
+        "resourceVersion": "16082583945",
+        "uid": "64222124-aa80-405f-a7ae-e1a226729336"
+      },
+      "reason": "Created",
+      "reportingComponent": "kubelet",
+      "reportingInstance": "k8s-haosu-11.sdsc.optiputer.net",
+      "source": {
+        "component": "kubelet",
+        "host": "k8s-haosu-11.sdsc.optiputer.net"
+      },
+      "type": "Normal"
+    },
+    {
+      "apiVersion": "v1",
+      "count": 1,
+      "eventTime": null,
+      "firstTimestamp": "2026-12-23T00:45:23Z",
+      "involvedObject": {
+        "apiVersion": "v1",
+        "fieldPath": "spec.initContainers{install-failure-archive}",
+        "kind": "Pod",
+        "name": "autoscaler-probe-q2u8n-0-5rbzs",
+        "namespace": "ihv-cenic",
+        "resourceVersion": "16082583594",
+        "uid": "7b872c6a-22ae-49f0-b756-c0a9e82aced2"
+      },
+      "kind": "Event",
+      "lastTimestamp": "2026-12-23T00:45:23Z",
+      "message": "Container started",
+      "metadata": {
+        "creationTimestamp": "2026-12-23T00:45:23Z",
+        "name": "autoscaler-probe-q2u8n-0-5rbzs.18f3bb6619d3ce8d",
+        "namespace": "ihv-cenic",
+        "resourceVersion": "16082584194",
+        "uid": "32d4c7c6-573b-4dd7-8eb2-e67da83f0352"
+      },
+      "reason": "Started",
+      "reportingComponent": "kubelet",
+      "reportingInstance": "k8s-haosu-11.sdsc.optiputer.net",
+      "source": {
+        "component": "kubelet",
+        "host": "k8s-haosu-11.sdsc.optiputer.net"
+      },
+      "type": "Normal"
+    },
+    {
+      "apiVersion": "v1",
+      "count": 1,
+      "eventTime": null,
+      "firstTimestamp": "2026-12-23T00:45:24Z",
+      "involvedObject": {
+        "apiVersion": "v1",
+        "fieldPath": "spec.containers{autoscaler}",
+        "kind": "Pod",
+        "name": "autoscaler-probe-q2u8n-0-5rbzs",
+        "namespace": "ihv-cenic",
+        "resourceVersion": "16082583594",
+        "uid": "7b872c6a-22ae-49f0-b756-c0a9e82aced2"
+      },
+      "kind": "Event",
+      "lastTimestamp": "2026-12-23T00:45:24Z",
+      "message": "Container image \"gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:5cb177484e4b1c2d1ba28131a43461c4d25f434243b75a6691631350278a5efd\" already present on machine and can be accessed by the pod",
+      "metadata": {
+        "creationTimestamp": "2026-12-23T00:45:24Z",
+        "name": "autoscaler-probe-q2u8n-0-5rbzs.18f3bb664324aec5",
+        "namespace": "ihv-cenic",
+        "resourceVersion": "16082584328",
+        "uid": "726efa77-3a99-4d66-a9fe-f43966fbabdd"
+      },
+      "reason": "Pulled",
+      "reportingComponent": "kubelet",
+      "reportingInstance": "k8s-haosu-11.sdsc.optiputer.net",
+      "source": {
+        "component": "kubelet",
+        "host": "k8s-haosu-11.sdsc.optiputer.net"
+      },
+      "type": "Normal"
+    },
+    {
+      "apiVersion": "v1",
+      "count": 1,
+      "eventTime": null,
+      "firstTimestamp": "2026-12-23T00:45:24Z",
+      "involvedObject": {
+        "apiVersion": "v1",
+        "fieldPath": "spec.containers{autoscaler}",
+        "kind": "Pod",
+        "name": "autoscaler-probe-q2u8n-0-5rbzs",
+        "namespace": "ihv-cenic",
+        "resourceVersion": "16082583594",
+        "uid": "7b872c6a-22ae-49f0-b756-c0a9e82aced2"
+      },
+      "kind": "Event",
+      "lastTimestamp": "2026-12-23T00:45:24Z",
+      "message": "Container created",
+      "metadata": {
+        "creationTimestamp": "2026-12-23T00:45:24Z",
+        "name": "autoscaler-probe-q2u8n-0-5rbzs.18f3bb6646860db7",
+        "namespace": "ihv-cenic",
+        "resourceVersion": "16082584342",
+        "uid": "a4eae3bb-bed0-4272-9746-3a7fafff4fe5"
+      },
+      "reason": "Created",
+      "reportingComponent": "kubelet",
+      "reportingInstance": "k8s-haosu-11.sdsc.optiputer.net",
+      "source": {
+        "component": "kubelet",
+        "host": "k8s-haosu-11.sdsc.optiputer.net"
+      },
+      "type": "Normal"
+    },
+    {
+      "apiVersion": "v1",
+      "count": 1,
+      "eventTime": null,
+      "firstTimestamp": "2026-12-23T00:45:25Z",
+      "involvedObject": {
+        "apiVersion": "v1",
+        "fieldPath": "spec.containers{autoscaler}",
+        "kind": "Pod",
+        "name": "autoscaler-probe-q2u8n-0-5rbzs",
+        "namespace": "ihv-cenic",
+        "resourceVersion": "16082583594",
+        "uid": "7b872c6a-22ae-49f0-b756-c0a9e82aced2"
+      },
+      "kind": "Event",
+      "lastTimestamp": "2026-12-23T00:45:25Z",
+      "message": "Container started",
+      "metadata": {
+        "creationTimestamp": "2026-12-23T00:45:25Z",
+        "name": "autoscaler-probe-q2u8n-0-5rbzs.18f3bb6678ac1546",
+        "namespace": "ihv-cenic",
+        "resourceVersion": "16082584527",
+        "uid": "af5033ee-6e81-4626-84c3-863a03d0bf22"
+      },
+      "reason": "Started",
+      "reportingComponent": "kubelet",
+      "reportingInstance": "k8s-haosu-11.sdsc.optiputer.net",
+      "source": {
+        "component": "kubelet",
+        "host": "k8s-haosu-11.sdsc.optiputer.net"
+      },
+      "type": "Normal"
+    }
+  ],
+  "kind": "List",
+  "metadata": {
+    "resourceVersion": ""
+  }
+}

@@ -554,29 +554,21 @@ done.
   for diagnostics. Keep each hold until its workload passes. Track exact CronJob ownership when
   qualifying natural runs.
   [Reviewer and ownership audit](tmp/tasks/dev/cron-integrity-2330-20261126-KHDsmC/README.md#cronjob-ownership)
-  Wait: the December 23, 25, 26, and 29 reviews in the subtasks.
-  - [WAIT] Recheck `hcc-chase-shor-c4709`. On December 19 it had 14 not-Ready minutes in seven
-    days, the last at 14:19 UTC on December 18.
-    [December 19 review](tmp/tasks/dev/node-review-1219/README.md) Wait: December 23, when the
-    December 16 minutes leave the window.
-  - [WAIT] Review the five other records kept on December 16. `k8s-haosu-23` was not Ready at
-    01:13 UTC on December 20, had a `disk-pressure` taint from 01:15 to 01:19, and stalled an
-    email bridge run. A pinned copy passed there at 04:33.
-    [Recheck](tmp/tasks/dev/alert-audit-1219/README.md#recheck-at-0426-on-december-20) Wait:
-    their review date, December 23.
-  - [WAIT] Recheck `k8s-haosu-09.sdsc.optiputer.net`. At 07:23 UTC on December 20 an email
-    bridge init container there took 5 minutes, and the kubelet could not stop the bridge
-    container after its Job deadline. The Pod blocked the CronJob until we force-deleted it at
-    07:40. The node was Ready, and it has no registry record.
-    [Stall](tmp/tasks/dev/alert-audit-1219/README.md#email-bridge-stall-at-0723-on-december-20)
-    At 08:47 UTC the kubelet of `k8s-haosu-05` reported a passed email bridge run only after
-    its Pod deadline, so the run failed.
-    [Check](tmp/tasks/dev/alert-check-1220-1414/README.md#email-bridge-on-k8s-haosu-05) Wait: a
-    second fault there, or the December 23 review.
-  - [WAIT] Recheck `nrp-01.laccd.edu`. On December 20 it had 8 not-Ready minutes in seven days,
-    the last at 03:54 UTC on December 20.
-    [December 20 review](tmp/tasks/dev/node-review-1220/README.md) Wait: 03:54 UTC on December
-    23, 72 hours after that minute.
+  Wait: the December 25, 26, 29, and 30 reviews in the subtasks.
+  - [x] Review the seven records due December 23. `k8s-haosu-11` left the registry after three
+        rounds of pinned autoscaler copies passed. On `k8s-haosu-23` the kubelet could not stop
+        one copy's Pod sandbox, so it keeps its three holds. Five `unstable` records had
+        not-Ready minutes in the last 72 hours and stay.
+        [Review](tmp/tasks/dev/node-review-1223/README.md)
+  - [x] `k8s-haosu-09` has the `unstable` class since December 22, which the email bridge
+        avoids. Its review is on December 25 with the December 18 records.
+  - [WAIT] Apply `vision/cvat/k8s/cvat-import-worker-autoscaler.yaml` from `HEAD`, so the
+    autoscaler can use `k8s-haosu-11`. Until then it keeps the older list. Wait: our approval.
+  - [WAIT] Review the six records kept on December 23 on their dates: `hcc-chase-shor-c4709`,
+    `hcc-nrp-sec-c1109`, and `nrp-01.laccd.edu` after 17:32 UTC on December 25, `prp-gpu-2` on
+    December 26, `k8s-haosu-12` on December 29, and the three holds of `k8s-haosu-23` on
+    December 30. [Dates](tmp/tasks/dev/node-review-1223/README.md#time-rule) Wait: their review
+    dates.
   - [WAIT] Recheck `patternlab.calit2.optiputer.net` with pinned probes of the archive dead-man
     and CVAT autoscaler. From 22:45 UTC on December 19 it could not pull the 17 MiB failure
     runtime image, and probes of both failed the same pull after 10 minutes. Its record moved
