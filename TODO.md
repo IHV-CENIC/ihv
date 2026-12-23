@@ -109,13 +109,6 @@ done.
         `--keep PATH` keeps more paths. On December 23 the scripts held 16.7 MiB, and the data
         beside them 615 MiB. We review the default when the promotion item is done.
 
-- [ ] Make the Vitest test "reads the form window, shares its settings, and charts every alias
-      without a focus" in `map/frontend/test/components/SensorHistoryDialog.test.tsx` wait for
-      `onChartDevices`. On December 23 it failed at line 291 in job 214019 of pipeline 99743,
-      and the retry passed. The component calls `onChartDevices` in an effect, and the test
-      reads the call right after a `findBy` query. It passed 56 local runs.
-      [Race](tmp/tasks/map/sensor-history-vitest-race-1223/README.md)
-
 - [WAIT] Mirror the whole `ihv-cenic` bucket outside the West Ceph cluster, in the private,
   versioned East bucket `ihv-cenic-mirror`. The CronJob `s3-bucket-mirror-east` copies without
   deletes and checks every West object. The seed Job `s3-bucket-mirror-east-seed` started at
