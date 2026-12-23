@@ -59,14 +59,12 @@ done.
 
 ### Priority
 
-<!-- working-on: Stop tmp/ from filling up -->
-
-- [/] Stop `tmp/` from filling up. Audit the tracked and untracked files in `tmp/` and in the
-  session scratchpads. Untrack the task records and artifacts, as
-  [dev/TEMPORARY_FILES.md](dev/TEMPORARY_FILES.md) says. Move reusable code to its owner. Make
-  parameterized tools and project skills for the scripts and procedures that we rebuilt in many
-  tasks. Delete stale content only with our approval.
-  [Audit](tmp/tasks/dev/tmp-audit-1222/README.md)
+- [x] Stop `tmp/` from filling up. Audit the tracked and untracked files in `tmp/` and in the
+      session scratchpads. Untrack the task records and artifacts, as
+      [dev/TEMPORARY_FILES.md](dev/TEMPORARY_FILES.md) says. Move reusable code to its owner.
+      Make parameterized tools and project skills for the scripts and procedures that we
+      rebuilt in many tasks. Delete stale content only with our approval.
+      [Audit](tmp/tasks/dev/tmp-audit-1222/README.md)
   - [x] Add `python3 -m dev.tools.shared_commit`, which commits our own changes from a private
         index. From December 2 to 22, seven sessions ran its Git steps by hand about 700 times
         and wrote about 2,000 inline scripts to edit `TODO.md` and `CHANGELOG.md`.
@@ -84,11 +82,6 @@ done.
         the first failed check. On December 22 it found 433 active, 5 media, 333 cited, 459
         history, and 458 stale units. Its plan held 11,942 entries and 5.58 GiB.
         [Report](tmp/tasks/dev/tmp-audit-1222/evidence/tmp-audit-report.md)
-  - [ ] Split `dev/tools/tmp_audit.py` by role: walk, names, Git checks, plan, and apply. Give
-        the results of apply a type, keep the facts of a path in one type, and use one name for
-        note folders. Name the remote or the branch of each copy that stays, and tell a
-        submodule from a linked worktree.
-        [Review](tmp/tasks/dev/tmp-audit-1222/README.md#review-of-december-22)
   - [x] Add project skills for the procedures that sessions rebuilt.
         [.claude/skills/land/SKILL.md](.claude/skills/land/SKILL.md) lands a change in this
         checkout: a private-index commit, a check of the commit, the push, the pipeline, and
@@ -96,7 +89,18 @@ done.
   - [x] Write down our rules for deleting data, by a tool or by hand, in
         [storage/README.md](storage/README.md#deleting-data). The checks before we delete a
         worktree or a clone are in [GIT.md](GIT.md#remove-a-worktree-or-a-clone).
-  - [ ] Delete the stale content that we approve.
+  - [x] Delete the stale content that we approve. On December 23 we approved the plan without
+        the map outputs and without the entries that hold scripts. Apply deleted 9,904 entries
+        and 1.22 GiB in two runs. The first run stopped after 139 entries, because a script
+        that the plan kept named a planned file.
+        [Deletion](tmp/tasks/dev/tmp-audit-1222/README.md#deletion-of-december-23)
+
+- [ ] Split `dev/tools/tmp_audit.py` by role: walk, names, Git checks, plan, and apply. Give
+      the results of apply a type, keep the facts of a path in one type, and use one name for
+      note folders. Name the remote or the branch of each copy that stays, and tell a submodule
+      from a linked worktree. Add a plan option that keeps the entries with scripts, and that
+      reads the names against that narrower plan.
+      [Review](tmp/tasks/dev/tmp-audit-1222/README.md#review-of-december-22)
 
 - [WAIT] Mirror the whole `ihv-cenic` bucket outside the West Ceph cluster, in the private,
   versioned East bucket `ihv-cenic-mirror`. The CronJob `s3-bucket-mirror-east` copies without
@@ -1008,8 +1012,8 @@ done.
 - [WAIT] Weekly: run
   `python3 -m dev.tools.tmp_audit --include-scratchpads --plan tmp/cleanup-plan.json`. Move the
   code that a second task copied to its owner. Ask us to approve the plan, then apply it, as
-  [dev/TEMPORARY_FILES.md](dev/TEMPORARY_FILES.md#cleanup) says. Wait: the first approved plan,
-  in the priority task `Stop tmp/ from filling up`.
+  [dev/TEMPORARY_FILES.md](dev/TEMPORARY_FILES.md#cleanup) says. Wait: the next run, about
+  December 29, 2026.
 
 - [WAIT] Recover the full SRT sidecars of B-North clip 0005 from July 23,
   `DJI_20260723141823_0005_{D,F}_point187.SRT`. Both copies in

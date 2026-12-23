@@ -2,6 +2,11 @@
 
 ## 2026-12-23
 
+- Deleted 9,904 stale entries and 1.22 GiB from `tmp/` with `python3 -m dev.tools.tmp_audit`,
+  in two approved plans. The plans kept the capture-like files, three large map outputs, and
+  each entry that holds a script. The first run stopped after 139 entries, because a kept
+  script named a planned file. Of 458 stale units, 106 remain.
+  [Deletion](tmp/tasks/dev/tmp-audit-1222/README.md#deletion-of-december-23)
 - The COG coverage screen of production publishing now passes a block at 90% valid pixels
   inside its outline, down from 99%. Of the 23 public block maps with a measured coverage, 14
   reach 90% and 3 reach 99%. A same-day product that combines partial sets can now publish. Cd
