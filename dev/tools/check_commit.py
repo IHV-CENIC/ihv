@@ -36,6 +36,11 @@ import time
 SOCKET_LIMIT = 103
 SOCKET_TAIL = "/tmp/ihv-pg-xxxxxxxx/.s.PGSQL.5432"
 ENVIRONMENT_NAMES = (".venv", "node_modules")
+# Variables of an outer make. With them a target runs as a sub-make, which prints directory
+# lines, and an outer ``make -n`` would make each check a dry run that passes.
+MAKE_VARIABLES = frozenset(
+    {"MAKEFLAGS", "MFLAGS", "GNUMAKEFLAGS", "MAKELEVEL", "MAKEOVERRIDES"}
+)
 
 
 class SetupError(Exception):
@@ -43,15 +48,23 @@ class SetupError(Exception):
 
 
 def clean_environment() -> dict[str, str]:
-    """Return our environment without the repository variables of Git.
+    """Return our environment without the repository variables of Git and of an outer make.
 
-    ``git rev-parse --local-env-vars`` names them. A private index commit sets
+    ``git rev-parse --local-env-vars`` names the Git variables. A private index commit sets
     ``GIT_INDEX_FILE``, and a target that runs Git would read that index instead of its own.
+    Without ``MAKE_VARIABLES``, each target runs as a top-level make, also when a make target
+    starts the check, as ``make test`` does in CI.
     """
 
-    names = subprocess.run(
-        ["git", "rev-parse", "--local-env-vars"], capture_output=True, text=True, check=True
-    ).stdout.split()
+    names = set(
+        subprocess.run(
+            ["git", "rev-parse", "--local-env-vars"],
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.split()
+    )
+    names |= MAKE_VARIABLES
     return {key: value for key, value in os.environ.items() if key not in names}
 
 

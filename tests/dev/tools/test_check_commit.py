@@ -140,6 +140,20 @@ def test_a_private_index_does_not_reach_the_targets(
     assert lines[0].endswith(" clean")
 
 
+def test_the_flags_of_an_outer_make_do_not_reach_the_targets(
+    repo: Path, base: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A check that a make target starts runs each target as a top-level make."""
+
+    monkeypatch.setenv("MAKEFLAGS", "nw")
+    monkeypatch.setenv("MAKELEVEL", "1")
+
+    status, lines = run(repo, base, tmp_path, "show")
+
+    assert status == 0
+    assert lines[0].endswith(" committed")
+
+
 def test_a_long_worktree_path_stops_before_any_change(repo: Path, tmp_path: Path) -> None:
     """A base folder too long for the PostgreSQL test socket stops the check with a reason."""
 

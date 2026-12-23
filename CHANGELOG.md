@@ -73,8 +73,8 @@
 - `python3 -m dev.tools.check_commit` runs make targets, such as `lint` and `test`, on a clean
   worktree of one commit. So an untracked file or an edit of another session cannot make a
   check pass. It links the `.venv` and `node_modules` folders of the checkout into the
-  worktree, and writes each log below `tmp/check-commit/`.
-  [Before a push](GIT.md#before-a-push)
+  worktree, and writes each log below `tmp/check-commit/`. Each target runs as a top-level
+  make, so the flags of an outer make do not reach it. [Before a push](GIT.md#before-a-push)
 - `python3 -m dev.tools.tmp_audit` sorts `tmp/` into five classes: active, media, cited,
   history, and stale. It also reports the age of each session scratchpad. Names in tracked
   files other than a CHANGELOG, in memory notes, and in kept records make a unit cited. The
