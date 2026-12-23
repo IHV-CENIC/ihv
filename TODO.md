@@ -95,12 +95,19 @@ done.
         that the plan kept named a planned file.
         [Deletion](tmp/tasks/dev/tmp-audit-1222/README.md#deletion-of-december-23)
 
-- [ ] Split `dev/tools/tmp_audit.py` by role: walk, names, Git checks, plan, and apply. Give
-      the results of apply a type, keep the facts of a path in one type, and use one name for
-      note folders. Name the remote or the branch of each copy that stays, and tell a submodule
-      from a linked worktree. Add a plan option that keeps the entries with scripts, and that
-      reads the names against that narrower plan.
+- [ ] Split `dev/tools/tmp_audit.py` into the package `dev/tools/tmp_audit/`, then make the
+      plan keep scripts by default. Finish both before the weekly run of December 29. We chose
+      this order and shape on December 23.
       [Review](tmp/tasks/dev/tmp-audit-1222/README.md#review-of-december-22)
+  - [ ] Split the module by role into `walk`, `names`, `gitcheck`, `plan`, and `apply`, and
+        keep `python3 -m dev.tools.tmp_audit`. Give the results of apply a type, keep the facts
+        of a path in one type, and use one name for note folders. Name the remote or the branch
+        of each copy that stays, and tell a submodule from a linked worktree.
+  - [ ] Keep scripts by default. In a planned folder, the plan keeps each script and the
+        Markdown files beside it, and lists the other files. Then it drops each entry that a
+        kept file names, until no entry changes. `--include-scripts` turns this off, and
+        `--keep PATH` keeps more paths. On December 23 the scripts held 16.7 MiB, and the data
+        beside them 615 MiB. We review the default when the promotion item is done.
 
 - [WAIT] Mirror the whole `ihv-cenic` bucket outside the West Ceph cluster, in the private,
   versioned East bucket `ihv-cenic-mirror`. The CronJob `s3-bucket-mirror-east` copies without
@@ -896,39 +903,49 @@ done.
       and the hook, and a Makefile test pins both lists.
       [Record](tmp/tasks/dev/test-audit-1220/README.md#other-findings)
 
-- [ ] Promote the scripts that tasks rebuilt to owner tools, with parameters and tests, in this
-      order. A project skill can point at a tool only after it exists. The Splat, map, and
-      Label Studio tools are in [splat/TODO.md](splat/TODO.md), [map/TODO.md](map/TODO.md), and
+- [ ] Promote the scripts that tasks rebuilt to owner tools, with parameters and tests. Work in
+      slices: add the tools of one skill, write that skill, then start the next slice. A
+      project skill can point at a tool only after it exists. We chose this order on
+      December 23. The Splat, map, and Label Studio tools are in
+      [splat/TODO.md](splat/TODO.md), [map/TODO.md](map/TODO.md), and
       [vision/TODO.md](vision/TODO.md).
       [Survey](tmp/tasks/dev/tmp-audit-1222/README.md#code-to-promote)
-  - [ ] Add `k8s/jobs/follow_job.py` on a shared `k8s/jobs/job_evidence.py`. It follows a Job
-        and saves its logs and events before NRP deletes the Pods. It replaces 73 Job watchers.
-  - [ ] Add `k8s/dev/apply_committed.py`, which applies a manifest from `HEAD`. Fix the three
-        scripts that apply working files: `k8s/jobs/apply_keeping_suspend.sh` (lines 41 and
-        42), `k8s/failure_logging/apply_restart_failure_logging_manifests.sh` (lines 45, 49,
-        and 51), and `k8s/nodes/publish_node_exclusions.sh`.
-  - [ ] Add `k8s/images/rollout_pin.py` for staged image rollouts and their first-run watches.
-        It replaces 10 rollout kits.
-  - [ ] Add `native_probe --image`, `qualify_runtime.py`, and `RUNTIME_IMAGE` in the
-        validation. They replace 112 files in 21 failure-runtime kits.
-  - [ ] Add `cluster_node_exclusions record`, `review_time_rule --state`, and
+  - [ ] Node review: add `cluster_node_exclusions record`, `review_time_rule --state`, and
         `sync_live_lists.py` before the node reviews of December 25 to January 2. They replace
         57 node-review files.
-  - [ ] Add `dev/tools/pipeline.py` to wait for a pipeline, trace a failed job, and print the
-        image digests. It replaces 17 pipeline watchers.
-  - [ ] Fix the guide of `k8s/diagnostics/prometheus_query.py` and add `--via-pod`. It replaces
-        750 query files and 301 raw `curl` calls.
-  - [ ] Add `k8s/dev/health_snapshot.py`. It replaces 5 `health.sh` and 6 identical
+  - [ ] Write the project skill `node-review`.
+  - [ ] Jobs: add `k8s/jobs/follow_job.py` on a shared `k8s/jobs/job_evidence.py`. It follows a
+        Job and saves its logs and events before NRP deletes the Pods. It replaces 73 Job
+        watchers.
+  - [ ] Jobs: add `k8s/jobs/reader_pod.py`. It replaces 70 sleeping-Pod manifests.
+  - [ ] Jobs: add `k8s/jobs/derived_job.py` and the WAL-G drill renderer in
+        `storage/recovery/walg`, for restore drills and health probes.
+  - [ ] Write the project skill `run-job`.
+  - [ ] Rollouts: add `k8s/dev/apply_committed.py`, which applies a manifest from `HEAD`. Reuse
+        the commit reader of `k8s/images/apply_image_pin.py`. Fix the three scripts that apply
+        working files: `k8s/jobs/apply_keeping_suspend.sh` (lines 41 and 42),
+        `k8s/failure_logging/apply_restart_failure_logging_manifests.sh` (lines 45, 49, and
+        51), and `k8s/nodes/publish_node_exclusions.sh`.
+  - [ ] Rollouts: add the staged order and the first-run watch of an image rollout, on
+        `follow_job.py`. Since December 23, `k8s/images/apply_image_pin.py` applies the pins.
+        Together they replace 10 rollout kits.
+  - [ ] Rollouts: add `dev/tools/pipeline.py` to wait for a pipeline, trace a failed job, and
+        print the image digests. It replaces 17 pipeline watchers.
+  - [ ] Rollouts: add `k8s/images/verify_image.py`. It replaces 96 new-image smoke Jobs.
+  - [ ] Rollouts: add `native_probe --image`, `qualify_runtime.py`, and `RUNTIME_IMAGE` in the
+        validation. They replace 112 files in 21 failure-runtime kits.
+  - [ ] Write the project skill `rollout`.
+  - [ ] Alerts: fix the guide of `k8s/diagnostics/prometheus_query.py` and add `--via-pod`. It
+        replaces 750 query files and 301 raw `curl` calls.
+  - [ ] Alerts: add `k8s/dev/health_snapshot.py`. It replaces 5 `health.sh` and 6 identical
         `failed_detail.sh` scripts.
-  - [ ] Add `k8s/failure_logging/read_bundle.py` and a committed readback Pod. They replace 99
-        bundle readers and 66 readback Pods.
-  - [ ] Add `storage/recovery/protection/claim_archive.py`. It replaces 55 claim-archive files.
-  - [ ] Add `k8s/jobs/derived_job.py` and the WAL-G drill renderer in `storage/recovery/walg`,
-        for restore drills and health probes.
-  - [ ] Add `k8s/images/verify_image.py`. It replaces 96 new-image smoke Jobs.
-  - [ ] Add `k8s/jobs/reader_pod.py`. It replaces 70 sleeping-Pod manifests.
-  - [ ] Write the project skills `run-job`, `alert-audit`, `node-review`, `rollout`, and
-        `s3-read` after their tools, then `splat-release` and `gpu-trial`.
+  - [ ] Alerts: add `k8s/failure_logging/read_bundle.py` and a committed readback Pod. They
+        replace 99 bundle readers and 66 readback Pods.
+  - [ ] Write the project skill `alert-audit`.
+  - [ ] Storage: add `storage/recovery/protection/claim_archive.py`. It replaces 55
+        claim-archive files.
+  - [ ] Write the project skill `s3-read`.
+  - [ ] Write the project skills `splat-release` and `gpu-trial` after their area tools.
 
 ### Maintenance
 
