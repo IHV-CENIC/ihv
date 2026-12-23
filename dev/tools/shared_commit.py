@@ -18,12 +18,11 @@ of that procedure, so no session writes its own copy of it:
 6. Write the tree, make the commit with ``OLD`` as its parent, and move the branch from
    ``OLD`` to the commit with a compare-and-swap. When another session moved the branch first,
    stop. Running the command again builds the commit on the new branch head.
-7. In the shared index, update only the committed paths whose entry still equals ``OLD``.
-   An entry that another session staged stays, and the command names it. An entry that holds
-   the file of an earlier commit, and differs from the working file, is stale: a commit that
-   skipped this step left it. It moves to the new commit, because a plain ``git commit``
-   would revert the file. A deliberate revert keeps the working file equal to its entry, so
-   it stays.
+7. In the shared index, update each committed path whose entry still equals ``OLD``, and move
+   each stale entry. An entry that another session staged stays, and the command names it. A
+   stale entry holds the file of an earlier commit and differs from the working file. A commit
+   that skipped this step leaves one, and a plain ``git commit`` would revert the file with
+   it. A deliberate revert keeps the working file equal to its entry, so it stays.
 
 Run it from the repository root, for example::
 
@@ -433,30 +432,36 @@ def earlier_blobs(shared: Git, old: str, path: str) -> set[str]:
     return blobs - {NULL_SHA}
 
 
-def is_stale(shared: Git, old: str, path: str, sha: str) -> bool:
-    """Return whether a shared entry of ``path`` is a leftover of an earlier commit.
+def is_stale(shared: Git, old: str, path: str, blob: str) -> bool:
+    """Return whether a shared entry of ``path`` is stale.
+
+    A stale entry holds an earlier version of the path and differs from the working file. A
+    failed read gives ``False``, so the entry stays and the other paths still refresh.
 
     Args:
         shared: Runner of the shared checkout.
         old: Branch commit before our commit.
         path: Repository path.
-        sha: Blob of the shared entry.
+        blob: Blob of the shared entry.
 
     Returns:
-        ``True`` when the blob is an earlier version of the path and differs from the
-        working file.
+        ``True`` when the entry is stale.
     """
 
     working = shared.root / path
-    if working.is_file() and shared.run("hash-object", "--", path).strip() == sha:
+    try:
+        if working.is_file() and shared.run("hash-object", "--", path).strip() == blob:
+            return False
+        return blob in earlier_blobs(shared, old, path)
+    except RequestError:
         return False
-    return sha in earlier_blobs(shared, old, path)
 
 
 def refresh_shared_index(shared: Git, old: str, new: str) -> tuple[list[str], list[str]]:
     """Move the entries of the committed paths in the shared index to the new commit.
 
-    An entry moves when it equals ``OLD``, or when ``is_stale`` finds it a leftover.
+    An entry moves when it equals ``OLD``, or when ``is_stale`` finds it stale. A conflict
+    and a mode change of the ``OLD`` blob are staged work of another session, so they stay.
 
     Returns:
         The committed paths whose shared entry another session staged, which stay
@@ -486,6 +491,7 @@ def refresh_shared_index(shared: Git, old: str, new: str) -> tuple[list[str], li
             if (
                 entry is None
                 or entry[0] == "conflict"
+                or entry[1] == old_sha
                 or not is_stale(shared, old, path, entry[1])
             ):
                 kept.append(path)

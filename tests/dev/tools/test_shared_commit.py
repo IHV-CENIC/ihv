@@ -181,6 +181,49 @@ def test_says_nothing_of_an_entry_that_already_holds_the_commit(
     assert "moved the stale entry" not in output
 
 
+def test_keeps_a_mode_change_that_another_session_staged(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A staged mode change of the committed file is work of another session, so it stays."""
+
+    git(repo, "update-index", "--chmod=+x", "code.py")
+    (repo / "code.py").write_text("print('ours')\n", encoding="utf-8")
+
+    assert run(repo, "--path", "code.py") == 0
+
+    assert git(repo, "ls-files", "-s", "code.py").split()[0] == "100755"
+    assert "kept the entry that another session staged for code.py" in capsys.readouterr().out
+
+
+def test_a_failed_history_read_keeps_the_entry(
+    repo: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A Git read that fails after the branch moved keeps that entry, and the commit stands."""
+
+    base_blob = git(repo, "ls-files", "-s", "TODO.md").split()[1]
+    second = TODO_TEXT.replace("keep", "keep, second")
+    (repo / "TODO.md").write_text(second, encoding="utf-8")
+    git(repo, "commit", "-q", "-am", "second")
+    git(repo, "update-index", "--cacheinfo", f"100644,{base_blob},TODO.md")
+    (repo / "TODO.md").write_text(
+        second.replace("- [ ] first item", "- [x] first item, ours"), encoding="utf-8"
+    )
+
+    def fail(*_args: object) -> set[str]:
+        """Fail as a Git read that a filter or a permission stops."""
+
+        raise shared_commit.RequestError("git log: failed")
+
+    monkeypatch.setattr(shared_commit, "earlier_blobs", fail)
+
+    assert run(repo, "--hunks", "TODO.md=first item, ours") == 0
+
+    assert git(repo, "ls-files", "-s", "TODO.md").split()[1] == base_blob
+    output = capsys.readouterr().out
+    assert "kept the entry that another session staged for TODO.md" in output
+    assert "committed" in output
+
+
 def test_untrack_keeps_the_working_files(repo: Path) -> None:
     """Untracking removes paths from the commit and the shared index, not from the disk."""
 

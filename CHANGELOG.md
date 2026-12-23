@@ -12,7 +12,8 @@
   holds the file of an earlier commit and differs from the working file. A commit that skipped
   the refresh leaves one, and a plain `git commit` then reverts the file. On December 23 such
   entries held the `TODO.md` and `CHANGELOG.md` of commit `8a2984df8`. The command prints each
-  move. An entry that already holds our commit gives no warning.
+  move. An entry that already holds our commit gives no warning. A staged mode change, and an
+  entry whose history read fails, stay.
   [Record](tmp/tasks/dev/shared-commit-stale-index-1223/README.md)
 
 - `python -m k8s.jobs.follow_job --job JOB --out DIR` follows a Job to its end and saves its

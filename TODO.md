@@ -128,11 +128,12 @@ done.
 
 - [x] Move a stale shared index entry forward in `dev/tools/shared_commit.py`. Since 03:04 UTC
       on December 23 the shared index held the `TODO.md` and `CHANGELOG.md` of commit
-      `8a2984df8`, so a plain `git commit` would have reverted both files. We set both entries
-      to HEAD. Now `refresh_shared_index` moves an entry of a committed path forward when it
-      holds the file of one of the last 1,000 commits that changed the path and differs from
-      the working file. It prints each move. A revert staged with its working file stays. 21
-      tests pass. [Record](tmp/tasks/dev/shared-commit-stale-index-1223/README.md)
+      `8a2984df8`. A plain `git commit` would have reverted both files. We set both entries to
+      HEAD. Now `refresh_shared_index` moves a stale entry of a committed path to the new
+      commit. A stale entry holds the file of one of the last 1,000 commits that changed the
+      path, and differs from the working file. The command prints each move. A revert staged
+      with its working file stays, and so does a staged mode change. 23 tests pass.
+      [Record](tmp/tasks/dev/shared-commit-stale-index-1223/README.md)
 
 - [WAIT] Mirror the whole `ihv-cenic` bucket outside the West Ceph cluster, in the private,
   versioned East bucket `ihv-cenic-mirror`. The CronJob `s3-bucket-mirror-east` copies without
