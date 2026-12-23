@@ -751,19 +751,24 @@ done.
       job, find each home shot and set its panel tag. Then leave home shots out of the source
       selection for single and joint sets, and count them in the published sets.
 
-- [WAIT] Calibrate our multispectral maps to reflectance. Wait: the reflectance of our panel
-  per band, from its model or certificate. The ArUco marker gives no serial and no values. With
-  `--radiometric-calibration camera`, ODM divides each photo by the M3M sunlight reading
-  (`Camera:Irradiance`, which the M3M also writes as `drone-dji:Irradiance`). The sunlight
-  sensor gives a relative calibration only, and DJI publishes no absolute constant. Our maps
-  thus hold values in proportion to reflectance. Over vine rows the NIR median is 0.047 to
-  0.057 in three maps, and true reflectance there is near 0.4. On December 22 we chose to keep
-  the sunlight correction and to set the scale from the panel. ODM 3.6.2 in our image read the
+- [WAIT] Calibrate our multispectral maps to reflectance. Wait: the type of our panel (1 to 4),
+  from its cover or the QR code inside it. We own one panel, a Sentera 6X Calibrated
+  Reflectance Panel.
+  [Sentera](https://support.senterasensors.com/home/sentera-calibrated-reflectance-panel/sentera-calibrated-reflectance-panel/specifications-and-coefficients)
+  lists its reflectance at 560, 650, 730, and 860 nm, the M3M band centres. The four types
+  reflect 0.0978 to 0.1096. With `--radiometric-calibration camera`, ODM divides each photo by
+  the M3M sunlight reading (`Camera:Irradiance`, which the M3M also writes as
+  `drone-dji:Irradiance`). The sunlight sensor gives a relative calibration only, and DJI
+  publishes no absolute constant. Our maps thus hold values in proportion to reflectance. Over
+  vine rows the NIR median is 0.047 to 0.057 in three maps. On December 22 we chose to keep the
+  sunlight correction and to set the scale from the panel. ODM 3.6.2 in our image read the
   first Cd 2025-12-17 `_011` home shot. On the panel it gives G 0.0206, R 0.0200, RE 0.0225,
-  and NIR 0.0257, with a spread of 2.6% to 4.2%. The cover crop around it is 2.9 times brighter
-  than the panel in NIR, so the panel reflects about 15% to 20%. Next: for each flight, divide
-  the panel reflectance by the ODM panel value to get a factor per band, and multiply each band
-  of the map by it. Then check the factors across flights.
+  and NIR 0.0257, with a spread of 2.6% to 4.2%. For Type 4 the factors are G 5.08, R 5.17, RE
+  4.54, and NIR 3.96. The other types change them by 5% at most. The cover crop around the
+  panel then reads NIR 0.29 and R 0.043, and its NDVI drops from 0.80 to between 0.74 and 0.75
+  for all four types. A factor per band scales a map of one flight after ODM. A map of several
+  flights needs a rerun with the factor on each photo, unless the factors agree across flights.
+  Next: measure the panel shots of other flights and compare their factors.
 
 - [WAIT] Check every public derived raster for bent rows and enclosed holes, and rerun the maps
   that fail with the pose recipe. `sweep.py` measures the row direction per block in 30 m tiles
