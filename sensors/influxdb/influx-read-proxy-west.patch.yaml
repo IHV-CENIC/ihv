@@ -1,3 +1,4 @@
+# parity-source: Deployment nrp-thingsboard/influx-read-proxy
 # Apply with kubectl patch deployment influx-read-proxy --type=strategic --patch-file.
 # The full Deployment is not in the repo. This patch holds its placement and its nginx image.
 spec:

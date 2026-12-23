@@ -322,3 +322,40 @@ def test_each_parity_acknowledgement_has_a_reason_and_a_review_date() -> None:
         assert entry["reason"], entry
         date.fromisoformat(entry["review"])
         assert {"object", "detail"} <= set(entry), entry
+
+
+def test_a_marked_patch_file_is_the_repo_source_of_its_workload(tmp_path: Path) -> None:
+    """A patch has no kind or name, so its ``parity-source`` comment names the workload."""
+    root = tmp_path / "ihv"
+    (root / "k8s").mkdir(parents=True)
+    _git(root, "init", "-q")
+    (root / "k8s/proxy.patch.yaml").write_text(
+        "# parity-source: Deployment nrp-thingsboard/proxy\n"
+        "spec: {template: {spec: {containers: [{name: nginx, image: nginx:1}]}}}\n"
+    )
+    (root / "k8s/plain.patch.yaml").write_text("spec: {replicas: 2}\n")
+    _git(root, "add", ".")
+    _git(root, "-c", "user.name=t", "-c", "user.email=t@example", "commit", "-qm", "init")
+    assert parity.index_entries(root) == [
+        {
+            "kind": "Deployment",
+            "namespace": "nrp-thingsboard",
+            "name": "proxy",
+            "file": "ihv:k8s/proxy.patch.yaml",
+            "images": {"nginx": "nginx:1"},
+        }
+    ]
+
+
+def test_a_workload_that_a_script_renders_counts_under_its_script() -> None:
+    """The config names the script, so the report gives no ``unmanaged`` finding for it."""
+    live = {
+        ("CronJob", "ihv-cenic", "sort"): _workload("CronJob", "sort", {"sort": WEB}),
+        ("CronJob", "ihv-cenic", "other"): _workload("CronJob", "other", {"run": WEB}),
+    }
+    rendered = [
+        {"object": "CronJob ihv-cenic/sort", "source": "ihv:install.sh", "reason": "r"}
+    ]
+    findings, managed = parity.parity_findings([], live, rendered)
+    assert [finding["object"] for finding in findings] == ["CronJob ihv-cenic/other"]
+    assert managed == {"Rendered by ihv:install.sh": 1}

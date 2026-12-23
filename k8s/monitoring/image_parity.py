@@ -8,20 +8,21 @@ make. A live workload with no repo manifest has no reviewed source. The report l
   The finding names the repo file that differs least.
 - ``unmanaged``: a live Deployment, StatefulSet, or CronJob with no repo manifest. A workload
   of a Helm release or of the Spilo operator has another source, so the report counts it
-  under its manager and gives no finding.
+  under its manager and gives no finding. So does a workload that a script renders at install
+  time, when the ``rendered`` list of the config names the script.
 
 The ``index`` command reads the tracked manifests of one or more checkouts, such as this repo
 and our ``mcp`` repo, and prints each workload of our namespaces with the image of each
-container. A manifest without an image, such as a patch, still counts as a repo manifest. A
-placeholder image, such as ``__SPLAT_COMMENTS_IMAGE__``, is filled in at apply time, so the
-report does not compare it.
+container. A manifest without an image still counts as a repo manifest. A patch file has no
+kind or name, so a ``# parity-source: KIND NAMESPACE/NAME`` comment in the file names the
+workload that it patches. A placeholder image, such as ``__SPLAT_COMMENTS_IMAGE__``, is filled
+in at apply time, so the report does not compare it.
 
 The ``report`` command reads the live workloads through the Kubernetes API, or from
 ``kubectl get -o json`` files, and compares them with an index. With ``--clone`` it builds the
 index from the newest commit of each public repo, so the weekly CronJob needs no checkout and
-never reads an old index. Like the admin change watch,
-it prints JSON and exits 1 when a finding has no acknowledgement in the config, an
-acknowledgement expired, or a read failed.
+never reads an old index. Like the admin change watch, it prints JSON and exits 1 when a
+finding has no acknowledgement in the config, an acknowledgement expired, or a read failed.
 """
 
 from __future__ import annotations
@@ -54,6 +55,10 @@ ROOT = Path(__file__).resolve().parents[2]
 SKIPPED_PREFIXES = ("tmp/", "tests/")
 SKIPPED_PART = "archive"
 PLACEHOLDER = re.compile(r"^__[A-Z0-9_]+__$")
+PARITY_SOURCE = re.compile(
+    r"^# parity-source: (?P<kind>\w+) (?P<namespace>[a-z0-9-]+)/(?P<name>[a-z0-9.-]+)\s*$",
+    re.M,
+)
 
 Key = tuple[str, str, str]
 
@@ -105,18 +110,23 @@ def _differences(repo: Mapping[str, str], live: Mapping[str, str]) -> list[str]:
 
 
 def parity_findings(
-    index: Iterable[Mapping[str, Any]], live: Mapping[Key, Mapping[str, Any]]
+    index: Iterable[Mapping[str, Any]],
+    live: Mapping[Key, Mapping[str, Any]],
+    rendered: Iterable[Mapping[str, str]] = (),
 ) -> tuple[list[dict[str, str]], dict[str, int]]:
     """Compare each live workload with the repo manifests of the same kind and name.
 
     Args:
         index: The repo workloads, as :func:`build_index` lists them.
         live: The live object of each kind, namespace, and name.
+        rendered: The ``object`` label and the ``source`` script of each workload that a
+            script renders at install time.
 
     Returns:
         The ``image`` and ``unmanaged`` findings, and the number of live workloads of each
-        Helm release or Spilo cluster.
+        Helm release, Spilo cluster, or rendering script.
     """
+    scripts = {entry["object"]: entry["source"] for entry in rendered}
     repo: dict[Key, list[Mapping[str, Any]]] = {}
     for entry in index:
         repo.setdefault((entry["kind"], entry["namespace"], entry["name"]), []).append(entry)
@@ -127,6 +137,8 @@ def parity_findings(
         entries = repo.get(key)
         if not entries:
             owner = manager(item)
+            if owner is None and object_label(*key) in scripts:
+                owner = f"Rendered by {scripts[object_label(*key)]}"
             if owner:
                 managed[owner] += 1
             else:
@@ -193,17 +205,31 @@ def index_entries(root: Path) -> list[dict[str, Any]]:
         root: Checkout to read. Its folder name prefixes each file, such as ``mcp:``.
 
     Returns:
-        Kind, namespace, name, file, and container images of each workload document. A file
-        that is not YAML, such as a Helm template, gives no entry.
+        Kind, namespace, name, file, and container images of each workload document, and of
+        the first patch document of a file with a ``parity-source`` comment. A file that is
+        not YAML, such as a Helm template, gives no entry.
     """
     import yaml
 
     entries = []
     for path in _manifest_paths(root):
         try:
-            items = list(_documents((root / path).read_text()))
+            text = (root / path).read_text()
+            items = list(_documents(text))
         except (OSError, UnicodeDecodeError, yaml.YAMLError):
             continue
+        marker = PARITY_SOURCE.search(text)
+        patches = [item for item in items if "kind" not in item]
+        if marker and patches:
+            entries.append(
+                {
+                    "kind": marker["kind"],
+                    "namespace": marker["namespace"],
+                    "name": marker["name"],
+                    "file": f"{root.resolve().name}:{path}",
+                    "images": container_images({"kind": marker["kind"], **patches[0]}),
+                }
+            )
         for item in items:
             metadata = item.get("metadata") or {}
             namespace = metadata.get("namespace")
@@ -273,7 +299,7 @@ def report(
     """Read the live workloads of both namespaces and compare them with the repo index.
 
     Args:
-        config: ``acknowledged`` findings of the report.
+        config: ``acknowledged`` findings of the report, and the ``rendered`` workloads.
         index: The repo index, as :func:`build_index` returns it.
         list_items: Returns the listed objects of one kind in one namespace. It raises
             ``OSError``, ``RuntimeError``, or ``ValueError`` when the read fails.
@@ -295,7 +321,7 @@ def report(
             for item in items:
                 live[(kind, namespace, (item.get("metadata") or {}).get("name", ""))] = item
     workloads = index.get("workloads", [])
-    findings, managed = parity_findings(workloads, live)
+    findings, managed = parity_findings(workloads, live, config.get("rendered", []))
     result = settle(findings, config.get("acknowledged", []), today)
     return result | {
         "errors": errors,
