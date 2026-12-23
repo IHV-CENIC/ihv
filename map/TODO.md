@@ -731,38 +731,39 @@ done.
   [trials](../tmp/tasks/map/catalog-pose-trial-1221/README.md),
   [holds](../tmp/tasks/map/catalog-quality-1222/README.md#holds-on-the-oblique-maps)
 
-- [ ] Leave launch and landing captures out of every ODM generation. On December 22 we decided
-      that no launch or landing shot enters a generation. A launch or landing capture is a
-      leading or trailing capture of a flight in or near I, H2, or H4. It stays in its set
-      folder, but ODM input leaves out all of its bands. A panel capture is a home capture that
-      shows our reflectance panel. It stays out of blocks and maps too, and only a calibration
-      step can read it. Three earlier steps handle these shots, but none of them reaches the
+- [ ] Leave home shots out of every ODM generation. On December 22 we decided that no home shot
+      enters a generation. A home shot is a leading or trailing capture of a flight in or near
+      I, H2, or H4. It stays in its set folder, but ODM input leaves out all of its bands. A
+      home shot also gets a separate panel tag when it shows a usable reflectance panel: the
+      marker is found, and the panel pixels are flat and not saturated. Only a calibration step
+      reads a panel shot. Three earlier steps handle home shots, but none of them reaches the
       ODM photo list. `_trim_home_endpoints` (`ingestion/spatial/footprints/points.py`) trims
       them from the footprint as `home_block_endpoint`. The split policy keeps small H2, H4,
       and I counts as shared context (`ingestion/contracts/split_candidate_policy.py`). Block
       assignment drops them from its counts (`ingestion/spatial/assignment/outliers.py`).
       `excluded_native_image_names` is a hand-written list for one folder. Approval refuses it
       for joint sets and exact family selections. 38 trials kept a photo list, and 4 of their
-      captures qualify. 2 are in Cd 2025-12-17 `_011`, 1 is in the Big 2 grouped trial, and 1
-      is in Ca-Cc 2026-08-07 `_001`. Both `_011` captures hover over our panel in H2 before the
-      mission. At 5.6 m, OpenCV finds the panel's ArUco marker (6x6 dictionary, ID 63) in the
-      RGB and NIR frames. At 9.2 m the marker is too small for the detector. Production runs
-      keep no photo list, so we have not counted the published maps. Next: in the metadata job,
-      mark each home capture as a panel capture (marker found) or a launch or landing capture.
-      Then leave both out of the source selection for single and joint sets, and count them in
-      the published sets.
+      captures are home shots. 2 are in Cd 2025-12-17 `_011`, 1 is in the Big 2 grouped trial,
+      and 1 is in Ca-Cc 2026-08-07 `_001`. Both `_011` home shots hover over our panel in H2
+      before the mission. At 5.6 m, OpenCV finds the panel's ArUco marker (6x6 dictionary,
+      ID 63) in all five frames. At 9.2 m the marker is too small for the detector. Production
+      runs keep no photo list, so we have not counted the published maps. Next: in the metadata
+      job, find each home shot and set its panel tag. Then leave home shots out of the source
+      selection for single and joint sets, and count them in the published sets.
 
-- [WAIT] Calibrate our multispectral maps to reflectance. Wait: our choice of method. ODM has
-  no panel calibration (`compute_irradiance` in `opendm/multispectral.py` keeps it as a TODO).
-  With `--radiometric-calibration camera`, ODM divides the M3M radiance by an irradiance of
-  1.0. ODM reads `Camera:Irradiance`, but the M3M writes `drone-dji:Irradiance`. Our maps thus
-  hold scaled radiance, not reflectance. Over vine rows the NIR median is 0.047 to 0.057 in
-  three maps. True reflectance there is near 0.4. Band ratios such as NDVI shift with the
-  light, and dates do not compare. Option (a): read `drone-dji:Irradiance` in our ODM fork.
-  Each photo then divides by its own sunlight sensor reading. Option (b): scale each band of
-  the finished map from the panel capture of that flight. This needs the reflectance of the
-  panel per band. Option (c): use (a), and check it against the panel. Our ODM fork has no
-  irradiance patch today.
+- [WAIT] Calibrate our multispectral maps to reflectance. Wait: the reflectance of our panel
+  per band, from its model or certificate. The ArUco marker gives no serial and no values. With
+  `--radiometric-calibration camera`, ODM divides each photo by the M3M sunlight reading
+  (`Camera:Irradiance`, which the M3M also writes as `drone-dji:Irradiance`). The sunlight
+  sensor gives a relative calibration only, and DJI publishes no absolute constant. Our maps
+  thus hold values in proportion to reflectance. Over vine rows the NIR median is 0.047 to
+  0.057 in three maps, and true reflectance there is near 0.4. On December 22 we chose to keep
+  the sunlight correction and to set the scale from the panel. ODM 3.6.2 in our image read the
+  first Cd 2025-12-17 `_011` home shot. On the panel it gives G 0.0206, R 0.0200, RE 0.0225,
+  and NIR 0.0257, with a spread of 2.6% to 4.2%. The cover crop around it is 2.9 times brighter
+  than the panel in NIR, so the panel reflects about 15% to 20%. Next: for each flight, divide
+  the panel reflectance by the ODM panel value to get a factor per band, and multiply each band
+  of the map by it. Then check the factors across flights.
 
 - [WAIT] Check every public derived raster for bent rows and enclosed holes, and rerun the maps
   that fail with the pose recipe. `sweep.py` measures the row direction per block in 30 m tiles
