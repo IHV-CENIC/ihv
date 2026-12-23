@@ -193,6 +193,8 @@ uses a new name. The partial folder stays until we approve its removal.
 | E 2025-12-13 `_001`  |       178 of 220 |        0 |                  0.3° |    4.4° |        0.0° |
 | H4 2025-12-16 `_007` |       171 of 171 |        0 |                  0.8° |    2.9° |       −0.1° |
 | Ce 2025-12-16 `_006` |       114 of 114 |        0 |                  7.8° |   17.0° |        0.1° |
+| Ce 2025-12-16 `_005` |       258 of 264 |       13 |                 11.1° |   21.1° |        0.1° |
+| H4 2026-01-07 `_001` |       260 of 260 |        0 |                  0.9° |    3.4° |        0.2° |
 
 E `_001` ended at 14:59 PT after 28 minutes. Its preview shows straight, whole rows, but a
 ragged outline with one detached piece.
@@ -211,6 +213,7 @@ first 46 maps of the sweep (RMS under 1.5°, at least 5 tiles):
 | Trial preview        | Trial rows | Block reference |   Reference maps |
 | -------------------- | ---------: | --------------: | ---------------: |
 | Ce 2025-12-16 `_006` |      29.0° |      28.4° (Ce) |   8, 26.9°–29.5° |
+| Ce 2025-12-16 `_005` |      29.6° |      28.4° (Ce) |                  |
 | Cd 2025-12-17 `_011` |      29.5° |      29.0° (Cd) |   8, 27.7°–29.5° |
 | Cd 2025-12-17 `_012` |      29.4° |      29.0° (Cd) |                  |
 | Cd 2025-12-17 `_013` |      29.1° |      29.0° (Cd) |                  |
@@ -223,6 +226,17 @@ crab in the wind. The H4 and H5 previews read exactly 0.0°, near their block re
 a small preview. The H2 peak sits 87 px apart, too wide for rows. So we do not count those
 three as checked. The tiled structure tensor of `row_angle.py` scatters by 13° to 39° RMS on
 these 1,400 px previews, so it does not replace the spectrum here.
+
+Ce 2025-12-16 `_005` ended at 15:53 PT after 82 minutes, 56 of them in the dense stages. It
+placed 258 of 264 shots. The gate marked 12 of them bad, and 135 turn more than 10° from their
+tags, the widest spread of any set so far. Its rows still run at 29.6°, within 1.2° of the
+clean Ce maps, so here too the tags are off and the model is not. The preview shows straight,
+whole rows over the vineyard and one small gap in the tree line on the north edge.
+
+H4 2026-01-07 `_001` ended at 15:59 PT after 88 minutes, 67 of them in the dense stages. It
+placed every shot within 3.4° of its tag. The January vines are bare, so the preview has low
+contrast, but its rows run straight north to south (−0.6°) over the same outline as H4
+2025-12-16 `_007`.
 
 On December 22 we decided on oblique orthophotos. The Cd `_015` result was much better than we
 expected. If other oblique sets reach that quality, we can lift the filter that skips oblique
