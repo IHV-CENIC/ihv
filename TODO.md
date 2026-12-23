@@ -296,12 +296,12 @@ done.
   the watch findings. Wait: our approval to start.
   [Plan](tmp/tasks/k8s/version-audit-1222/README.md#plan)
 
-- [/] Make each alert one email thread and one Slack thread. A recovery mail now has another
-  subject than its failure, such as `... failed exit 1` and `... recovered` from
-  `k8s/alerting/notification.py`, so Gmail splits them. Some different alerts share one
-  subject, so they stack in one thread. The code, the readable subjects, the Slack app, the
-  sender names, the recovered marks, the rollout helper, and their rollouts are done. Only the
-  Slack blocks of each alert below are open.
+- [x] Make each alert one email thread and one Slack thread. A recovery mail now has another
+      subject than its failure, such as `... failed exit 1` and `... recovered` from
+      `k8s/alerting/notification.py`, so Gmail splits them. Some different alerts share one
+      subject, so they stack in one thread. The code, the readable subjects, the Slack app, the
+      sender names, the recovered marks, the Slack blocks, the rollout helper, and their
+      rollouts are done.
   - [x] Reuse the subject of the first notification of an alert on each repeat and on its
         recovery. Send `In-Reply-To` and `References` with the first `Message-ID`, because
         Gmail threads on the subject and these headers. The transition record keeps the thread
@@ -355,11 +355,15 @@ done.
         failure runtime. A preview Job on failure runtime `5f7f81ed` posted the 17 series of
         15:00 to 19:00 PST at 06:30 UTC on December 23. We rolled it out from 06:33 to 06:36
         UTC to 33 IHV objects, the 2 mcp CronJobs, and the 2 Mac monitors.
-  - [/] Post each failure and recovery to Slack as Slack blocks, as the digest does. A failure
-    gets a header with the status and the title, a context line with the severity, the Pacific
-    time, the target, and the Pod, the reason as plain text, and the JSON details with one line
-    for each key. A recovery gets one status line and a context line. Captured stderr stays out
-    of Slack. Then publish, pin, validate, and roll out the failure runtime.
+  - [x] Post each failure and recovery to Slack as Slack blocks, as the digest does. A failure
+        gets a header with the status and the title, a context line with the severity, the
+        Pacific time, the target, and the Pod, the reason as plain text, and the JSON details
+        with one line for each key. A recovery gets one status line and a context line.
+        Captured stderr stays out of Slack. Then publish, pin, validate, and roll out the
+        failure runtime. A preview Job on failure runtime `e9b6335a` posted a failure with JSON
+        details and its recovery at 10:29 UTC on December 23. `apply_image_pin` applied it to
+        32 IHV objects from 10:32 to 10:33 UTC. With the sorter, the 2 mcp CronJobs, and the 2
+        Mac monitors, all 35 live objects use it.
   - [x] Move the rollout helper `apply_runtime_pin.py` to `k8s/images/` with a test. It is now
         `python3 -m k8s.images.apply_image_pin`. It reads the manifests from a commit, takes
         `--allow REGEX` for other allowed lines and `--repo` for the mcp repository, and holds

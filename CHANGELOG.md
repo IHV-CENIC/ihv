@@ -2,6 +2,14 @@
 
 ## 2026-12-23
 
+- Rolled out failure runtime `e9b6335a` with the Slack alert blocks on December 23 from 10:32
+  to 10:35 UTC. `python3 -m k8s.images.apply_image_pin` applied 32 objects from `a9b2d858c`
+  after `kubectl diff` showed only the image, and skipped 7 Jobs and templates. It also applied
+  the 2 mcp CronJobs from mcp `f0e9b24`. We set the runtime image of
+  `ihv-sort-unsorted-nightly` and deployed the two Mac monitors. All 35 live objects use
+  `e9b6335a`. A preview Job on this image posted a failure with JSON details and its recovery
+  to Slack with no warning.
+
 - Deleted 9,904 stale entries and 1.22 GiB from `tmp/` with `python3 -m dev.tools.tmp_audit`,
   in two approved plans. The plans kept the capture-like files, three large map outputs, and
   each entry that holds a script. The first run stopped after 139 entries, because a kept
