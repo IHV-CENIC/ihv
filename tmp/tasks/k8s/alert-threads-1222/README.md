@@ -273,3 +273,24 @@ Other changes:
 Tests: `tests/k8s/alerting/test_titles.py` and `test_notification_subjects.py` are new. The
 thread, digest, Slack, and command tests use the new subjects. The 1072 tests of the alert,
 monitoring, failure logging, watchdog, and notebook folders pass.
+
+### Image and checks
+
+Pipeline 99615, job 213735, published
+`ihv-failure-runtime@sha256:b47af98f4110115a8bee6a9e66f4ef1e9aa12a44a5e7650de0ccffc8c77c7880`
+from 2decf8665 at 01:20 UTC on December 23. The two commits after 12960146b change no runtime
+input.
+
+The probe Pod ran on the new image at 01:21 UTC. The Bash, Python, and rclone output is the
+same as on `4b7e7e8e`. The thread container sent 3 mails with one subject,
+`[CRITICAL][probe] Job - Alert Thread Probe [Dec 22 17:21 PST]`. Their first lines are
+`Failed: Job - Alert Thread Probe`, `Recovered: Job - Alert Thread Probe`, and `Failed: ...`
+again. Each mail replies to the mail before it.
+
+The validation Job `alert-subject-validation-b47a` ran the committed bridge CronJob, with
+`[IHV][Prometheus]`, on the new image. At 01:21:44 UTC it sent a failure and a recovery to our
+three addresses. The log does not print subjects. From the labels and the send time, the
+subject is
+`[CRITICAL][IHV][Prometheus] Prometheus Alert Validation - Intentional Delivery Test [Dec 22 17:21 PST]`.
+The [subjects](subjects/) folder has the logs and the final specs. The log shows our addresses
+as `<address>`.
