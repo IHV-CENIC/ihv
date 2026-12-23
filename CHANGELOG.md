@@ -2,6 +2,12 @@
 
 ## 2026-12-22
 
+- `python -m k8s.nodes.review_time_rule --due DATE` applies the time rule of the Unstable node
+  class to the registry records due that day. It reads each not-Ready minute from the public
+  Prometheus and prints each record's count, last minute, and earliest pass time. It replaces
+  the `state.py` copies of each review record. On the December 23 records it gave the same pass
+  times as our hand count. [Usage](k8s/config/README.md)
+
 - Alert subjects start with labels, the severity first, such as `[CRITICAL][IHV][Prometheus]`.
   A readable title follows, such as `Prometheus Alert Validation - Intentional Delivery Test`,
   from the new `k8s/alerting/titles.py`. A critical subject ends with the start time in

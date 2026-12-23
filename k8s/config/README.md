@@ -154,6 +154,17 @@ repaired. A reviewer must complete these steps for each due node:
 A Ready node alone does not prove that workload access has recovered. Do not reset deadlines
 merely because the weekly job failed.
 
+For step 1, `python -m k8s.nodes.review_time_rule` applies the time rule of the Unstable class
+to the records due on one day. A release needs at most 10 not-Ready minutes in seven days and
+none in the last 72 hours. The tool reads each not-Ready minute from the public Prometheus at
+1-minute steps, and prints each record's count, last minute, and earliest pass time if no new
+fault comes. `--out` saves the rows and minutes as evidence. A 1-minute read can miss a shorter
+fault.
+
+```sh
+python -m k8s.nodes.review_time_rule --due 2026-12-25 --out tmp/tasks/dev/<task>/rule.json
+```
+
 For step 2, `python -m k8s.nodes.native_probe` copies a live CronJob's Job template to one
 standalone Job per held node. Only the node affinity changes, and every container gets env
 values that turn off email, Slack, and webhook alerts. Alert state stays in a file in the probe
