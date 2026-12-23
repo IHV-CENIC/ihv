@@ -45,9 +45,10 @@
   `monitoring` node exclusions. `make cluster-nodes-sync` now also writes its list of 80
   expected workloads. It goes live when we approve the apply.
   [Manifest](tmp/tasks/k8s/version-audit-1222/README.md#watch-manifest)
-- The CronJob failure, freshness, and near-deadline alerts now cover `ihv-admin-change-watch`.
-  Its freshness window is 30 minutes, which is two runs of its 15-minute schedule. The rule
-  change goes live with the apply of the CronJob.
+- The CronJob failure, freshness, and near-deadline alerts now cover `ihv-admin-change-watch`
+  and `ihv-image-parity`. The freshness window is 30 minutes for the watch, which is two runs
+  of its 15-minute schedule, and 8 days for the weekly parity report. The rule change goes live
+  with the apply of the two CronJobs.
 - Raised `pyyaml` to 6.0.5 in the COLMAP runner and splat trainer images. Added holds for
   OpenCV 4.10.0.84, which Nerfstudio 1.1.5 requires, and for the `s3transfer` 0.17.1 that
   Alpine `py3-boto3` 1.43.6 requires in the alert-audit backup image. The audit has 50 open
