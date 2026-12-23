@@ -718,12 +718,12 @@ done.
   waves. For Cd 2025-12-17 we then add one combined run, chosen on the measured footprints for
   the most coverage with the least overlap. For other days, combine same-day sets of one block
   and one camera setting, but keep two sets apart when they overlap by more than 50%, or by
-  more than 20% while the second adds less than 20% new coverage. All 6 wave 1 sets pass, and 6
-  of 7 wave 2 sets pass, with rows that match the clean maps of their blocks. Next: the last
-  wave 2 set, the combined Cd 2025-12-17 run once the scratch archive frees space, then before
-  and after views for our per-set replacement decisions. Wait: for the drifting sets, the
-  production heading correction. On December 22 we chose to apply it automatically and to flag
-  each set that is not a straightforward correction for our review
+  more than 20% while the second adds less than 20% new coverage. All 6 wave 1 sets and all 7
+  wave 2 sets pass, with rows that match the clean maps of their blocks. The combined Cd
+  2025-12-17 run restarted on December 22 at 17:35 PT, after the scratch archive freed space.
+  Next: its result, then before and after views for our per-set replacement decisions. Wait:
+  for the drifting sets, the production heading correction. On December 22 we chose to apply it
+  automatically and to flag each set that is not a straightforward correction for our review
   ([port plan](../tmp/tasks/map/odm-production-port-1222/README.md#answers-of-december-22)).
   [Catalog survey](../tmp/tasks/map/catalog-heading-survey-1221/README.md),
   [trials](../tmp/tasks/map/catalog-pose-trial-1221/README.md),
