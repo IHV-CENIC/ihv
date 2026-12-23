@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
+from zoneinfo import ZoneInfoNotFoundError
 
 import pytest
 
@@ -42,6 +43,21 @@ def test_a_critical_thread_subject_names_its_first_message_time_in_pacific_time(
     assert thread.reply_headers() == {}
     winter = new_email_thread(BASE, severity="critical", opened_at=NOW)
     assert winter.subject == f"{BASE} [Dec 22 13:00 PST]"
+
+
+def test_a_subject_names_utc_time_when_the_image_has_no_time_zone_data(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Send the alert from an image without tzdata, which raised before the alert went out."""
+
+    def missing(key: str) -> None:
+        raise ZoneInfoNotFoundError(f"No time zone found with key {key}")
+
+    monkeypatch.setattr("k8s.alerting.threads.ZoneInfo", missing)
+
+    thread = new_email_thread(BASE, severity="critical", opened_at=OPENED)
+
+    assert thread.subject == f"{BASE} [Jul 2 12:53 UTC]"
 
 
 def test_a_warning_thread_keeps_the_generic_subject() -> None:

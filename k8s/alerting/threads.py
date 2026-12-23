@@ -24,9 +24,9 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta, tzinfo
 from typing import Any, Literal
-from zoneinfo import ZoneInfo
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from common.values.time_helpers import parse_aware_rfc3339_utc
 from k8s.alerting.state import STATUS_FAILING, STATUS_OK, THREAD_KEY
@@ -141,10 +141,15 @@ def local_time_label(moment: datetime) -> str:
         moment: Aware time.
 
     Returns:
-        The month, day, clock time, and zone name in :data:`THREAD_TIMEZONE`.
+        The month, day, clock time, and zone name in :data:`THREAD_TIMEZONE`, or in UTC when
+        the image has no time zone data, so that the alert is still sent.
     """
 
-    local = moment.astimezone(ZoneInfo(THREAD_TIMEZONE))
+    try:
+        zone: tzinfo = ZoneInfo(THREAD_TIMEZONE)
+    except ZoneInfoNotFoundError:
+        zone = UTC
+    local = moment.astimezone(zone)
     return f"{local:%b} {local.day} {local:%H:%M %Z}"
 
 
