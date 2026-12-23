@@ -10,8 +10,9 @@ done.
 
 <!-- working-on: Update the dependencies with known advisories in our images -->
 
-- [/] Update the dependencies with known advisories in our images, and rebuild and roll out
-  each image. [Advisories](tmp/tasks/k8s/version-audit-1222/README.md#first-run)
+- [WAIT] Update the dependencies with known advisories in our images, and rebuild and roll out
+  each image. [Advisories](tmp/tasks/k8s/version-audit-1222/README.md#first-run) Wait: our
+  approvals of the two rollouts below.
   - [WAIT] The Influx runtime pinned `certifi` 2026.7.22, which trusts emSign roots with leaked
     intermediate keys, and `urllib3` 2.7.0 with two high advisories. We pinned 2026.11.20 and
     2.8.1 and published `ihv-influx-runtime@sha256:0e315062…`, which the seven manifests now
@@ -57,11 +58,12 @@ done.
 
 ### Priority
 
-- [/] Mirror the whole `ihv-cenic` bucket outside the West Ceph cluster, in the private,
+- [WAIT] Mirror the whole `ihv-cenic` bucket outside the West Ceph cluster, in the private,
   versioned East bucket `ihv-cenic-mirror`. The CronJob `s3-bucket-mirror-east` copies without
   deletes and checks every West object. The seed Job `s3-bucket-mirror-east-seed` started at
   15:07 PT on December 22 (about 21 TiB, up to five days). Next: enable the daily schedule
-  after it passes. [Mirror](storage/regional-s3-artifacts.md#whole-bucket-mirror-in-east)
+  after it passes. [Mirror](storage/regional-s3-artifacts.md#whole-bucket-mirror-in-east) Wait:
+  the end of the seed Job. It copied 928 GiB by 00:53 UTC on December 23.
 
 - [WAIT] Stop the stream time-outs of the WAL-G receivers. Since 05:11 UTC on December 22 the
   Map PostGIS West receiver restarted 14 times, and the ThingsBoard native receiver 3 times,
@@ -71,10 +73,10 @@ done.
   17:37 UTC on December 23.
   [Test and rollout](tmp/tasks/dev/walg-sender-timeout-1222/README.md)
 
-- [/] Build the node exclusion profiles from node classes. Each node gets a class: Unusable,
+- [WAIT] Build the node exclusion profiles from node classes. Each node gets a class: Unusable,
   Unstable, GPU or driver, One workload, or Held. Each profile names the classes it avoids. The
   Unstable class keeps `k8s-haosu-09.sdsc.optiputer.net` off the alert email bridge.
-  [Classes](tmp/tasks/dev/node-classes-1222/README.md)
+  [Classes](tmp/tasks/dev/node-classes-1222/README.md) Wait: the `hub` and `proxy` check below.
   - [x] Write the class table for our review. [Table](tmp/tasks/dev/node-classes-1222/table.md)
   - [x] Make `make cluster-nodes-sync` build each profile from the classes, with tests. The
         registry has no classes yet, so no list changed.
@@ -203,13 +205,14 @@ done.
     build bases. `alpine/k8s` can go to 1.35 or 1.36, within one minor of the NRP server. Wait:
     our choice of groups. [Images](tmp/tasks/k8s/version-audit-1222/README.md#image-findings)
 
-- [/] Add a watch for admin changes to our workloads. NRP admins can stop or change Pods that
-  run vulnerable code, as one did to two nginx Deployments on November 20. A CronJob runs every
-  15 minutes and fails on a workload that another human account wrote last, a Pod delete with
-  no controller cause, or a maintained workload that is gone or scaled down. A failed run fires
-  our CronJob failure alert. Once a week, the watch also lists each live image that differs
-  from the repo and each live workload with no repo manifest.
-  [Plan](tmp/tasks/k8s/version-audit-1222/README.md#plan)
+- [WAIT] Add a watch for admin changes to our workloads. NRP admins can stop or change Pods
+  that run vulnerable code, as one did to two nginx Deployments on November 20. A CronJob runs
+  every 15 minutes and fails on a workload that another human account wrote last, a Pod delete
+  with no controller cause, or a maintained workload that is gone or scaled down. A failed run
+  fires our CronJob failure alert. Once a week, the watch also lists each live image that
+  differs from the repo and each live workload with no repo manifest.
+  [Plan](tmp/tasks/k8s/version-audit-1222/README.md#plan) Wait: our approvals of the two
+  applies below.
   - [x] Write the three checks, with tests. A dry run found no writer finding in 1,150 objects,
         and the runner Pods that a name pattern now covers.
         [Watch](tmp/tasks/k8s/version-audit-1222/README.md#admin-change-watch)
