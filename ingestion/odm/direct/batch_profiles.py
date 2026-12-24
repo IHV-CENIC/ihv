@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from common.values.numeric_values import nonnegative_int_or_none as _nonnegative_int
+from ingestion.odm.direct.processor_stages import checked_stage
 
 _GIBIBYTE = 1024**3
 
@@ -142,9 +143,7 @@ def direct_odm_resource_profile(entry: Mapping[str, Any]) -> DirectOdmResourcePr
 def _multispectral_profile(entry: Mapping[str, Any]) -> DirectOdmResourceProfile:
     """Return the memory class of a multispectral entry from its processed band-file count."""
 
-    file_count = _nonnegative_int(entry.get("processing_file_count")) or _nonnegative_int(
-        entry.get("file_count")
-    )
+    file_count = _processed_file_count(entry)
     total_size = _nonnegative_int(entry.get("total_size"))
     if file_count is None:
         return _LARGEST_CLASS
@@ -154,3 +153,78 @@ def _multispectral_profile(entry: Mapping[str, Any]) -> DirectOdmResourceProfile
         if file_count <= max_files:
             return profile
     return _LARGEST_CLASS
+
+
+def _processed_file_count(entry: Mapping[str, Any]) -> int | None:
+    """Return the processed band-file count of an entry, else its file count, else None."""
+
+    return _nonnegative_int(entry.get("processing_file_count")) or _nonnegative_int(
+        entry.get("file_count")
+    )
+
+
+# The stage Jobs of a staged multispectral processor, by processed band-file count. The upper
+# limits of the classes come first. NRP Prometheus measured each stage group of the December
+# 23 reruns, 288 to 7,812 files. Peaks of RSS, which a limit cannot reclaim, in GiB:
+#   sparse     6.6 at 288, 13.7 up to 1,600, 14.9 up to 2,600, 12.6 up to 5,600, 14.5 above
+#   dense      6.1 at 288, 27.7, 33.4, 97.3, and 138 at 7,812
+#   products  10.9 at 288, 79.2, 53.5, 30.9 (3,068 and 3,708 only), and 72.6 at 6,604
+# The working set adds page cache, up to 204 GiB in the products of 6,604 files. A limit
+# reclaims that cache. The reruns ran the sparse pass with triangulation. The production
+# sparse pass is incremental first, which these runs did not measure, so sparse has more room.
+_STAGE_FILE_LIMITS = (512, 1600, 2600, 5600)
+_STAGE_SIZES: dict[str, tuple[tuple[str, str], ...]] = {
+    "sparse": (("4", "12Gi"), ("8", "16Gi"), ("8", "24Gi"), ("8", "24Gi"), ("8", "32Gi")),
+    "dense": (("8", "12Gi"), ("16", "48Gi"), ("16", "64Gi"), ("16", "128Gi"), ("16", "192Gi")),
+    "products": (("4", "24Gi"), ("8", "96Gi"), ("8", "96Gi"), ("8", "112Gi"), ("8", "128Gi")),
+}
+
+
+def direct_odm_stage_profile(entry: Mapping[str, Any], stage: str) -> DirectOdmResourceProfile:
+    """Choose the reservation of one stage Job of a staged multispectral processor.
+
+    The class comes from ``processing_file_count``, else ``file_count``. An entry without a
+    count gets the largest class. An optional ``odm_stage_memory_gib`` mapping from stage name
+    to an integer raises the memory of that stage, for example after a stage ran out of memory.
+
+    Args:
+        entry: Approved direct-ODM entry of a ``drone_multispectral`` set.
+        stage: One of the processor stages, ``sparse``, ``dense``, or ``products``.
+
+    Returns:
+        The CPU, memory, scratch, and GDAL-cache reservation of that stage Job.
+
+    Raises:
+        ValueError: If the entry is not multispectral, the stage is unknown, or a memory
+            override is not an integer at least as large as the class memory.
+    """
+
+    if entry.get("asset_class") != "drone_multispectral":
+        raise ValueError("staged processor sizes come from multispectral runs only")
+    stage = checked_stage(stage)
+    file_count = _processed_file_count(entry)
+    index = len(_STAGE_FILE_LIMITS)
+    if file_count is not None:
+        index = next(
+            (i for i, limit in enumerate(_STAGE_FILE_LIMITS) if file_count <= limit), index
+        )
+    cpu, memory = _STAGE_SIZES[stage][index]
+    override = dict(entry.get("odm_stage_memory_gib") or {}).get(stage)
+    if override is not None:
+        if type(override) is not int or override < int(memory.removesuffix("Gi")):
+            raise ValueError("stage memory must be an integer at least as large as its class")
+        memory = f"{override}Gi"
+    small = cpu == "4"
+    file_class = (
+        f"files-{_STAGE_FILE_LIMITS[index]}"
+        if index < len(_STAGE_FILE_LIMITS)
+        else f"files-above-{_STAGE_FILE_LIMITS[-1]}"
+    )
+    return DirectOdmResourceProfile(
+        name=f"{stage}-{file_class}",
+        cpu=cpu,
+        memory=memory,
+        ephemeral_request="40Gi" if small else "75Gi",
+        ephemeral_limit="120Gi" if small else "225Gi",
+        gdal_cache_max_mib="4096" if small else "8192",
+    )

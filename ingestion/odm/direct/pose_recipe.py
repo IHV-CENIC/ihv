@@ -33,6 +33,12 @@ OPENSFM_CONFIG = (
     "ihv_rotation_prior_sd_degrees: 2",
 )
 SPARSE_FILES = ("opensfm/reconstruction.json", "opensfm/reconstruction.topocentric.json")
+# The file that holds the SfM choice of the sparse steps: incremental or triangulation.
+SFM_CHOICE_FILE = "odm_sfm_algorithm"
+# heading_offset.py keeps the photo list before the turn here.
+TAGS_FILE = "images.tags.json"
+# A later stage Job keeps the turned photo list of the sparse stage here during its checks.
+TURNED_FILE = "images.turned.json"
 SCRIPTS = "/opt/ihv-odm"
 GATE_FAILED_EXIT = 90
 REVIEW_EXIT = 91
@@ -139,6 +145,8 @@ def sparse_steps(
         f'  echo "pose gate failed: {workdir}/odm_pose_gate.json" >&2\n'
         f"  exit {GATE_FAILED_EXIT}\n"
         "fi\n"
+        'if [ "${#ODM_SFM[@]}" -eq 0 ]; then echo incremental; else echo triangulation; fi'
+        f" > {shlex.quote(f'{workdir}/{SFM_CHOICE_FILE}')}\n"
         f"(cd {w} && sha256sum -- {sparse} > odm_sparse.sha256)\n"
     )
 
@@ -194,6 +202,74 @@ def _review_stop(record: str) -> str:
     )
 
 
+def restore_sfm_choice(workdir: str) -> str:
+    """Return the bash lines that set the SfM options that the sparse steps chose.
+
+    A stage Job runs in a new shell, so it reads the choice that :func:`sparse_steps` wrote.
+
+    Args:
+        workdir: ODM project folder.
+
+    Returns:
+        Bash lines that set ``ODM_SFM``, or fail the Job when the record is missing or holds
+        another value.
+    """
+    choice = shlex.quote(f"{workdir}/{SFM_CHOICE_FILE}")
+    return (
+        f'case "$(cat -- {choice})" in\n'
+        "  incremental) ODM_SFM=() ;;\n"
+        "  triangulation) ODM_SFM=(--sfm-algorithm triangulation) ;;\n"
+        f'  *) echo "no SfM choice of the sparse stage: {workdir}/{SFM_CHOICE_FILE}" >&2\n'
+        "     exit 1 ;;\n"
+        "esac\n"
+    )
+
+
+def restore_tag_database(workdir: str, *, keep_turned: bool) -> str:
+    """Return bash that puts the photo list before the heading turn back as ``images.json``.
+
+    Each stage Job checks the sources first, and that check needs the photo list of the
+    metadata preflight. ``heading_offset.py`` of the sparse stage turned that list and kept the
+    old one as ``images.tags.json``. The sparse stage measures and turns the headings again, so
+    it drops the turned list. A later stage keeps it as ``images.turned.json``, and
+    :func:`restore_turned_headings` brings it back after the home-shot step.
+
+    Args:
+        workdir: ODM project folder.
+        keep_turned: Whether the stage Job runs ODM on the turned list of the sparse stage.
+
+    Returns:
+        Bash lines for the stage Job, before the restore of the home-shot step.
+    """
+    images = shlex.quote(f"{workdir}/images.json")
+    tags = shlex.quote(f"{workdir}/{TAGS_FILE}")
+    turned = shlex.quote(f"{workdir}/{TURNED_FILE}")
+    keep = f"  mv -- {images} {turned}\n" if keep_turned else ""
+    return f"if [ -f {tags} ]; then\n{keep}  mv -- {tags} {images}\nfi\n"
+
+
+def restore_turned_headings(workdir: str) -> str:
+    """Return bash that gives a later stage Job the turned photo list of the sparse stage.
+
+    It runs after the home-shot step, which leaves the same photos as in the sparse stage. That
+    list goes back to ``images.tags.json``, as ``heading_offset.py`` left it, and ODM gets the
+    turned list. A stage Job that stopped between the two steps leaves the turned list in place
+    for its retry.
+
+    Args:
+        workdir: ODM project folder.
+
+    Returns:
+        Bash lines for the stage Job, after the home-shot step and before ODM.
+    """
+    images = shlex.quote(f"{workdir}/images.json")
+    turned = shlex.quote(f"{workdir}/{TURNED_FILE}")
+    tags = shlex.quote(f"{workdir}/{TAGS_FILE}")
+    return (
+        f"if [ -f {turned} ]; then\n  cp -- {images} {tags}\n  mv -- {turned} {images}\nfi\n"
+    )
+
+
 def sparse_unchanged(workdir: str) -> str:
     """Return the bash lines that fail the Job if the dense stages rewrote the sparse files."""
     w = shlex.quote(workdir)
@@ -208,9 +284,15 @@ def sparse_unchanged(workdir: str) -> str:
 __all__ = [
     "OPENSFM_CONFIG",
     "POSE_RECIPE_MODES",
+    "SFM_CHOICE_FILE",
     "SFM_OPTIONS",
+    "TAGS_FILE",
+    "TURNED_FILE",
     "heading_offset_of",
     "pose_recipe_mode",
+    "restore_sfm_choice",
+    "restore_tag_database",
+    "restore_turned_headings",
     "sparse_steps",
     "sparse_unchanged",
 ]

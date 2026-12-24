@@ -234,14 +234,15 @@ registration alone leaves publication unfinished.
 
 `odm/direct/retry_batch.py`: requeues one explicitly selected failed direct-ODM processor. The
 requeue uses a fresh Job name, preserved failed-job evidence, and a durable batch-manifest
-audit. CephFS retries use the retained workspace; node-local retries download sources again.
-Run it with `./.venv/bin/python -m ingestion.odm.direct.retry_batch`. For a legacy failed
-entry, run the same command with `--preflight-only` and a new `--retry-token`. This submits a
-low-resource orientation metadata Job while the entry remains failed. Review the successful Job
-and its orientation report before using the same token for the processor retry. Node-local
-entries use a fresh download in the preflight Job and save the review and cache under a
-token-specific path on the shared scratch claim. A later retry downloads the sources again and
-checks their bytes against that cache. After a node eviction, use a new token and
+audit. CephFS retries use the retained workspace; node-local retries download sources again. A
+staged entry (`workspace_mode: cephfs_staged`) retries only its failed stage Job, on the kept
+workspace. Run it with `./.venv/bin/python -m ingestion.odm.direct.retry_batch`. For a legacy
+failed entry, run the same command with `--preflight-only` and a new `--retry-token`. This
+submits a low-resource orientation metadata Job while the entry remains failed. Review the
+successful Job and its orientation report before using the same token for the processor retry.
+Node-local entries use a fresh download in the preflight Job and save the review and cache
+under a token-specific path on the shared scratch claim. A later retry downloads the sources
+again and checks their bytes against that cache. After a node eviction, use a new token and
 `--exclude-node HOSTNAME` with `--preflight-only` to keep the replacement metadata Job off that
 node. The audit records the exclusion.
 

@@ -71,6 +71,27 @@ New node-local CPU processor manifests stream logs to the shared scratch claim a
 `local-process-logs/<job-name>/local-process.log`. Use that file to diagnose a failed Job whose
 Pod or local checkpoint is gone. A processor Job built before this change has no such log.
 
+### Staged CPU processor
+
+An approved multispectral entry with `workspace_mode: cephfs_staged` runs its processor as
+three Jobs on the West scratch claim, one after another: `sparse` (dataset, opensfm, and the
+pose recipe), `dense` (openmvs, odm_filterpoints, and the geometry guard), and `products`
+(odm_meshing to the report). Each Job reserves only the CPU and memory of its own stage, from
+`direct_odm_stage_profile` in `ingestion/odm/direct/batch_profiles.py`. The batch tick submits
+the next stage when a stage Job succeeds. `execution.odm_stage` names the current stage. A
+failed stage keeps the workspace, and the targeted retry below runs that stage again. The
+sparse Job writes the reflectance factor file before ODM undistorts the photos and checks its
+stamp after ODM. Each later Job reads the undistorted images, so it checks the factor file and
+the stamp before ODM and stops with exit 93 when they do not match. The measurements and the
+design are in `tmp/tasks/map/odm-stage-split-1223/README.md`.
+
+With the pose recipe, the sparse Job runs every pass and the pose gate, both triangulation
+passes of an oblique set included, and then writes `odm_sfm_algorithm`. The later Jobs read
+that file and need no heading check. The source checks of each Job need the photo list from
+before the heading turn, so the Job first puts `images.tags.json` back as `images.json`. A
+later Job keeps the turned list as `images.turned.json` meanwhile and gives it back to ODM
+after the home-shot step.
+
 When the previous Pod and checkpoint are gone, run a private diagnostic only after its matching
 metadata preflight succeeds. The diagnostic owner keeps the approval entry failed and sends
 processor output to

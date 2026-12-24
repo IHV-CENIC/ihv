@@ -1,8 +1,9 @@
-"""Render the high-resource direct-ODM processor Kubernetes Job.
+"""Render the high-resource direct-ODM processor Kubernetes Job, or one of its stage Jobs.
 
 Resource-profile selection and processor-script generation remain in their focused modules;
 shared namespace, scratch-PVC, and bounded-name contracts belong to
-:mod:`ingestion.odm.direct.batch_job_support`.
+:mod:`ingestion.odm.direct.batch_job_support`. A staged processor
+(:mod:`ingestion.odm.direct.processor_stages`) runs one Job per stage on the same workspace.
 """
 
 from __future__ import annotations
@@ -14,13 +15,19 @@ from ingestion.odm.direct.batch_job_support import (
     DIRECT_ODM_JOB_NAMESPACE,
     direct_odm_job_name,
     direct_odm_scratch_workspace_volume,
+    direct_odm_stage_job_name,
     place_direct_odm_job,
 )
-from ingestion.odm.direct.batch_process_scripts import build_process_script
+from ingestion.odm.direct.batch_process_scripts import (
+    build_process_script,
+    build_stage_process_script,
+)
 from ingestion.odm.direct.batch_profiles import (
     DirectOdmResourceProfile,
     direct_odm_resource_profile,
+    direct_odm_stage_profile,
 )
+from ingestion.odm.direct.processor_stages import checked_stage, staged_processor
 from ingestion.kubernetes.kubernetes_job_identity import kubernetes_stage_labels
 from ingestion.kubernetes.kubernetes_job_manifest import (
     build_kubernetes_job_manifest,
@@ -63,12 +70,15 @@ def build_direct_odm_job(
         active_deadline_seconds=172800,
         containers=[
             _process_container(
-                job_id,
-                f"/workspace/{job_id}",
-                _odm_options(str(entry["asset_class"])),
+                build_process_script(
+                    entry,
+                    job_id=job_id,
+                    workdir=f"/workspace/{job_id}",
+                    odm_options=_odm_options(str(entry["asset_class"])),
+                    profile=profile,
+                    require_metadata=require_metadata,
+                ),
                 profile,
-                entry,
-                require_metadata=require_metadata,
             )
         ],
         volumes=[direct_odm_scratch_workspace_volume()],
@@ -76,23 +86,66 @@ def build_direct_odm_job(
     return place_direct_odm_job(job)
 
 
-def _process_container(
-    job_id: str,
-    workdir: str,
-    odm_options: str,
-    profile: DirectOdmResourceProfile,
-    entry: Mapping[str, Any],
-    *,
-    require_metadata: bool,
+def build_direct_odm_stage_job(
+    entry: Mapping[str, Any], *, stage: str, batch_id: str, job_name: str | None = None
 ) -> dict[str, Any]:
-    """Build the CPU-only ODM processor container for one approved entry.
+    """Build one stage Job of a staged processor on the shared CephFS workspace.
+
+    The Job has the processor labels, so the processor admission counts it, and an
+    ``ihv.cenic/odm-stage`` label. Its CPU and memory come from the stage profile. The claim
+    workspace makes the Job require us-west.
 
     Args:
-        job_id: Kubernetes-safe workspace identifier.
-        workdir: CephFS workspace containing downloaded source imagery.
-        odm_options: Source-class-specific ODM command options.
+        entry: Approved ``cephfs_staged`` multispectral entry with prepared metadata.
+        stage: ``sparse``, ``dense``, or ``products``.
+        batch_id: Durable ID of the manifest batch that owns the Job.
+        job_name: Optional name, such as a retry name. The default is the stage Job name.
+
+    Returns:
+        Kubernetes Job manifest of the stage.
+
+    Raises:
+        ValueError: If the entry is not staged or not multispectral, or the stage is unknown.
+    """
+
+    if not staged_processor(entry):
+        raise ValueError("stage Jobs need an entry with workspace_mode cephfs_staged")
+    stage = checked_stage(stage)
+    dataset_id = str(entry["dataset_id"])
+    job_id = f"odm-{_identifier_slug(dataset_id)}"
+    profile = direct_odm_stage_profile(entry, stage)
+    labels = kubernetes_stage_labels(
+        "map-direct-odm-batch",
+        batch_id,
+        dataset_id,
+        "direct-odm",
+        resource_profile=profile.name,
+    ) | {"ihv.cenic/odm-stage": stage}
+    script = build_stage_process_script(
+        entry,
+        stage=stage,
+        job_id=job_id,
+        workdir=f"/workspace/{job_id}",
+        odm_options=_odm_options(str(entry["asset_class"])),
+        profile=profile,
+    )
+    job = build_kubernetes_job_manifest(
+        name=job_name or direct_odm_stage_job_name(dataset_id, stage),
+        namespace=DIRECT_ODM_JOB_NAMESPACE,
+        labels=labels,
+        active_deadline_seconds=172800,
+        containers=[_process_container(script, profile)],
+        volumes=[direct_odm_scratch_workspace_volume()],
+    )
+    return place_direct_odm_job(job)
+
+
+def _process_container(script: str, profile: DirectOdmResourceProfile) -> dict[str, Any]:
+    """Build the CPU-only ODM processor container that runs one rendered script.
+
+    Args:
+        script: Rendered processor or stage script.
         profile: Selected CPU, memory, scratch, and GDAL-cache profile.
-        entry: Approved direct-ODM dataset entry.
 
     Returns:
         Kubernetes container manifest with the rendered processor script.
@@ -102,16 +155,7 @@ def _process_container(
         "name": "process",
         "image": DIRECT_ODM_PROCESS_IMAGE,
         "command": ["/bin/bash", "-c"],
-        "args": [
-            build_process_script(
-                entry,
-                job_id=job_id,
-                workdir=workdir,
-                odm_options=odm_options,
-                profile=profile,
-                require_metadata=require_metadata,
-            )
-        ],
+        "args": [script],
         "env": [
             {"name": "MAP_SCALEODM_ORTHOPHOTO_RESOLUTION", "value": "0.1"},
             {"name": "MAP_ODM_GDAL_CACHE_MAX_MIB", "value": profile.gdal_cache_max_mib},
@@ -151,4 +195,4 @@ def _odm_options(asset_class: str) -> str:
     raise ValueError(f"unsupported direct ODM asset class: {asset_class}")
 
 
-__all__ = ["DIRECT_ODM_PROCESS_IMAGE", "build_direct_odm_job"]
+__all__ = ["DIRECT_ODM_PROCESS_IMAGE", "build_direct_odm_job", "build_direct_odm_stage_job"]

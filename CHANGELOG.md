@@ -26,6 +26,20 @@
 
 ## 2026-12-23
 
+- Direct ODM can run as stage Jobs on the West scratch claim. An entry with
+  `workspace_mode: cephfs_staged` runs `sparse`, `dense`, and `products` Jobs in turn, each
+  with the CPU and memory of its stage by processed file count (`direct_odm_stage_profile`).
+  The batch tick submits the next stage when a stage Job succeeds. A failed stage keeps the
+  workspace, and the targeted retry runs that stage again. After the final pose gate, the
+  sparse steps now record their SfM choice in `odm_sfm_algorithm`, so the later stages run with
+  the same options, also for an oblique set. Each stage Job repeats the restore and the
+  home-shot step before ODM, which gives the same photo list. Its source checks need the photo
+  list from before the heading turn, so each Job first puts `images.tags.json` back, and a
+  later Job gives ODM the turned list again after the home-shot step. The sparse Job writes the
+  reflectance factor file before ODM undistorts the photos and checks its stamp after ODM. Each
+  later Job checks the file and the stamp before ODM and stops with exit 93 on undistorted
+  images without them. The measurements come from NRP Prometheus and the logs of the December
+  23 reruns. No set uses the mode yet. [Design](tmp/tasks/map/odm-stage-split-1223/README.md)
 - A direct-ODM entry with `allow_oblique: true` admits photos more than 10° off nadir. The
   orientation review still lists them in `non_nadir` and records `allow_oblique`, and a photo
   with unknown pitch still holds the set. The pose recipe now corrects the heading of an

@@ -29,6 +29,20 @@ def direct_odm_job_name(dataset_id: str) -> str:
     return bounded_kubernetes_job_name("map-odm", dataset_id)
 
 
+def direct_odm_stage_job_name(dataset_id: str, stage: str) -> str:
+    """Return the bounded Job name of one stage of a staged processor.
+
+    Args:
+        dataset_id: Stable direct-ODM dataset identifier.
+        stage: Processor stage, such as ``sparse``, ``dense``, or ``products``.
+
+    Returns:
+        Deterministic Kubernetes Job name no longer than 63 characters.
+    """
+
+    return bounded_kubernetes_job_name(f"map-odm-{stage}", dataset_id)
+
+
 def direct_odm_retry_job_name(dataset_id: str, retry_token: str) -> str:
     """Return the bounded processor Job name for one targeted retry.
 
@@ -129,6 +143,7 @@ __all__ = [
     "DIRECT_ODM_SCRATCH_CLAIM",
     "direct_odm_job_name",
     "direct_odm_retry_job_name",
+    "direct_odm_stage_job_name",
     "direct_odm_scratch_workspace_volume",
     "place_direct_odm_job",
     "set_direct_odm_region",

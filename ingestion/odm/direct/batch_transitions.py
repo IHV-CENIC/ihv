@@ -3,6 +3,11 @@
 The per-entry owner builds and persists a deterministic processing plan before delegating here.
 This module owns ordinary Kubernetes execution and routes later durable states directly to the
 publication owner without taking ownership of its retries, COG evidence, or registration.
+
+A staged entry (:mod:`ingestion.odm.direct.processor_stages`) stays in ``odm_submitted`` while
+its stage Jobs run one after another. ``execution.odm_stage`` names the stage of the current
+Job. When a stage Job succeeds, the next tick submits the next stage. A failed stage fails the
+entry with its stage recorded and the workspace kept on the claim, so a retry resumes there.
 """
 
 from __future__ import annotations
@@ -16,8 +21,20 @@ from ingestion.odm.direct import batch_publication as _publication
 from ingestion.odm.direct.batch_job_support import (
     direct_odm_job_name as _direct_job_name,
 )
+from ingestion.odm.direct.batch_job_support import (
+    direct_odm_stage_job_name as _stage_job_name,
+)
 from ingestion.odm.direct.batch_process_job import (
     build_direct_odm_job as _build_direct_job,
+)
+from ingestion.odm.direct.batch_process_job import (
+    build_direct_odm_stage_job as _build_stage_job,
+)
+from ingestion.odm.direct.processor_stages import (
+    PROCESSOR_STAGES,
+    checked_stage,
+    next_stage,
+    staged_processor,
 )
 from ingestion.odm.direct.batch_transfer_jobs import (
     build_direct_odm_transfer_job as _build_transfer_job,
@@ -160,6 +177,13 @@ def _advance_metadata_submitted(transition: DirectOdmTransition) -> dict[str, st
             return transition.result()
         if not transition.context.submit:
             return transition.result()
+        if staged_processor(transition.entry):
+            if transition.entry.get("asset_class") != "drone_multispectral":
+                transition.execution["state"] = "failed"
+                transition.execution["reason"] = "staged_processor_needs_multispectral"
+                return transition.result()
+            _submit_stage(transition, PROCESSOR_STAGES[0])
+            return transition.result()
         if transition.entry.get("workspace_mode") == "node_local":
             job = build_local_odm_job(
                 transition.entry,
@@ -174,35 +198,77 @@ def _advance_metadata_submitted(transition: DirectOdmTransition) -> dict[str, st
                 require_metadata=True,
             )
             state = "odm_submitted"
-        if not _processor_slot_available(
-            transition.context.batch_api, job["metadata"]["name"]
-        ):
-            transition.execution["waiting_for_processor_capacity"] = True
-            return transition.result()
-        transition.execution.pop("waiting_for_processor_capacity", None)
-        _kubernetes.submit_job(
-            transition.context.batch_api,
-            job,
-            transition.execution,
-            stage="direct_odm",
-        )
-        transition.execution["state"] = state
+        if _submit_processor(transition, job):
+            transition.execution["state"] = state
     return transition.result()
 
 
-def _advance_odm_submitted(transition: DirectOdmTransition) -> dict[str, str]:
-    """Observe ODM processing and submit its low-resource workspace upload."""
+def _submit_processor(transition: DirectOdmTransition, job: dict[str, Any]) -> bool:
+    """Submit a processor or stage Job when the processor admission has a slot.
 
+    Returns:
+        True when the Job was submitted, False when it waits for a slot.
+    """
+
+    if not _processor_slot_available(transition.context.batch_api, job["metadata"]["name"]):
+        transition.execution["waiting_for_processor_capacity"] = True
+        return False
+    transition.execution.pop("waiting_for_processor_capacity", None)
+    _kubernetes.submit_job(
+        transition.context.batch_api,
+        job,
+        transition.execution,
+        stage="direct_odm",
+    )
+    return True
+
+
+def _submit_stage(transition: DirectOdmTransition, stage: str) -> None:
+    """Submit one stage Job of a staged processor and record its stage when admitted."""
+
+    job = _build_stage_job(transition.entry, stage=stage, batch_id=transition.context.batch_id)
+    if _submit_processor(transition, job):
+        transition.execution["odm_stage"] = stage
+        transition.execution["state"] = "odm_submitted"
+
+
+def _advance_odm_submitted(transition: DirectOdmTransition) -> dict[str, str]:
+    """Observe ODM processing and submit its next stage or its low-resource workspace upload.
+
+    A staged entry records each finished stage in ``odm_stages_completed``. Its next stage
+    waits for a processor slot like a first processor. A recorded stage counts as finished
+    even after Kubernetes removes its Job. A failed stage keeps ``odm_stage``, so the operator
+    retry resumes the workspace at that stage.
+    """
+
+    stage = transition.execution.get("odm_stage")
+    if stage is not None:
+        stage = checked_stage(stage)
     observation = _kubernetes.observe_job(
         transition.context.batch_api,
         transition.execution,
         stage="direct_odm",
-        default_name=_direct_job_name(transition.dataset_id),
+        default_name=(
+            _stage_job_name(transition.dataset_id, stage)
+            if stage is not None
+            else _direct_job_name(transition.dataset_id)
+        ),
+    )
+    completed = transition.execution.get("odm_stages_completed") or []
+    succeeded = observation.state == "succeeded" or (
+        observation.state == "missing" and stage is not None and stage in completed
     )
     if observation.state == "failed":
         transition.execution["state"] = "failed"
         transition.execution["reason"] = "direct_odm_job_failed"
-    elif observation.state == "succeeded" and transition.context.submit:
+    elif succeeded and transition.context.submit:
+        if stage is not None:
+            if stage not in completed:
+                transition.execution["odm_stages_completed"] = [*completed, stage]
+            following = next_stage(stage)
+            if following is not None:
+                _submit_stage(transition, following)
+                return transition.result()
         upload_job = _build_transfer_job(
             transition.entry,
             stage="workspace-upload",

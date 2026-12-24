@@ -8,12 +8,14 @@ from ingestion.odm.direct.batch_job_support import (
 from ingestion.odm.direct.batch_process_job import (
     build_direct_odm_job as _build_direct_job,
 )
+from ingestion.odm.direct.batch_process_job import build_direct_odm_stage_job
 from ingestion.odm.direct.local_job import (
     build_local_odm_job,
     build_local_odm_metadata_job,
 )
 from ingestion.odm.direct.metadata_job import build_odm_metadata_job
 from ingestion.odm.direct import retry_policy
+from ingestion.odm.direct.processor_stages import PROCESSOR_STAGES, staged_processor
 
 
 def _exclude_node(pod_spec: dict[str, Any], excluded_node: str) -> None:
@@ -36,8 +38,13 @@ def build_retry_processor(
     previous_job_name: str,
     metadata_job_name: str | None = None,
     excluded_node: str | None = None,
+    odm_stage: str | None = None,
 ) -> dict[str, Any]:
-    """Render the existing retry contract with an optional approved node exclusion."""
+    """Render the existing retry contract with an optional approved node exclusion.
+
+    A staged entry retries one stage Job, ``odm_stage``, or its first stage when that is None.
+    It resumes ODM in the workspace that the failed stage kept on the claim.
+    """
     name = _direct_retry_job_name(str(entry["dataset_id"]), retry_token)
     if entry.get("workspace_mode") == "node_local":
         job = build_local_odm_job(
@@ -46,6 +53,13 @@ def build_retry_processor(
             job_name=name,
             require_metadata=True,
             metadata_job_name=metadata_job_name,
+        )
+    elif staged_processor(entry):
+        job = build_direct_odm_stage_job(
+            entry,
+            stage=odm_stage or PROCESSOR_STAGES[0],
+            batch_id=f"direct-retry-{retry_token}",
+            job_name=name,
         )
     else:
         job = _build_direct_job(

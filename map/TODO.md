@@ -30,6 +30,17 @@ done.
   [Rule and peaks](../tmp/tasks/map/catalog-quality-1222/rerun-35/README.md#nrp-utilization-rule),
   [peaks of December 23](../tmp/tasks/map/catalog-quality-1222/rerun-35/claim/rerun-memory-1223-2215.txt)
 
+- [/] Run direct ODM as stage Jobs that the Dagster batch tick drives, each sized to its own
+  stage. NRP Prometheus showed that depth maps take most of a run at 2 to 14 GiB RSS, while
+  fusion holds the peak for 5 to 53 minutes. On the 14 finished December 23 reruns, one
+  processor Job with the whole-run class was under 20% of its memory request for 84% of its
+  minutes. Three stage Jobs bring that to 58%, and four, with depth maps apart from fusion, to
+  20%. Done: the `cephfs_staged` workspace mode runs `sparse`, `dense`, and `products` Jobs on
+  the West claim, and a retry resumes at the failed stage. No set uses the mode yet. Next:
+  choose the default mode, run one staged set of about 1,500 files on the claim, then split
+  depth maps from fusion with an `ihv-odm` edit and a trial.
+  [Design and measurements](../tmp/tasks/map/odm-stage-split-1223/README.md)
+
 - [SKIP] Regenerate the July 24, 2026 P + Q orthomosaic from multispectral survey
   `DJI_202607241228_015`. Keep the Big-route height hold and preserve the published product.
   Use the verified RootDSP-SIFT model and the frozen comparison grid. The private candidate

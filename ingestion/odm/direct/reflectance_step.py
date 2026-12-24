@@ -15,6 +15,11 @@ images. The processor stops with exit 93 before ODM when undistorted images of a
 attempt have no stamp or another one, and after ODM when the stamp is not there. ODM reuses
 finished undistorted images, so without the check a workspace of an earlier image would give a
 map without the factors.
+
+A staged processor runs the factor script in its sparse Job, whose opensfm stage undistorts the
+photos. Each later stage Job reads the undistorted images, so it runs :func:`reuse_script`
+before ODM. The script needs the factor file of the sparse Job and its stamp, and exports the
+file again, so ODM applies the same factors if it undistorts again.
 """
 
 from __future__ import annotations
@@ -59,12 +64,33 @@ def factor_script(workdir: str) -> str:
         Bash lines for the processor, before its first ODM command.
     """
 
-    factors = shlex.quote(f"{workdir}/{panel_factors.FACTORS_NAME}")
     return (
         f"python3 {SCRIPT} {shlex.quote(workdir)}\n"
-        f"export {ihv_reflectance.FACTORS_ENV}={factors}\n"
-        f"export {ihv_reflectance.STAMP_ENV}={shlex.quote(f'{workdir}/{STAMP_PATH}')}\n"
+        + _exports(workdir)
         + _stamp_check(workdir, only_when_undistorted=True)
+    )
+
+
+def reuse_script(workdir: str) -> str:
+    """Return bash for a later stage Job that reads the undistorted images of the sparse Job.
+
+    The Job stops with exit 93 before ODM when the factor file is not there, or when the
+    undistorted images have no stamp of it.
+
+    Args:
+        workdir: ODM project folder of the staged processor.
+
+    Returns:
+        Bash lines for the stage Job, before its first ODM command.
+    """
+
+    factors = shlex.quote(f"{workdir}/{panel_factors.FACTORS_NAME}")
+    missing = f"no {panel_factors.FACTORS_NAME} of the sparse stage: rerun from opensfm"
+    return (
+        f"if [ ! -s {factors} ]; then\n"
+        f"  echo '{missing}' >&2\n"
+        f"  exit {STAMP_EXIT}\n"
+        "fi\n" + _exports(workdir) + stamp_check(workdir)
     )
 
 
@@ -72,6 +98,16 @@ def stamp_check(workdir: str) -> str:
     """Return bash that fails the processor unless ODM applied this factor file."""
 
     return _stamp_check(workdir, only_when_undistorted=False)
+
+
+def _exports(workdir: str) -> str:
+    """Return bash that exports the factor file and the stamp path to the ODM commands."""
+
+    factors = shlex.quote(f"{workdir}/{panel_factors.FACTORS_NAME}")
+    return (
+        f"export {ihv_reflectance.FACTORS_ENV}={factors}\n"
+        f"export {ihv_reflectance.STAMP_ENV}={shlex.quote(f'{workdir}/{STAMP_PATH}')}\n"
+    )
 
 
 def _stamp_check(workdir: str, *, only_when_undistorted: bool) -> str:
@@ -100,5 +136,6 @@ __all__ = [
     "STAMP_EXIT",
     "factor_script",
     "reflectance_applies",
+    "reuse_script",
     "stamp_check",
 ]

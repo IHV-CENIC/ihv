@@ -1,6 +1,8 @@
 """Submit operator-selected direct-ODM processor retries and retain failed-job evidence.
 
-Legacy retries reuse the CephFS workspace. Local retries download sources again.
+Legacy retries reuse the CephFS workspace. Local retries download sources again. A staged
+entry retries its failed stage Job on the kept workspace, or its first stage after a failed
+metadata Job.
 The shared Kubernetes owner submits and records replacement Job identity. This owner
 persists the selected approval mutation and audit. The batch tick advances the replacement."""
 
@@ -26,6 +28,11 @@ from ingestion.odm.direct.metadata_job import (
     odm_retry_metadata_job_name,
 )
 from ingestion.odm.direct import retry_policy
+from ingestion.odm.direct.processor_stages import (
+    PROCESSOR_STAGES,
+    checked_stage,
+    staged_processor,
+)
 from ingestion.odm.direct.retry_jobs import build_retry_processor as _build_retry_processor
 
 
@@ -125,6 +132,13 @@ def retry_failed_direct_odm_entry(
         raise ValueError(f"direct ODM retry Job already exists: {retry_name}")
 
     local_workspace = entry.get("workspace_mode") == "node_local"
+    odm_stage = None
+    if staged_processor(entry):
+        odm_stage = (
+            checked_stage(execution.get("odm_stage") or PROCESSOR_STAGES[0])
+            if previous_stage == "direct_odm"
+            else PROCESSOR_STAGES[0]
+        )
     job = _build_retry_processor(
         entry,
         retry_token=retry_token,
@@ -136,6 +150,7 @@ def retry_failed_direct_odm_entry(
             or metadata_retry_token is not None
             else None
         ),
+        odm_stage=odm_stage,
     )
     next_state = "local_odm_submitted" if local_workspace else "odm_submitted"
     previous_execution = deepcopy(execution)
@@ -153,6 +168,8 @@ def retry_failed_direct_odm_entry(
     execution["requeued_at"] = retry_at
     execution["state"] = next_state
     execution.pop("reason", None)
+    if odm_stage is not None:
+        execution["odm_stage"] = odm_stage
     if previous_stage == "odm_metadata":
         _kubernetes.record_job_identity(
             execution,
@@ -175,6 +192,7 @@ def retry_failed_direct_odm_entry(
             "reason": reason,
             "retry_token": retry_token,
             "reused_cephfs_workspace": not local_workspace,
+            **({"odm_stage": odm_stage} if odm_stage is not None else {}),
         }
     )
     if previous_stage == "odm_metadata":
