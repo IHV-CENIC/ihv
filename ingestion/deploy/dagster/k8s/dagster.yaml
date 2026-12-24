@@ -209,6 +209,7 @@ data:
                             - suncave-14
                             - tusk-ps.sox.net
                             - ucsd-nrp.cern.ch
+                            - k8s-igrok-05.calit2.optiputer.net
           container_config:
             resources:
               requests:

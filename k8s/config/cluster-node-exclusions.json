@@ -500,7 +500,8 @@
       "service-01.nrp.mghpcc.org",
       "suncave-14",
       "tusk-ps.sox.net",
-      "ucsd-nrp.cern.ch"
+      "ucsd-nrp.cern.ch",
+      "k8s-igrok-05.calit2.optiputer.net"
     ],
     "dagster-health": [
       "k8s-chase-ci-05.calit2.optiputer.net",
@@ -2221,6 +2222,19 @@
       "last_reviewed": "2026-12-20",
       "review_due": "2027-01-19",
       "classes": ["unusable"]
+    },
+    "k8s-igrok-05.calit2.optiputer.net": {
+      "reason": "From 16:02 UTC on December 24 the node could not pull docker.io/rclone/rclone 1.75.0. Seven pulls of a direct ODM download Job ended in rpc Canceled over 51 minutes, and an S3 reader Pod failed the same pull, while the image pulled on another node at 16:14 and Dagster run Pods with our GitLab image completed on this node. A release needs a passing pinned probe of a dagster-runs Job that pulls rclone.",
+      "evidence": [
+        "ingestion/odm/direct/batch_job_support.py",
+        "tmp/tasks/dev/node-review-1224/README.md",
+        "tmp/tasks/dev/node-review-1224/igrok-05-download-events.txt",
+        "tmp/tasks/map/reruns-1224/reader-qr/final.json"
+      ],
+      "last_reviewed": "2026-12-24",
+      "review_due": "2026-12-31",
+      "classes": ["workload"],
+      "holds": ["dagster-runs"]
     }
   },
   "targets": [

@@ -2,6 +2,10 @@
 
 ## 2026-12-24
 
+- The `dagster-runs` profile excludes `k8s-igrok-05.calit2.optiputer.net`. From 16:02 UTC the
+  node could not pull `docker.io/rclone/rclone` for the direct ODM download Job of H4 2025-12-16
+  `_007`, and the Pod waited 51 minutes. The image pulled on another node. The review of the
+  record is due December 31. [Node review](tmp/tasks/dev/node-review-1224/README.md)
 - Rolled out Dagster `3053562c` at 08:44 PT with the reference rule of the orthophoto review.
   Its first tick passed at 08:50 PT. We promoted the H5 2025-12-16 `_010` rerun at 08:33 PT
   with `accept_flagged`, after its same-season measurements. The promotion archived the old
