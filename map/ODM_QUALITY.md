@@ -177,7 +177,13 @@ the sorted path. Its gap to the next capture toward the route must be at most 1.
 median trigger interval. It must also move at half the median speed of the flight or faster. So
 a Big 2 route keeps its captures over the home blocks, and its launch and landing shots leave.
 An H5 survey line that crosses a corner of H4 keeps its captures in H5 and loses the 3 in H4. A
-set outside the sorted tree has no known mapped area, so it keeps no capture near home. Speed
+set outside the sorted tree has no known mapped area, so it keeps no capture near home. Each
+walk ends at the first run of three survey captures, where the survey starts, and the walk from
+the end stops where the walk from the start ended. A capture within 2 m of the mapped area
+counts as in it, as a line flown on the edge of a block does. So a survey of a home block loses
+its launch and landing shots and keeps each hover at the end of a line. Before December 24 the
+walk of a survey of H4 covered the whole flight, and H4 2025-12-16 `_008` lost 75 of its 341
+captures. Its photo list now loses 2, and that of H2 2025-08-28 `_003` loses 6 of 107. Speed
 takes the place of the height test of our December 23 trial. `images.json` holds no height
 above takeoff, and the median height of a terrain-following flight can be near 0 m.
 

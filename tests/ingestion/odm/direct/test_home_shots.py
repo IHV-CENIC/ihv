@@ -127,6 +127,44 @@ def test_without_a_mapped_area_near_home_every_capture_near_home_is_left_out() -
     assert stems(shots) == ["0001", "0002", "0003", "0004", "0005"]
 
 
+def test_a_survey_of_a_home_block_keeps_its_slow_and_outside_captures() -> None:
+    """A survey of H4 loses only its launch and landing shots, not captures between them.
+
+    This is H4 2025-12-16 ``_008``, an oblique survey of H4 from launch to landing. Each
+    capture lies in or near H4, so the walk from the first capture covered the whole flight,
+    and 75 of its 341 captures left ODM: hovers at the ends of its lines and camera stations
+    just outside H4. Each walk now ends at the first run of survey captures.
+    """
+    h4 = HOME["H4"]
+    rows: list[Row] = [(1050, 1050, 0.0, 0)]
+    seconds = 60
+    for line in range(4):
+        y = 1010 + 25 * line
+        rows += [(1010 + 20 * i, y, 1.4, seconds + 3 * i) for i in range(5)]
+        seconds += 15
+        rows += [(1110, y, 0.0, seconds), (1115, y + 12, 0.0, seconds + 3)]
+        seconds += 6
+    rows += [(1050, 1050, 0.0, seconds + 90)]
+    shots = find_home_shots(flight(rows), home_blocks=HOME, mapped_area=[h4])
+    # The hovers after the last line come before the last run of survey captures.
+    assert stems(shots) == ["0001", "0030", "0029", "0028"]
+    assert [shot["end"] for shot in shots] == ["first", "last", "last", "last"]
+
+
+def test_a_survey_line_on_the_edge_of_the_mapped_block_stays() -> None:
+    """A line flown on the edge of H4 stays, a metre outside its drawn boundary or not.
+
+    In H4 2025-12-16 ``_008`` the last line ran on the edge of H4, under 0.5 m outside the
+    boundary, and a hover broke the run of survey captures before it.
+    """
+    rows: list[Row] = [(1050, 1050, 0.0, 0)]
+    rows += [(1010 + 20 * i, 1050, 1.4, 60 + 3 * i) for i in range(5)]
+    rows += [(1095, 1101, 1.4, 75 + 3 * i) for i in range(5)]
+    rows += [(1050, 1050, 0.0, 200)]
+    shots = find_home_shots(flight(rows), home_blocks=HOME, mapped_area=[HOME["H4"]])
+    assert stems(shots) == ["0001", f"{len(rows):04d}"]
+
+
 def test_joint_sets_split_into_flights_by_capture_number() -> None:
     """Each flight of a joint photo list has its own launch. A swapped pair splits nothing."""
     first = flight([(50, 50, 0.0, 0)] + survey(400, 300, 20, start=60))

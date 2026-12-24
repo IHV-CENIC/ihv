@@ -12,9 +12,14 @@ The rule, per flight:
 2. Walk from the start, and from the end, and take each capture in or within 30 m of I, H2,
    or H4, up to the first capture that is not.
 3. Keep such a capture only when it is a survey capture inside the mapped area of the set:
-   it lies in a block or route that the set maps, its gap to the next capture toward the route
+   it lies in a block or route that the set maps, or within 2 m of one, as a line planned on
+   the edge of a block does, its gap to the next capture toward the route
    is at most 1.5 times the median trigger interval, and it moves at half the median speed of
    the flight or faster. Every other one is a home shot.
+4. End each walk at the first run of three survey captures, where the survey starts. So a
+   survey of a home block keeps every capture after its launch, also a hover at the end of a
+   line or a camera station just outside the block, as an oblique flight has. The walk from
+   the end stops where the walk from the start ended.
 
 So a Big 2 route capture over a home block stays, and a launch or landing shot does not. A
 survey line of H5 that crosses a corner of H4 keeps its captures in H5 and loses those in H4.
@@ -41,6 +46,10 @@ HOME_BLOCKS = ("I", "H2", "H4")
 NEAR_HOME_M = 30.0
 SEQUENCE_GAP_FACTOR = 1.5
 SURVEY_SPEED_FACTOR = 0.5
+# Consecutive survey captures that end a walk: one survey capture alone can sit in a launch.
+SURVEY_RUN = 3
+# A survey line on the edge of a block lies on either side of its drawn boundary.
+MAPPED_AREA_MARGIN_M = 2.0
 FLIGHT_GAP_S = 600
 RESTART_DROP = 20
 RESTART_GAP_S = 60
@@ -218,18 +227,16 @@ def find_home_shots(
         speeds = [c.speed for c in flight if c.speed is not None]
         median_speed = statistics.median(speeds) if speeds else None
         nearest = [_nearest_home_block(c, home_blocks) for c in flight]
-        leading: list[int] = []
-        for index, (_, distance) in enumerate(nearest):
-            if distance > NEAR_HOME_M:
-                break
-            leading.append(index)
-        trailing: list[int] = []
-        for index in range(len(flight) - 1, -1, -1):
-            if nearest[index][1] > NEAR_HOME_M or index in leading:
-                break
-            trailing.append(index)
-        for end, indexes in (("first", leading), ("last", trailing)):
+        walked: set[int] = set()
+        for end, indexes in (
+            ("first", range(len(flight))),
+            ("last", range(len(flight) - 1, -1, -1)),
+        ):
+            run = 0
             for index in indexes:
+                if nearest[index][1] > NEAR_HOME_M or index in walked:
+                    break
+                walked.add(index)
                 capture = flight[index]
                 neighbour = index + 1 if end == "first" else index - 1
                 gap = (
@@ -239,7 +246,11 @@ def find_home_shots(
                 )
                 reasons = _home_shot_reasons(capture, gap, interval, median_speed, mapped_area)
                 if not reasons:
+                    run += 1
+                    if run == SURVEY_RUN:
+                        break
                     continue
+                run = 0
                 block, distance = nearest[index]
                 shots.append(
                     {
@@ -291,7 +302,10 @@ def _home_shot_reasons(
     if (
         capture.lon is None
         or capture.lat is None
-        or not any(inside(capture.lon, capture.lat, polygons) for polygons in mapped_area)
+        or not any(
+            distance_m(capture.lon, capture.lat, polygons) <= MAPPED_AREA_MARGIN_M
+            for polygons in mapped_area
+        )
     ):
         reasons.append("outside_mapped_area")
     if gap is None or interval is None or gap > SEQUENCE_GAP_FACTOR * interval:
@@ -333,6 +347,8 @@ def review_photo_list(
             "near_home_m": NEAR_HOME_M,
             "sequence_gap_factor": SEQUENCE_GAP_FACTOR,
             "survey_speed_factor": SURVEY_SPEED_FACTOR,
+            "survey_run": SURVEY_RUN,
+            "mapped_area_margin_m": MAPPED_AREA_MARGIN_M,
             "flight_gap_s": FLIGHT_GAP_S,
             "restart_drop": RESTART_DROP,
             "restart_gap_s": RESTART_GAP_S,
