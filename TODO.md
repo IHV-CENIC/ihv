@@ -89,8 +89,12 @@ done.
   the bridge never started, and alert mail waited up to 6 minutes each time. The Pod pulls
   `python:3.14.7-slim-trixie` from Docker Hub and `ihv-failure-runtime` from the NRP registry.
   Option A runs the bridge and the digest in `ihv-failure-runtime` alone.
-  [Cause and options](tmp/tasks/k8s/alert-email-failures-1223/README.md#options) Wait: our
-  choice of option A or B.
+  [Cause and options](tmp/tasks/k8s/alert-email-failures-1223/README.md#options) On December 23
+  and 24 the same slow pulls from the NRP registry failed 7 runs of 4 other CronJobs on 6
+  nodes. So option A removes only the Docker Hub pull. Option C gives the short CronJobs a Pod
+  deadline that covers a slow pull.
+  [Slow pulls](tmp/tasks/dev/alert-audit-1224/README.md#slow-pulls) Wait: our choice of option
+  A, B, or C.
 
 - [x] Stop `tmp/` from filling up. Audit the tracked and untracked files in `tmp/` and in the
       session scratchpads. Untrack the task records and artifacts, as

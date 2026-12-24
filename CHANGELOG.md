@@ -2,6 +2,11 @@
 
 ## 2026-12-23
 
+- Alert audit at 05:53 UTC on December 24. We saved and deleted 17 failed Jobs that our
+  CronJobs made from December 23 to 03:03 UTC on December 24, which cleared their
+  `KubeJobFailed` alerts. Their bundles show slow image pulls from the NRP registry on 6 nodes,
+  so the alert email item now names a third option. A node fault of `fiona8-1` restarted the
+  CVAT export worker once. [Record](tmp/tasks/dev/alert-audit-1224/README.md)
 - Three failure-logging tests pause 0.5 s before they signal a `sleep & wait` shell. On
   December 24 `test_wrapper_persists_the_log_when_the_command_exits_0_after_termination` got
   137 after the 10 s grace, because its TERM came before the shell blocked in `wait`.
