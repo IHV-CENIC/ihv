@@ -2,6 +2,11 @@
 
 ## 2026-12-23
 
+- Failure runtime `22c97e97` gives a DNS failure of the failed-Job archive one more attempt. It
+  passed `qualify_runtime`, a copy of `ihv-failed-job-archive`, and a quiet copy of the Bash
+  wrapper Job `failure-log-validation-restart`. 16 routine IHV objects and the 2 mcp restart
+  CronJobs run it, and the first runs of stage 1 passed. The 16 objects that write data keep
+  `c5cc20e3` until we approve them. [Rollout](tmp/tasks/k8s/dns-runtime-1224/README.md)
 - Found why the WAL-G receivers of alert-audit and Label Studio restarted 7 times each: all
   came on December 22 between 21:00 and 21:20 UTC, while the approved node lists restarted each
   single-instance database, and `wal-g` exits 1 on `connection refused`. `wal-verify` passes

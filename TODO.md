@@ -1123,11 +1123,17 @@ done.
         and each failed Job keeps its Job, Pods, and redacted logs. Its first live run took 46
         seconds and found 21 failed Jobs and 2 probe Pods that an early `qualify_runtime` left.
         [Record](tmp/tasks/dev/health-snapshot-1224/README.md)
-  - [/] Alerts: give a DNS failure of `archive_failed_jobs` one more attempt. On December 24 at
-    02:35 UTC, `[Errno -3] Try again` failed its run with no second attempt, because only
-    time-outs, lost links, and busy servers get one. The code now retries `EAI_AGAIN`, and a
-    name that does not resolve still fails at once. Next: build the failure runtime, qualify
-    it, and roll it out with the skill `rollout`.
+  - [x] Alerts: give a DNS failure of `archive_failed_jobs` one more attempt. On December 24 at
+        02:35 UTC, `[Errno -3] Try again` failed its run with no second attempt. Done: runtime
+        `22c97e97` retries `EAI_AGAIN`, and a name that does not resolve still fails at once.
+        It passed `qualify_runtime`, a copy of the archive, and a Bash wrapper Job. 18 routine
+        objects run it, 2 of them in mcp, and the archive run of 05:10 UTC passed.
+        [Record](tmp/tasks/k8s/dns-runtime-1224/README.md)
+  - [WAIT] Rollouts: roll runtime `22c97e97` to the 16 objects that write data, such as the
+    backup CronJobs, the S3 mirrors, and the Deployment `ihv-purpleair-sync`. Their pins are in
+    `main`, and they keep runtime `c5cc20e3` live.
+    [List](tmp/tasks/k8s/dns-runtime-1224/README.md#pins-and-diff) Wait: our approval, because
+    these objects write data.
   - [x] Tests: make `test_probe_command_exits_143_on_term` stop its script after a time-out. On
         December 24 its time-out in job 214225 left the script and its pipe, and the
         `gc.collect()` of the next wrapper test failed that test too. Done: a `with` block and
