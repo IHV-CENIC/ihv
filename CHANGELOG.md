@@ -4,10 +4,10 @@
 
 - The reflectance factor module of the ODM layer image stamps its factor file once in each
   process. The staged trial of H4 2026-01-07 `_001` stopped in undistort: OpenSfM undistorts in
-  threads of one process, two threads wrote the same temporary stamp file, and the second rename
-  failed. A lock lets one thread load the file and write the stamp, and the temporary name
-  carries the thread. A test of four threads reproduced the failure first. A claim workspace
-  widens the window, but a node-local run could hit it too.
+  threads of one process, two threads wrote the same temporary stamp file, and the second
+  rename failed. A lock lets one thread load the file and write the stamp, and the temporary
+  name carries the thread. A test of four threads reproduced the failure first. A claim
+  workspace widens the window, but a node-local run could hit it too.
   [Reruns](tmp/tasks/map/reruns-1224/README.md)
 - Rolled out Dagster `eda8a953` with the four-band fix and the alternate-map fix at 04:32 PT.
   At 04:33 PT the rerun run added all 15 requests under new tokens: the 12 sets that stopped at
