@@ -1069,8 +1069,11 @@ done.
   - [ ] Rollouts: add probes of the Bash wrapper and of the failed-Job archive to
         `qualify_runtime`, and a `--validate-delivery` step. The guide still qualifies the Bash
         sender with a manual probe.
-  - [ ] Write the project skill `rollout`. Give a standard `verify_image` check for each kind
-        of image, because no file keeps one.
+  - [x] Write the project skill `rollout`. Give a standard `verify_image` check for each kind
+        of image, because no file keeps one. Done: `.claude/skills/rollout/SKILL.md` gives the
+        check of each kind as a rule that reads the Dockerfile and the consumers. The NRP
+        webhook refused the first live checks, so they run again with `qualify_runtime`.
+        [Record](tmp/tasks/k8s/rollout-skill-1224/README.md)
   - [ ] Alerts: fix the guide of `k8s/diagnostics/prometheus_query.py` and add `--via-pod`. It
         replaces 750 query files and 301 raw `curl` calls.
   - [ ] Alerts: add `k8s/dev/health_snapshot.py`. It replaces 5 `health.sh` and 6 identical

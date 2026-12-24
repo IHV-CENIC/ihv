@@ -2,6 +2,12 @@
 
 ## 2026-12-23
 
+- The project skill `rollout` rolls a new build of one of our images out. It covers the IHV and
+  mcp workloads that pin the image. The skill publishes the image, and updates and commits the
+  pins. It then checks the image in a copy of a consumer. It applies each object in stages and
+  watches the first runs. Its section Checks gives a `verify_image` check for each type of
+  image. An example is an import of the module that `uvicorn` runs.
+  [Record](tmp/tasks/k8s/rollout-skill-1224/README.md)
 - `python3 -m k8s.failure_logging.qualify_runtime run --image REF --out FOLDER` qualifies a new
   failure runtime. It starts one probe Pod for each sender, `python` and `rclone`, with REF and
   no message. Each probe runs `k8s/failure_logging/probe_command.sh` from the image, and the
