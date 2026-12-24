@@ -1,8 +1,10 @@
 """Declare the Dagster jobs that rerun a published direct-ODM set and promote its map.
 
 ``map_direct_odm_rerun_job`` adds one rerun entry to the approval manifest for each request of
-its run config. A refused request does not stop the others, and the run fails when any request
-was refused, so we see it. The batch tick then runs each entry. It promotes an entry with
+its run config. It reads the catalog once, and the sorted-media metadata report of the batch,
+so each entry reads its set in the folder that holds it now. A refused request does not stop
+the others, and the run fails when any request was refused, so we see it. The batch tick then
+runs each entry. It promotes an entry with
 ``auto_promote: true`` after a clean quality review. ``map_direct_odm_promote_job`` promotes
 one rerun by hand, for example after we review a flagged map.
 
@@ -21,7 +23,7 @@ from ingestion.dagster.direct_odm.batch_config import (
     DIRECT_ODM_BATCH_DEFAULTS as _DEFAULTS,
 )
 from ingestion.dagster.direct_odm.run_tags import DIRECT_ODM_RUN_TAGS, MANIFEST_RUN_TAG
-from ingestion.odm.direct.batch_reruns import add_rerun_requests
+from ingestion.odm.direct.batch_reruns import RerunCatalog, add_rerun_requests
 from ingestion.odm.direct.rerun_promotion import promote_manifest_entry
 
 from dagster import (  # type: ignore[import-not-found]
@@ -52,6 +54,8 @@ _MANIFEST_FIELDS = {
         default_value=_DEFAULTS["report_root"],
         description="Root for the operator audits.",
     ),
+    "store_kind": Field(String, default_value="live", description="Catalog backend."),
+    "store_root": Field(String, default_value=_DEFAULTS["store_root"]),
 }
 _REQUEST = Shape(
     {
@@ -70,7 +74,7 @@ _REQUEST = Shape(
         "metadata_report": Field(
             String,
             is_required=False,
-            description="Sorted-media metadata report, for a set with no completed entry.",
+            description="Sorted-media metadata report in place of the report of the job.",
         ),
         "auto_promote": Field(
             Bool,
@@ -95,6 +99,11 @@ def other_manifest_runs(instance: Any, run_id: str) -> list[str]:
     config_schema={
         "approved_by": Field(String, description="Who approves the reruns."),
         "requests": Field([_REQUEST], description="One request for each rerun."),
+        "metadata_report": Field(
+            String,
+            default_value=_DEFAULTS["metadata_report_path"],
+            description="Sorted-media metadata report that the batch tick reads.",
+        ),
         **_MANIFEST_FIELDS,
     },
     out=Out(dict),
@@ -114,12 +123,21 @@ def add_direct_odm_reruns(context) -> Output[dict[str, Any]]:
     """
 
     config = context.op_config
+    store = catalog_store_from_settings(
+        store_kind=config["store_kind"], store_root=config["store_root"]
+    )
+    try:
+        catalog = RerunCatalog.from_store(store)
+    finally:
+        _close(store)
     summary = add_rerun_requests(
         config["requests"],
         approval_manifest_path=config["approval_manifest_path"],
         report_root=config["report_root"],
         approved_by=config["approved_by"],
         active_runs=lambda: other_manifest_runs(context.instance, context.run_id),
+        metadata_report_path=config["metadata_report"],
+        catalog=catalog,
     )
     metadata = {name: MetadataValue.json(rows) for name, rows in summary.items()}
     if summary["refused"] or summary["overlapping"]:
@@ -141,8 +159,6 @@ def add_direct_odm_reruns(context) -> Output[dict[str, Any]]:
         "accept_flagged": Field(
             Bool, default_value=False, description="Promote a flagged review after ours."
         ),
-        "store_kind": Field(String, default_value="live"),
-        "store_root": Field(String, default_value=_DEFAULTS["store_root"]),
         **_MANIFEST_FIELDS,
     },
     out=Out(dict),
@@ -178,10 +194,16 @@ def promote_direct_odm_rerun(context) -> Output[dict[str, Any]]:
             accept_flagged=config["accept_flagged"],
         )
     finally:
-        close = getattr(store, "close", None)
-        if callable(close):
-            close()
+        _close(store)
     return Output(result, metadata={"promotion": MetadataValue.json(_summary(result))})
+
+
+def _close(store: Any) -> None:
+    """Close a catalog backend that holds a connection."""
+
+    close = getattr(store, "close", None)
+    if callable(close):
+        close()
 
 
 def _summary(result: Mapping[str, Any]) -> dict[str, Any]:

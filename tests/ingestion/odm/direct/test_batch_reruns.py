@@ -29,12 +29,15 @@ from tests.support.direct_odm_rerun_test_support import (
     PUBLISHED_ID,
     RERUN_ID,
     SET,
+    SORTED_SET,
     SOURCE_ID,
     TOKEN,
     add_rerun,
+    cli_arguments,
     manifest_entries,
     node_local_rerun_entry,
     register_products,
+    request_arguments,
     stac_item_path,
     write_manifest,
 )
@@ -42,7 +45,7 @@ from tests.support.sorted_odm_pipeline_test_support import _metadata_report
 
 
 def test_add_appends_a_queued_rerun_and_keeps_the_completed_source(tmp_path: Path) -> None:
-    """The rerun takes the source fields, a new ID and approval, and its own output folder."""
+    """The rerun takes the current set, a new ID and approval, and its own output folder."""
     manifest = write_manifest(tmp_path)
     source_before = manifest_entries(manifest)[SOURCE_ID]
 
@@ -56,14 +59,21 @@ def test_add_appends_a_queued_rerun_and_keeps_the_completed_source(tmp_path: Pat
     assert result == {
         "dataset_id": RERUN_ID,
         "output_prefix": f"{SET}/derivatives/odm-{TOKEN}",
+        "published_map": PUBLISHED_ID,
         "rerun_of": SOURCE_ID,
         "run_token": TOKEN,
-        "source_basis": "completed_entry",
+        "set_prefix": SORTED_SET,
+        "source_entry": "completed",
         "state": "queued",
     }
     assert rerun["execution"] == {"state": "queued", "report_paths": {}}
     assert rerun["approval"]["approved_at"] == "2026-12-23T20:00:00Z"
     assert rerun["set_prefix"] == source_before["set_prefix"]
+    assert rerun["published_map"] == {
+        "dataset_id": PUBLISHED_ID,
+        "public_asset_uri": f"{PUBLIC}{SET}/odm_orthophoto.cog.tif",
+        "storage_uri": f"s3://ihv-cenic/{SET}/odm_orthophoto.cog.tif",
+    }
     assert (rerun["pose_recipe"], rerun["keep_workspace"]) == ("on", True)
     audits = list((tmp_path / "direct-odm-batch" / "rerun-audits").glob("*.json"))
     assert [json.loads(path.read_text())["operation"] for path in audits] == [
@@ -71,12 +81,12 @@ def test_add_appends_a_queued_rerun_and_keeps_the_completed_source(tmp_path: Pat
     ]
 
 
-@pytest.mark.parametrize("state", ["queued", "odm_submitted", "failed"])
-def test_add_refuses_a_source_that_is_not_completed(tmp_path: Path, state: str) -> None:
-    """An entry in flight, or a failed entry with no publication evidence, is not rerun."""
+@pytest.mark.parametrize("state", ["queued", "odm_submitted"])
+def test_add_refuses_a_source_that_is_in_flight(tmp_path: Path, state: str) -> None:
+    """An entry that a tick still runs is not rerun."""
     manifest = write_manifest(tmp_path, state)
     before = manifest.read_text()
-    with pytest.raises(ValueError, match="not completed|no completed entry"):
+    with pytest.raises(ValueError, match="not completed or failed"):
         add_rerun(tmp_path, manifest)
     assert manifest.read_text() == before
 
@@ -131,31 +141,23 @@ def test_add_reports_a_run_that_started_during_the_write(tmp_path: Path) -> None
 
 
 @pytest.mark.parametrize("state", ["failed", None])
-def test_add_reruns_a_published_set_with_no_completed_entry_from_the_report(
+def test_add_reruns_a_published_set_with_a_failed_entry_or_none(
     tmp_path: Path, state: str | None
 ) -> None:
-    """A failed or missing entry needs the metadata report and a published COG that answers."""
-    report = tmp_path / "sorted-media-metadata-report.json"
-    report.write_text(json.dumps(_metadata_report()))
+    """A failed or missing entry is no obstacle, and the published COG must answer."""
     manifest = write_manifest(tmp_path, state)
     probed: list[str] = []
-    with pytest.raises(ValueError, match="no published COG"):
-        add_rerun(
-            tmp_path, manifest, metadata_report_path=report, public_asset_probe=lambda _: False
-        )
+    with pytest.raises(ValueError, match="published COG does not answer"):
+        add_rerun(tmp_path, manifest, public_asset_probe=lambda _: False)
 
     result = add_rerun(
-        tmp_path,
-        manifest,
-        metadata_report_path=report,
-        public_asset_probe=lambda uri: probed.append(uri) or True,
+        tmp_path, manifest, public_asset_probe=lambda uri: probed.append(uri) or True
     )
 
     assert probed == [f"{PUBLIC}{SET}/odm_orthophoto.cog.tif"]
-    expected = "published_cog_failed_entry" if state else "published_cog_metadata_report"
-    assert result["source_basis"] == expected
+    assert result["source_entry"] == state
     rerun = manifest_entries(manifest)[RERUN_ID]
-    assert rerun["set_prefix"] == "IHV/SORTED/BLOCKS/H4/2026-01-08/m3m/DJI_202601081557_002"
+    assert rerun["set_prefix"] == SORTED_SET
     assert rerun["workspace_mode"] == "node_local"
     assert rerun["execution"]["state"] == "queued"
 
@@ -266,7 +268,7 @@ def test_registration_adds_a_new_unlisted_record_beside_the_published_one(
     assert not stac_item_path(tmp_path, f"{PUBLISHED_ID}-{TOKEN}").exists()
 
 
-def test_the_command_line_reports_a_run_that_started_duringadd_rerun(
+def test_the_command_line_reports_a_run_that_started_during_add(
     tmp_path: Path, monkeypatch, capsys
 ) -> None:
     """``add`` exits 3 when a batch run became active during its write."""
@@ -276,24 +278,9 @@ def test_the_command_line_reports_a_run_that_started_duringadd_rerun(
         rerun_batch, "dagster_active_manifest_runs", lambda _url: next(answers)
     )
     monkeypatch.setattr(batch_reruns, "s3_prefix_is_empty", lambda _prefix: True)
+    arguments = cli_arguments(tmp_path, manifest)
     code = rerun_batch.main(
-        [
-            "add",
-            "--manifest",
-            str(manifest),
-            "--report-root",
-            str(tmp_path),
-            "--dataset-id",
-            SOURCE_ID,
-            "--run-token",
-            TOKEN,
-            "--approved-by",
-            "operator",
-            "--reason",
-            "rerun",
-            "--odm-stage-memory-gib",
-            "96",
-        ]
+        ["add", *arguments, "--reason", "rerun", "--odm-stage-memory-gib", "96"]
     )
     assert code == rerun_batch.ACTIVE_RUN_EXIT
     assert json.loads(capsys.readouterr().out)["active_runs_after_write"] == ["run-3"]
@@ -307,8 +294,7 @@ def test_the_command_line_sets_the_oblique_fields_of_a_rerun(
     manifest = write_manifest(tmp_path)
     monkeypatch.setattr(rerun_batch, "dagster_active_manifest_runs", lambda _url: [])
     monkeypatch.setattr(batch_reruns, "s3_prefix_is_empty", lambda _prefix: True)
-    arguments = ["--manifest", str(manifest), "--report-root", str(tmp_path)]
-    arguments += ["--dataset-id", SOURCE_ID, "--run-token", TOKEN, "--approved-by", "operator"]
+    arguments = cli_arguments(tmp_path, manifest)
     arguments += ["--reason", "oblique rerun", "--allow-oblique", "--heading-offset", "-2.5"]
     assert rerun_batch.main(["add", *arguments]) == 0
     assert json.loads(capsys.readouterr().out)["state"] == "queued"
@@ -336,13 +322,7 @@ def test_add_requests_adds_each_request_and_reports_each_refusal(tmp_path: Path)
     ]
 
     summary = batch_reruns.add_rerun_requests(
-        requests,
-        approval_manifest_path=manifest,
-        report_root=tmp_path,
-        approved_by="operator",
-        active_runs=lambda: [],
-        prefix_is_empty=lambda _prefix: True,
-        public_asset_probe=lambda _uri: True,
+        requests, **request_arguments(tmp_path, manifest)
     )
 
     assert [item["dataset_id"] for item in summary["added"]] == [
@@ -366,15 +346,16 @@ def test_add_requests_adds_each_request_and_reports_each_refusal(tmp_path: Path)
 
 
 def test_the_command_line_sets_auto_promote(tmp_path: Path, monkeypatch, capsys) -> None:
-    """``--auto-promote`` lets the batch tick promote the rerun after a clean review."""
+    """``--auto-promote`` lets the tick promote the rerun, and ``--workspace-mode`` sets it."""
     manifest = write_manifest(tmp_path)
     monkeypatch.setattr(rerun_batch, "dagster_active_manifest_runs", lambda _url: [])
     monkeypatch.setattr(batch_reruns, "s3_prefix_is_empty", lambda _prefix: True)
-    arguments = ["--manifest", str(manifest), "--report-root", str(tmp_path)]
-    arguments += ["--dataset-id", SOURCE_ID, "--run-token", TOKEN, "--approved-by", "operator"]
-    assert rerun_batch.main(["add", *arguments, "--reason", "rerun", "--auto-promote"]) == 0
+    arguments = cli_arguments(tmp_path, manifest)
+    arguments += ["--reason", "rerun", "--auto-promote", "--workspace-mode", "cephfs_staged"]
+    assert rerun_batch.main(["add", *arguments]) == 0
     assert json.loads(capsys.readouterr().out)["state"] == "queued"
-    assert manifest_entries(manifest)[RERUN_ID]["auto_promote"] is True
+    rerun = manifest_entries(manifest)[RERUN_ID]
+    assert (rerun["auto_promote"], rerun["workspace_mode"]) == (True, "cephfs_staged")
 
 
 def test_the_dagster_guard_asks_for_each_active_manifest_run(monkeypatch) -> None:
@@ -405,7 +386,7 @@ def test_the_dagster_guard_asks_for_each_active_manifest_run(monkeypatch) -> Non
 
 
 def test_a_staged_rerun_runs_beside_a_plain_rerun_of_the_same_set(tmp_path: Path) -> None:
-    """A trial rerun asks for stage Jobs, and the plain rerun keeps the mode of its source."""
+    """A trial rerun asks for stage Jobs, and the plain rerun takes the mode of an approval."""
     manifest = write_manifest(tmp_path)
     requests = [
         {"dataset_id": SOURCE_ID, "run_token": "pose-1224", "reason": "rerun"},
@@ -419,18 +400,10 @@ def test_a_staged_rerun_runs_beside_a_plain_rerun_of_the_same_set(tmp_path: Path
     ]
 
     summary = batch_reruns.add_rerun_requests(
-        requests,
-        approval_manifest_path=manifest,
-        report_root=tmp_path,
-        approved_by="operator",
-        active_runs=lambda: [],
-        prefix_is_empty=lambda _prefix: True,
-        public_asset_probe=lambda _uri: True,
+        requests, **request_arguments(tmp_path, manifest)
     )
 
     assert summary["refused"] == []
     entries = manifest_entries(manifest)
     assert entries[f"{SOURCE_ID}-staged-1224"]["workspace_mode"] == "cephfs_staged"
-    assert entries[f"{SOURCE_ID}-pose-1224"].get("workspace_mode") == entries[SOURCE_ID].get(
-        "workspace_mode"
-    )
+    assert entries[f"{SOURCE_ID}-pose-1224"]["workspace_mode"] == "node_local"

@@ -1,11 +1,15 @@
 """Add reruns of published direct-ODM sets to the approval manifest.
 
-``add_rerun_entry`` appends one rerun entry. The batch tick then runs it like any entry. Its
-Jobs take new names from the rerun dataset ID, its outputs go below ``derivatives/odm-<token>``
-of the published set, and its product registers unlisted, so the published map stays as it is.
-``add_rerun_requests`` adds several reruns for the Dagster rerun job, and one refused request
-does not stop the others. :mod:`ingestion.odm.direct.rerun_promotion` swaps the public record
-after the review. Adding a rerun deletes no object and sends no S3 delete.
+``add_rerun_entry`` appends one rerun entry. The entry takes the fields of the set in the
+folder that holds it now, from the catalog source record and the sorted-media metadata report
+(:mod:`ingestion.odm.direct.rerun_sources`). It keeps the source dataset ID as ``rerun_of`` and
+names the published map that it replaces as ``published_map``. The batch tick then runs it like
+any entry. Its Jobs take new names from the rerun dataset ID, its outputs go below
+``derivatives/odm-<token>`` of the published set, and its product registers unlisted, so the
+published map stays as it is. ``add_rerun_requests`` adds several reruns for the Dagster
+rerun job, and one refused request does not stop the others.
+:mod:`ingestion.odm.direct.rerun_promotion` swaps the public record after the review. Adding a
+rerun deletes no object and sends no S3 delete.
 
 The Dagster jobs that write the manifest share one tag concurrency limit, so they never run at
 the same time. ``add`` still checks that no other manifest run is active before and after its
@@ -14,7 +18,6 @@ atomic write.
 
 from __future__ import annotations
 
-import copy
 import json
 import urllib.request
 from collections.abc import Callable, Mapping, Sequence
@@ -27,11 +30,10 @@ from common.io.json_helpers import (
 )
 from common.values.time_helpers import utc_now_iso as _utc_now_iso
 from ingestion.odm.direct import retry_policy
-from ingestion.odm.direct.batch_approval import approval_entry_for_set
 from ingestion.odm.direct.entry_outputs import entry_output_prefix
 from ingestion.odm.direct.pose_recipe import pose_recipe_mode
 from ingestion.odm.direct.processor_stages import STAGED_WORKSPACE_MODE
-from ingestion.odm.sorted.planning import build_sorted_odm_pipeline_report
+from ingestion.odm.direct.rerun_sources import RerunCatalog, current_rerun_source
 from ingestion.odm.sorted.publication import public_asset_is_available
 from ingestion.storage.media_storage_paths import odm_run_folder
 from ingestion.storage.s3_clients import DEFAULT_PROFILE, s3_client
@@ -42,11 +44,6 @@ MANIFEST_RUN_TAG = "map/direct-odm-manifest"
 DAGSTER_GRAPHQL_URL = "http://map-dagster-webserver:3000/graphql"
 _BUCKET = "ihv-cenic"
 _MAX_RESPONSE_BYTES = 1024 * 1024
-# Fields of a source entry that belong to its own run, or to an orthophoto recovery that reuses
-# its own reconstruction. A rerun takes a fresh approval and execution and the full recipe.
-_RUN_FIELDS = frozenset(
-    {"approval", "execution", "odm_orthophoto_settings", "odm_orthophoto_strategy"}
-)
 _OVERRIDE_TYPES: dict[str, tuple[type, ...]] = {
     "allow_oblique": (bool,),
     "auto_promote": (bool,),
@@ -71,17 +68,18 @@ def add_rerun_entry(
     reason: str,
     approved_by: str,
     active_runs: ActiveRuns,
+    metadata_report: Mapping[str, Any],
+    catalog: RerunCatalog,
     overrides: Mapping[str, Any] | None = None,
-    metadata_report_path: str | Path | None = None,
     prefix_is_empty: Callable[[str], bool] | None = None,
-    public_asset_probe: Callable[[str], bool] = public_asset_is_available,
+    public_asset_probe: Callable[[str], bool] | None = None,
     added_at: str | None = None,
 ) -> dict[str, Any]:
     """Add one approved rerun of a published set to the manifest.
 
-    A ``completed`` entry gives the fields of the rerun. A set whose entry failed, or that has
-    no entry, needs the sorted-media metadata report and a published COG that answers. Its
-    fields come from the failed entry or from the report, as a new approval builds them.
+    The rerun reads the set in the folder that holds it now, with the counts of the current
+    report. A manifest entry of the set is optional. When there is one, it must be completed
+    or failed, and not a rerun.
 
     Args:
         approval_manifest_path: Durable direct-ODM approval manifest.
@@ -91,16 +89,17 @@ def add_rerun_entry(
         reason: Why we rerun the set.
         approved_by: Who approves the rerun.
         active_runs: Returns the IDs of other active runs that write the manifest.
+        metadata_report: Current sorted-media metadata report, the one the batch tick reads.
+        catalog: Catalog records with the source record and the published map of the set.
         overrides: Optional ``pose_recipe``, ``keep_workspace``, ``odm_stage_memory_gib``,
-            or ``workspace_mode``.
-        metadata_report_path: Sorted-media metadata report, for a set with no completed entry.
+            ``allow_oblique``, ``heading_offset``, ``auto_promote``, or ``workspace_mode``.
         prefix_is_empty: Returns whether an S3 prefix holds no object. Default: an S3 list.
-        public_asset_probe: Returns whether a public COG URL answers.
+        public_asset_probe: Returns whether a public COG URL answers. Default: an HTTP HEAD.
         added_at: Optional UTC timestamp for deterministic output.
 
     Returns:
-        The rerun ID, its source, token, output prefix, and state, and any run that became
-        active during the write.
+        The rerun ID, its source, token, set and output prefixes, published map, and state,
+        and any run that became active during the write.
 
     Raises:
         ValueError: If a run is active, the source cannot be rerun, the token or an override
@@ -111,6 +110,7 @@ def add_rerun_entry(
     if not token or not reason or not approved_by:
         raise ValueError("a rerun needs a token, a reason, and an approver")
     odm_run_folder(token)
+    checked_overrides = _checked_overrides(overrides or {})
     _require_no_active_run(active_runs())
     manifest_path = Path(approval_manifest_path)
     manifest = _load_json_object(manifest_path)
@@ -120,26 +120,30 @@ def add_rerun_entry(
         isinstance(item, Mapping) and item.get("dataset_id") == rerun_id for item in candidates
     ):
         raise ValueError(f"the manifest already has the rerun entry: {rerun_id}")
-    source, basis = _rerun_source(
-        candidates, dataset_id, metadata_report_path, public_asset_probe
+    source_entry = _source_entry(candidates, dataset_id)
+    source = current_rerun_source(
+        dataset_id,
+        source_entry,
+        metadata_report=metadata_report,
+        catalog=catalog,
+        public_asset_probe=public_asset_probe or public_asset_is_available,
     )
-    entry = {
-        key: copy.deepcopy(value) for key, value in source.items() if key not in _RUN_FIELDS
-    }
-    entry.update(_checked_overrides(overrides or {}))
     at = added_at or _utc_now_iso(timespec="seconds")
-    entry.update(
-        dataset_id=rerun_id,
-        rerun_of=dataset_id,
-        run_token=token,
-        approval={
+    entry = {
+        **source.fields,
+        **checked_overrides,
+        "dataset_id": rerun_id,
+        "rerun_of": dataset_id,
+        "run_token": token,
+        "published_map": source.published_map,
+        "approval": {
             "approved_at": at,
             "approved_by": approved_by,
             "reason": reason,
             "status": "approved",
         },
-        execution={"state": "queued", "report_paths": {}},
-    )
+        "execution": {"state": "queued", "report_paths": {}},
+    }
     output_prefix = entry_output_prefix(entry)
     pose_recipe_mode(entry, require_metadata=True)
     if not (prefix_is_empty or s3_prefix_is_empty)(output_prefix):
@@ -150,9 +154,11 @@ def add_rerun_entry(
     result = {
         "dataset_id": rerun_id,
         "output_prefix": output_prefix,
+        "published_map": source.published_map["dataset_id"],
         "rerun_of": dataset_id,
         "run_token": token,
-        "source_basis": basis,
+        "set_prefix": entry["set_prefix"],
+        "source_entry": _entry_state(source_entry),
         "state": "queued",
         **({"active_runs_after_write": later_runs} if later_runs else {}),
     }
@@ -162,11 +168,14 @@ def add_rerun_entry(
             **result,
             "approved_by": approved_by,
             "at": at,
-            "dropped_fields": sorted(_RUN_FIELDS.intersection(source)),
+            "file_count": entry.get("file_count"),
             "manifest": str(manifest_path),
             "operation": "direct_odm_rerun_added",
-            "overrides": dict(overrides or {}),
+            "overrides": checked_overrides,
+            "published_map_record": source.published_map,
             "reason": reason,
+            "source_record": source.source_record,
+            "source_entry_set_prefix": (source_entry or {}).get("set_prefix"),
         },
     )
     return result
@@ -179,13 +188,15 @@ def add_rerun_requests(
     report_root: str | Path,
     approved_by: str,
     active_runs: ActiveRuns,
+    metadata_report_path: str | Path,
+    catalog: RerunCatalog,
     **checks: Any,
 ) -> dict[str, list[dict[str, Any]]]:
     """Add one rerun entry for each request, and report each refusal with its reason.
 
     Each request names ``dataset_id``, ``run_token``, and ``reason``. It may set the overrides
-    of :func:`add_rerun_entry` and ``metadata_report``. A refused request leaves the manifest
-    as it was and does not stop the requests after it.
+    of :func:`add_rerun_entry`, and ``metadata_report`` in place of the report of the batch. A
+    refused request leaves the manifest as it was and does not stop the requests after it.
 
     Args:
         requests: Rerun requests in the order to add them.
@@ -193,6 +204,8 @@ def add_rerun_requests(
         report_root: Root for the operator audits.
         approved_by: Who approves the reruns.
         active_runs: Returns the IDs of other active manifest runs.
+        metadata_report_path: Sorted-media metadata report that the batch tick reads.
+        catalog: Catalog records, read once for all requests.
         **checks: Optional ``prefix_is_empty`` and ``public_asset_probe`` test doubles.
 
     Returns:
@@ -201,11 +214,15 @@ def add_rerun_requests(
         read during its write.
     """
 
+    reports: dict[str, Mapping[str, Any]] = {}
     summary: dict[str, list[dict[str, Any]]] = {"added": [], "refused": [], "overlapping": []}
     for request in requests:
         dataset_id = str(request.get("dataset_id") or "")
         run_token = str(request.get("run_token") or "")
+        report_path = str(request.get("metadata_report") or metadata_report_path)
         try:
+            if report_path not in reports:
+                reports[report_path] = _load_json_object(Path(report_path))
             result = add_rerun_entry(
                 approval_manifest_path=approval_manifest_path,
                 report_root=report_root,
@@ -214,12 +231,13 @@ def add_rerun_requests(
                 reason=str(request.get("reason") or ""),
                 approved_by=approved_by,
                 active_runs=active_runs,
+                metadata_report=reports[report_path],
+                catalog=catalog,
                 overrides={
                     name: request[name]
                     for name in _OVERRIDE_TYPES
                     if request.get(name) is not None
                 },
-                metadata_report_path=request.get("metadata_report") or None,
                 **checks,
             )
         except Exception as error:  # One refused request must not stop the others.
@@ -283,17 +301,12 @@ def _require_no_active_run(run_ids: Sequence[str]) -> None:
         )
 
 
-def _rerun_source(
-    candidates: Sequence[Any],
-    dataset_id: str,
-    metadata_report_path: str | Path | None,
-    public_asset_probe: Callable[[str], bool],
-) -> tuple[Mapping[str, Any], str]:
-    """Return the entry fields that a rerun starts from, and the evidence of publication.
+def _source_entry(candidates: Sequence[Any], dataset_id: str) -> Mapping[str, Any] | None:
+    """Return the manifest entry of the source, or None when the set has none.
 
     Raises:
-        ValueError: If the set has a rerun or an active entry, or has no completed entry and
-            no metadata report or published COG.
+        ValueError: If the manifest has more than one entry of the source, or its entry is a
+            rerun, or is still in flight.
     """
 
     entries = [
@@ -304,25 +317,22 @@ def _rerun_source(
     if len(entries) > 1:
         raise ValueError(f"the manifest has more than one entry: {dataset_id}")
     entry = entries[0] if entries else None
-    if entry is not None and (entry.get("run_token") or entry.get("rerun_of")):
+    if entry is None:
+        return None
+    if entry.get("run_token") or entry.get("rerun_of"):
         raise ValueError(f"rerun the source entry, not a rerun: {entry.get('rerun_of')}")
-    state = str(dict(entry.get("execution") or {}).get("state") or "queued") if entry else None
-    if entry is not None and state == "completed":
-        return entry, "completed_entry"
-    if state not in {None, "failed"}:
+    state = _entry_state(entry)
+    if state not in {"completed", "failed"}:
         raise ValueError(f"the entry is not completed or failed: {dataset_id} is {state}")
-    if metadata_report_path is None:
-        raise ValueError(
-            f"{dataset_id} has no completed entry; give --metadata-report of a published set"
-        )
-    metadata = _load_json_object(Path(metadata_report_path))
-    plan = build_sorted_odm_pipeline_report(metadata, selected_set_id=dataset_id)
-    products = plan.get("orthomosaic_products") or []
-    if len(products) != 1 or not public_asset_probe(str(products[0]["public_asset_uri"])):
-        raise ValueError(f"the set has no published COG to rerun: {dataset_id}")
-    if entry is not None:
-        return entry, "published_cog_failed_entry"
-    return approval_entry_for_set(metadata, dataset_id), "published_cog_metadata_report"
+    return entry
+
+
+def _entry_state(entry: Mapping[str, Any] | None) -> str | None:
+    """Return the execution state of a manifest entry, or None when there is no entry."""
+
+    if entry is None:
+        return None
+    return str(dict(entry.get("execution") or {}).get("state") or "queued")
 
 
 def _checked_overrides(overrides: Mapping[str, Any]) -> dict[str, Any]:
@@ -350,6 +360,7 @@ def _checked_overrides(overrides: Mapping[str, Any]) -> dict[str, Any]:
 __all__ = [
     "DAGSTER_GRAPHQL_URL",
     "MANIFEST_RUN_TAG",
+    "RerunCatalog",
     "add_rerun_entry",
     "add_rerun_requests",
     "dagster_active_manifest_runs",

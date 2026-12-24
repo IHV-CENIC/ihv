@@ -12,6 +12,7 @@ from typing import Any
 
 from ingestion.catalog.local.store import CatalogStore
 from ingestion.odm.direct import batch_reruns
+from ingestion.odm.direct.rerun_sources import RerunCatalog
 from ingestion.odm.direct.batch_approval import build_direct_odm_batch_approval_manifest
 from ingestion.odm.direct.entry_outputs import apply_entry_outputs
 from ingestion.odm.sorted.planning import build_sorted_odm_pipeline_report
@@ -21,6 +22,7 @@ from tests.support.sorted_odm_pipeline_test_support import _metadata_report
 SOURCE_ID = "drone-multispectral-20260108-h4-dji-202601081557-002"
 PUBLISHED_ID = "derived-odm-h4-202601081557-002"
 SET = "IHV/PUBLISHED/BLOCKS/H4/2026-01-08/m3m/DJI_202601081557_002"
+SORTED_SET = "IHV/SORTED/BLOCKS/H4/2026-01-08/m3m/DJI_202601081557_002"
 TOKEN = "recipe-1223"
 RERUN_ID = f"{SOURCE_ID}-{TOKEN}"
 RERUN_PRODUCT_ID = f"{PUBLISHED_ID}-{TOKEN}"
@@ -61,11 +63,36 @@ def write_manifest(tmp_path: Path, state: str | None = "completed") -> Path:
     return path
 
 
+def register_plan(store: CatalogStore, plan: dict[str, Any]) -> None:
+    """Register the source set and the published map of one plan, as the batch tick does."""
+
+    register_published_sorted_odm_products(
+        plan,
+        store,
+        public_asset_probe=lambda _uri: True,
+        public_spatial_metadata_resolver=lambda _uri: SPATIAL,
+    )
+
+
+def published_store(tmp_path: Path) -> CatalogStore:
+    """Return the local catalog with the source set and the published map of the set."""
+
+    store = CatalogStore.from_path(tmp_path / "catalog")
+    try:
+        store.dataset_queries.load(PUBLISHED_ID)
+    except FileNotFoundError:
+        register_plan(
+            store,
+            build_sorted_odm_pipeline_report(_metadata_report(), selected_set_id=SOURCE_ID),
+        )
+    return store
+
+
 def rerun_arguments(tmp_path: Path, manifest: Path) -> dict[str, Any]:
     """Return the add arguments of the rerun, with test doubles for Dagster and S3.
 
     Args:
-        tmp_path: Test folder and report root.
+        tmp_path: Test folder and report root. The local catalog goes in ``catalog``.
         manifest: Approval manifest.
 
     Returns:
@@ -80,10 +107,53 @@ def rerun_arguments(tmp_path: Path, manifest: Path) -> dict[str, Any]:
         "reason": "rerun with the pose recipe",
         "approved_by": "operator",
         "active_runs": lambda: [],
+        "metadata_report": _metadata_report(),
+        "catalog": RerunCatalog.from_store(published_store(tmp_path)),
         "prefix_is_empty": lambda _prefix: True,
         "public_asset_probe": lambda _uri: True,
         "added_at": "2026-12-23T20:00:00Z",
     }
+
+
+def report_file(tmp_path: Path) -> Path:
+    """Write the current sorted-media metadata report, and return its path."""
+
+    path = tmp_path / "sorted-media-metadata-report.json"
+    path.write_text(json.dumps(_metadata_report()))
+    return path
+
+
+def request_arguments(tmp_path: Path, manifest: Path) -> dict[str, Any]:
+    """Return the arguments of :func:`batch_reruns.add_rerun_requests` with test doubles."""
+
+    arguments = rerun_arguments(tmp_path, manifest)
+    for name in ("dataset_id", "run_token", "reason", "metadata_report", "added_at"):
+        arguments.pop(name)
+    return arguments | {"metadata_report_path": report_file(tmp_path)}
+
+
+def cli_arguments(tmp_path: Path, manifest: Path) -> list[str]:
+    """Return the shared ``rerun_batch add`` arguments for the local catalog of the set."""
+
+    published_store(tmp_path)
+    return [
+        "--manifest",
+        str(manifest),
+        "--report-root",
+        str(tmp_path),
+        "--metadata-report",
+        str(report_file(tmp_path)),
+        "--store-kind",
+        "local",
+        "--store-root",
+        str(tmp_path / "catalog"),
+        "--dataset-id",
+        SOURCE_ID,
+        "--run-token",
+        TOKEN,
+        "--approved-by",
+        "operator",
+    ]
 
 
 def add_rerun(tmp_path: Path, manifest: Path, **changes: Any) -> dict[str, Any]:
@@ -127,16 +197,10 @@ def register_products(tmp_path: Path) -> tuple[CatalogStore, dict[str, Any]]:
         The local catalog and the rerun plan.
     """
 
-    store = CatalogStore.from_path(tmp_path / "catalog")
+    store = published_store(tmp_path)
     plan = build_sorted_odm_pipeline_report(_metadata_report(), selected_set_id=SOURCE_ID)
     rerun_plan = apply_entry_outputs(plan, node_local_rerun_entry(tmp_path))
-    for item in (plan, rerun_plan):
-        register_published_sorted_odm_products(
-            item,
-            store,
-            public_asset_probe=lambda _uri: True,
-            public_spatial_metadata_resolver=lambda _uri: SPATIAL,
-        )
+    register_plan(store, rerun_plan)
     return store, rerun_plan
 
 
@@ -188,15 +252,21 @@ __all__ = [
     "RERUN_ID",
     "RERUN_PRODUCT_ID",
     "SET",
+    "SORTED_SET",
     "SOURCE_ID",
     "SPATIAL",
     "TOKEN",
     "add_rerun",
     "catalog_audit",
+    "cli_arguments",
     "completed_rerun",
     "manifest_entries",
     "node_local_rerun_entry",
+    "published_store",
+    "register_plan",
     "register_products",
+    "report_file",
+    "request_arguments",
     "rerun_arguments",
     "stac_item_path",
     "write_manifest",

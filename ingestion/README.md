@@ -280,8 +280,12 @@ used. Its `operator_audit_path` gives each action audit one name rule under
 
 The Dagster jobs `map_direct_odm_rerun_job` and `map_direct_odm_promote_job`, in
 `dagster/direct_odm/rerun_jobs.py`, run a published set again beside its map.
-`add_rerun_requests` in `odm/direct/batch_reruns.py` copies a completed entry into a new entry
-`<id>-<token>` with a fresh approval, for each request. `odm/direct/entry_outputs.py` then
+`add_rerun_requests` in `odm/direct/batch_reruns.py` adds a new entry `<id>-<token>` with a
+fresh approval, for each request. `current_rerun_source` in `odm/direct/rerun_sources.py` reads
+the current sorted folder of the set from its catalog source record, the set record at that
+folder from the metadata report, and the one published ODM map of the set from the catalog. So
+an entry of the legacy tree reruns from `IHV/SORTED/`, and a map that keeps an older ID is
+still found. `odm/direct/entry_outputs.py` then names the rerun product after that map and
 sends its outputs below `derivatives/odm-<token>/` of the published set, from `odm_run_prefix`
 in `storage/media_storage_paths.py`. The product registers with `stac_listed: false`.
 `odm/direct/rerun_promotion.py` holds the one promotion path. After a clean review, the batch

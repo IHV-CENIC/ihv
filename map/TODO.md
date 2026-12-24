@@ -773,9 +773,13 @@ done.
   `map_direct_odm_rerun_job` adds the reruns of its run config, the batch tick promotes a clean
   rerun with `auto_promote: true`, and `map_direct_odm_promote_job` promotes a held rerun after
   our review. The three jobs run one at a time. The `rerun_batch` command stays as a fallback
-  for a recovery. Next: land the change, roll the Dagster image and the map frontend out, set
-  `MAP_DIRECT_ODM_AUTO_PROMOTE_ENABLED=true`, and launch the rerun of Ca-Cc 2026-05-29 `_007`
-  first. [Rerun a published set](SCALEODM.md#rerun-a-published-set)
+  for a recovery. On December 24 the first production run refused all 16 requests. 15 entries
+  of December 12 named their sets in the legacy tree `IHV_UPLOAD/_sorted_data/`, and the
+  current plan gives Ca-Cc 2026-05-29 `_007` the block `Ca+Cb+Cc`, so its old ID found no set.
+  A rerun now reads the current sorted folder of the set from its catalog source record and the
+  metadata report, and it finds the published map in the catalog. Next: land the fix, roll the
+  Dagster image out, and launch the 16 reruns again, Ca-Cc 2026-05-29 `_007` first.
+  [Rerun a published set](SCALEODM.md#rerun-a-published-set)
 
 - [/] Regenerate the published ODM sets whose camera poses disagree with the DJI tags. The
   recipe (`ihv-odm`, triangulation from gimbal-tag start poses, 2° heading prior) holds the

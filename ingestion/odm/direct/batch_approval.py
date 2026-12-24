@@ -124,39 +124,48 @@ def build_direct_odm_batch_approval_manifest(
     }
 
 
-def approval_entry_for_set(report: Mapping[str, Any], dataset_id: str) -> dict[str, Any]:
-    """Return the entry fields of one ready single-source M3M set, as a new approval has them.
+def approval_entry_for_prefix(report: Mapping[str, Any], set_prefix: str) -> dict[str, Any]:
+    """Return the entry fields of the ready single-source M3M set in one sorted folder.
 
-    A rerun of a published set with no manifest entry starts from these fields.
+    A rerun of a published set starts from these fields, as a new approval has them, so its
+    Jobs read the folder that holds the set now and check its current counts.
 
     Args:
         report: Sorted-media metadata report.
-        dataset_id: Source dataset ID of the set.
+        set_prefix: Key of the sorted set folder, such as ``IHV/SORTED/BLOCKS/Cd/...``.
 
     Returns:
         The set summary and its workspace mode, with no approval or execution.
 
     Raises:
-        ValueError: If the report has no single ready still-image M3M set with this ID, or the
-            set is a joint set, which needs its reviewed native-header evidence.
+        ValueError: If the report has no single set record in that folder, the set is not a
+            ready still-image M3M set, or it is a joint set, which needs its reviewed
+            native-header evidence.
     """
 
+    folder = set_prefix.strip("/")
     matches = [
-        item for item in _validated_sets(report) if _source_dataset_id(item) == dataset_id
+        item
+        for item in _validated_sets(report)
+        if _stripped_text(item.get("set_prefix")).strip("/") == folder
     ]
     if len(matches) != 1:
-        raise ValueError(f"the metadata report needs exactly one set: {dataset_id}")
+        raise ValueError(
+            f"the metadata report has {len(matches)} set records at {folder}; it needs one"
+        )
     set_record = matches[0]
-    if _m3m_classification(set_record) not in _SUPPORTED_ASSET_CLASSES:
-        raise ValueError(f"the set is not a still-image M3M set: {dataset_id}")
+    asset_class = _m3m_classification(set_record)
+    if asset_class not in _SUPPORTED_ASSET_CLASSES:
+        raise ValueError(f"the set is not a still-image M3M set: {folder}")
     if _stripped_text(set_record.get("status")) != "ready":
-        raise ValueError(f"the set is not ready: {dataset_id}")
+        raise ValueError(f"the set is not ready: {folder}")
     reason = _joint_native_header_review_reason(set_record, evidence_loader=None)
     if reason:
-        raise ValueError(f"the set needs its manifest entry ({reason}): {dataset_id}")
+        raise ValueError(f"a joint set needs its reviewed manifest entry ({reason}): {folder}")
     return {
         **_set_summary(set_record),
-        "workspace_mode": set_record.get("workspace_mode", "node_local"),
+        "workspace_mode": set_record.get("workspace_mode")
+        or default_workspace_mode(asset_class),
     }
 
 
@@ -414,4 +423,4 @@ def _ensure_unique_dataset_ids(candidates: Sequence[Mapping[str, Any]]) -> None:
         raise ValueError(f"direct ODM batch has duplicate dataset IDs: {joined}")
 
 
-__all__ = ["approval_entry_for_set", "build_direct_odm_batch_approval_manifest"]
+__all__ = ["approval_entry_for_prefix", "build_direct_odm_batch_approval_manifest"]

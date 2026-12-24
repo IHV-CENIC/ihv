@@ -19,10 +19,13 @@ from tests.support.direct_odm_rerun_test_support import (
     PUBLISHED_ID,
     RERUN_ID,
     RERUN_PRODUCT_ID,
+    SORTED_SET,
     SOURCE_ID,
     TOKEN,
     completed_rerun,
     manifest_entries,
+    published_store,
+    report_file,
     write_manifest,
 )
 from tests.support.map_ingestion_dagster_test_support import (
@@ -67,22 +70,31 @@ def test_auto_promotion_is_on_in_the_run_pods() -> None:
 
 
 def _rerun_config(tmp_path: Path, manifest: Path, requests: list[dict[str, Any]]) -> dict:
-    """Return the run config of the rerun job."""
+    """Return the run config of the rerun job for the local catalog of the set."""
+    published_store(tmp_path)
     config = {
         "approved_by": "operator",
         "requests": requests,
         "approval_manifest_path": str(manifest),
         "report_root": str(tmp_path),
+        "metadata_report": str(report_file(tmp_path)),
+        "store_kind": "local",
+        "store_root": str(tmp_path / "catalog"),
     }
     return {"ops": {"add_direct_odm_reruns": {"config": config}}}
 
 
-def test_the_rerun_job_adds_each_request_and_fails_on_a_refusal(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+@pytest.fixture
+def s3_doubles(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Answer the S3 folder check and the published COG probe of an add."""
+    monkeypatch.setattr(batch_reruns, "s3_prefix_is_empty", lambda _prefix: True)
+    monkeypatch.setattr(batch_reruns, "public_asset_is_available", lambda _uri: True)
+
+
+@pytest.mark.usefixtures("s3_doubles")
+def test_the_rerun_job_adds_each_request_and_fails_on_a_refusal(tmp_path: Path) -> None:
     """Each good request is added, and the run fails with each refusal in its metadata."""
     manifest = write_manifest(tmp_path)
-    monkeypatch.setattr(batch_reruns, "s3_prefix_is_empty", lambda _prefix: True)
     requests = [
         {"dataset_id": SOURCE_ID, "run_token": TOKEN, "reason": "a", "auto_promote": True},
         {"dataset_id": SOURCE_ID, "run_token": "Bad Token", "reason": "b"},
@@ -123,12 +135,10 @@ def test_the_rerun_job_adds_each_request_and_fails_on_a_refusal(
     assert (oblique["pose_recipe"], oblique["keep_workspace"]) == ("on", True)
 
 
-def test_the_rerun_job_succeeds_when_each_request_is_added(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """The run output lists the added entries."""
+@pytest.mark.usefixtures("s3_doubles")
+def test_the_rerun_job_succeeds_when_each_request_is_added(tmp_path: Path) -> None:
+    """The run output lists the added entries, each read from its current sorted folder."""
     manifest = write_manifest(tmp_path)
-    monkeypatch.setattr(batch_reruns, "s3_prefix_is_empty", lambda _prefix: True)
     requests = [{"dataset_id": SOURCE_ID, "run_token": TOKEN, "reason": "recipe rerun"}]
 
     with DagsterInstance.ephemeral() as instance:
@@ -138,6 +148,8 @@ def test_the_rerun_job_succeeds_when_each_request_is_added(
 
     summary = result.output_for_node("add_direct_odm_reruns")
     assert [item["dataset_id"] for item in summary["added"]] == [RERUN_ID]
+    assert summary["added"][0]["set_prefix"] == SORTED_SET
+    assert summary["added"][0]["published_map"] == PUBLISHED_ID
     assert (summary["refused"], summary["overlapping"]) == ([], [])
     assert result.dagster_run.tags[MANIFEST_RUN_TAG] == "true"
 

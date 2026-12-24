@@ -3,13 +3,16 @@
 
 The Dagster jobs ``map_direct_odm_rerun_job`` and ``map_direct_odm_promote_job`` are the way
 to do both. This command is a fallback for a recovery. Run it where the manifest claim and the
-catalog settings are, such as a copy of the Dagster run Pod. ``add`` refuses while a Dagster
-run that writes the manifest is queued or active. ``promote`` leaves the manifest as it is.
+catalog settings are, such as a copy of the Dagster run Pod. ``add`` reads the set in the
+folder that holds it now, from the catalog and the sorted-media metadata report that the batch
+tick reads. It refuses while a Dagster run that writes the manifest is queued or active.
+``promote`` leaves the manifest as it is.
 
 Example:
     python -m ingestion.odm.direct.rerun_batch add \
       --manifest /var/lib/map-ingestion/reports/direct-odm-batch-approval.json \
       --report-root /var/lib/map-ingestion/reports \
+      --metadata-report /var/lib/map-ingestion/reports/sorted-media-metadata-report.json \
       --dataset-id drone-multispectral-20260529-dji-202605291431-007 \
       --run-token recipe-1223 --approved-by "Joseph Ording" \
       --reason "rerun with the current recipe"
@@ -26,11 +29,14 @@ from __future__ import annotations
 import argparse
 import json
 from collections.abc import Sequence
+from pathlib import Path
 from typing import Any
 
+from common.io.json_helpers import load_json_object
 from ingestion.catalog.catalog_backends import catalog_store_from_settings
 from ingestion.odm.direct.batch_reruns import (
     DAGSTER_GRAPHQL_URL,
+    RerunCatalog,
     add_rerun_entry,
     dagster_active_manifest_runs,
 )
@@ -58,6 +64,10 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         command.add_argument("--manifest", required=True, help="Direct-ODM approval manifest.")
         command.add_argument("--report-root", required=True, help="Root for operator audits.")
         command.add_argument("--reason", required=True, help="Why we take this action.")
+        command.add_argument(
+            "--store-kind", default="live", help="Catalog backend: live or local."
+        )
+        command.add_argument("--store-root", default="", help="Root of a local catalog.")
     add.add_argument("--dataset-id", required=True, help="Source dataset ID of the set.")
     add.add_argument("--run-token", required=True, help="Token of the rerun folder and ID.")
     add.add_argument("--approved-by", required=True, help="Who approves the rerun.")
@@ -81,7 +91,13 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     )
     add.add_argument(
         "--metadata-report",
-        help="Sorted-media metadata report, for a published set with no completed entry.",
+        required=True,
+        help="Sorted-media metadata report that the batch tick reads.",
+    )
+    add.add_argument(
+        "--workspace-mode",
+        choices=("node_local", "cephfs_staged"),
+        help="Run ODM node-local, or as stage Jobs on the West claim.",
     )
     add.add_argument(
         "--dagster-url", default=DAGSTER_GRAPHQL_URL, help="Dagster GraphQL endpoint."
@@ -91,10 +107,6 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         "--accept-flagged", action="store_true", help="Promote after a flagged review."
     )
     promote.add_argument("--dry-run", action="store_true", help="Print the changes only.")
-    promote.add_argument(
-        "--store-kind", default="live", help="Catalog backend: live or local."
-    )
-    promote.add_argument("--store-root", default="", help="Root of a local catalog.")
     return parser.parse_args(argv)
 
 
@@ -110,40 +122,42 @@ def main(argv: Sequence[str] | None = None) -> int:
     """
 
     args = parse_args(argv)
-    if args.command == "add":
-        result = add_rerun_entry(
-            approval_manifest_path=args.manifest,
-            report_root=args.report_root,
-            dataset_id=args.dataset_id,
-            run_token=args.run_token,
-            reason=args.reason,
-            approved_by=args.approved_by,
-            active_runs=lambda: dagster_active_manifest_runs(args.dagster_url),
-            overrides=_overrides(args),
-            metadata_report_path=args.metadata_report,
-        )
-        print(json.dumps(result, sort_keys=True))
-        return ACTIVE_RUN_EXIT if result.get("active_runs_after_write") else 0
     if args.store_kind != "live" and not args.store_root:
         raise ValueError("a local catalog needs --store-root")
     store = catalog_store_from_settings(store_kind=args.store_kind, store_root=args.store_root)
     try:
-        result = promote_manifest_entry(
-            approval_manifest_path=args.manifest,
-            report_root=args.report_root,
-            dataset_id=args.dataset_id,
-            reason=args.reason,
-            store=store,
-            record_by=None,
-            accept_flagged=args.accept_flagged,
-            dry_run=args.dry_run,
-        )
+        if args.command == "promote":
+            promotion = promote_manifest_entry(
+                approval_manifest_path=args.manifest,
+                report_root=args.report_root,
+                dataset_id=args.dataset_id,
+                reason=args.reason,
+                store=store,
+                record_by=None,
+                accept_flagged=args.accept_flagged,
+                dry_run=args.dry_run,
+            )
+            print(json.dumps(promotion, sort_keys=True))
+            return 0
+        catalog = RerunCatalog.from_store(store)
     finally:
         close = getattr(store, "close", None)
         if callable(close):
             close()
+    result = add_rerun_entry(
+        approval_manifest_path=args.manifest,
+        report_root=args.report_root,
+        dataset_id=args.dataset_id,
+        run_token=args.run_token,
+        reason=args.reason,
+        approved_by=args.approved_by,
+        active_runs=lambda: dagster_active_manifest_runs(args.dagster_url),
+        metadata_report=load_json_object(Path(args.metadata_report)),
+        catalog=catalog,
+        overrides=_overrides(args),
+    )
     print(json.dumps(result, sort_keys=True))
-    return 0
+    return ACTIVE_RUN_EXIT if result.get("active_runs_after_write") else 0
 
 
 def _overrides(args: argparse.Namespace) -> dict[str, Any]:
@@ -162,6 +176,8 @@ def _overrides(args: argparse.Namespace) -> dict[str, Any]:
         overrides["heading_offset"] = args.heading_offset
     if args.auto_promote:
         overrides["auto_promote"] = True
+    if args.workspace_mode is not None:
+        overrides["workspace_mode"] = args.workspace_mode
     return overrides
 
 

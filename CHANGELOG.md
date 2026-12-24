@@ -2,6 +2,19 @@
 
 ## 2026-12-24
 
+- `map_direct_odm_rerun_job` reads a set where it is now. The first production run refused all
+  16 requests. 15 entries of December 12 named their sets below `IHV_UPLOAD/_sorted_data/`, and
+  the current plan gives Ca-Cc 2026-05-29 `_007` another ID, so the job found no set. Now the
+  catalog source record of the set gives its current folder below `IHV/SORTED/`, and the
+  metadata report gives its file count, size, and review state there. The entry keeps the
+  capture identity of the source, takes the fields of a new approval, and copies no field of
+  the old entry. The job also finds the one published ODM map of the set in the catalog, keeps
+  it in `published_map`, and names the rerun product after it. A failed source entry can be
+  rerun now. The job refuses a set that has no sorted folder, spans more folders, or has no
+  single published map, and a joint set. Its config takes `metadata_report`, `store_kind`, and
+  `store_root`, which default to the batch report and the live catalog. `rerun_batch add` needs
+  `--metadata-report` and takes `--workspace-mode`.
+  [Rerun a published set](map/SCALEODM.md#rerun-a-published-set)
 - Rolled out three images. Dagster `d21b784b` went live at 01:13 PT with reflectance
   calibration in ODM (`ihv-odm` 05270f99) and the rerun path. The map frontend `53268292` went
   live at 01:15 PT and hides superseded catalog items. Dagster `2bce1738` went live at 02:13 PT

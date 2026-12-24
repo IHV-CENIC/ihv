@@ -184,19 +184,37 @@ stays as a fallback for a recovery. Nothing in this path deletes an object or se
 delete.
 
 `map_direct_odm_rerun_job` adds one rerun entry for each request of its run config. Each
-request names `dataset_id`, `run_token`, and `reason`. The entry copies the completed entry of
-the set, with the ID `<source-dataset-id>-<token>`, a fresh approval, and a queued execution.
-The batch tick then runs it like any entry. Its Jobs take new names from the new ID. Its
-outputs go below `derivatives/odm-<token>/` of the published set: the COG, the ODM project, and
-the checkpoints. Its product has the ID `<published-dataset-id>-<token>` and registers
-unlisted, so the map keeps the published record. A request may also set `pose_recipe`,
-`keep_workspace`, `allow_oblique`, `heading_offset`, `metadata_report`, `workspace_mode`, and
-`auto_promote`. `allow_oblique` admits a set with photos more than 10 degrees off nadir. An
-entry admits them by default since December 24, and `allow_oblique: false` holds them.
-`heading_offset` replaces the measured heading offset of the pose recipe. `workspace_mode`
-takes `node_local` or `cephfs_staged`. A rerun without it keeps the mode of its source entry. A
-staged trial can run beside a plain rerun of the same set under another token, without
-`auto_promote`.
+request names `dataset_id`, `run_token`, and `reason`. The entry has the ID
+`<source-dataset-id>-<token>`, a fresh approval, and a queued execution. The batch tick then
+runs it like any entry. Its Jobs take new names from the new ID.
+
+The job reads the set where it is now, not where its old entry read it. The catalog source
+record of `dataset_id` names the current folder of the set. The job finds that record by its
+ID, or by the folder of the old entry, such as a December 12 entry below
+`IHV_UPLOAD/_sorted_data/BLOCKS/`. The folder must be one folder below `IHV/SORTED/`. The
+metadata report then gives the set record at that folder: its file count, size, class, and
+review state. So the rerun downloads and checks the files that are in the folder now. The entry
+keeps the capture identity of the source record, and it takes the fields of a new approval. It
+copies no field of the old entry, such as a count, a recovery strategy, or a memory setting.
+`workspace_mode` takes the default of a new approval, `node_local` for a multispectral set.
+
+The rerun also needs one published ODM map of the set in the catalog: a `derived-odm-` record
+with `derived_from` equal to the source and no `odm_run`. Its COG must answer. The entry keeps
+that map in `published_map`. A map can keep an older ID than the one that the current plan
+gives the set. The Ca+Cb+Cc set of May 29 is one, with the map `derived-odm-202605291431-007`.
+The rerun outputs go below `derivatives/odm-<token>/` of the published folder of the set: the
+COG, the ODM project, and the checkpoints. Its product has the ID `<published-map-id>-<token>`
+and registers unlisted, so the map keeps the published record.
+
+A request may also set `pose_recipe`, `keep_workspace`, `allow_oblique`, `heading_offset`,
+`metadata_report`, `workspace_mode`, and `auto_promote`. `allow_oblique` admits a set with
+photos more than 10 degrees off nadir. An entry admits them by default since December 24, and
+`allow_oblique: false` holds them. `heading_offset` replaces the measured heading offset of the
+pose recipe. `workspace_mode` takes `node_local` or `cephfs_staged`. A staged trial can run
+beside a plain rerun of the same set under another token, without `auto_promote`. The job
+config takes `metadata_report`, `store_kind`, and `store_root` too. They default to the report
+of the batch, `/var/lib/map-ingestion/reports/sorted-media-metadata-report.json`, and the live
+catalog.
 
 ```yaml
 ops:
@@ -211,13 +229,13 @@ ops:
 ```
 
 The job refuses a request for an entry that is still in flight, a used ID or output folder, a
-rerun of a rerun, or a bad field. A refused request leaves the manifest as it was, and the
-other requests still go in. The run then fails, so we see it. Its metadata lists each added
-entry, and each refusal with its reason. A set whose entry failed or is missing, but whose COG
-is published, needs `metadata_report`, such as
-`/var/lib/map-ingestion/reports/sorted-media-metadata-report.json`. The entry then comes from
-the sorted-media plan. A joint set has no such fallback. The audit goes to
-`direct-odm-batch/rerun-audits/`.
+rerun of a rerun, or a bad field. The source entry must be completed or failed, or missing. It
+also refuses a set with no sorted folder now, a set split over more folders, a set with no
+record or more records in the report, a set that the report does not show ready, a joint set,
+and a set with no published map or more maps. A refused request leaves the manifest as it was,
+and the other requests still go in. The run then fails, so we see it. Its metadata lists each
+added entry, and each refusal with its reason. The audit goes to
+`direct-odm-batch/rerun-audits/` and keeps the source record and the published map record.
 
 The batch job, the rerun job, and the promote job all write the approval manifest. Each carries
 the run tag `map/direct-odm-manifest`, and `tag_concurrency_limits` in the Dagster instance
@@ -232,10 +250,10 @@ it as `held_review_error`. A missing review, a review that does not read, or a C
 not answer yet waits for a later tick. A failure during the promotion marks the entry `failed`,
 and we retry it with the promote job. The entry keeps the state in `promotion` and its evidence
 in `promotion_evidence`, and the tick report lists it under `promotions`. The tick promotes
-only while `MAP_DIRECT_ODM_AUTO_PROMOTE_ENABLED` is `true` in the run Pods. It stays `false`
-until the map frontend that leaves out superseded items is live. While it is off, the tick
-reports `auto_promote_disabled` and changes nothing. A rerun without `auto_promote` waits for
-the promote job.
+only while `MAP_DIRECT_ODM_AUTO_PROMOTE_ENABLED` is `true` in the run Pods. It is `true` since
+December 24, after the map frontend that leaves out superseded items went live. While it is
+off, the tick reports `auto_promote_disabled` and changes nothing. A rerun without
+`auto_promote` waits for the promote job.
 
 `map_direct_odm_promote_job` promotes one rerun after our review, such as a held entry. A
 `flagged` review needs `accept_flagged: true`, and an `error` review stops it. The job records
@@ -265,14 +283,16 @@ no unlisted map, and no rerun that we have not promoted, as a reference.
 `python -m ingestion.odm.direct.rerun_batch` does the same steps without Dagster, for a
 recovery. Run it where the report claim, the S3 keys, Dagster, and the catalog settings are,
 such as a copy of the Dagster run Pod. `add` takes the request fields as flags, such as
-`--allow-oblique`, `--heading-offset DEG`, `--metadata-report`, and `--auto-promote`. It
-refuses while a tagged manifest run is queued or active. It checks again after its atomic write
-and exits 3 when a run started meanwhile. Then we check the entry after that run ends.
+`--allow-oblique`, `--heading-offset DEG`, `--workspace-mode`, and `--auto-promote`. It needs
+`--metadata-report`, and both commands take `--store-kind` and `--store-root` of the catalog.
+It refuses while a tagged manifest run is queued or active. It checks again after its atomic
+write and exits 3 when a run started meanwhile. Then we check the entry after that run ends.
 
 ```bash
 python -m ingestion.odm.direct.rerun_batch add \
   --manifest /var/lib/map-ingestion/reports/direct-odm-batch-approval.json \
   --report-root /var/lib/map-ingestion/reports \
+  --metadata-report /var/lib/map-ingestion/reports/sorted-media-metadata-report.json \
   --dataset-id <source-dataset-id> \
   --run-token <token> \
   --approved-by <name> \

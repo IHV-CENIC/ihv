@@ -60,9 +60,11 @@ def entry_output_prefix(entry: Mapping[str, Any]) -> str:
 def apply_entry_outputs(plan: Mapping[str, Any], entry: Mapping[str, Any]) -> dict[str, Any]:
     """Point the planned product of a rerun entry at the rerun folder.
 
-    The product gets a derived ID with the token, the rerun COG and orthophoto, and
-    ``stac_listed: false``. Its ``processing_metadata.odm_run`` names the token and the
-    product that it reruns. An ordinary entry's plan comes back unchanged.
+    The product gets the ID of the published map that the entry names, with the token, the
+    rerun COG and orthophoto, and ``stac_listed: false``. Its ``processing_metadata.odm_run``
+    names the token and that published map. The published map keeps its own ID, which can
+    differ from the ID that the current plan gives the set. An ordinary entry's plan comes back
+    unchanged.
 
     Args:
         plan: Sorted-ODM plan with one planned orthomosaic product.
@@ -72,8 +74,8 @@ def apply_entry_outputs(plan: Mapping[str, Any], entry: Mapping[str, Any]) -> di
         The plan for this entry.
 
     Raises:
-        ValueError: If a rerun plan has more than one product, or its product does not name
-            the published COG of the entry's set.
+        ValueError: If a rerun plan has more than one product, its product does not name the
+            published COG of the entry's set, or the entry names no published map.
     """
 
     token = entry_run_token(entry)
@@ -92,6 +94,10 @@ def _rerun_product(
 ) -> dict[str, Any]:
     """Move one planned product from the published set to the rerun folder."""
 
+    published_map = entry.get("published_map")
+    replaced = published_map.get("dataset_id") if isinstance(published_map, Mapping) else None
+    if not isinstance(replaced, str) or not replaced:
+        raise ValueError(f"the rerun entry names no published map: {entry.get('dataset_id')}")
     published = published_set_prefix(str(entry["set_prefix"]).strip("/"))
     bucket, key = parse_s3_uri(str(product["storage_uri"]))
     old_tail = f"/{bucket}/{quote(key, safe='/')}"
@@ -108,7 +114,7 @@ def _rerun_product(
     orthophoto = s3_uri(bucket, odm_output_key(run_prefix, ODM_ORTHOPHOTO_PATH))
     result = copy.deepcopy(dict(product))
     result.update(
-        dataset_id=f"{product['dataset_id']}-{token}",
+        dataset_id=f"{replaced}-{token}",
         ihv_storage_prefix=run_prefix + "/",
         odm_orthophoto_uri=orthophoto,
         public_asset_uri=public.removesuffix(old_tail) + run_tail,
@@ -117,7 +123,7 @@ def _rerun_product(
     )
     metadata = dict(result.get("processing_metadata") or {})
     metadata["source_orthophoto_uri"] = orthophoto
-    metadata["odm_run"] = {"rerun_of": str(product["dataset_id"]), "run_token": token}
+    metadata["odm_run"] = {"rerun_of": replaced, "run_token": token}
     result["processing_metadata"] = metadata
     return result
 
