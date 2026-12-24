@@ -728,25 +728,32 @@ and rclone adapters reuse `common.s3.uri` for S3 scheme, bucket, and key normali
 apply their own root validation or rclone syntax after that. No aggregate reconcile module sits
 between them.
 
-### Mirror the source volume onto the external backup drive
+### Copy new NVMe content onto the external archive drive
 
-When replacing or refreshing the external backup, mirror the entire source volume first. The
-operator script is a no-write checksum plan by default. It requires `APPLY=1` before it copies
-or removes data on the external drive:
+The external spinning drive (`ihv-studio-ext`) is the physical archive of every capture. The
+cloud mirrors are the other copies. The NVMe (`ihv-cenic-nvme`) is smaller and holds only the
+recent captures, so the cloud sync can read them from a fast drive. An archive file that is not
+on the NVMe is expected, and no tool removes it.
+
+The operator script copies new and changed NVMe files onto the archive. By default it only
+prints its plan. It copies when we set `APPLY=1`:
 
 ```bash
 storage/macos/mirror_backup_volume.sh
 APPLY=1 storage/macos/mirror_backup_volume.sh
 ```
 
-It mirrors `/Volumes/ihv-cenic-nvme/` to `/Volumes/ihv-studio-ext/`, including the `IHV`,
-`IHV-UPLOAD`, `i360studio`, and local pre-upload-reconcile trees. It deliberately excludes only
-macOS volume metadata and transient Finder metadata. The volume metadata is `.Spotlight-V100`,
-`.fseventsd`, `.Trashes`, `.TemporaryItems`, and `.DocumentRevisions-V100`. The Finder metadata
-is `.DS_Store` and `._*`. Each volume therefore retains its own system state.
+It reads `/Volumes/ihv-cenic-nvme/` and writes `/Volumes/ihv-studio-ext/`, including the `IHV`,
+`IHV-UPLOAD`, `i360studio`, and local pre-upload-reconcile trees. It excludes only macOS volume
+metadata and transient Finder metadata. The volume metadata is `.Spotlight-V100`, `.fseventsd`,
+`.Trashes`, `.TemporaryItems`, and `.DocumentRevisions-V100`. The Finder metadata is
+`.DS_Store` and `._*`. Each volume therefore keeps its own system state.
 
-The source is authoritative. An apply removes external-only user data after it copies changed
-files. It does not write deleted-file backups to the internal system disk.
+The script never deletes a file on the archive. When an NVMe file replaces a different archive
+file, the archive copy first moves to `IHV-ARCHIVE-HOLD/mirror/<UTC stamp>/` on the archive
+drive. Before December 24, 2026, an apply also deleted every archive file that was not on the
+NVMe. That run would have removed about 4.3 TiB of archived captures. It did not run after the
+NVMe became a subset.
 
 Useful reconcile overrides:
 
@@ -900,7 +907,7 @@ the folder.
 | `write-chirpstack-backup-state.py`                  | Writes the state receipt of one ChirpStack backup run. The watchdog and local retention read it                                                 |
 | `prune-chirpstack-local-backups.py`                 | Keeps seven UTC days of encrypted Mac backups after a complete daily set                                                                        |
 | `prune-chirpstack-west-s3.py`                       | Keeps 90 UTC days of ChirpStack ciphertext and every S3 object version in West                                                                  |
-| `mirror_backup_volume.sh`                           | Mirrors the source NVMe onto the Studio external backup volume                                                                                  |
+| `mirror_backup_volume.sh`                           | Copies new NVMe content onto the archive drive and never deletes                                                                                |
 | `mirror.sh`                                         | Copies one folder into another with rsync. It deletes nothing by default                                                                        |
 | `volume_guards.sh`                                  | Shared `diskutil` identity check both destructive volume workflows source before touching a disk                                                |
 | `payloads/<agent>.list`                             | Repository files that one agent payload imports from its installed copy. The installer copies each list                                         |

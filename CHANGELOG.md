@@ -8,6 +8,14 @@
   summaries name skipped sections and incomplete reads. The bundle reader checks the original
   Pod UID on cleanup, including after an interrupted start.
 
+- `storage/macos/mirror_backup_volume.sh` now only copies new and changed NVMe files onto the
+  archive drive `ihv-studio-ext`. Before, an apply deleted every archive file that was not on
+  the NVMe. Since the NVMe holds only the recent subset, a run would have deleted about 4.3 TiB
+  of archived captures. It had not run since that change. A replaced archive file now moves to
+  `IHV-ARCHIVE-HOLD/mirror/<stamp>/` on the archive drive. A parity check found no NVMe capture
+  missing from the archive. It found 853 S3 files (50.07 GiB) that no Mac drive holds, among
+  them the i360 June 9 videos and the Ironhorse March 26 set. They reached S3 without passing
+  through the Mac drives. [Record](tmp/tasks/storage/ext-archive-parity-1224/README.md)
 - Rolled out Dagster `d8322764` at 11:24 PT with the rule of reviewed reference maps. Its first
   tick passed at 11:34 PT. At 11:27 PT the new visual review job recorded our approvals of four
   maps: Cd 2025-12-13 contribution repair, Ca-Cc 2026-08-07 `_001`, the combined Cd 2025-12-17

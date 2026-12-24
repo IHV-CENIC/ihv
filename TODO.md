@@ -57,16 +57,27 @@ done.
     [client trace](tmp/tasks/dev/pacific-client-trace-0354-20261130-CxjiJWFQ/README.md), and
     [lock and admission checks](tmp/tasks/dev/pacific-cross-node-lock-20261130-DTwlnlP4/README.md).
 
-<!-- working-on: Fix the Nextcloud push loop of large uploads -->
+- [WAIT] Copy the captures that only S3 holds onto the Mac archive drive. The spinning drive
+  `ihv-studio-ext` must hold every capture, and the NVMe only the recent subset. No Mac drive
+  holds 853 files (50.07 GiB) in `IHV_UPLOAD/`. The i360 June 9 videos are 62 files (31.46
+  GiB). The Ironhorse March 26 M3M set is 435 files (4.06 GiB). The rest are 8 recovered videos
+  (7.83 GiB) and 348 reference and support files. Two recovered videos in `IHV/SORTED/` are
+  also missing. They reached S3 by Finder copies into a mounted bucket and by cluster jobs, not
+  through the Mac drives. No tool of ours deleted them. A run of `mirror_backup_volume.sh`
+  could have deleted about 4.3 TiB of the archive. The script now copies only.
+  [Record](tmp/tasks/storage/ext-archive-parity-1224/README.md) Wait: our approval of the scope
+  and of the target folder on the archive drive.
 
-- [/] Fix the Nextcloud push loop of large uploads, which kept the critical Mac watchdog alert
-  of the check `nextcloud-push` on for 15 hours on December 24. The December 22 sort moved 14
-  i360 files (188 GB) from the `IHV-UPLOAD` share to `IHV`, so the sync uploaded them again.
-  Nextcloud merged each large file after rclone's 5-minute timeout, so rclone uploaded it again
-  and again. We stopped the run and moved the 7 missing files from the hold folder on the
-  server. The user approved three fixes: a long rclone timeout, server-side moves between
-  shares, and a watchdog rule for a run in progress.
-  [Record](tmp/tasks/sensors/chirpstack-deadman-1224/README.md)
+- [x] Fix the Nextcloud push loop of large uploads, which kept the critical Mac watchdog alert
+      of the check `nextcloud-push` on for 15 hours on December 24. The December 22 sort moved
+      14 i360 files (188 GB) from the `IHV-UPLOAD` share to `IHV`, so the sync uploaded them
+      again. Nextcloud merged each large file after rclone's 5-minute timeout, so rclone
+      uploaded it again and again. We stopped the run and moved the 7 missing files from the
+      hold folder on the server. We approved three fixes: a long rclone timeout, server-side
+      moves between shares, and a watchdog rule for a run in progress. All three run on the Mac
+      since commit `a1e7f79a6`. A 15 GB test upload with the 3-hour timeout passed: the server
+      merge took about 29 minutes.
+      [Record](tmp/tasks/sensors/chirpstack-deadman-1224/README.md)
 
 ### Priority
 

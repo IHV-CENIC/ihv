@@ -1,27 +1,23 @@
 #!/usr/bin/env bash
-# Mirror IHV's source NVMe onto the Studio external backup volume.
+# Copy new and changed content from IHV's NVMe onto the Studio external archive volume.
 #
-# This command is intentionally specific to the IHV backup topology.  It mirrors every
-# user-managed item at the source-volume root, including IHV, IHV-UPLOAD, i360studio, and the
+# The external spinning drive is the physical archive of every capture. The NVMe holds a smaller,
+# recent subset. So this command only adds to the archive: it never deletes a file there. It
+# copies every user-managed item at the NVMe root, including IHV, IHV-UPLOAD, i360studio, and the
 # pre-upload reconcile state. macOS volume-index/trash directories, transient Finder metadata,
 # local sync databases, and explicitly named recovery quarantines are excluded because they are
 # per-volume state rather than payload.
 #
 # Usage:
-#   storage/macos/mirror_backup_volume.sh              # no-write fast-check plan
-#   APPLY=1 storage/macos/mirror_backup_volume.sh      # make external match the source
+#   storage/macos/mirror_backup_volume.sh                  # no-write fast-check plan
+#   APPLY=1 storage/macos/mirror_backup_volume.sh          # copy new and changed files
 #   FULL_CHECKSUM=1 storage/macos/mirror_backup_volume.sh  # no-write content rehash plan
-#   APPLY=1 PRUNE_ONLY=1 storage/macos/mirror_backup_volume.sh  # resume only Phase 2 after Phase 1 succeeded
 #
-# The source is authoritative. An apply first uses rsync's fast size-and-mtime check to populate
-# every source item without deleting anything. Only after that phase succeeds does it run the
-# exact-mirror prune for every path in scope. Excluded per-volume macOS metadata remains on each
-# volume; deleting it can fail even when all backup data matches. This prevents a transient
-# source-side failure from turning a partial copy into an incomplete external backup. Set
-# FULL_CHECKSUM=1 only when there is time for a full content rehash; the normal recovery path
-# avoids rereading a multi-terabyte transfer that rsync has already copied. No deleted-file
-# backup is written to the internal disk: that would defeat an exact mirror and could exhaust
-# the boot volume.
+# rsync's fast size-and-mtime check selects the files to copy. Set FULL_CHECKSUM=1 only when
+# there is time for a full content rehash. When an NVMe file replaces a different archive file,
+# rsync first moves the archive copy to IHV-ARCHIVE-HOLD/mirror/<UTC stamp>/ on the archive
+# volume, so a replacement never destroys the earlier archive copy. Nothing is written to the
+# internal disk. Files that exist only on the archive stay in place.
 
 set -euo pipefail
 
@@ -58,8 +54,8 @@ rsync_args=(
     # A same-volume recovery quarantine must never be traversed or pruned as source content.
     --exclude='/.backup-quarantine-*'
     --exclude='/.backup-quarantine-*/***'
-    # Exclude the protected directory itself as well as its children.  openrsync can still try
-    # to inspect the root during a delete pass when only the /*** contents pattern is present.
+    # Exclude the protected directory itself as well as its children, so openrsync never
+    # inspects the root of it.
     --exclude='/.Trashes'
     --exclude='/.Trashes/***'
     --exclude='/.fseventsd/***'
@@ -75,27 +71,16 @@ else
     echo "[FAST CHECK] Comparing names, sizes, and mtimes; set FULL_CHECKSUM=1 for a full rehash." >&2
 fi
 
-if [[ "${PRUNE_ONLY:-0}" == "1" ]]; then
-    [[ "${APPLY:-0}" == "1" ]] || die "PRUNE_ONLY=1 requires APPLY=1 after a successful Phase 1"
-    echo "[APPLY] Phase 2/2 only: fast-check and prune in-scope items absent from ${SOURCE_VOLUME}." >&2
-    exec rsync "${rsync_args[@]}" --delete --delete-delay \
-        "${SOURCE_VOLUME}/" "${DESTINATION_VOLUME}/"
-fi
-
-if [[ "${APPLY:-0}" != "1" ]]; then
-    rsync_args+=(--delete --delete-delay --dry-run)
-    echo "[DRY RUN] Set APPLY=1 to populate and then exactly mirror ${DESTINATION_VOLUME}." >&2
-    echo "Source:      ${SOURCE_VOLUME}/" >&2
-    echo "Destination: ${DESTINATION_VOLUME}/" >&2
-    exec rsync "${rsync_args[@]}" "${SOURCE_VOLUME}/" "${DESTINATION_VOLUME}/"
-else
-    echo "[APPLY] Phase 1/2: populate and fast-check ${DESTINATION_VOLUME}; no deletion occurs in this phase." >&2
-fi
+readonly HOLD_DIR="${DESTINATION_VOLUME}/IHV-ARCHIVE-HOLD/mirror/$(date -u +%Y%m%dT%H%M%SZ)"
+# An archive file that a different NVMe file would replace moves to the hold first.
+rsync_args+=(--backup "--backup-dir=${HOLD_DIR}")
 
 echo "Source:      ${SOURCE_VOLUME}/" >&2
 echo "Destination: ${DESTINATION_VOLUME}/" >&2
-rsync --partial "${rsync_args[@]}" "${SOURCE_VOLUME}/" "${DESTINATION_VOLUME}/"
-
-echo "[APPLY] Phase 2/2: fast-check and prune in-scope items absent from ${SOURCE_VOLUME}." >&2
-exec rsync "${rsync_args[@]}" --delete --delete-delay \
-    "${SOURCE_VOLUME}/" "${DESTINATION_VOLUME}/"
+echo "Hold:        ${HOLD_DIR}/" >&2
+if [[ "${APPLY:-0}" != "1" ]]; then
+    echo "[DRY RUN] Set APPLY=1 to copy new and changed files. No file is deleted." >&2
+    exec rsync "${rsync_args[@]}" --dry-run "${SOURCE_VOLUME}/" "${DESTINATION_VOLUME}/"
+fi
+echo "[APPLY] Copying new and changed files. No file is deleted." >&2
+exec rsync --partial "${rsync_args[@]}" "${SOURCE_VOLUME}/" "${DESTINATION_VOLUME}/"
