@@ -2,6 +2,23 @@
 
 ## 2026-12-24
 
+- Rolled out Dagster `d8322764` at 11:24 PT with the rule of reviewed reference maps. Its first
+  tick passed at 11:34 PT. At 11:27 PT the new visual review job recorded our approvals of four
+  maps: Cd 2025-12-13 contribution repair, Ca-Cc 2026-08-07 `_001`, the combined Cd 2025-12-17
+  map, and the Big-1 to Big-4 2026-07-27 joint map without Q. H4 2025-12-16 `_007`
+  (`pose-1224d`) stopped for review at 10:20 PT. Its heading changes 3.42° along the time line,
+  over the 3.0° limit, with an RMS of 0.33°.
+  [Record](tmp/tasks/map/review-references-1224/README.md#seed-of-our-visual-approvals)
+- The Nextcloud push moves a file on the server when the Mac moved it to another share. It also
+  waits up to 3 hours for Nextcloud to join a large upload. A sort of December 22 moved 188 GB
+  of i360 video from `IHV-UPLOAD` to `IHV`. `--track-renames` cannot see a move between shares,
+  so the daily sync uploaded all 14 files again. Nextcloud took more than 5 minutes to join
+  each file of 10 GB or more. That is the rclone timeout, so rclone uploaded each file again
+  for 15 hours. The `nextcloud-push` check and the cluster deadman failed all that time. We
+  stopped the run. Then we moved the 7 missing files from the hold folder on the server, in
+  about 10 seconds each. The check passed again at 10:46 PT. A live run younger than 12 hours
+  now stands in for a recent success. Commit `a1e7f79a6`, pipeline 99945.
+  [Record](tmp/tasks/sensors/chirpstack-deadman-1224/README.md)
 - The orthophoto review now takes only a qualified reference map for each block. Our visual
   approval qualifies a map, and so does a clean review of the map that measured that block. The
   review passes over a map with no review, a flagged map, a failed review, and a map that we
