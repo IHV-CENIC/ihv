@@ -13,4 +13,4 @@ spec:
   storageClassName: rook-cephfs
   resources:
     requests:
-      storage: 6Ti
+      storage: 8Ti

@@ -15,6 +15,8 @@
   `store_root`, which default to the batch report and the live catalog. `rerun_batch add` needs
   `--metadata-report` and takes `--workspace-mode`.
   [Rerun a published set](map/SCALEODM.md#rerun-a-published-set)
+- The manifest of the West scratch claim `map-direct-odm-scratch-west-v1` asks for 8 TiB, the
+  size we gave the live claim on December 23. Its test checks the same value.
 - Rolled out Dagster `50811a6a` with this fix at 03:12 PT. Its first rerun run added 12
   entries: Ca-Cc 2026-05-29 `_007` with the pose recipe, 10 held oblique sets, and a staged
   trial of H4 2026-01-07 `_001`. It refused 4 sets. E 2025-12-13 `_001` and `_002` and Ce
