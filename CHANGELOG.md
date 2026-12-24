@@ -2,6 +2,10 @@
 
 ## 2026-12-23
 
+- `k8s.dev.health_snapshot` reads `ihv-cenic-coder` by default, beside `ihv-cenic` and
+  `nrp-thingsboard`, so the alert audit covers IHV, mcp, and coder with no `--namespace`. The
+  stopped Coder, a 0-replica StatefulSet and a 0-instance database, gives no finding.
+  [Record](tmp/tasks/dev/alert-audit-1224/README.md#coder-namespace)
 - Multispectral direct-ODM processors take their memory from the processed band-file count: 16
   CPUs with 96 GiB up to 1,600 files, 112 GiB up to 2,600, 144 GiB up to 5,600, and 240 GiB
   above, or 8 CPUs and 48 GiB for sets of up to 512 files and 8 GiB. Each class sits about 20%

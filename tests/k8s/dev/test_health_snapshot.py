@@ -277,6 +277,31 @@ def test_database_findings_skip_running_healthy_and_hibernated_clusters() -> Non
     ]
 
 
+def test_default_namespaces_cover_ihv_mcp_and_coder() -> None:
+    """The default scope holds IHV and mcp in two namespaces, and coder in its own."""
+
+    assert hs.NAMESPACES == ("ihv-cenic", "nrp-thingsboard", "ihv-cenic-coder")
+
+
+def test_stopped_coder_gives_no_workload_or_database_finding() -> None:
+    """Coder is off on purpose: a 0-replica StatefulSet and a 0-instance database are data."""
+
+    statefulset = {
+        "kind": "StatefulSet",
+        "metadata": {"name": "coder-postgres"},
+        "spec": {"replicas": 0},
+        "status": {"replicas": 0, "availableReplicas": 0},
+    }
+    postgresql = {
+        "metadata": {"name": "coder-postgres"},
+        "spec": {"numberOfInstances": 0},
+        "status": {"PostgresClusterStatus": "Running"},
+    }
+
+    assert hs.workload_findings("ihv-cenic-coder", [statefulset]) == []
+    assert hs.database_findings("ihv-cenic-coder", [postgresql], []) == []
+
+
 def test_kafka_script_counts_the_partitions_of_each_flag(tmp_path: Path) -> None:
     """The broker script prints one count per flag, and a missing count is a finding."""
 

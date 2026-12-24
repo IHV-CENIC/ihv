@@ -30,6 +30,9 @@ Each section reads only, and none sends a message:
 - ``watchdogs``: the heartbeat of each Mac Studio watchdog, as the sensor ingestion API reads
   it in its own Pod. The token stays in that Pod.
 
+The default namespaces are those of IHV, mcp, and coder. Coder is off on purpose, and its
+0-replica StatefulSet and 0-instance database give no finding.
+
 A read that fails is a finding of its section. Each section writes ``FOLDER/<section>.json``,
 and ``FOLDER/summary.md`` lists the findings. Saved logs and exec output are redacted. The exit
 status is 1 when a section has a finding, and 2 for a usage error.
@@ -58,7 +61,8 @@ from k8s.images.apply_image_pin import committed_documents
 from k8s.jobs import job_evidence
 from k8s.jobs.job_evidence import new_folder
 
-NAMESPACES = ("ihv-cenic", "nrp-thingsboard")
+# IHV and mcp run in the first two, and coder in the third.
+NAMESPACES = ("ihv-cenic", "nrp-thingsboard", "ihv-cenic-coder")
 SECTIONS = (
     "alerts",
     "pods",
@@ -721,7 +725,10 @@ def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--out", type=new_folder, required=True, help="new or empty folder")
     parser.add_argument(
-        "--namespace", action="append", dest="namespaces", help="default: ours, twice"
+        "--namespace",
+        action="append",
+        dest="namespaces",
+        help=f"repeatable, default: {' '.join(NAMESPACES)}",
     )
     parser.add_argument("--since", type=parse_time, help="earliest failed Job, RFC 3339")
     parser.add_argument("--skip", action="append", default=[], choices=SECTIONS)

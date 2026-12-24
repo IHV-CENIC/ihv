@@ -19,9 +19,8 @@ The tools live in the IHV checkout, and `coder` and `mcp` sit beside it. IHV run
 ## Steps
 
 1. **Snapshot.** Run
-   `python3 -m k8s.dev.health_snapshot --out tmp/tasks/dev/alert-audit-<MMDD>/<HHMM>` with
-   `--namespace` for each of the three namespaces. A `--namespace` option replaces the default
-   list, which leaves out `ihv-cenic-coder`. Done when `summary.md` exists. Exit status 1 only
+   `python3 -m k8s.dev.health_snapshot --out tmp/tasks/dev/alert-audit-<MMDD>/<HHMM>`. Its
+   default list holds the three namespaces. Done when `summary.md` exists. Exit status 1 only
    means that a section has a finding.
 2. **Sort.** For each finding, search the `TODO.md` of IHV and of `mcp`, and the last audit
    record, for its alert, object, or node. A finding with a TODO item or a record is known.
