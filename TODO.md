@@ -173,7 +173,8 @@ done.
   deletes and checks every West object. The seed Job `s3-bucket-mirror-east-seed` started at
   15:07 PT on December 22 (about 21 TiB, up to five days). Next: enable the daily schedule
   after it passes. [Mirror](storage/regional-s3-artifacts.md#whole-bucket-mirror-in-east) Wait:
-  the end of the seed Job. It copied 928 GiB by 00:53 UTC on December 23.
+  the end of the seed Job. It copied 928 GiB by 00:53 UTC on December 23, and 7.73 TiB of the
+  7.95 TiB that it had listed by 05:22 UTC on December 24. The list still grows.
 
 - [x] Stop the stream time-outs of the WAL-G receivers. Since 05:11 UTC on December 22 the Map
       PostGIS West receiver restarted 14 times, and the ThingsBoard native receiver 3 times,
@@ -983,13 +984,15 @@ done.
       and the hook, and a Makefile test pins both lists.
       [Record](tmp/tasks/dev/test-audit-1220/README.md#other-findings)
 
-- [ ] Promote the scripts that tasks rebuilt to owner tools, with parameters and tests. Work in
-      slices: add the tools of one skill, write that skill, then start the next slice. A
-      project skill can point at a tool only after it exists. We chose this order on
-      December 23. The Splat, map, and Label Studio tools are in
-      [splat/TODO.md](splat/TODO.md), [map/TODO.md](map/TODO.md), and
-      [vision/TODO.md](vision/TODO.md).
-      [Survey](tmp/tasks/dev/tmp-audit-1222/README.md#code-to-promote)
+- [WAIT] Promote the scripts that tasks rebuilt to owner tools, with parameters and tests. Work
+  in slices: add the tools of one skill, write that skill, then start the next slice. A project
+  skill can point at a tool only after it exists. We chose this order on December 23. The
+  Splat, map, and Label Studio tools are in [splat/TODO.md](splat/TODO.md),
+  [map/TODO.md](map/TODO.md), and [vision/TODO.md](vision/TODO.md).
+  [Survey](tmp/tasks/dev/tmp-audit-1222/README.md#code-to-promote) Wait: the four waiting
+  subtasks. Three need our approval: one live CVAT drill, the runtime rollout to the 16 objects
+  that write data, and the backup image rollout. The fourth needs the area tools of
+  `splat-release` and `gpu-trial`.
   - [x] Node review: add `review_record` and `review_time_rule --state`. `review_record` writes
         the keep, trim, and release decisions of one review from a JSON file, in the layout
         that Prettier gives the registry, and fails on any other change. `--state` adds whether
