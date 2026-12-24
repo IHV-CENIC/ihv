@@ -1147,7 +1147,10 @@ done.
         `read_bundles`, or with an rclone reader of `reader_pod` and the read-only keys. On
         December 24 a live reader ran each of its rclone commands.
         [Record](tmp/tasks/storage/s3-read-skill-1224/README.md)
-  - [ ] Write the project skills `splat-release` and `gpu-trial` after their area tools.
+  - [WAIT] Write the project skills `splat-release` and `gpu-trial` after their area tools.
+    Wait: `splat_stage_job.py` and the Splat release tools in [splat/TODO.md](splat/TODO.md),
+    and `trial_job.py` in [map/TODO.md](map/TODO.md). A skill can point only at a tool that
+    exists.
 
 ### Maintenance
 
