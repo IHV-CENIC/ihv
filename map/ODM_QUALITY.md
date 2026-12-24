@@ -418,13 +418,17 @@ It flags a hole over 10 m² in a block, a turn over 1°, or a misfit over 1 m. A
 never flags. The row direction per block is a diagnostic field only.
 
 Publication never waits for the review. If NRP refuses the Job, the entry records
-`quality_review: not_submitted` and the reason.
-`python -m ingestion.odm.direct.orthophoto_quality_backfill` submits review Jobs for the
-published maps that have no result, 4 at a time by default. Each Job requests 1 CPU and 2 GiB.
+`quality_review: not_submitted` and the reason. The Dagster job
+`map_orthophoto_review_backfill_job` runs at 20 minutes past each hour. Each run submits review
+Jobs for the published maps that have no result, up to 4 active Jobs by default, and returns.
+Its run metadata holds the counts. So a missed review heals itself within the hour, and the
+first runs clear the backlog a few Jobs at a time.
+`python -m ingestion.odm.direct.orthophoto_quality_backfill` runs the same pass by hand, as a
+recovery fallback. Each review Job requests 1 CPU and 2 GiB, and so does the backfill run Pod.
 The review reads at 0.1 m from the COG overviews, so its memory follows the ground area of the
 map. A test map that claims 4.5 Gpx at 2.5 mm, with its pixels in one 8 cm overview, peaked at
-127 MiB. The review is not live until the Dagster image and its `MAP_ORTHOPHOTO_REVIEW_IMAGE`
-setting roll out.
+127 MiB. The review runs in production since December 24, 00:03 PT, in Dagster image
+`5edfe0f1`. The backfill job starts with the next image rollout.
 
 On September 27, the live Dagster image matched the repository geometry-review, COG-review, and
 processor-option files byte for byte. The deployed profile and Job-builder files also match the

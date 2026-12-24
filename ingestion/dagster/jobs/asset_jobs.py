@@ -16,6 +16,9 @@ from ingestion.dagster.config.run_config import (
 from ingestion.dagster.direct_odm.batch_config import (
     map_direct_odm_batch_run_config as _map_direct_odm_batch_run_config,
 )
+from ingestion.dagster.direct_odm.review_backfill import (
+    orthophoto_review_backfill_run_config as _orthophoto_review_backfill_run_config,
+)
 from ingestion.dagster.production.config import (
     map_production_ingestion_run_config as _map_production_ingestion_run_config,
 )
@@ -51,6 +54,21 @@ _DIRECT_ODM_RUN_K8S_TAGS = {
                 "resources": {
                     "requests": {"cpu": "1", "memory": "4Gi"},
                     "limits": {"cpu": "1200m", "memory": "4608Mi"},
+                },
+            },
+        },
+        sort_keys=True,
+    ),
+}
+# The backfill run only lists maps and creates Jobs. At 1 CPU and 2 GiB, NRP does not count
+# its Pod as under-used.
+_ORTHOPHOTO_REVIEW_BACKFILL_RUN_K8S_TAGS = {
+    "dagster-k8s/config": json.dumps(
+        {
+            "container_config": {
+                "resources": {
+                    "requests": {"cpu": "1", "memory": "2Gi"},
+                    "limits": {"cpu": "1200m", "memory": "2400Mi"},
                 },
             },
         },
@@ -106,6 +124,7 @@ def build_dagster_asset_jobs(
     sorted_extractor_assets: Sequence[Any],
     direct_odm_batch_assets: Sequence[Any],
     splat_workflow_assets: Sequence[Any] = (),
+    orthophoto_review_backfill_assets: Sequence[Any] = (),
 ) -> DagsterAssetJobs:
     """Build every named map-ingestion asset job in stable display order.
 
@@ -118,6 +137,7 @@ def build_dagster_asset_jobs(
         sorted_extractor_assets: Selected-set source extraction assets.
         direct_odm_batch_assets: Approved direct-ODM backlog assets.
         splat_workflow_assets: Same-day video discovery and 3DGS worker contracts.
+        orthophoto_review_backfill_assets: The hourly backfill of orthophoto reviews.
 
     Returns:
         Ordered and name-addressable Dagster asset jobs.
@@ -161,6 +181,12 @@ def build_dagster_asset_jobs(
             _DIRECT_ODM_RUN_K8S_TAGS,
         ),
         _DagsterAssetJobSpec(
+            "map_orthophoto_review_backfill_job",
+            orthophoto_review_backfill_assets,
+            _orthophoto_review_backfill_run_config,
+            _ORTHOPHOTO_REVIEW_BACKFILL_RUN_K8S_TAGS,
+        ),
+        _DagsterAssetJobSpec(
             "map_splat_workflow_job", splat_workflow_assets, tags=_SPLAT_WORKFLOW_K8S_TAGS
         ),
     )
@@ -178,6 +204,7 @@ def build_dagster_asset_jobs(
         "map_sorted_odm_pipeline_job",
         "map_sorted_extractor_job",
         "map_direct_odm_batch_job",
+        "map_orthophoto_review_backfill_job",
         "map_splat_workflow_job",
     )
     return DagsterAssetJobs(

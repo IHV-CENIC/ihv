@@ -1,6 +1,8 @@
 """Submit review Jobs for the published orthophotos that have no review result.
 
-Run it where the live catalog, S3, and Job creation all work, as in a map Dagster run Pod::
+The Dagster job ``map_orthophoto_review_backfill_job`` runs one pass each hour through
+``backfill_pass``. The command is our recovery fallback. Run it where the live catalog, S3,
+and Job creation all work, as in a map Dagster run Pod::
 
     python -m ingestion.odm.direct.orthophoto_quality_backfill [--limit 4] [--follow]
         [--poll-seconds 60] [--image REF] [--batch-id backfill] [--dry-run]
@@ -179,6 +181,44 @@ def _published_maps() -> list[CatalogMap]:
         store.close()
 
 
+def backfill_pass(
+    *,
+    image: str,
+    limit: int = DEFAULT_LIMIT,
+    dry_run: bool = False,
+    batch_id: str = "backfill",
+    attempted: set[str] | None = None,
+    batch_api: Any = None,
+    client: Any = None,
+) -> dict[str, Any]:
+    """Run one pass against the live catalog, S3, and the Kubernetes API.
+
+    Args:
+        image: Map Dagster image that carries the review code.
+        limit: Most review Jobs active at once.
+        dry_run: List what the pass would submit, and create nothing.
+        batch_id: Batch name of the Jobs.
+        attempted: Datasets submitted earlier in the same run, for ``--follow``.
+        batch_api: Kubernetes BatchV1 API client. The default loads the cluster config.
+        client: S3 client for the review results. The default reads the environment.
+
+    Returns:
+        The summary of ``run_pass``.
+    """
+
+    s3 = client or s3_client(MEDIA_READ_PROFILE)
+    return run_pass(
+        maps=_published_maps(),
+        review_of=lambda orthophoto: read_review(orthophoto, s3),
+        batch_api=batch_api or _batch_api(),
+        image=image,
+        batch_id=batch_id,
+        limit=limit,
+        attempted=set() if attempted is None else attempted,
+        dry_run=dry_run,
+    )
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Run one backfill pass, or repeat passes with ``--follow`` until all maps are done."""
 
@@ -198,15 +238,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     client = s3_client(MEDIA_READ_PROFILE)
     attempted: set[str] = set()
     while True:
-        summary = run_pass(
-            maps=_published_maps(),
-            review_of=lambda orthophoto: read_review(orthophoto, client),
-            batch_api=api,
+        summary = backfill_pass(
             image=args.image.strip(),
-            batch_id=args.batch_id,
             limit=args.limit,
-            attempted=attempted,
             dry_run=args.dry_run,
+            batch_id=args.batch_id,
+            attempted=attempted,
+            batch_api=api,
+            client=client,
         )
         print(json.dumps(summary, sort_keys=True), flush=True)
         if not args.follow or args.dry_run or not (summary["pending"] or summary["active"]):
@@ -214,7 +253,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         time.sleep(args.poll_seconds)
 
 
-__all__ = ["DEFAULT_LIMIT", "active_review_datasets", "main", "run_pass"]
+__all__ = ["DEFAULT_LIMIT", "active_review_datasets", "backfill_pass", "main", "run_pass"]
 
 
 if __name__ == "__main__":

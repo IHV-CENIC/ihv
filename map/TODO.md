@@ -853,10 +853,11 @@ done.
   newest published map of another capture date that its own review did not flag. Against it the
   review flags a turn over 1° or a misfit over 1 m. A shift alone never flags. The row
   direction is only a diagnostic field. The direct-ODM batch submits the review as a Job after
-  each new COG, and publication never waits for it. Not yet live: it needs a new Dagster image
-  and the `MAP_ORTHOPHOTO_REVIEW_IMAGE` setting applied. Next: roll out, then run
-  `orthophoto_quality_backfill --follow` over the published maps.
-  [Sweep](../tmp/tasks/map/catalog-quality-1222/README.md#row-and-hole-sweep),
+  each new COG, and publication never waits for it. The review runs in production since
+  December 24, 00:03 PT, in Dagster image `5edfe0f1`. The hourly Dagster job
+  `map_orthophoto_review_backfill_job` submits reviews for the published maps without a result,
+  4 Jobs at a time. Next: roll out the image with that job, then read the review results of the
+  backlog. [Sweep](../tmp/tasks/map/catalog-quality-1222/README.md#row-and-hole-sweep),
   [rerun plan](../tmp/tasks/map/catalog-quality-1222/rerun-35/README.md#rerun-plan),
   [review](../tmp/tasks/map/catalog-quality-1222/rerun-35/README.md#review-of-waves-1-and-2)
 

@@ -2,6 +2,13 @@
 
 ## 2026-12-24
 
+- The Dagster job `map_orthophoto_review_backfill_job` runs the orthophoto review backfill at
+  20 minutes past each hour. Each run submits review Jobs for the published maps without a
+  review result, which include the `not_submitted` ones, until `limit` (default 4) Jobs are
+  active, and returns. `dry_run` creates nothing. The counts of each pass are run metadata. The
+  run Pod requests 1 CPU and 2 GiB, and the schedule skips a tick while an earlier run is
+  active. `python -m ingestion.odm.direct.orthophoto_quality_backfill` stays as our recovery
+  command.
 - `rerun_batch promote` no longer deletes the STAC item of a replaced map. It copies the item
   to the archive collection `<collection>-superseded`, such as
   `ihv-derived-rasters-superseded`, with `superseded_by` and `superseded_at` in its properties.
