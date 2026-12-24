@@ -41,7 +41,7 @@ spec:
                     secretKeyRef:
                       key: admin-token
                       name: nrp-thingsboard-influxdb-influxdb2-auth
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-influx-runtime@sha256:eab07485eb13522e8786e43feee99a82517f449077db8de55b5280db6c5f4e20
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-influx-runtime@sha256:0e31506294b474f6e865388f4322d5df2efffa779d86942dfb3771ddd740d5cd
               imagePullPolicy: IfNotPresent
               name: reconcile
               resources:

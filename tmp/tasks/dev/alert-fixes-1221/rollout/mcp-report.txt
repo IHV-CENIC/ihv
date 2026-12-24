@@ -1,2 +1,0 @@
-READY k8s/mcp-gpu.yaml: CronJob ihv-cenic/ihv-mcp-restart: 2 image lines
-READY k8s/qdrant.yaml: CronJob ihv-cenic/qdrant-restart: 2 image lines

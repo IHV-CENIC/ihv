@@ -1,2 +1,0 @@
-2026-12-22T09:31:03.424343300Z Failure alert suppressed; external-deadman/chirpstack-archive-watchdog is already failing.
-2026-12-22T09:31:04.410247562Z {"details": {"ageSeconds": 27.035819, "failedChecks": ["service-state-backup"], "maximumAgeSeconds": 180.0, "observedAt": "2026-12-22T09:30:35.505610Z", "receivedAt": "2026-12-22T09:30:35.554182+00:00", "watchdogHealthy": false, "watchdogId": "chirpstack-archive"}, "healthy": false, "reason": "latest cluster-received Mac Studio watchdog heartbeat is 27.0s old (limit 180s); Mac watchdog reports failure: service-state-backup"}

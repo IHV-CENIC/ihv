@@ -4,7 +4,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 
 RUN groupadd --gid 70 postgres && useradd --uid 70 --gid 70 --no-create-home postgres
-RUN python -m pip install --disable-pip-version-check --no-cache-dir psycopg2-binary==2.9.12
+RUN python -m pip install --disable-pip-version-check --no-cache-dir psycopg2-binary==2.9.13
 
 WORKDIR /workspace
 COPY map/postgres/__init__.py /workspace/map/postgres/__init__.py

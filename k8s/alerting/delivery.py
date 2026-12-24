@@ -7,6 +7,11 @@ after acceptance, and the record is acknowledged only once the audit transport c
 crash between any two of those steps leaves a pending record that
 :func:`k8s.alerting.audit.pending_deliveries` replays.
 
+Delivery also keeps each alert identity in one email thread. It asks
+:func:`k8s.alerting.threads.plan_email_thread` for the thread of the message, sends the message
+with that subject and its reply headers, and stores the thread with the transition status in
+the same state write.
+
 Audit and SMTP calls go through their module objects so operational tests keep the existing
 substitution seam. Notification selection belongs to
 :mod:`k8s.alerting.notification`; backend selection belongs to
@@ -16,6 +21,7 @@ substitution seam. Notification selection belongs to
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from typing import Any
 
 from k8s.alerting import audit as _audit
@@ -23,10 +29,13 @@ from k8s.alerting import smtp as _smtp
 from k8s.alerting.notification import (
     AlertMessageContext,
     NotificationKind,
+    base_subject,
     build_message as _build_message,
+    opened_at,
 )
-from k8s.alerting.state import record_status
+from k8s.alerting.state import record_status, record_thread, status_record
 from k8s.alerting.state_runtime import AlertStateStore
+from k8s.alerting.threads import plan_email_thread
 
 
 def deliver_alert(
@@ -59,7 +68,20 @@ def deliver_alert(
     """
 
     smtp_settings = _smtp.SmtpSettings.from_env()
-    message = _build_message(context, notification_kind, smtp_settings)
+    identity = dict(
+        namespace=context.namespace,
+        resource_type=context.resource_type,
+        resource_name=context.resource_name,
+    )
+    thread = plan_email_thread(
+        status_record(state, **identity),
+        base_subject=base_subject(context, notification_kind),
+        severity=context.severity,
+        kind=notification_kind,
+        opened_at=opened_at(context),
+        now=datetime.now(UTC),
+    )
+    message = _build_message(context, notification_kind, smtp_settings, thread)
     audit_record = _audit.new_delivery_record(
         namespace=context.namespace,
         resource_type=context.resource_type,
@@ -78,12 +100,13 @@ def deliver_alert(
     _smtp.send_message(message, smtp_settings)
     record_status(
         state,
-        namespace=context.namespace,
-        resource_type=context.resource_type,
-        resource_name=context.resource_name,
+        **identity,
         status=context.status,
         exit_code=context.exit_code,
         reason=context.reason,
+    )
+    record_thread(
+        state, **identity, thread=thread.after(str(message["Message-ID"])).to_record()
     )
     audit_record = _audit.smtp_accepted_record(audit_record)
     _audit.enqueue_delivery(state, audit_record)

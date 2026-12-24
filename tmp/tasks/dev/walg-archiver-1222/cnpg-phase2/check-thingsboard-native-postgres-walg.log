@@ -1,3 +1,0 @@
-{"check": "slot", "ok": true, "detail": "slot ihv_walg_archive active=t wal_status=reserved"}
-{"check": "backup", "ok": true, "detail": "newest base_0000000B0000008D000000F0 finished 2026-12-22T04:09:49.830000+00:00 age 27073 s"}
-{"check": "wal-verify", "ok": true, "detail": "integrity OK timeline OK from base_0000000B0000008D000000F0"}

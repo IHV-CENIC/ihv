@@ -1,6 +1,0 @@
-{
-  "checks": [
-    { "mount": "/probe/backend", "nonempty": true, "readOnly": true, "seconds": 0.09305 },
-    { "mount": "/probe/share", "nonempty": true, "readOnly": true, "seconds": 0.0053 }
-  ]
-}

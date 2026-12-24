@@ -48,8 +48,9 @@ standby reconciler with `DRY_RUN=true` for its first check. Call watchdog checks
 reporting functions when testing without sending alerts.
 
 The bridge and standby-reconciliation job prefer West compute. The standby database retains its
-independent regional placement. The read proxy has a separate scheduling patch that preserves
-its existing configuration, resources, and host-spread preference.
+independent regional placement. The read proxy has a separate patch for its placement and its
+nginx image. The patch preserves its existing configuration, resources, and host-spread
+preference.
 
 Apply the manifests individually:
 
@@ -174,7 +175,7 @@ The November 28 rollout set the East and Pacific standby requests and limits to 
 native fixture on the deployed image verified WAL replay, promotion, and warm reads at the new
 limit. Both regional Pods recovered on their original claims. Their effective shared buffers
 are 2,457 MiB. The West writer reports two streaming receivers. See the
-[qualification and rollout](../../../tmp/tasks/dev/database-sizing-0121-lACr1W/README.md).
+[qualification and rollout](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/e9b2efb4adfc/tmp/tasks/dev/database-sizing-0121-lACr1W/README.md).
 
 On November 29, the East and Pacific standby requests and limits fell to 10 GiB. The promotion
 fixture peaked at 5.73 GiB with zero OOM events. Both restarted on their original claims and

@@ -7,6 +7,6 @@
     "node": ">=22"
   },
   "dependencies": {
-    "@playcanvas/splat-transform": "3.11.1"
+    "@playcanvas/splat-transform": "3.13.1"
   }
 }

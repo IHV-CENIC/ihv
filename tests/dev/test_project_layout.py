@@ -69,6 +69,26 @@ def test_standalone_repositories_have_no_local_source_copy() -> None:
     assert paths == [""]
 
 
+def test_scratch_tree_has_no_tracked_files() -> None:
+    """Git tracks no file under ``tmp/``, as ``dev/TEMPORARY_FILES.md`` says.
+
+    ``.gitignore`` ignores ``tmp/``, but ``git add -f`` can still track a file there. In
+    October and again in December, task records and logs grew to more than 1,400 tracked
+    files that way.
+    """
+    paths = (
+        subprocess.check_output(["git", "-C", str(ROOT), "ls-files", "-z", "--", "tmp"])
+        .decode()
+        .split("\0")
+    )
+    tracked = [path for path in paths if path]
+    assert not tracked, (
+        f"{len(tracked)} tracked files under tmp/, such as {tracked[:3]}. tmp/ is local "
+        "scratch. Untrack with `git rm --cached`, and move reusable code or durable evidence "
+        "to its owner folder, as dev/TEMPORARY_FILES.md#promotion says."
+    )
+
+
 def test_readme_folder_table_names_existing_folders() -> None:
     """Every owner folder in the README folder table exists below its project root."""
     readme = (ROOT / "README.md").read_text(encoding="utf-8")

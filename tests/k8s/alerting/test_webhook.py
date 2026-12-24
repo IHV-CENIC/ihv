@@ -139,10 +139,15 @@ def test_slack_payload_and_independent_transitions(
     ]
     assert len(requests) == 2
     payloads = [json.loads(r.data) for r in requests]
-    assert "FAILURE" in payloads[0]["text"]
-    assert "RECOVERY" in payloads[1]["text"]
-    assert "test/cronjob/example" in payloads[0]["text"]
-    assert payloads[0]["blocks"][0]["text"]["type"] == "plain_text"
+    assert "Failed: CronJob - Example" in payloads[0]["text"]
+    assert "Recovered: CronJob - Example" in payloads[1]["text"]
+    blocks = payloads[0]["blocks"]
+    assert "`test/cronjob/example`" in blocks[1]["elements"][0]["text"]
+    assert blocks[2]["text"] == {
+        "type": "plain_text",
+        "text": "<@U123> & failure",
+        "emoji": False,
+    }
     assert payloads[0]["mrkdwn"] is False
     assert all(r.get_header("Authorization") is None for r in requests)
     assert "channel" not in payloads[0]

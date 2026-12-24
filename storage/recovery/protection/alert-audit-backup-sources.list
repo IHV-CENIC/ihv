@@ -12,12 +12,12 @@ storage/recovery/protection/alert-audit-backup-requirements.txt
 storage/recovery/protection/alert_audit_backup.py
 storage/recovery/protection/anonymous_denial.py
 storage/recovery/protection/archive_pair_retention.py
+storage/recovery/protection/claim_archive.py
 storage/recovery/protection/cvat_backend_backup.py
 storage/recovery/protection/cvat_backend_publication.py
 storage/recovery/protection/cvat_cloud_copy.py
 storage/recovery/protection/cvat_coordinated_backup.py
 storage/recovery/protection/odm_state_backup.py
-storage/recovery/protection/wal_archive_receipt_check.py
 storage/recovery/s3_exact_version.py
 storage/recovery/s3_version_copy.py
 storage/scripts/chirpstack_readback/archive_readback.py

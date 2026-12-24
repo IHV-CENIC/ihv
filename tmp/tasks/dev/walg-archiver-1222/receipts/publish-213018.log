@@ -1,111 +1,0 @@
-
-Getting job trace...
-Showing logs for publish-review-image: [wal-g] job #213018.
-2026-12-22T02:07:18.493033Z 00O [0KRunning with gitlab-runner 19.5.4 (676142bb)[0;m
-2026-12-22T02:07:18.493084Z 00O [0K  on ihv-image-runner-gitlab-runner-76554bc575-bbkhd qBbmO3vsr, system ID: r_LOxHnwNrZUK2[0;m
-2026-12-22T02:07:18.493088Z 00O [0K  UUID: 01a1c8b6-7cfd-7bf4-9996-19bd2b6853ad[0;m
-2026-12-22T02:07:18.493189Z 00O [0K[36;1mResolving secrets[0;m[0;m
-2026-12-22T02:07:18.493541Z 00O section_start:1797905238:prepare_executor[0K
-2026-12-22T02:07:18.493549Z 00O+[0K[36;1mPreparing the "kubernetes" executor[0;m[0;m
-2026-12-22T02:07:18.494044Z 00O [0KUsing Kubernetes namespace: ihv-cenic[0;m
-2026-12-22T02:07:18.494064Z 00O [0KUsing Kubernetes executor with image gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/alpine-k8s@sha256:72c921a10c53ab749674e828ad12b776d006481c852bba7dd89e149ceed666f3 ...[0;m
-2026-12-22T02:07:18.494070Z 00O [0KUsing attach strategy to execute scripts...[0;m
-2026-12-22T02:07:18.494086Z 00O [0KUsing effective pull policy of [] for container init-permissions[0;m
-2026-12-22T02:07:18.494093Z 00O [0KUsing effective pull policy of [] for container build[0;m
-2026-12-22T02:07:18.494099Z 00O [0KUsing effective pull policy of [] for container helper[0;m
-2026-12-22T02:07:18.523408Z 00O section_end:1797905238:prepare_executor[0K
-2026-12-22T02:07:18.523651Z 00O+section_start:1797905238:prepare_script[0K
-2026-12-22T02:07:18.523659Z 00O+[0K[36;1mPreparing environment[0;m[0;m
-2026-12-22T02:07:18.531961Z 00O [0KUsing FF_USE_POD_ACTIVE_DEADLINE_SECONDS, the Pod activeDeadlineSeconds will be set to the job timeout: 3h0m0s...[0;m
-2026-12-22T02:07:18.690006Z 00E Waiting for pod ihv-cenic/runner-qbbmo3vsr-project-6066-concurrent-1-nrt41n54 to be running on the node fiona-dtn-1.calit2.uci.edu, status is Pending
-2026-12-22T02:07:24.099469Z 01O Running on runner-qbbmo3vsr-project-6066-concurrent-1-nrt41n54 via ihv-image-runner-gitlab-runner-76554bc575-bbkhd...
-2026-12-22T02:07:24.099483Z 01O Running on CPU: Intel(R) Xeon(R) CPU E5-2699 v3 @ 2.30GHz (avx, avx2)
-2026-12-22T02:07:24.099502Z 01O 
-2026-12-22T02:07:24.099542Z 00O section_end:1797905244:prepare_script[0K
-2026-12-22T02:07:24.100453Z 00O+section_start:1797905244:get_sources[0K
-2026-12-22T02:07:24.100462Z 00O+[0K[36;1mGetting source from Git repository[0;m[0;m
-2026-12-22T02:07:26.194849Z 01O [32;1mGitaly correlation ID: 01MADR1GAWD8EV8JMEB0E19GA1[0;m
-2026-12-22T02:07:26.695435Z 01O [32;1mFetching changes with git depth set to 20...[0;m
-2026-12-22T02:07:26.695447Z 01O Initialized empty Git repository in /builds/ihv-cenic1/ihv/.git/
-2026-12-22T02:07:26.695452Z 01O [32;1mCreated fresh repository.[0;m
-2026-12-22T02:08:19.798756Z 01O [32;1mChecking out 67e19c19 as detached HEAD (ref is main)...[0;m
-2026-12-22T02:08:36.818672Z 01O 
-2026-12-22T02:08:36.818685Z 01O [32;1mSkipping Git submodules setup[0;m
-2026-12-22T02:08:36.818690Z 01O 
-2026-12-22T02:08:36.818739Z 00O section_end:1797905316:get_sources[0K
-2026-12-22T02:08:36.820419Z 00O+section_start:1797905316:step_script[0K
-2026-12-22T02:08:36.820430Z 00O+[0K[36;1mExecuting "step_script" stage of the job script[0;m[0;m
-2026-12-22T02:08:37.321329Z 01O [32;1m$ source k8s/runtime/kubectl_runtime.sh[0;m
-2026-12-22T02:08:37.321345Z 01O [32;1m$ ensure_kubectl_incluster_config[0;m
-2026-12-22T02:08:38.320718Z 01O [32;1m$ test -r /var/run/secrets/kubernetes.io/serviceaccount/token[0;m
-2026-12-22T02:08:38.320738Z 01O [32;1m$ test "$(kubectl auth whoami -o jsonpath='{.status.userInfo.username}')" = "system:serviceaccount:${K8S_NAMESPACE}:ihv-image-builder"[0;m
-2026-12-22T02:08:38.320762Z 01O [32;1m$ kubectl -n "$K8S_NAMESPACE" auth can-i create jobs[0;m
-2026-12-22T02:08:38.821372Z 01O yes
-2026-12-22T02:08:38.821398Z 01O [32;1m$ python3 -m k8s.images.image_push_pipeline --image "$REVIEW_IMAGE" --publish --report "image-review/$REVIEW_IMAGE.json"[0;m
-2026-12-22T02:08:39.822337Z 01O Build context: /tmp/tmp5hq_h6_g/context.tgz
-2026-12-22T02:08:50.334639Z 01O upload: ../../../tmp/tmp5hq_h6_g/context.tgz to s3://ihv-cenic/buildctx/ihv-wal-g-inputs-1aa8a9500358f0c988f6ad465757a9f5d434409740ab4754f93f0c805d21216d.tgz
-2026-12-22T02:08:50.334682Z 01O Uploaded /tmp/tmp5hq_h6_g/context.tgz to s3://ihv-cenic/buildctx/ihv-wal-g-inputs-1aa8a9500358f0c988f6ad465757a9f5d434409740ab4754f93f0c805d21216d.tgz
-2026-12-22T02:08:50.835351Z 01O job.batch/ihv-review-6066-213018 created
-2026-12-22T02:10:09.447074Z 01O No git clone URL configured; skipping
-2026-12-22T02:10:09.447142Z 01O [36mINFO[0m[0001] Retrieving image manifest ghcr.io/cloudnative-pg/postgresql:18.7-system-trixie@sha256:bd21f0fc02b23e32e05f17102d6facd6c55c5fcde38687b2c1ccbeebd306788f 
-2026-12-22T02:10:09.447152Z 01O [36mINFO[0m[0001] Retrieving image ghcr.io/cloudnative-pg/postgresql:18.7-system-trixie@sha256:bd21f0fc02b23e32e05f17102d6facd6c55c5fcde38687b2c1ccbeebd306788f from registry ghcr.io 
-2026-12-22T02:10:09.447161Z 01O [36mINFO[0m[0013] Built cross stage deps: map[]                
-2026-12-22T02:10:09.447167Z 01O [36mINFO[0m[0013] Retrieving image manifest ghcr.io/cloudnative-pg/postgresql:18.7-system-trixie@sha256:bd21f0fc02b23e32e05f17102d6facd6c55c5fcde38687b2c1ccbeebd306788f 
-2026-12-22T02:10:09.447173Z 01O [36mINFO[0m[0013] Returning cached image manifest              
-2026-12-22T02:10:09.447182Z 01O [36mINFO[0m[0013] Executing 0 build triggers                   
-2026-12-22T02:10:09.447188Z 01O [36mINFO[0m[0013] Building stage 'ghcr.io/cloudnative-pg/postgresql:18.7-system-trixie@sha256:bd21f0fc02b23e32e05f17102d6facd6c55c5fcde38687b2c1ccbeebd306788f' [idx: '0', base-idx: '-1'] 
-2026-12-22T02:10:09.447195Z 01O [36mINFO[0m[0013] Unpacking rootfs as cmd COPY --chown=0:0 --chmod=0644 storage/recovery/walg/install_walg.py /tmp/install_walg.py requires it. 
-2026-12-22T02:10:09.447203Z 01O [36mINFO[0m[0034] USER root                                    
-2026-12-22T02:10:09.447206Z 01O [36mINFO[0m[0034] Cmd: USER                                    
-2026-12-22T02:10:09.447211Z 01O [36mINFO[0m[0034] SHELL ["/bin/bash", "-o", "pipefail", "-c"]  
-2026-12-22T02:10:09.447220Z 01O [36mINFO[0m[0034] COPY --chown=0:0 --chmod=0644 storage/recovery/walg/install_walg.py /tmp/install_walg.py 
-2026-12-22T02:10:09.447251Z 01O [36mINFO[0m[0034] Taking snapshot of files...                  
-2026-12-22T02:10:09.447262Z 01O [36mINFO[0m[0034] RUN python3 /tmp/install_walg.py     && rm /tmp/install_walg.py     && wal-g --version | grep -F 'v3.0.10'     && test "$(psql --version)" = 'psql (PostgreSQL) 18.7 (Debian 18.7-1.pgdg13+5)' 
-2026-12-22T02:10:09.447270Z 01O [36mINFO[0m[0035] Cmd: /bin/bash                               
-2026-12-22T02:10:09.447282Z 01O [36mINFO[0m[0035] Args: [-o pipefail -c python3 /tmp/install_walg.py     && rm /tmp/install_walg.py     && wal-g --version | grep -F 'v3.0.10'     && test "$(psql --version)" = 'psql (PostgreSQL) 18.7 (Debian 18.7-1.pgdg13+5)'] 
-2026-12-22T02:10:09.447289Z 01O [36mINFO[0m[0035] Util.Lookup returned: &{Uid:0 Gid:0 Username:root Name: HomeDir:/root} 
-2026-12-22T02:10:09.447295Z 01O [36mINFO[0m[0035] Performing slow lookup of group ids for root 
-2026-12-22T02:10:09.447306Z 01O [36mINFO[0m[0035] Running: [/bin/bash -o pipefail -c python3 /tmp/install_walg.py     && rm /tmp/install_walg.py     && wal-g --version | grep -F 'v3.0.10'     && test "$(psql --version)" = 'psql (PostgreSQL) 18.7 (Debian 18.7-1.pgdg13+5)'] 
-2026-12-22T02:10:09.447311Z 01O wal-g version v3.0.10	c4f30d4	2026.11.17_20:44:42	PostgreSQL
-2026-12-22T02:10:09.447317Z 01O [36mINFO[0m[0039] Taking snapshot of files...                  
-2026-12-22T02:10:09.447323Z 01O [36mINFO[0m[0041] ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PYTHONPATH=/workspace 
-2026-12-22T02:10:09.447329Z 01O [36mINFO[0m[0041] COPY --chown=0:0 --chmod=0644 storage/recovery/walg/walg_archive_check.py     /workspace/storage/recovery/walg/walg_archive_check.py 
-2026-12-22T02:10:09.447335Z 01O [36mINFO[0m[0041] Taking snapshot of files...                  
-2026-12-22T02:10:09.447343Z 01O [36mINFO[0m[0041] RUN python3 -m storage.recovery.walg.walg_archive_check --help >/dev/null 
-2026-12-22T02:10:09.447346Z 01O [36mINFO[0m[0042] Cmd: /bin/bash                               
-2026-12-22T02:10:09.447353Z 01O [36mINFO[0m[0042] Args: [-o pipefail -c python3 -m storage.recovery.walg.walg_archive_check --help >/dev/null] 
-2026-12-22T02:10:09.447361Z 01O [36mINFO[0m[0042] Util.Lookup returned: &{Uid:0 Gid:0 Username:root Name: HomeDir:/root} 
-2026-12-22T02:10:09.447414Z 01O [36mINFO[0m[0042] Performing slow lookup of group ids for root 
-2026-12-22T02:10:09.447420Z 01O [36mINFO[0m[0042] Running: [/bin/bash -o pipefail -c python3 -m storage.recovery.walg.walg_archive_check --help >/dev/null] 
-2026-12-22T02:10:09.447439Z 01O [36mINFO[0m[0044] No files changed in this command, skipping snapshotting. 
-2026-12-22T02:10:09.447447Z 01O [36mINFO[0m[0044] USER 26:26                                   
-2026-12-22T02:10:09.447453Z 01O [36mINFO[0m[0044] Cmd: USER                                    
-2026-12-22T02:10:09.447466Z 01O [36mINFO[0m[0044] Pushing image to gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-wal-g:inputs-1aa8a9500358f0c988f6ad465757a9f5d434409740ab4754f93f0c805d21216d 
-2026-12-22T02:10:09.447472Z 01O [36mINFO[0m[0053] Pushed gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-wal-g@sha256:b3569dd81db962dd73306c766733a12246fc10eb9ae69c3d2f87934544c08f16 
-2026-12-22T02:10:09.447481Z 01O Completed 4.4 KiB/4.4 KiB (29.6 KiB/s) with 1 file(s) remainingdownload: s3://ihv-cenic/buildctx/ihv-wal-g-inputs-1aa8a9500358f0c988f6ad465757a9f5d434409740ab4754f93f0c805d21216d.tgz to ../src/context.tgz
-2026-12-22T02:10:11.449022Z 01O Built and pushed immutable runtime image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-wal-g@sha256:b3569dd81db962dd73306c766733a12246fc10eb9ae69c3d2f87934544c08f16
-2026-12-22T02:10:11.449040Z 01O export WAL_G_IMAGE=gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-wal-g@sha256:b3569dd81db962dd73306c766733a12246fc10eb9ae69c3d2f87934544c08f16
-2026-12-22T02:10:11.449048Z 01O export MAP_FIELD_CAPTURE_BUILD_JOB=ihv-review-6066-213018
-2026-12-22T02:10:13.450714Z 01O {"image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-wal-g:inputs-1aa8a9500358f0c988f6ad465757a9f5d434409740ab4754f93f0c805d21216d", "inputs_sha256": "1aa8a9500358f0c988f6ad465757a9f5d434409740ab4754f93f0c805d21216d", "status": "published", "commit": "67e19c19bf97185f8e85cd2ecca16641748e916e", "native_job": {"project_id": "6066", "ci_job_id": "213018", "namespace": "ihv-cenic", "name": "ihv-review-6066-213018"}, "immutable_image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-wal-g@sha256:b3569dd81db962dd73306c766733a12246fc10eb9ae69c3d2f87934544c08f16"}
-2026-12-22T02:10:13.450730Z 01O 
-2026-12-22T02:10:13.450793Z 00O section_end:1797905413:step_script[0K
-2026-12-22T02:10:13.451741Z 00O+section_start:1797905413:after_script[0K
-2026-12-22T02:10:13.451753Z 00O+[0K[36;1mRunning after_script[0;m[0;m
-2026-12-22T02:10:14.451744Z 01O [32;1mRunning after script...[0;m
-2026-12-22T02:10:14.451754Z 01O [32;1m$ source k8s/runtime/kubectl_runtime.sh[0;m
-2026-12-22T02:10:14.451760Z 01O [32;1m$ ensure_kubectl_incluster_config[0;m
-2026-12-22T02:10:15.452723Z 01O [32;1m$ python3 -m k8s.images.image_push_pipeline --reconcile --report "image-review/$REVIEW_IMAGE.json"[0;m
-2026-12-22T02:10:17.454701Z 01O 
-2026-12-22T02:10:17.454768Z 00O section_end:1797905417:after_script[0K
-2026-12-22T02:10:17.455966Z 00O+section_start:1797905417:upload_artifacts_on_success[0K
-2026-12-22T02:10:17.455975Z 00O+[0K[36;1mUploading artifacts for successful job[0;m[0;m
-2026-12-22T02:10:19.957757Z 01O [32;1mUploading artifacts...[0;m
-2026-12-22T02:10:20.959008Z 01O image-review/: found 2 matching artifact files and directories[0;m 
-2026-12-22T02:10:22.463198Z 01O Uploading artifacts as "archive" to coordinator... 201 Created[0;m  correlation_id[0;m=01MADR758VRGHH4PQGQNDRCNV9 id[0;m=213018 status[0;m=201 token[0;m=eyJraWQiO
-2026-12-22T02:10:22.463208Z 01O 
-2026-12-22T02:10:22.463275Z 00O section_end:1797905422:upload_artifacts_on_success[0K
-2026-12-22T02:10:22.464775Z 00O+section_start:1797905422:cleanup_file_variables[0K
-2026-12-22T02:10:22.464788Z 00O+[0K[36;1mCleaning up project directory and file based variables[0;m[0;m
-2026-12-22T02:10:23.963414Z 01O 
-2026-12-22T02:10:23.963475Z 00O section_end:1797905423:cleanup_file_variables[0K
-2026-12-22T02:10:24.565953Z 00O [32;1mJob succeeded[0;m

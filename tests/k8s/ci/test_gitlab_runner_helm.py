@@ -15,6 +15,7 @@ from tests.support.k8s_manifest_support import pod_spec_of
 RUNNER = "ihv-image-runner-gitlab-runner"
 IMAGE = "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-gitlab-runner@sha256:" + "a" * 64
 SCRIPTS = Path(__file__).resolve().parents[3] / "k8s/ci/runner_postrenderer/scripts"
+US_REGIONS = ["us-west", "us-mountain", "us-central", "us-east"]
 
 
 @pytest.fixture
@@ -132,13 +133,31 @@ def test_runner_job_pods_avoid_the_registry_ci_nodes() -> None:
     assert terms and all(excluded in term["match_expressions"] for term in terms)
 
 
-def test_runner_and_native_image_jobs_stay_in_west() -> None:
-    """Keep the manager, CI Pods, and the native builders they start on West."""
-    root = SCRIPTS.parents[3]
-    values, runner = load_runner()
-    kubernetes = runner["kubernetes"]
+def test_runner_job_pods_prefer_west_and_wait_for_a_node() -> None:
+    """Let CI Pods use any US region, prefer West, and wait 15 minutes for a node."""
+    kubernetes = load_runner()[1]["kubernetes"]
     region = "topology.kubernetes.io/region"
-    assert values["nodeSelector"][region] == kubernetes["node_selector"][region] == "us-west"
+    affinity = kubernetes["affinity"]["node_affinity"]
+    required = affinity["required_during_scheduling_ignored_during_execution"]
+    (preferred,) = affinity["preferred_during_scheduling_ignored_during_execution"]
+
+    assert region not in kubernetes["node_selector"]
+    us_regions = {"key": region, "operator": "In", "values": US_REGIONS}
+    terms = required["node_selector_terms"]
+    assert terms and all(us_regions in term["match_expressions"] for term in terms)
+    assert preferred["weight"] == 100
+    assert preferred["preference"]["match_expressions"] == [
+        {"key": region, "operator": "In", "values": ["us-west"]}
+    ]
+    assert kubernetes["poll_timeout"] == 900
+
+
+def test_runner_manager_and_native_image_jobs_stay_in_west() -> None:
+    """Keep the manager and the native builders that CI Pods start on West."""
+    root = SCRIPTS.parents[3]
+    values = load_runner()[0]
+    region = "topology.kubernetes.io/region"
+    assert values["nodeSelector"][region] == "us-west"
     for manifest in (
         "k8s/jobs/build-support-image.job.yaml",
         "splat/k8s/jobs/build-colmap-image.job.yaml",

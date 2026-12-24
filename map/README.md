@@ -15,10 +15,10 @@ The active regional copies are `map-postgis-east-recovery-20261116` and
 service names and TLS identities. The West writer remains on timeline 10. On December 18 we
 archived the six claims of the October 12 copies and of the old West replica `map-postgis-west`
 to West S3. We then deleted those Clusters. See the
-[retirement record](../tmp/tasks/dev/pin-owners-1216/README.md#old-map-database-objects-retired-december-18).
+[retirement record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/e9b2efb4adfc/tmp/tasks/dev/pin-owners-1216/README.md#old-map-database-objects-retired-december-18).
 We also archived the native `map-postgis-data` claim and the original East and Pacific claims
 to West S3. We deleted all 5 claims after their archives passed both checks. See the
-[claim record](../tmp/tasks/dev/pin-owners-1216/README.md#retained-claims-without-a-database-december-18).
+[claim record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/e9b2efb4adfc/tmp/tasks/dev/pin-owners-1216/README.md#retained-claims-without-a-database-december-18).
 Never route clients to a retained claim or reuse one without a separate recovery task.
 Protected logical exports and native restores preserve both histories. The guarded history
 repair restores missing terminal Dagster records and raw sensor rows while preserving newer
@@ -49,7 +49,7 @@ backfills, and reconciliations run as bounded Kubernetes Jobs.
 Cluster `map-postgis-west` was the original West writer until the October 2 recovery. We
 archived its claims to S3 and deleted it on December 18. Later that day we deleted its client
 quarantine NetworkPolicy, which then selected no Pod. See the
-[retirement record](../tmp/tasks/dev/pin-owners-1216/README.md#old-map-database-objects-retired-december-18)
+[retirement record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/e9b2efb4adfc/tmp/tasks/dev/pin-owners-1216/README.md#old-map-database-objects-retired-december-18)
 and the
 [recovery record](../k8s/monitoring/incidents/2026-10-02-map-stac-readonly-recovery.md).
 
@@ -755,14 +755,15 @@ The deployment helper rejects mutable image tags and applies only that digest. T
 bundle, Nginx proxy configuration, and rollout are atomic and reproducible. HTML responses
 disable ETag and modification-time validation. Nginx derives both from the file size and time,
 so a cached copy could otherwise validate HTML that names an old bundle. The image serves
-React, shadcn/ui, MapLibre 6.4.1, and all app assets. Thus, the map has no runtime dependency
+React, shadcn/ui, MapLibre 6.8.0, and all app assets. Thus, the map has no runtime dependency
 on a third-party JavaScript CDN.
 
 Vite resolves the MapLibre application code from the installed package source so Rolldown can
 split it at module boundaries. The matching upstream worker modules remain explicit same-origin
 assets. The build fails when any emitted JavaScript file exceeds the default 500 kB Vite
 warning boundary. Dependency upgrades must preserve that limit rather than raise the warning
-threshold.
+threshold. MapLibre 6.9 and later ship worker assets above the limit, so a hold in
+`dev/config/version-holds.json` keeps MapLibre on 6.8.0.
 
 The public UI is `https://map-ihv-cenic.nrp-nautilus.io`. The first route loads the checked-in
 typed boundary export into a collapsible selector with all, none, and invert actions.

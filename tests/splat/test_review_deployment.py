@@ -3,6 +3,7 @@
 from pathlib import Path
 import re
 
+from tests.support.image_pin_support import OUR_REGISTRY, assert_pinned
 from tests.support.k8s_manifest_support import manifest_resource
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -46,3 +47,12 @@ def test_viewer_serves_experiment_files_as_ply_or_spz() -> None:
         assert match and match.group(1) == name
     for name in (f"p-detail-{sha}.ksplat", f"p-detail-{sha}.spz.gz", f"P-{sha}.spz", "p.spz"):
         assert not re.fullmatch(pattern, f"/splats/data/experiments/{name}")
+
+
+def test_viewer_runs_our_image_by_digest() -> None:
+    """The manifest names the viewer image by digest, so an apply needs no rendering step."""
+    pod = manifest_resource(MANIFEST, "Deployment")["spec"]["template"]["spec"]
+    (container,) = pod["containers"]
+    assert_pinned(
+        container["image"], OUR_REGISTRY + "ihv-splat-review", r"[0-9]{8}-[a-z0-9.-]+"
+    )

@@ -1,4 +1,5 @@
 k8s/failure_logging/archive_failed_jobs.py
+k8s/failure_logging/probe_command.sh
 k8s/nodes/cluster_node_exclusions.py
 k8s/nodes/current_exclusions.py
 k8s/nodes/live_drift.py

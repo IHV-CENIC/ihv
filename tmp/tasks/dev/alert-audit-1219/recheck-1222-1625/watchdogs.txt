@@ -1,2 +1,0 @@
-chirpstack-archive {'status': None, 'healthy': True, 'failedChecks': [], 'observedAt': '2026-12-22T16:23:57.170073Z', 'ageSeconds': 5.153173}
-chirpstack-archive-backup {'status': None, 'healthy': True, 'failedChecks': [], 'observedAt': '2026-12-22T16:23:56.971767Z', 'ageSeconds': 5.356255}

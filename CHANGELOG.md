@@ -1,7 +1,701 @@
 # Changelog
 
+## 2026-12-23
+
+- Three failure-logging tests pause 0.5 s before they signal a `sleep & wait` shell. On
+  December 24 `test_wrapper_persists_the_log_when_the_command_exits_0_after_termination` got
+  137 after the 10 s grace, because its TERM came before the shell blocked in `wait`.
+  [Record](tmp/tasks/dev/probe-test-leak-1224/README.md#second-failure-of-the-same-shape)
+- Removed `storage/recovery/protection/wal_archive_receipt_check.py` and its test. Its CronJob
+  retired on December 22, when the WAL-G archives replaced the barman WAL receipts. The
+  alert-audit backup image no longer lists or imports it.
+- `qualify_runtime run` also runs two copies of committed consumers with the new runtime: the
+  Bash wrapper Job `failure-log-validation-restart`, whose command fails with 29, and the
+  CronJob `ihv-failed-job-archive`. The Bash copy keeps its sender on with each channel off,
+  and its bundle must hold `metadata.txt`, `job-logs.txt`, and `pods.txt`. The command deletes
+  the Bash copy after its checks, before `KubeJobFailed` fires. `--validate-delivery` keeps the
+  channels, so the failure sends a real alert. The manual Bash step leaves the guide, and the
+  skill `rollout` names the copies in place of `native_probe`.
+  [Record](tmp/tasks/k8s/qualify-consumers-1224/README.md)
+- Failure runtime `22c97e97` gives a DNS failure of the failed-Job archive one more attempt. It
+  passed `qualify_runtime`, a copy of `ihv-failed-job-archive`, and a quiet copy of the Bash
+  wrapper Job `failure-log-validation-restart`. 16 routine IHV objects and the 2 mcp restart
+  CronJobs run it, and the first runs of stage 1 passed. The 16 objects that write data keep
+  `c5cc20e3` until we approve them. [Rollout](tmp/tasks/k8s/dns-runtime-1224/README.md)
+- Found why the WAL-G receivers of alert-audit and Label Studio restarted 7 times each: all
+  came on December 22 between 21:00 and 21:20 UTC, while the approved node lists restarted each
+  single-instance database, and `wal-g` exits 1 on `connection refused`. `wal-verify` passes
+  across the window. `CPUThrottlingHigh` on 4 receivers comes from the 30-second `psql`
+  liveness probe, which uses 40 ms of CPU against a quota of 12 ms in each 100 ms period.
+  [Record](tmp/tasks/k8s/walg-receiver-restarts-1224/README.md)
+- `test_probe_command_exits_143_on_term` stops its script after a time-out. In pipeline 99835
+  the script missed TERM for 10 s, and the test left it running with an open pipe. The
+  `gc.collect()` of the next wrapper test found them and failed that test too. Now a time-out
+  fails only the probe test. [Record](tmp/tasks/dev/probe-test-leak-1224/README.md)
+- The project skill `s3-read` reads the bucket from inside the cluster with the read-only keys.
+  It lists a prefix, reads the metadata or the versions of an object, and fetches a file with
+  `reader_pod`, or fetches failure bundles with `read_bundles`. It writes nothing.
+- `python3 -m storage.recovery.protection.claim_archive_job` archives retained claims to West
+  S3 in one Job and keeps the receipt of each claim. In the Pod, `claim_archive.py` streams tar
+  through age to the recovery key and to a readback key, and uploads the object. Then it reads
+  the object back and requires the same ciphertext hash, tar hash, and entry count. The command
+  refuses a claim that is absent, not bound, or mounted by a running Pod. It replaces 55
+  claim-archive files of December 11 to 20.
+  [Record](tmp/tasks/storage/claim-archive-1224/README.md)
+- `python3 -m k8s.failure_logging.read_bundles` lists and fetches the failure bundles of a Job,
+  or of the Jobs of a CronJob since a time, from `s3://ihv-cenic/_logs/job/`. It reads in one
+  rclone reader in `ihv-cenic` with the read-only keys. It checks the SHA-256 of each file and
+  redacts the text. In its first run, each failed alert email run of the last day had waited 3
+  to 7 minutes. The wait was in the image pull queue of a `k8s-haosu` node.
+  [Record](tmp/tasks/k8s/read-bundles-1224/README.md)
+- The project skill `alert-audit` takes a health snapshot and sorts each finding into a known
+  or a new cause. It reads each new one with the tools of
+  [Cluster reads](k8s/README.md#cluster-reads). [Skill](.claude/skills/alert-audit/SKILL.md)
+- `python3 -m k8s.images.verify_image run` copies a CronJob or a Deployment before a one-off
+  Job when `--consumer` is not given. On December 24 it copied the Job
+  `chirpstack-archive-backup-east-readback`, whose ConfigMap only a run makes, and the check
+  Pod waited until we deleted it. [verify_image.py](k8s/images/verify_image.py)
+- The failed-Job archive gives a Job one more attempt when the DNS resolver gives no answer in
+  time (`EAI_AGAIN`). At 02:35 UTC on December 24, `[Errno -3] Try again` failed a run of
+  `ihv-failed-job-archive` with no second attempt. A name that does not resolve still fails at
+  once. [archive_failed_jobs.py](k8s/failure_logging/archive_failed_jobs.py)
+- `python3 -m k8s.dev.health_snapshot --out FOLDER` reads our alerts, Pods, workloads,
+  CronJobs, failed Jobs, endpoints, databases, Kafka partitions, and watchdog heartbeats. Each
+  section writes JSON, and `summary.md` lists the findings. Each failed Job keeps its Job,
+  Pods, and redacted logs, because NRP removes finished Pods. The watchdog token stays in the
+  API Pod. The exit status is 1 when a section has a finding.
+  [Cluster reads](k8s/README.md#cluster-reads)
+- The failure runtime `ihv-failure-runtime@sha256:5c867e25…` of pipeline 99826 passed its first
+  run of `qualify_runtime`. The python and rclone probes each saved a bundle with exit code
+  143, and a reader read both back from S3. A copy of `ihv-cephfs-free-space-health` with
+  `native_probe --image` then completed on the new runtime. No live workload uses it yet.
+  [Record](tmp/tasks/k8s/qualify-runtime-1224/README.md#live-qualification-of-december-24)
+- `python -m k8s.diagnostics.prometheus_query` prints its report with `--output -`, and
+  `--format table` gives one line for each series. `--via-pod NAMESPACE/POD[:CONTAINER]` sends
+  each request from a Pod with `kubectl exec`, so a read can name one Prometheus replica. The
+  Pod needs only `python3`. `prometheus_rule_health` takes the same options. Four new query
+  sets read our firing alerts, Job Pods, container restarts, and one node. The table Cluster
+  reads in `k8s/README.md` names the tool for each common read. Before, each task wrote its own
+  read scripts in `tmp/`. [Record](tmp/tasks/k8s/prometheus-via-pod-1224/README.md)
+- The project skill `rollout` rolls a new build of one of our images out. It covers the IHV and
+  mcp workloads that pin the image. The skill publishes the image, and updates and commits the
+  pins. It then checks the image in a copy of a consumer. It applies each object in stages and
+  watches the first runs. Its section Checks gives a `verify_image` check for each type of
+  image. An example is an import of the module that `uvicorn` runs.
+  [Record](tmp/tasks/k8s/rollout-skill-1224/README.md)
+- `python3 -m k8s.failure_logging.qualify_runtime run --image REF --out FOLDER` qualifies a new
+  failure runtime. It starts one probe Pod for each sender, `python` and `rclone`, with REF and
+  no message. Each probe runs `k8s/failure_logging/probe_command.sh` from the image, and the
+  tool deletes the Pod after a hold of 10 s. The wrapper then gets TERM, and must save a bundle
+  with exit code 143. A reader Pod reads each bundle back from S3. The tool checks the probe
+  log, the skipped alert, the age of the bundle, and its files. It keeps the manifests, logs,
+  bundles, and `summary.json` in FOLDER. A refused probe or reader gives exit status 2.
+  `render` writes the Pods without a run. The sources list of the runtime image now has the
+  probe command, so only a new image can pass. Before, each new runtime had its own probe kit
+  in `tmp/`. [Record](tmp/tasks/k8s/qualify-runtime-1224/README.md)
+- `notebooks/k8s/check-sensor-jupyterhub-env.pod.yaml` checks a new Sensor Data image before
+  the Hub upgrade. It runs the home step of the start script, the export notebook for one day
+  of public readings in CSV, JSON, and Excel, and the analysis notebook. A test keeps the Pod
+  on the image of the profile and on the pins of its Dockerfile. The test also checks that the
+  notebooks still have each line that the Pod edits.
+  [Record](tmp/tasks/notebooks/sensor-check-pod-1224/README.md)
+- `python -m k8s.jobs.derived_job --resources C=CPU,MEMORY` sets the CPU and memory requests
+  and limits of container C, such as `100m,256Mi`. It keeps the other resources of C. Also,
+  `python -m k8s.images.verify_image --resources CPU,MEMORY` gives each container of the check
+  Job those quantities. A short check of a large consumer then holds no large request. So it
+  adds no under-used Pod to the NRP count. [Record](tmp/tasks/k8s/job-resources-1224/README.md)
+- `python -m k8s.nodes.native_probe --image REF` tries a new image in a live CronJob. Each
+  container and init container of the repository of REF gets REF. The option `--node` is now
+  optional, and a copy without it keeps the node affinity of the CronJob.
+  `k8s.jobs.derived_job` now makes each copy, and a copy keeps the deadlines of the live
+  template. A create that the NRP webhook refuses now gives that copy the result `Refused`, and
+  the run still follows the other copies. Before, the run stopped with a traceback. A copy made
+  before the refusal then lost its evidence. Also, `derived_job` gets `--image-repo REF` and
+  `--node NODE`, and keeps a source deadline of 120 s or less. The command
+  `RUNTIME_IMAGE=REF make thingsboard-influxdb-monitoring-email-test` sends the validation pair
+  through the bridge with a new failure runtime.
+  [Record](tmp/tasks/k8s/native-probe-image-1224/README.md)
+
+- `python3 -m k8s.images.verify_image run REF --check JSON --out FOLDER` checks a new image in
+  the cluster. It copies a committed CronJob, Job, or Deployment that uses REF with
+  `derived_job`. The copy runs the check in each container with REF, as a quiet Job with a 900
+  s deadline. By default the tool takes the first consumer whose Pod runs only REF, else the
+  first one. `--consumer NAMESPACE/NAME` chooses another one. Each other container of that
+  consumer then needs `--command CONTAINER=JSON`. `list REF` prints the consumers, and `render`
+  writes the Job without a run. Before, each new image had its own smoke Job in `tmp/`.
+  `derived_job` now refuses an empty command, because it keeps the entrypoint of the image,
+  which does the work of the source. [Record](tmp/tasks/k8s/verify-image-1223/README.md)
+
+- `reader_pod` passed its first live run on December 24. A `python` reader with a read-only
+  claim ran a script with two arguments, and a fetch of 9 MiB in two pieces matched the SHA-256
+  in the Pod. `stop` saved the last Pod state and deleted the Pod.
+  [Live run](tmp/tasks/k8s/reader-pod-1223/README.md#live-run-of-december-24)
+
+- `python3 -m dev.tools.pipeline wait --commit REV` waits for the pipeline of a push on `main`.
+  It moves to the newer pipeline when a later push cancels the checks, ends at the first failed
+  job with the end of its trace, and exits with the classes of `k8s.jobs.follow_job`. A publish
+  job stays with the pipeline of our push, and the wait prints its image with the digest when
+  the jobs pass. `trace --job ID` prints a job trace without terminal codes and credentials.
+  `digest --pipeline ID` prints each published image with its digest. Before, each task wrote
+  its own watcher in `tmp/`. The land skill and `GIT.md` now use it.
+  [Record](tmp/tasks/dev/pipeline-tool-1223/README.md)
+
+- `watch_first_runs` now ends a CronJob as `unpinned` at its first read when its job template
+  names the new image in no container, for example only in an environment variable. No run of
+  such a CronJob can show the new image. Before, its watch waited until the 48-hour timeout. A
+  stage of only such CronJobs still exits 1.
+  [Record](tmp/tasks/k8s/first-run-watch-1223/README.md#unpinned-cronjobs)
+
+- A staged image rollout now has two tools. `apply_image_pin --only NAMESPACE/NAME` applies one
+  stage and skips each other object as `later`. An `--only` object that the pin does not name
+  holds the run. `--applied FILE` lists each applied object with the new image and the UTC time
+  before its apply. `python -m k8s.jobs.watch_first_runs --applied FILE --out FOLDER` follows
+  the first scheduled run of the new image for each CronJob in FILE, in one loop. It skips a
+  run whose Pod template has another image, and saves the evidence of `follow_job` for each
+  run. It exits 0 only when a run succeeded and none failed. A suspended CronJob without a run
+  since the apply ends as `suspended`. Before, each rollout had its own kit of watch scripts in
+  `tmp/`. [Record](tmp/tasks/k8s/first-run-watch-1223/README.md)
+
+- `python -m k8s.dev.apply_committed apply PATH...` applies each manifest as `HEAD` holds it,
+  and `show PATH` prints the committed file. Both warn when the working file differs. Before,
+  three scripts applied working files, so the uncommitted edit of another session could go live
+  with ours. `apply_keeping_suspend.sh` and the restart failure-logging helper now read through
+  it. `publish_node_exclusions.sh` copies the registry, its targets, and its two tools from
+  `HEAD` with `git archive`, and runs the check and the index in that copy. `derived_job` and
+  `apply_image_pin` share the reader. `derived_job run --kind Job`, or `apply_committed apply`
+  then `follow_job --job`, covers the planned `follow_job --apply`.
+  [Record](tmp/tasks/k8s/apply-committed-1223/README.md)
+
+- The project skill `run-job` tells an agent how to run a one-off Job, a reader Pod, or a WAL-G
+  restore drill, and how to keep its evidence before NRP removes the Pods. It names
+  `follow/summary.json` as the result of a run. A live `restore_drill run` waits for our
+  approval. [Record](tmp/tasks/dev/run-job-skill-1223/README.md)
+
+- `python -m k8s.jobs.derived_job` makes a one-off Job from a committed workload and follows
+  it. The source is a `CronJob`, `Job`, or `Deployment` at a commit. Options change the
+  command, an argument, a variable, or the image of a named container. A `Deployment` Job gets
+  new Pod labels, so no Service or network policy of the server selects it.
+  `python -m storage.recovery.walg.restore_drill` runs a WAL-G restore drill with it. The drill
+  runs the `plan` and `restore` steps of the retention, and `purge` only prints the result. It
+  does not start while the scratch claim is in use, or near the monthly run. A live drill waits
+  for the NRP webhook that checks Pod use. [Record](tmp/tasks/k8s/derived-job-1223/README.md)
+
+- `follow_job`, `reader_pod`, and `derived_job` read an admission webhook denial as a refusal.
+  The denial has no reason in parentheses. So `follow_job` took it for a failure that can still
+  make the Job. They now share one pattern in `job_evidence`.
+  [Record](tmp/tasks/k8s/derived-job-1223/README.md#checks)
+
+- `redact` removes the value of an access key, an API key, or a private key also when its name
+  joins the words with a hyphen or with nothing. Examples are `--s3-access-key-id=x`,
+  `api-key: x`, and `{"accessKey": "x"}`. Before, only the underscore form matched, so a saved
+  log could keep an rclone or MinIO access key.
+  [Redaction gap](tmp/tasks/k8s/derived-job-1223/README.md#redaction-gap-of-december-23)
+
+- `python -m k8s.jobs.reader_pod` starts a reader Pod with a claim or S3 keys. It runs a script
+  in the Pod from standard input, fetches files, and stops the Pod. Five profiles take their
+  image pins from committed files at `HEAD`: `aws`, `rclone`, `python`, `odm`, and `dagster`.
+  `--s3` gives the read-only keys. `fetch` reads 8 MiB pieces and checks the SHA-256, in place
+  of `kubectl cp`. `constrain_job_nodes` now places a bare Pod as it places a Job, so each
+  reader avoids the held nodes. The NRP webhook that checks Pod use refused a server dry run on
+  December 23, so a live start waits. [Record](tmp/tasks/k8s/reader-pod-1223/README.md)
+
+- `python -m k8s.jobs.follow_job` marks three cases that can leave a saved log incomplete. When
+  the log of a run older than the follow starts 60 s or more after the run, the log goes into
+  `gaps`. A Pod status that lags a restart can put lines of the next run in the log of the run
+  before. The follow then marks that log, lists it in `mixed`, and reads the run before again.
+  For a Job that failed, or that succeeded with a failed Pod, the summary names the S3 bundle
+  folder of the failed-Job archive in `bundle`. The option `--delete-on-success` now keeps such
+  a Job, so the archive can read it at its next run.
+  [Gaps](tmp/tasks/k8s/follow-job-1223/README.md#gaps-of-december-23)
+
+- `python -m k8s.jobs.follow_job` can start or find the Job that it follows.
+  `--job JOB --from-cronjob CRONJOB` makes the Job from a CronJob first, and follows a Job that
+  a timed-out create made. `--cronjob CRONJOB [--since TIME]` waits for the first scheduled run
+  at or after `TIME`, and reads only the CronJob on each poll. `--delete-on-success` deletes
+  the Job after a success with no failed read, with a UID precondition, after it saves the
+  evidence. On December 23 it followed three runs of `ihv-failed-job-archive` live.
+  [Launch options](tmp/tasks/k8s/follow-job-1223/README.md#launch-options-of-december-23)
+
+- `python3 -m dev.tools.tmp_audit` keeps a repository copy whole when it holds a kept path,
+  such as a top-level record of a history unit or a `--keep` path. Before, the plan split such
+  a copy into its `.git` folder and its other files, and apply stopped at the `.git` folder,
+  which looks like a bare repository.
+  [Copies](tmp/tasks/dev/tmp-audit-1222/README.md#copies-of-december-23)
+
+- `dev.tools.shared_commit` moves a stale shared index entry to the new commit. A stale entry
+  holds the file of an earlier commit and differs from the working file. A commit that skipped
+  the refresh leaves one, and a plain `git commit` then reverts the file. On December 23 such
+  entries held the `TODO.md` and `CHANGELOG.md` of commit `8a2984df8`. The command prints each
+  move. An entry that already holds our commit gives no warning. A staged mode change, and an
+  entry whose history read fails, stay.
+  [Record](tmp/tasks/dev/shared-commit-stale-index-1223/README.md)
+
+- `python -m k8s.jobs.follow_job --job JOB --out DIR` follows a Job to its end and saves its
+  evidence before NRP deletes its Pods. It saves the Job, each Pod, the log of each container
+  run, the events, and a summary. It appends the new log lines with `--since-time`, so a log
+  keeps its start after the kubelet rotates it. It reads the events on the log interval,
+  because Kubernetes keeps an event for one hour. Exit status 4 means that it cannot read the
+  Job. `common/io/redaction.py` removes URL credentials in any scheme, twelve kinds of GitLab
+  token, the values of settings with secret names, Bearer tokens, and Slack webhook paths. The
+  native build lifecycle uses it too. [Record](tmp/tasks/k8s/follow-job-1223/README.md)
+
+- The plan of `python3 -m dev.tools.tmp_audit` now keeps the scripts in `tmp/`, the Markdown
+  files beside them, and the paths that these files name. It lists the other files. A unit or a
+  session scratchpad with a kept script stays out too. `--include-scripts` plans the scripts
+  too. Each `--keep PATH` keeps a path and each path in it. The plan file records both options.
+  On our checkout the plan kept 3,259 scripts and listed 2,045 entries and 3.59 GiB.
+  [Rules](dev/TEMPORARY_FILES.md#cleanup)
+
+- `dev/tools/tmp_audit.py` is now the package `dev/tools/tmp_audit/`, with one module for each
+  role: `walk`, `gitcheck`, `names`, `plan`, `apply`, and `cli`.
+  `python3 -m dev.tools.tmp_audit` stays. Each planned repository copy now names the branch or
+  remote that holds its HEAD, also a remote with a slash in its name. A remote address loses
+  any user name or password, and the plan shows no address that does not parse. A submodule no
+  longer counts as a linked worktree, so apply no longer fails on its record after a deletion.
+
+- The project skill [`node-review`](.claude/skills/node-review/SKILL.md) gives the steps of a
+  node exclusion review: the time rule and node state, the probes, the decisions, the record,
+  the publish, and the live list sync. `python -m k8s.nodes.sync_live_lists --all` takes each
+  consumer of the published index.
+
+- `python -m k8s.nodes.sync_live_lists` sets the hostname lists of live consumers to the
+  published node exclusion registry, one object at a time. It saves each object and its patch,
+  runs a server dry run, and with `--apply` waits for the rollout or the database instances. It
+  holds StatefulSets and database clusters without `--allow-stateful`. `record` moved from
+  `cluster_node_exclusions` to `python -m k8s.nodes.review_record`, because four images stage
+  `cluster_node_exclusions` and each module that it imports.
+  [Review steps](k8s/config/README.md#weekly-review)
+
+- `python -m k8s.nodes.review_record` writes the decisions of a node review from a JSON file:
+  keep, trim holds, or release. It rewrites only the named records, in the layout that Prettier
+  gives the registry. `python -m k8s.nodes.review_time_rule --state` adds the current state of
+  each due node, and repeats a read that a Prometheus replica answers with no series.
+  [Review steps](k8s/config/README.md#weekly-review)
+
+- The Splat scene resource tests give each submitter and runner subprocess 120 s, in place of
+  10 to 30 s. In pipeline 99752 two cases that take 1.3 s on our Mac reached their 20 s limit
+  on the NRP runner, where these cases take 12 to 20 s.
+
+- The WAL-G receiver watch passed at 17:37 UTC on December 23. With a 60 s sender time-out, no
+  receiver restarted after the planned database restarts of December 22, and no primary ended a
+  `wal-g` walsender.
+  [Check](tmp/tasks/dev/walg-sender-timeout-1222/README.md#final-check-at-1840-utc-on-december-23)
+
+- The December 23 data-protection check found 2 failed Jobs, a West S3 time-out of one
+  alert-audit backup and a planned restart under one Label Studio WAL-G check. Later runs of
+  both pass. [Check](tmp/tasks/dev/data-protection-check-1223/README.md)
+
+- The Vitest case
+  `SensorHistoryDialog reads the form window, shares its settings, and charts every alias without a focus`
+  now waits for the `onChartDevices` call before it reads it. The dialog makes that call from a
+  `useEffect` after it renders the loaded region. On December 23 the case failed once in
+  pipeline 99743 and passed on retry. 56 local runs, 36 of them under load, did not reproduce
+  it. [Record](tmp/tasks/map/sensor-history-vitest-race-1223/README.md)
+
+- The project skill `land` names the files of this repository as paths, not as relative links.
+  A copy of it is in the `skills/ihv/` folder of our skills repository, whose check fails on a
+  link that does not resolve there. [Project skills](dev/README.md#project-skills)
+- An alert now names its time in UTC when its image has no time zone data. At 16:40 UTC on
+  December 23 the run Pod health check could not reach Dagster during the Dagster rollout. Its
+  alert then failed on `America/Los_Angeles`, because the `ihv-operations` image has no tzdata,
+  so no alert went out. By 17:08 UTC failure runtime `c5cc20e3` (commit `762ed404b`) ran on 32
+  objects, `ihv-sort-unsorted-nightly`, the 2 mcp CronJobs of mcp `6f794d2`, and both Mac
+  monitors. [threads.py](k8s/alerting/threads.py)
+- Rolled out Dagster image `483744ef`, built from `6c2dce4ce`, on December 23 at 08:37 PT with
+  no run in flight (commit `93b0e2b85`). The instance ConfigMap took the new `job_image`, and
+  the webserver and daemon restarted on the image. It makes the 90% coverage floor live and
+  runs the pose recipe in production ODM Jobs (port step 6). It also keeps an unlisted dataset
+  out of STAC on a pipeline write, and carries qualification rules version 2.
+  [Port plan](tmp/tasks/map/odm-production-port-1222/README.md#progress)
+- Grew the West scratch claim `map-direct-odm-scratch-west-v1` from 4 to 6 TiB on December 23
+  at 08:36 PT (commit `f6ad84fcf`). It had 175 GiB free, and each sweep rerun takes 52 to 77
+  GiB per 1,000 band files. By 11:44 PT the Job `scratch-archive-west-1223` archived 27 older
+  trial folders (1,658.5 GiB, 123,725 files) to `_backups/odm-scratch-west-1223/`. It removed
+  each folder after its name, size, and count checks passed.
+  [Claim space](tmp/tasks/map/catalog-quality-1222/rerun-35/README.md#claim-space)
+
+- Published the combined Cd 2025-12-17 map of the oblique sets `_011` to `_014` on December 23
+  at 04:15 PT, as `mission-2025-12-17-cd-same-day`. It leaves out the two `_011` home shots,
+  places 2,004 of 2,061 shots, and covers 96.84% of Cd. The catalog record and STAC item went
+  live at 04:20 PT, and the map tile read-back passed. The four single Cd maps stay on hold.
+  [Publish](tmp/tasks/map/catalog-quality-1222/README.md#combined-cd-publish)
+
+- Rolled out failure runtime `e9b6335a` with the Slack alert blocks on December 23 from 10:32
+  to 10:35 UTC. `python3 -m k8s.images.apply_image_pin` applied 32 objects from `a9b2d858c`
+  after `kubectl diff` showed only the image, and skipped 7 Jobs and templates. It also applied
+  the 2 mcp CronJobs from mcp `f0e9b24`. We set the runtime image of
+  `ihv-sort-unsorted-nightly` and deployed the two Mac monitors. All 35 live objects use
+  `e9b6335a`. A preview Job on this image posted a failure with JSON details and its recovery
+  to Slack with no warning.
+
+- Deleted 9,904 stale entries and 1.22 GiB from `tmp/` with `python3 -m dev.tools.tmp_audit`,
+  in two approved plans. The plans kept the capture-like files, three large map outputs, and
+  each entry that holds a script. The first run stopped after 139 entries, because a kept
+  script named a planned file. Of 458 stale units, 106 remain.
+  [Deletion](tmp/tasks/dev/tmp-audit-1222/README.md#deletion-of-december-23)
+- The COG coverage screen of production publishing now passes a block at 90% valid pixels
+  inside its outline, down from 99%. Of the 23 public block maps with a measured coverage, 14
+  reach 90% and 3 reach 99%. A same-day product that combines partial sets can now publish. Cd
+  on 2025-12-17 has about 93%. A broken run still fails. A survey product still needs one
+  declared field at the floor. The value is `_MIN_VALID_FRACTION` in
+  [cog_coverage_review.py](ingestion/odm/direct/cog_coverage_review.py).
+
+- `python3 -m k8s.images.apply_image_pin NEW` applies a new image pin to each live CronJob and
+  Deployment whose `kubectl diff` shows only the new image, the `generation` counter, and the
+  `nrp.ai/username` last-writer annotation. It reads each manifest from a commit, holds each
+  StatefulSet for our approval, and skips Jobs and templates. `--allow REGEX` allows other
+  lines, and `--repo` reads another repository. It replaces the helper that three failure
+  runtime rollouts ran from a task folder.
+
+- Each failure and recovery alert posts to Slack as Slack blocks in place of one block of plain
+  text, as the digest does since December 22. A failure has a header with the status, the exit
+  code, and the title. A context line gives the severity, the Pacific time, the target, and the
+  Pod. The reason follows as plain text, so Slack reads no mention or markup in it. A last
+  block gives the JSON details of the alert, such as the labels of a Prometheus alert, with one
+  line for each key. A recovery is one bold status line and a context line. Captured stderr
+  stays out of Slack. The new module `k8s/alerting/slack_blocks.py` lays out each Slack post,
+  also the digest. The email keeps its text.
+
 ## 2026-12-22
 
+- The CI pods of our project runner prefer West and can run in each US region, and they wait up
+  to 15 minutes for a node. On December 23 the test pods of pipelines 99660 and 99662 failed
+  with a runner system failure. Each asked for 4 CPUs, and no West node without a GPU had 4
+  free CPUs within the old 5-minute `poll_timeout`. Over 10 hours a test pod used 2.4 to 3.0
+  CPUs on average and at most 3.3 GiB, so the job keeps its 4 CPUs. The runner manager and the
+  native build Jobs stay on West. Helm revision 11 went live at 06:57 UTC on December 23, and
+  the four check pods of pipeline 99666 started on West nodes within 40 seconds.
+  [Runner](k8s/ci/README.md#image-backed-runner-startup)
+
+- Rolled out failure runtime `5f7f81ed` with the Slack digest blocks on December 23 from 06:33
+  to 06:36 UTC. We applied 32 objects from `45c74dfc9`. `kubectl diff` showed only the image,
+  and for `ihv-purpleair-sync` also the `nrp.ai/username` last-writer annotation. We set the
+  runtime image of `ihv-sort-unsorted-nightly`, applied the mcp CronJobs from mcp `1361b21`,
+  and deployed the two Mac monitors. All 35 live objects use `5f7f81ed`. A preview Job on this
+  image posted the digest of 15:00 to 19:00 PST to Slack with no warning.
+
+- The warning digest posts to Slack as Slack blocks in place of one block of plain text. A
+  header gives the window end time and the series count. A context line gives the window, the
+  still-firing count, and the critical count. Each alert type has one section with its summary,
+  its alert name, and one line for each series, and firing series come first with a
+  `:red_circle:` mark. The email keeps its text.
+
+- The Influx runtime with `certifi` 2026.11.20 and `urllib3` 2.8.1, the digest pins of both
+  WebDAV Deployments, and the map frontend of batch 6 went live at 03:16 to 03:21 UTC on
+  December 23, as routine applies of checked patch and minor versions. The bridge resumed from
+  its watermark with no gap, and the map loads all layers with no console message. The parity
+  config drops nine acknowledgements of the drift these applies removed.
+  [Rollouts](tmp/tasks/k8s/version-audit-1222/README.md#december-23-rollouts)
+
+- `proxy` and `hub` took their node lists at their restarts of 02:00 and 03:00 UTC on
+  December 23. Both avoid the 36 hosts of their profiles. `hub` also keeps an old one-host list
+  that the restart cannot tie to a profile, until a Helm upgrade of JupyterHub. This ends the
+  node class rollout. [Check](tmp/tasks/dev/node-review-1223/README.md#hub-and-proxy-lists)
+
+- Our rules for deleting data are now in [storage/README.md](storage/README.md#deleting-data),
+  with the media rules of December 14 and 22. A deletion takes only an approved list, tied to
+  the SHA-256 sum of its file. It checks each item again just before the deletion, stops at the
+  first failed check, and changes nothing outside the list. File age counts from the newer of
+  `st_mtime` and `st_ctime`, because `cp -p` and `rsync -a` keep the old `st_mtime`. The checks
+  before we delete a worktree or a clone are in [GIT.md](GIT.md#remove-a-worktree-or-a-clone).
+  We need them because `git worktree remove` deletes ignored files without a check.
+
+- Rolled out failure runtime `da4099db` with the Slack sender names and recovered marks on
+  December 23 from 02:47 to 02:52 UTC. We applied 32 objects from `262f98e6c` after
+  `kubectl diff` showed only the image, set the runtime image of `ihv-sort-unsorted-nightly`,
+  applied the mcp CronJobs `ihv-mcp-restart` and `qdrant-restart` from mcp `800774f`, and
+  deployed the two Mac monitors. All 35 live objects use `da4099db`. A validation pair on this
+  image at 02:35 UTC posted to Slack with no warning.
+
+- Slack alert posts now come from our Slack app bot, with the channel ID in
+  `SLACK_ALERT_CHANNEL` since 02:10 UTC on December 23. Each recovery replies in the thread of
+  its failure, which validation pairs at 02:09 and 02:10 UTC showed. The sender now gives each
+  bot post a sender name from the subject labels and an icon for its kind. A recovery adds the
+  `:white_check_mark:` reaction to the first post of its thread, so the channel view shows the
+  done alerts, and a new failure in that thread removes it (`reactions:write`). A failed
+  reaction prints one warning and keeps the alert state.
+
+- Rolled out failure runtime `b47af98f` with the readable alert subjects on December 23 from
+  01:41 to 01:44 UTC. We applied 31 objects from `a3731abd8`, after `kubectl diff` showed only
+  the image and, in five CronJobs, the new subject labels. `cvat-import-worker-autoscaler` also
+  carries the pending release of `k8s-haosu-11`, so `kubectl set image` changed only its
+  runtime image, as for `ihv-sort-unsorted-nightly`. The mcp CronJobs `ihv-mcp-restart` and
+  `qdrant-restart` and the two Mac monitors run it too. All 35 live objects use `b47af98f`.
+  Gmail showed each validation pair as one conversation.
+- The project skill `land` lands a change in this shared checkout. It commits our paths and
+  record hunks from a private index, checks the commit on a clean worktree, and pushes. Then it
+  follows the pipeline and fast-forwards the Mac Studio clone.
+  [Skill](.claude/skills/land/SKILL.md)
+- `python3 -m dev.tools.check_commit` runs make targets, such as `lint` and `test`, on a clean
+  worktree of one commit. So an untracked file or an edit of another session cannot make a
+  check pass. It links the `.venv` and `node_modules` folders of the checkout into the
+  worktree, and writes each log below `tmp/check-commit/`. Each target runs as a top-level
+  make, so the flags of an outer make do not reach it. [Before a push](GIT.md#before-a-push)
+- `python3 -m dev.tools.tmp_audit` sorts `tmp/` into five classes: active, media, cited,
+  history, and stale. It also reports the age of each session scratchpad. Names in tracked
+  files other than a CHANGELOG, in memory notes, and in kept records make a unit cited. The
+  plan lists stale units and history artifacts, but never a capture-like file or a repository
+  copy with work. Apply deletes only the plan with the sum in `--approve`, checks each entry
+  again, and stops at the first failure. On December 22 the plan held 11,942 entries and 5.58
+  GiB. [Cleanup](dev/TEMPORARY_FILES.md#cleanup)
+- Git no longer tracks files under `tmp/`, as [dev/TEMPORARY_FILES.md](dev/TEMPORARY_FILES.md)
+  has said since October. GIT.md asked for each task record with `git add -f` from December 19,
+  and sessions then also added their logs and captures. Git tracked 1,546 files there, and
+  1,133 of them came after December 19. The files stay on disk.
+  `tests/dev/test_project_layout.py` now fails when Git tracks a file under `tmp/`, so the
+  count cannot grow back, as it did after the October cleanup. Nine docs that linked to a
+  tracked record now link to it at commit `e9b2efb4adfc`. `dev/tools/lint_scope.py` now writes
+  the `tmp/` patterns of `.gitignore` into the Prettier and markdownlint ignore lists, because
+  no tracked file matches them now. Two tests that write below `tmp/` now make the folder
+  first, because a fresh checkout has none.
+
+- `python3 -m dev.tools.shared_commit` commits our own changes from a private index in the
+  shared checkout. It takes whole paths, and only the hunks of `TODO.md` and `CHANGELOG.md`
+  whose changed lines contain a given text. It runs the pre-commit hook, moves `main` with a
+  compare-and-swap, and updates only the shared index entries that no other session staged.
+  From December 2 to 22, seven sessions ran these Git steps by hand about 700 times.
+  [Shared checkout](GIT.md#shared-checkout)
+
+- `python -m k8s.nodes.review_time_rule --due DATE` applies the time rule of the Unstable node
+  class to the registry records due that day. It reads each not-Ready minute from the public
+  Prometheus and prints each record's count, last minute, and earliest pass time. It replaces
+  the `state.py` copies of each review record. On the December 23 records it gave the same pass
+  times as our hand count. [Usage](k8s/config/README.md)
+
+- Alert subjects start with labels, the severity first, such as `[CRITICAL][IHV][Prometheus]`.
+  A readable title follows, such as `Prometheus Alert Validation - Intentional Delivery Test`,
+  from the new `k8s/alerting/titles.py`. A critical subject ends with the start time in
+  brackets, such as `[Dec 22 14:18 PST]`. The first body line gives the status in words, and a
+  Slack post starts with the same labels and title. The warning digest subject is
+  `[WARNING][IHV][Prometheus] Alert Digest`. The subjects go live with the next failure
+  runtime. [Subjects](tmp/tasks/k8s/alert-threads-1222/README.md#readable-subjects)
+- The node review of December 23 released `k8s-haosu-11` from the CVAT autoscaler profile after
+  three pinned copies passed there. `k8s-haosu-23` keeps its three holds, because the kubelet
+  could not stop one copy's Pod sandbox. Five `unstable` records had new not-Ready minutes and
+  stay until December 25, 26, or 29. We published the registry to both `ihv-node-exclusions`
+  ConfigMaps. We applied the autoscaler manifest at 02:01 UTC on December 23, after
+  `kubectl diff` showed only the `k8s-haosu-11` line.
+  [Review](tmp/tasks/dev/node-review-1223/README.md)
+
+- The Pacific mirror Job `ihv-data-mirror-pacific-29965573` copied nothing in 6.5 hours. All 8
+  rclone checkers wait on the Pacific metadata server, which still reports 5 incomplete
+  placement groups, as on December 3. The Job stays until its deadline, and the Pacific item
+  waits for the NRP repair. [Stall](tmp/tasks/dev/pacific-mirror-stall-1223/README.md)
+
+- The image parity report now reads the Influx read proxy and standby patch files, which a
+  `parity-source` comment ties to their workloads, and a `rendered` list in `parity.json` that
+  names the scripts of the sorter and reference ingest coordinator CronJobs. The four
+  acknowledgements of these workloads are gone. Both CronJobs of
+  `k8s/monitoring/admin-change-watch.yaml` name the published
+  `ihv-operations@sha256:09401caa…`, and a run of it found no open finding. The apply still
+  waits for our approval. [Record](tmp/tasks/k8s/version-audit-1222/README.md#parity-report)
+
+- Applied the mcp Qdrant StatefulSet and reference ingest CronJob from mcp `243f4be` at 00:27
+  UTC on December 23. Qdrant excludes the 36 `core-services` hosts, and the CronJob 29. Qdrant
+  was Ready again in 55 seconds on its old node, and the MCP API search returned hits with no
+  API restart. [Apply](tmp/tasks/k8s/alert-threads-1222/README.md#the-mcp-node-class-apply)
+- Reviewed the 47 Pod templates that require `us-west`. 26 have West CephFS or RBD data, 9 are
+  services next to their West data, and 12 are work Pods with no West data, which can prefer
+  West. [Review](tmp/tasks/k8s/us-west-rules-1223/README.md)
+- Added the weekly CronJob `ihv-image-parity` to the admin change watch manifest. It runs the
+  parity report on Mondays at 16:30 UTC, and the watch ConfigMap acknowledges the 15 findings
+  of the first run until January 12. Both CronJobs of the manifest name
+  `ihv-operations@sha256:78798169…`. The apply waits for our approval.
+  [Parity](tmp/tasks/k8s/version-audit-1222/README.md#parity-report)
+- Added `k8s/monitoring/image_parity.py`, the live parity report of the admin change watch. It
+  clones the YAML files of this repo and our `mcp` repo, and compares each live container image
+  with them. The first run found 11 image differences and 4 live workloads with no repo
+  manifest. [Parity](tmp/tasks/k8s/version-audit-1222/README.md#parity-report)
+- Recorded the published frontend and speech images, `ihv-map-frontend@sha256:3db4bd29…` and
+  `ihv-map-field-capture-stt@sha256:a5945766…`, as rollouts that wait for our approval. The 38
+  PyPI findings in `vision/` wait for one batch of the three shims that share a FastAPI stack.
+  [Vision](tmp/tasks/k8s/version-audit-1222/README.md#vision-findings)
+- Raised the Nerfstudio notebook image to the newest Jupyter releases for its Python 3.10, with
+  holds on JupyterLab 4.6.7, Notebook 7.6.6, and Jupyter Builder 1.3.0. The auth manifest now
+  names `ihv-map-better-auth@sha256:fd1130d5…` with `hono` 5 and `nodemailer` 11. The PyPI
+  audit has 39 open findings, 38 of them only in `vision/`.
+  [Batch 10](tmp/tasks/k8s/version-audit-1222/README.md#batch-10-nerfstudio-notebook-image-and-auth-pin)
+- Raised the speech image to NeMo 3.1.0, `huggingface-hub` 2.8.0, and `peft` 0.22.0. The set
+  resolves for PyTorch 2.13.0, passes `pip check`, and imports SALM. The record now groups the
+  52 open image findings for our choice.
+  [Batch 9](tmp/tasks/k8s/version-audit-1222/README.md#batch-9-speech-image)
+- Raised `hono` to 5.0.5 and `nodemailer` to 11.1.0 in the map auth service. The Node suite
+  passes on a temporary PostgreSQL, and both `nodemailer` versions send the same SMTP message.
+  The npm audit has no open finding.
+  [Batch 8](tmp/tasks/k8s/version-audit-1222/README.md#batch-8-auth-service-majors)
+- Raised `three` to 0.188.0 in the splat viewer and `@playcanvas/splat-transform` to 3.13.1 in
+  the splat tools. A synthetic splat gave byte-identical SPZ and composed PLY files with both
+  `splat-transform` versions.
+  [Batch 7](tmp/tasks/k8s/version-audit-1222/README.md#batch-7-splat-viewer-and-splat-tools)
+- Updated the map frontend packages to their newest releases, with React 19.3.1, `radix-ui`
+  1.9.1, and TypeScript 7.1.2. A new React chunk group keeps the entry chunk at 310,677 bytes,
+  under our 500 kB limit. MapLibre moves to 6.8.0, and a hold keeps it there, because 6.9 and
+  later ship worker files above that limit.
+  [Batch 6](tmp/tasks/k8s/version-audit-1222/README.md#batch-6-map-frontend-packages)
+- Raised `boto3` to 1.45.7 in the SAM3 and YOLO notebook requirement files and their
+  environment check Pods.
+  [Batch 5](tmp/tasks/k8s/version-audit-1222/README.md#batch-5-notebook-boto3)
+- Added `k8s/monitoring/admin-change-watch.yaml`, the CronJob of our admin change watch on
+  `ihv-operations@sha256:127e8977…`, with read-only Roles in both namespaces and the
+  `monitoring` node exclusions. `make cluster-nodes-sync` now also writes its list of 80
+  expected workloads. It goes live when we approve the apply.
+  [Manifest](tmp/tasks/k8s/version-audit-1222/README.md#watch-manifest)
+- The CronJob failure, freshness, and near-deadline alerts now cover `ihv-admin-change-watch`
+  and `ihv-image-parity`. The freshness window is 30 minutes for the watch, which is two runs
+  of its 15-minute schedule, and 8 days for the weekly parity report. The rule change goes live
+  with the apply of the two CronJobs.
+- Raised `pyyaml` to 6.0.5 in the COLMAP runner and splat trainer images. Added holds for
+  OpenCV 4.10.0.84, which Nerfstudio 1.1.5 requires, and for the `s3transfer` 0.17.1 that
+  Alpine `py3-boto3` 1.43.6 requires in the alert-audit backup image. The audit has 50 open
+  PyPI findings and 7 held.
+  [Batch 4](tmp/tasks/k8s/version-audit-1222/README.md#batch-4-splat-pins-and-two-holds)
+- The West `ihv-cenic` bucket gets a whole-bucket mirror in the East pool.
+  `storage/recovery/mirror/s3_bucket_mirror.sh` in the `ihv-s3-mirror` image copies every West
+  object to the private, versioned East bucket `ihv-cenic-mirror` with `rclone copy`, which
+  never deletes, then checks every West object one way. The CronJob `s3-bucket-mirror-east`
+  stays suspended until its seed Job passes.
+  [Mirror](storage/regional-s3-artifacts.md#whole-bucket-mirror-in-east)
+- Raised the barman pins of the Map PostGIS archive image: `barman` 3.21.0, `boto3` and
+  `botocore` 1.45.7, `s3transfer` 0.19.5, `urllib3` 2.8.1, and `python-dateutil` 4.0.0, which
+  needs `tzdata` in place of `six`. Each wheel keeps its hash. Job 213614 published
+  `ihv-map-postgis@sha256:105c29bf…`, which goes live with a switchover that we approve.
+  [Batch 3](tmp/tasks/k8s/version-audit-1222/README.md#batch-3-postgis-archive-pins)
+- Added `k8s/monitoring/admin_change_watch.py`, the checks of our admin change watch: a
+  workload that a human account other than ours wrote last, a Pod kill with no cause in the
+  events, and a maintained workload that is gone, smaller, or suspended otherwise. A dry run on
+  December 22 found no admin change. The `ihv-operations` image now copies the module. Its
+  CronJob follows in a later change.
+  [Watch](tmp/tasks/k8s/version-audit-1222/README.md#admin-change-watch)
+- Every direct ODM Job now pins `ihv-odm@sha256:0e719caf…`, ODM 3.6.2 with our patches and the
+  pose scripts. A multispectral processor on prepared metadata runs the pose recipe: the
+  heading check of the incremental reconstruction, and for a nadir set the measured heading
+  offset, a triangulation pass with the 2° rotation prior, and the pose gate. It stops with
+  exit 91 when the correction needs our review. The recipe goes live with the next Dagster
+  image, which waits for our approval.
+  [Port progress](tmp/tasks/map/odm-production-port-1222/README.md#progress)
+- A newer pipeline on `main` now cancels only the check jobs of an older pipeline. The CI file
+  sets `workflow:auto_cancel:on_new_commit: interruptible` and marks the four check jobs
+  `interruptible`. On December 22 later pipelines canceled five requested image publishes, two
+  of them in pipelines started through the API. GitLab counts a publish that waits for the
+  `review-image-builds` resource group as not started, so the default mode canceled it. The
+  weekly dependency audit stays non-interruptible. [Push](GIT.md#push)
+- The dependency audit now reads every tracked requirements file, hashed ones too, and the
+  versioned words of each `pip install` command in a tracked Dockerfile. Before, it read only
+  files named `requirements*.txt` and missed pins such as `rasterio` in `Dockerfile.dagster`.
+  It now finds 55 open PyPI findings instead of 21.
+  [Requirement sources](tmp/tasks/k8s/version-audit-1222/README.md#requirement-sources)
+- Raised the Dagster requirements to `dagster` 1.13.35 with SQLAlchemy 2.0.59 and `rasterio`
+  1.5.2, the Influx runtime to `python-dateutil` 4 and `reactivex` 6, the ChirpStack archive to
+  `paho-mqtt` 2.2.0, the reporting tools to `numpy` 2.5.5, and `psycopg2-binary` to 2.9.13.
+  Their tests pass. A new hold keeps SQLAlchemy on 2.0, because `dagster-postgres` still needs
+  psycopg2. The images take the changes when we approve their rollouts.
+  [Batch 2](tmp/tasks/k8s/version-audit-1222/README.md#batch-2-dagster-influx-runtime-and-sensor-pins)
+- We published the Big-1 to Big-4 2026-07-27 joint rerun over the old joint map, after an
+  archive copy of the whole published prefix (223.5 GB). We also lifted the hold of December 7
+  on this map. One model holds all 1,937 shots, and the rows run through the flight overlaps
+  with no step. The record gained its first coverage labels, 99.99% to 100% of each Big
+  boundary. The publish script now resumes its archive step after a lost Pod. This Job needed
+  that twice, because one node failed twice.
+  [Publish record](tmp/tasks/map/catalog-pose-trial-1221/README.md#publish)
+- Rolled out failure runtime `4b7e7e8e` with the alert-thread sender to 34 CronJobs and
+  Deployments, the two mcp restart CronJobs, and the Mac external monitor and archive watchdog.
+  The probes showed one subject and a reply chain for each alert, and a delivery validation
+  sent one failure and one recovery. The Slack threads wait for our bot token.
+  [Rollout](tmp/tasks/k8s/alert-threads-1222/README.md#rollout)
+- The heading check of `pose_gate.py` now first tests that each `images.json` yaw is the gimbal
+  heading of its tags. A workspace that stock ODM prepared stores the flight yaw, so the check
+  gives it the review flag instead of an offset on the wrong base. To publish an image, GIT.md
+  and the image READMEs now start a separate pipeline with `glab ci run`, because a newer push
+  cancels a publish job that waits for the build slot.
+  [Limits](tmp/tasks/map/odm-production-port-1222/README.md#limits-of-a-straightforward-correction)
+- The Nextcloud push now runs `rclone sync` with `--track-renames` and the `modtime,leaf`
+  strategy. A file that the Mac moved keeps its name, size, and time, so rclone renames it on
+  the server. A rename uploads and holds nothing and does not count toward the 2,000-file cap,
+  so a move of any size finishes in one sync. The state counts renames as `renamed`.
+  [Push](storage/README.md#push-the-trees-one-way-to-nextcloud)
+- Moved the pose gate and the heading offset of the catalog pose trials into
+  `ingestion/odm/image/`, with tests, and added a `--heading-check` command. It tests an
+  incremental reconstruction against the limits of a straightforward heading correction, which
+  come from the drift fits of 151 surveyed sets. The `ihv-odm` layer image copies both scripts
+  to `/opt/ihv-odm/`.
+  [Port plan](tmp/tasks/map/odm-production-port-1222/README.md#answers-of-december-22)
+- Updated the development tools from the first dependency audit: Prettier 3.10.3,
+  markdownlint-cli2 0.25.0, and the `cryptography` bound to 51. Prettier changes no file,
+  markdownlint finds no issue, and the TLS probe tests pass. New holds in
+  `dev/config/version-holds.json` keep `jupyterhub` on the major line of the hub chart,
+  `cvat-cli` and `cvat-sdk` on the CVAT server version, and Pillow 13.0.0 until a fixed release
+  exists. [Batch 1](tmp/tasks/k8s/version-audit-1222/README.md#batch-1-development-tools)
+- The map frontend now runs the build with `vite` 8.4.5 and the `better-auth` client 1.7.31,
+  which we approved. The page, its 15 script, style, and icon files, `/splats/`, `/api/`, and
+  `/stac/` returned 200 after the rollout.
+  [Rollout](tmp/tasks/k8s/nginx-patch-1222/README.md#map-frontend-vite-rollout)
+- Each alert now stays in one email conversation. A recovery and a failure less than 24 hours
+  after a recovery keep the subject of the first message and reply to the last message. A
+  critical alert has a subject unique to its incident, for example
+  `job/demo-job since Dec 22 13:05 PST`, and the status is the first body line. The warning
+  digest has the generic subject `Warning alert digest`, so all digests stack. The live senders
+  change after the failure-runtime rollout.
+  [Design](tmp/tasks/k8s/alert-threads-1222/README.md#design)
+- The alert sender can now keep each alert in one Slack thread with the same rules. It posts
+  through the Slack Web API when the `ihv-failure-slack` Secret has a `SLACK_BOT_TOKEN`. Until
+  we add that token, Slack posts stay on the incoming webhook without threads.
+  [Slack](tmp/tasks/k8s/alert-threads-1222/README.md#slack)
+- The generated files of the Big-3 2026-05-25 capture `DJI_202605251334_004` (the frames of one
+  clip, an ExifTool dump, and two DJI data tracks, 12,635 files and 69.9 GB) moved from
+  `IHV/SORTED/` to `IHV/EXPERIMENTS/video-frames-20260527/`. S3, both Mac Studio drives, and
+  Nextcloud have the new path, and each copy was checked before the old S3 keys got plain
+  deletes. No catalog record named these files.
+  [Move](tmp/tasks/map/source-path-update-1222/README.md#sidecar-files-stay-with-their-media)
+- The map frontend now runs nginx 1.30.9 from the build of the new base, with the frontend
+  changes b65b22e2e and 0f5cd1928, which we approved. The page and its assets returned 200
+  after the rollout. [Rollout](tmp/tasks/k8s/nginx-patch-1222/README.md#map-frontend-rollout)
+- `ihv-alert-audit-postgres` and `label-studio-postgres` now carry the class-based node lists.
+  We waived the 72-hour wait for `fiona8-1.calit2.uci.edu`, which was Ready from December 20.
+  Each cluster restarted once, and the Label Studio WAL-G check failed once during its restart.
+  [Waiver](tmp/tasks/dev/node-classes-1222/README.md#waiver-for-fiona8-1)
+
+- Added a dependency audit, `python3 -m dev.tools.dependency_audit`. It compares third-party
+  image tags with their registries, PyPI pins and bounds with PyPI, npm direct dependencies
+  with the npm registry, and the ExifTool pin with CPAN. It also checks OSV advisories for our
+  pins, lock files, and installed distributions. A hold in `dev/config/version-holds.json` with
+  a reason and a review date covers a finding. The `dependency-audit` CI job runs only in a
+  pipeline schedule with `IHV_SCHEDULE=dependency-audit`, and the other jobs never run in a
+  schedule. The first run found 127 open findings. Eleven of them are packages with advisories,
+  among them `certifi` and `urllib3` in the Influx runtime and `better-auth` and `hono` in the
+  map auth service. [Usage](dev/README.md#dependency-audit)
+  [First run](tmp/tasks/k8s/version-audit-1222/README.md#first-run)
+
+- The public Splat review viewer now runs nginx 1.30.9. The new image serves the same 18 files
+  as the old one, byte for byte. Its Dockerfile is now `splat/review/Dockerfile.review` with
+  the source list `review-sources.list`, so the support image builder can build it without a
+  hand-made archive. `deployment.yaml` now names the image by digest in place of a placeholder.
+  [Rebuild](tmp/tasks/k8s/nginx-patch-1222/README.md#splat-review-rebuild)
+
+- The map frontend, the Splat review viewer, and the local compose frontend now build on
+  `ghcr.io/nginx/nginx-unprivileged:1.30.9-alpine3.24`. They used nginx 1.30.4, which has 22
+  open CVEs. Docker Hub stopped `nginxinc/nginx-unprivileged` at 1.30.6 on October 19, and the
+  nginx project now publishes it on GitHub and public ECR. The new base keeps user 101 and
+  port 8080. [Record](tmp/tasks/k8s/nginx-patch-1222/README.md#other-nginx-images)
+
+- The ThingsBoard gateway and the Influx read proxy now run `nginx:1.30.9-alpine`, the stable
+  build of December 9. Another NRP account had moved them on November 20 to 1.30.7 and 1.31.9,
+  which still had 7 open CVEs. The repo now pins the gateway image and holds the proxy image in
+  its patch, so an apply no longer rolls the gateway back to 1.28.0. Both configurations passed
+  `nginx -t` on the new image before the rollout.
+  [Record](tmp/tasks/k8s/nginx-patch-1222/README.md)
+
+- The relocation ledger now keeps the companion files of each camera with their capture: the
+  Insta360 LRV preview, `.pb`, and thumbnail files, Meta glasses and iPhone XMP files, iPhone
+  Live Photo MOV files, and Sony HIF copies. A file that no rule names must be copied into
+  every piece. The path-update step refuses a folder with subfolders, such as video frames.
+  [Design](tmp/tasks/map/source-path-update-1222/README.md#sidecar-files-stay-with-their-media)
+- A path-update step now records a verified move or split of a survey capture. A dry run checks
+  the file lists, the sidecar files, and the survey journal, and lists each catalog change. An
+  applied run writes the ledger, the source and map records with their STAC items, and a
+  receipt. The files of one DJI capture stay in one piece, and each piece holds a copy of the
+  folder sidecars, such as the MRK and PPK files. `deletion_ready` holds the delete of an
+  original folder until a survey tick has used the new ledger.
+  [Design](tmp/tasks/map/source-path-update-1222/README.md#slice-3-the-path-update-step)
 - The relocation ledger now keeps a history of each move or split with its original and new
   folders. It can record a piece that moves again and the regroup of the pieces of one flight.
   A folder holds the files of one capture: sets combine in a processing group that reads each
@@ -30,8 +724,12 @@
   the lists to the registry file, and `check` fails when the file differs from its classes. We
   approved the release of the stale holds and the list diff. The registry now gives 45 nodes a
   class: 24 Unusable, 12 Unstable, 5 GPU or driver, and 5 One workload. `nrp-01` has both
-  Unstable and GPU or driver. The 15 released nodes left the registry.
-  [Classes](tmp/tasks/dev/node-classes-1222/README.md#proposed-registry)
+  Unstable and GPU or driver. The 15 released nodes left the registry. From 18:16 to 19:23 UTC
+  we published the registry and applied its lists to 48 CronJobs, 18 Deployments, 6
+  StatefulSets, the CI runner, and 7 of 9 databases, each stage after a diff that showed only
+  hostname lists. A Ready change on December 20 that the 5-minute samples missed means
+  `fiona8-1` meets the release rule only at 23:24 UTC on December 23, so the two database lists
+  that drop it wait for that time. [Rollout](tmp/tasks/dev/node-classes-1222/README.md#rollout)
 - The fixed `ihv-odm` image held the oblique Cd 2025-12-17 `_015` set to its tags. 0 of 56
   cameras are more than 20° from the tag attitude, the median whole rotation is 1.3° (34.4°
   before), and the image x-axis sits 0.5° off level (20° to 30° before). The other 13 oblique

@@ -86,8 +86,8 @@ running with the original shared-media claim. The Dagster claim was Bound withou
 sample. Neither claim had an attachment alert. The monitoring owner still needs to apply and
 verify the shared rule changes.
 
-- [Replacement proxy, rule and claim evidence](../../../tmp/tasks/dev/replacement-proxy-0210-20261128-Izk9w6T3/proof.json)
-- [West backup and monitoring recovery](../../../tmp/tasks/dev/west-audit-0211-20261128-uXpCbLgn/README.md)
+- [Replacement proxy, rule and claim evidence](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/e9b2efb4adfc/tmp/tasks/dev/replacement-proxy-0210-20261128-Izk9w6T3/proof.json)
+- [West backup and monitoring recovery](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/e9b2efb4adfc/tmp/tasks/dev/west-audit-0211-20261128-uXpCbLgn/README.md)
 
 ## November 29 proxy restarts and East backup visibility
 

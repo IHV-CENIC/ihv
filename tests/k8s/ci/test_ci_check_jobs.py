@@ -15,6 +15,8 @@ from tests.support.k8s_manifest_support import manifest_documents
 ROOT = Path(__file__).resolve().parents[3]
 CONFIG = yaml.safe_load((ROOT / ".gitlab-ci.yml").read_text())
 CHECK_JOBS = ("lint", "build", "test", "titiler-cases")
+AUDIT_JOB = "dependency-audit"
+NOT_ON_SCHEDULE = {"if": '$CI_PIPELINE_SOURCE == "schedule"', "when": "never"}
 CHECK_IMAGE = re.compile(
     r"gitlab-registry\.nrp-nautilus\.io/ihv-cenic1/ihv/ihv-ci-check@sha256:[0-9a-f]{64}"
 )
@@ -81,7 +83,7 @@ def test_the_check_jobs_cannot_use_the_cluster_api() -> None:
         for name in rule["resourceNames"]
     }
 
-    for name in CHECK_JOBS:
+    for name in (*CHECK_JOBS, AUDIT_JOB):
         job = check_job(name)
         account = job["variables"]["KUBERNETES_SERVICE_ACCOUNT_OVERWRITE"]
         assert account == "ihv-check-jobs"
@@ -116,3 +118,25 @@ def test_check_job_sizes_stay_within_the_runner_overwrite_limits() -> None:
         check_job("test")["variables"]["TEST_WORKERS"]
         == check_job("test")["variables"]["KUBERNETES_CPU_REQUEST"]
     )
+
+
+def test_the_weekly_schedule_runs_only_the_dependency_audit() -> None:
+    """A schedule pipeline runs the audit with its report, and no check or publish job."""
+    schedule = (
+        '$CI_PIPELINE_SOURCE == "schedule" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+        ' && $IHV_SCHEDULE == "dependency-audit"'
+    )
+    job = check_job(AUDIT_JOB)
+
+    assert {"if": schedule} in CONFIG["workflow"]["rules"]
+    assert CONFIG["workflow"]["rules"][-1] == {"when": "never"}
+    for name in (*CHECK_JOBS, "publish-review-image"):
+        assert check_job(name)["rules"][0] == NOT_ON_SCHEDULE, name
+    assert job["rules"] == [
+        {"if": '$CI_PIPELINE_SOURCE == "schedule" && $IHV_SCHEDULE == "dependency-audit"'}
+    ]
+    assert CHECK_IMAGE.fullmatch(job["image"])
+    command = job["script"][-1].split()
+    assert command[:3] == [".venv/bin/python", "-m", "dev.tools.dependency_audit"]
+    assert command[command.index("--report") + 1].startswith(job["artifacts"]["paths"][0])
+    assert job["artifacts"]["when"] == "always"

@@ -1,4 +1,0 @@
-k8s-chase-ci-07.calit2.optiputer.net Ready=Unknown 2026-12-22T02:25:39Z NodeStatusUnknown taints= ['nvidia.com/gpu:PreferNoSchedule', 'remediation.medik8s.io/self-node-remediation:NoSchedule', 'node.kubernetes.io/unreachable:NoSchedule', 'node.kubernetes.io/unreachable:NoExecute'] region= us-west
-<nil>                  thingsboard-timescaledb-walg-backup-initial-1222-rnqvc   Scheduled                Successfully assigned nrp-thingsboard/thingsboard-timescaledb-walg-backup-initial-1222-rnqvc to
-2026-12-22T02:20:53Z   thingsboard-timescaledb-walg-backup-initial-1222         SuccessfulCreate         Created pod: thingsboard-timescaledb-walg-backup-initial-1222-rnqvc
-2026-12-22T02:20:58Z   thingsboard-timescaledb-walg-backup-initial-1222-rnqvc   Pulling                  Pulling image "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-wal-g@sha256:b3569dd81db962dd

@@ -1,4 +1,0 @@
-11:35:16Z
-certificate.cert-manager.io/label-studio-postgres unchanged
-cluster.postgresql.cnpg.io/label-studio-postgres configured
-11:35:18Z

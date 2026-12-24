@@ -1,2 +1,0 @@
-2026-12-22T02:00:15.828866572-08:00 {"check": "slot", "ok": true, "detail": "slot ihv_walg_archive active=t wal_status=reserved"}
-2026-12-22T02:00:15.828896652-08:00 {"check": "backup", "ok": false, "detail": "TimeoutExpired: Command '['wal-g', 'backup-list', '--json']' timed out after 240 seconds"}

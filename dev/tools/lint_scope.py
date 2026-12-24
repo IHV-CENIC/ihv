@@ -11,8 +11,8 @@ writes the ignore lists that editors and ad hoc tool runs read, from the same tw
   Ruff reads ``.gitignore`` itself.
 
 A ``.gitignore`` pattern that matches a tracked file stays out of the lists, because each
-tracked file is ours unless a mark says otherwise. The task records under ``tmp/`` are an
-example.
+tracked file is ours unless a mark says otherwise. The pattern ``data/`` is an example: it
+matches the tracked tables under ``sensors/data/``.
 
 ``python3 dev/tools/lint_scope.py write [--repo PATH ...]`` writes the lists. The module
 uses only the standard library, so it also runs as a script from another folder.

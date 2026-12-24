@@ -1,3 +1,0 @@
- M tests/splat/scripts/test_process_placement.py
- M tests/splat/scripts/test_scene_colmap_image.py
-?? splat/configs/scenes/p-2026-07-24-mini-cross-grid.yaml

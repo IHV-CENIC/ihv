@@ -288,6 +288,8 @@ describe("SensorHistoryDialog", () => {
     expect(within(loaded).getByRole("table").querySelector("caption")?.textContent).toBe(
       "Selected sensor observations · kPa",
     );
+    // The dialog charts its devices in an effect, which can run after the region shows.
+    await waitFor(() => expect(onChartDevices).toHaveBeenCalled());
     expect([...onChartDevices.mock.calls.at(-1)![0].keys()]).toEqual(["D1", "D2"]);
     expect(screen.queryByRole("status")).toBeNull();
   });

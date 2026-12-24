@@ -200,7 +200,7 @@ def test_frontend_release_builds_an_image_and_deploys_its_digest() -> None:
     (build, build_stage), (runtime, runtime_stage) = from_images(dockerfile)
     assert (build_stage, runtime_stage) == ("build", "")
     assert_pinned(build, "node", r"26\.\d+\.\d+-alpine3\.\d+")
-    assert_pinned(runtime, "nginxinc/nginx-unprivileged", r"1\.\d+\.\d+-alpine3\.\d+")
+    assert_pinned(runtime, "ghcr.io/nginx/nginx-unprivileged", r"1\.\d+\.\d+-alpine3\.\d+")
     assert "COPY dev/install/install_npm.sh /usr/local/src/install_npm.sh" in dockerfile
     assert "WORKDIR /workspace" in dockerfile
     assert "COPY map/frontend/package.json map/frontend/package-lock.json ./" in dockerfile

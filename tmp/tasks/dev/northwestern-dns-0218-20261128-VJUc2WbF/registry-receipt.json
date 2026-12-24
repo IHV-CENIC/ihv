@@ -1,9 +1,0 @@
-{
-  "configMapUid": "f20450e1-07f1-4b4b-a6b6-1e0f5919ad25",
-  "resourceVersionBefore": "15685902721",
-  "resourceVersionAfter": "15689213359",
-  "matchesGitSource": true,
-  "sameScheduledReviewerSpec": true,
-  "reviewDue": "2026-12-05",
-  "profilesChanged": false
-}

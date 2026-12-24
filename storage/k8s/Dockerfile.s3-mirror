@@ -5,7 +5,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONPATH=/opt/ihv
 COPY --from=rclone /usr/local/bin/rclone /usr/local/bin/rclone
 COPY storage/recovery/mirror/shared_media_destination.py storage/recovery/mirror/shared_media_mirror.py storage/recovery/mirror/shared_media_proofs.py storage/recovery/mirror/shared_media_records.py storage/recovery/mirror/shared_media_verification.py storage/recovery/mirror/shared_media_writer.py storage/recovery/mirror/regional_s3_artifact_repair.py /opt/ihv/storage/recovery/mirror/
-COPY storage/recovery/mirror/regional_s3_artifact_copy.sh storage/recovery/mirror/regional_s3_artifact_readback.sh /opt/ihv/
+COPY storage/recovery/mirror/regional_s3_artifact_copy.sh storage/recovery/mirror/regional_s3_artifact_readback.sh storage/recovery/mirror/s3_bucket_mirror.sh /opt/ihv/
 COPY storage/recovery/central_s3_redirects.py storage/recovery/s3_exact_version.py /opt/ihv/storage/recovery/
 COPY failure-logging.pyz /opt/ihv/failure-logging.pyz
 RUN pip install --no-cache-dir boto3==1.44.19
@@ -15,4 +15,5 @@ RUN rclone version \
     && python3 -P -m storage.recovery.mirror.shared_media_mirror --help >/dev/null \
     && python3 -P -m storage.recovery.mirror.regional_s3_artifact_repair --help >/dev/null \
     && /bin/ash -n /opt/ihv/regional_s3_artifact_copy.sh \
-    && /bin/ash -n /opt/ihv/regional_s3_artifact_readback.sh
+    && /bin/ash -n /opt/ihv/regional_s3_artifact_readback.sh \
+    && /bin/ash -n /opt/ihv/s3_bucket_mirror.sh

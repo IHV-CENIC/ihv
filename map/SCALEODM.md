@@ -62,9 +62,10 @@ NVIDIA device plugin installed. The current ScaleODM 0.2.0 workflow builder stil
 ### Direct CPU processor recovery
 
 The `ihv-cenic` size-tiered CPU direct-ODM processor is separate from the GPU reference Job
-above. It pins `docker.io/opendronemap/odm:3.6.2` instead of using a floating `latest` tag and
-preflights `gdalbuildvrt`, `gdal_translate`, and `gdalinfo` before it reserves time for a
-costly render. This detects toolchain drift before mesh rendering finishes.
+above. It pins the `ihv-odm` image, ODM 3.6.2 with our patches and pose scripts, by digest
+instead of using a floating `latest` tag. It preflights `gdalbuildvrt`, `gdal_translate`, and
+`gdalinfo` before it reserves time for a costly render. This detects toolchain drift before
+mesh rendering finishes.
 
 New node-local CPU processor manifests stream logs to the shared scratch claim at
 `local-process-logs/<job-name>/local-process.log`. Use that file to diagnose a failed Job whose

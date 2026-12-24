@@ -7,10 +7,10 @@ data and WAL volumes. Stable regional aliases retain their existing TLS identiti
 canonical `map-postgis` Service selects the West writer. On December 18 we archived the claims
 of the October 12 copies and of the old West replica `map-postgis-west` to S3, and deleted
 those Clusters. See the
-[retirement record](../tmp/tasks/dev/pin-owners-1216/README.md#old-map-database-objects-retired-december-18).
+[retirement record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/e9b2efb4adfc/tmp/tasks/dev/pin-owners-1216/README.md#old-map-database-objects-retired-december-18).
 We also archived the native claim and the original East and Pacific claims, and deleted them
 after their archives passed both checks. See the
-[claim record](../tmp/tasks/dev/pin-owners-1216/README.md#retained-claims-without-a-database-december-18).
+[claim record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/e9b2efb4adfc/tmp/tasks/dev/pin-owners-1216/README.md#retained-claims-without-a-database-december-18).
 The legacy client quarantine selects no Pod, and its delete waits for our OK. See the
 [November 16 record](../tmp/tasks/k8s/map-replication-recovery-2026-11-16/README.md) for native
 history, streaming and metric qualification. The
@@ -617,7 +617,7 @@ recovery read-only when exclusive writer ownership cannot be proved.
 
 This section is the history of the old West replica `map-postgis-west`. On December 18 we
 archived its two claims to S3 and deleted it. See the
-[retirement record](../tmp/tasks/dev/pin-owners-1216/README.md#old-map-database-objects-retired-december-18).
+[retirement record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/e9b2efb4adfc/tmp/tasks/dev/pin-owners-1216/README.md#old-map-database-objects-retired-december-18).
 
 The verified West replica provided a separate return copy for controlled failback. It used new
 50-GiB data and 10-GiB WAL claims on West RBD storage. It started read-only from the native
@@ -834,4 +834,4 @@ Cluster. Its client quarantine NetworkPolicy remains, selects no Pod, and waits 
 delete. The `externalClusters` of the writer and of the November 16 copies still name
 `map-postgis-west`, whose Service is gone. Their removal waits for a coordinated restart. See
 the
-[December 18 record](../tmp/tasks/dev/pin-owners-1216/README.md#old-map-database-objects-retired-december-18).
+[December 18 record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/e9b2efb4adfc/tmp/tasks/dev/pin-owners-1216/README.md#old-map-database-objects-retired-december-18).

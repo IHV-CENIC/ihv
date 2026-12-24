@@ -1,1 +1,0 @@
-Error from server (BadRequest): container "restore" in pod "thingsboard-timescaledb-walg-retention-qual3-0659-6rgrb" is waiting to start: PodInitializing

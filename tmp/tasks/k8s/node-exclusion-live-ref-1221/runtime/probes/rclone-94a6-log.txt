@@ -1,5 +1,0 @@
-Defaulted container "copy" out of: copy, install-runtime-scripts (init)
-probe started 05:34:13Z
-command lacks the access key ID
-command lacks the secret key
-command got TERM 05:34:24Z

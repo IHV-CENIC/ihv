@@ -317,6 +317,26 @@ def test_gpu_conditional_policy_uses_actual_reservations(
         assert any(rule["key"] == "driver-major" for rule in rules) == bool(gpus)
 
 
+@pytest.mark.parametrize("gpus", [0, 1])
+def test_a_bare_pod_that_reserves_a_gpu_gets_the_gpu_process_rules(registry, gpus):
+    """A Pod outside a Job gets the GPU scope only when it reserves a GPU, as a Job does."""
+    pod = {"kind": "Pod", "spec": deepcopy(pod_spec_of(job()))}
+    pod["spec"]["containers"] = [{"resources": {"limits": {"nvidia.com/gpu": str(gpus)}}}]
+    result = constrain_job_nodes(
+        pod,
+        profiles=["dagster-runs"],
+        eligible_nodes=["scoped.example", "good.example"],
+        gpu_process="cuda-worker",
+        registry_path=registry,
+    )
+    terms = result["spec"]["affinity"]["nodeAffinity"][
+        "requiredDuringSchedulingIgnoredDuringExecution"
+    ]["nodeSelectorTerms"]
+    for term in terms:
+        rules = term["matchExpressions"]
+        assert any(rule["key"] == "driver-major" for rule in rules) == bool(gpus)
+
+
 def capacity_registry(registry):
     """Add a measured training limit beside the unscoped compatibility rule."""
     data = json.loads(registry.read_text())

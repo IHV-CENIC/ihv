@@ -337,7 +337,7 @@ def _message_context(transition: AlertTransition, *, reason: str) -> _AlertMessa
         pod_name=os.environ.get("POD_NAME", "unknown"),
         subject_prefix=os.environ.get(
             "ALERT_EMAIL_SUBJECT_PREFIX",
-            f"[{transition.namespace}]",
+            f"[IHV][{transition.namespace}]",
         ),
     )
 

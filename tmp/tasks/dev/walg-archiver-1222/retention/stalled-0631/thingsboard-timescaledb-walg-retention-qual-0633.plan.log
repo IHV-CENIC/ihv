@@ -1,1 +1,0 @@
-{"ok": true, "step": "plan", "check": "base_000000530000003B00000097", "boundary": null, "cutoff": "2026-11-22T06:34:03.349605+00:00", "newest": "base_000000530000003B00000097", "newest_finish_lsn": 255936848304, "kept": 1, "older": []}

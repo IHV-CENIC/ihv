@@ -20,8 +20,12 @@ from tests.support.sensor_ingestion_support import uplink_payload
 
 @pytest.fixture
 def database_socket(monkeypatch):
-    """Keep the private server and its Unix socket under the project scratch root."""
+    """Keep the private server and its Unix socket under the project scratch root.
+
+    A fresh checkout has no ``tmp/``, because Git tracks no file there, so we make it.
+    """
     scratch = Path.cwd() / "tmp"
+    scratch.mkdir(exist_ok=True)
 
     def directory(*args, **kwargs):
         """Place fixture files under the project scratch directory."""

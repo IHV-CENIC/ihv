@@ -20,7 +20,7 @@ ODM 3.6.2 OpenSfM holds the camera positions to GPS in bundle adjustment, but it
 camera rotation. Its pan and roll priors measure the compass direction of the viewing axis.
 Both give 0 when that axis is vertical, so they cannot hold the heading of a nadir shot. On the
 August 7 B North trial, the headings drifted a median of 20.8° from the DJI tags
-([heading check](../../../tmp/tasks/map/aug7-heading-check-1221/README.md)).
+([heading check](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/e9b2efb4adfc/tmp/tasks/map/aug7-heading-check-1221/README.md)).
 
 `ihv_rotation_prior.py` mirrors the native C++ bundle in Python. It adds one quadratic term for
 each shot with OPK metadata, which ties the shot to its OPK rotation. The term is a relative
@@ -29,7 +29,7 @@ camera-to-world rotation, so the term holds the inverse of that rotation at the 
 rotation of the OPK. Until December 22 the term had the opposite sign. A nadir rotation equals
 its own inverse, so nadir shots were held correctly, but the prior pulled each oblique shot to
 a mirrored attitude
-([oblique trials](../../../tmp/tasks/map/catalog-quality-1222/README.md#oblique-trials)).
+([oblique trials](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/e9b2efb4adfc/tmp/tasks/map/catalog-quality-1222/README.md#oblique-trials)).
 
 To turn the prior on, set a standard deviation in degrees in the Job environment:
 
@@ -45,9 +45,26 @@ and adjustable rig cameras, because OpenSfM 3.6.2 has no Python binding for thei
 The OPK frame fault matters only where OpenSfM uses the OPK: the start poses of triangulation
 and this prior. Incremental SfM, the production algorithm, uses neither.
 
+## Pose gate and heading offset
+
+The image also holds two scripts in `/opt/ihv-odm/` for the pose recipe of the direct ODM Jobs.
+The catalog pose trials embed the same files.
+
+| Script                                 | Command                                                   | Use                                                                                                                                                                                                                          |
+| -------------------------------------- | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [pose_gate.py](pose_gate.py)           | `python3 pose_gate.py WORKSPACE OUT.json`                 | Compares each G camera with its DJI tags and fits reconstructed minus tag heading against capture time. The gate passes with no camera 20° off, 95% within 3° of the time line, and 95% of band images kept.                 |
+| [pose_gate.py](pose_gate.py)           | `python3 pose_gate.py --heading-check WORKSPACE OUT.json` | Tests the incremental reconstruction for a straightforward heading correction and for a nadir set, and records the median offset. The image database must hold the gimbal heading, as the `ihv-odm` dataset stage writes it. |
+| [heading_offset.py](heading_offset.py) | `python3 heading_offset.py WORKSPACE/images.json DEGREES` | Turns each photo heading of the image database by the offset, recomputes its OPK, and keeps the tags as `images.tags.json`.                                                                                                  |
+
+Both commands of `pose_gate.py` write their record and exit 0, and the caller reads `gate_pass`
+or `straightforward`. The limits of a straightforward correction and their evidence are in the
+[port plan](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/e9b2efb4adfc/tmp/tasks/map/odm-production-port-1222/README.md#limits-of-a-straightforward-correction).
+
 ## Checks
 
 - `tests/ingestion/odm/image/` runs each edit on small fixtures and checks the build context.
+  It also runs the gate, the heading check, and the offset on synthetic workspaces.
+- The build imports both scripts of `/opt/ihv-odm/` with the Python of the image.
 - The build self-test runs `compute_opk` at four longitudes. Each OPK must give the yaw back as
   the OpenSfM heading within 0.01°.
 - The build self-test also runs a synthetic nadir block in the image. Each shot with image data
@@ -58,8 +75,9 @@ and this prior. Incremental SfM, the production algorithm, uses neither.
 ## Build
 
 ```sh
-git push -o ci.variable="REVIEW_IMAGE_FILTER=odm" origin main
+glab ci run -b main --variables-env REVIEW_IMAGE_FILTER:odm
 ```
 
-The `publish-review-image` job builds and pushes `ihv-odm` with
-`k8s/images/build_support_image_in_k8s.sh`.
+Start it after the push of the change. The `publish-review-image` job builds and pushes
+`ihv-odm` with `k8s/images/build_support_image_in_k8s.sh`. A newer pipeline on `main` does not
+cancel it.

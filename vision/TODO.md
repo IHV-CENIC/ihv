@@ -366,6 +366,10 @@ done.
       starts a separate run only after a finished run and only for a changed revision. The
       launcher runs it from image `5a8ad901` since December 4.
 
+- [ ] Add `vision/label-studio/tools/ls_client.py`, a Label Studio REST client for login,
+      projects, and storage connect and sync. It replaces the client code in 6 task scripts.
+      [Survey](../tmp/tasks/dev/tmp-audit-1222/README.md#code-to-promote)
+
 ## Scout-report trial execution
 
 All trials below remain planned. Use the protocol, proposed targets, and result-record rules in

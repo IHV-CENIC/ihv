@@ -33,6 +33,7 @@ import argparse
 from collections.abc import Iterable
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+import socket
 import ssl
 import sys
 import tempfile
@@ -75,13 +76,20 @@ class _Store(BundleStore, Protocol):
 
 
 def _is_transient(error: BaseException) -> bool:
-    """Return whether a later attempt can pass: a time-out, a lost link, or a busy server."""
+    """Return whether a later attempt can pass: a time-out, a lost link, or a busy server.
+
+    A resolver that gives no answer in time (``EAI_AGAIN``) is a time-out too. A name that does
+    not resolve is not.
+    """
     if isinstance(error, KubernetesApiError):
         return error.status_code in _BUSY_STATUS
     if isinstance(error, urllib.error.HTTPError):
         return error.code in _BUSY_STATUS
     if isinstance(error, urllib.error.URLError):
-        return isinstance(error.reason, _TRANSIENT_FAULTS)
+        reason = error.reason
+        if isinstance(reason, socket.gaierror):
+            return reason.errno == socket.EAI_AGAIN
+        return isinstance(reason, _TRANSIENT_FAULTS)
     return isinstance(error, _TRANSIENT_FAULTS)
 
 
@@ -97,7 +105,7 @@ def _failure_time(job: dict[str, Any]) -> datetime | None:
     return None if time is None else parse_aware_rfc3339_utc(time)
 
 
-def _failure_state(job: dict[str, Any], now: datetime) -> tuple[datetime, str] | None:
+def failure_state(job: dict[str, Any], now: datetime) -> tuple[datetime, str] | None:
     """Return the time and the bundle folder of the Job's latest failure state, if it has one.
 
     A failure condition gives both. A Job with failed Pods but no failure condition uses its
@@ -123,7 +131,7 @@ def select_jobs(
     """Return each Job with a failure state within the window, with its bundle folder."""
     selected = []
     for job in jobs:
-        state = _failure_state(job, now)
+        state = failure_state(job, now)
         if state is None:
             continue
         state_time, folder = state

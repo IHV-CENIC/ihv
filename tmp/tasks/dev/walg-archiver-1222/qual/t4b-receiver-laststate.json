@@ -1,9 +1,0 @@
-{
-  "terminated": {
-    "containerID": "containerd://8e3ce9ae083d4ca43e46dc723293d707f45e4594ad5e86dce294c4eb5374a969",
-    "exitCode": 1,
-    "finishedAt": "2026-12-22T01:32:55Z",
-    "reason": "Error",
-    "startedAt": "2026-12-22T01:29:56Z"
-  }
-}

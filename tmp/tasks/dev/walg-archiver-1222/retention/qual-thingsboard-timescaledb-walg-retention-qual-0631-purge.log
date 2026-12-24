@@ -1,1 +1,0 @@
-Error from server (BadRequest): container "purge" in pod "thingsboard-timescaledb-walg-retention-qual-0631-tqckh" is waiting to start: PodInitializing

@@ -127,6 +127,7 @@ rules:
       - cvat-postgres-walg-backup
       - cvat-postgres-walg-check
       - cvat-postgres-walg-retention
+      - ihv-admin-change-watch
       - ihv-alert-audit-backup-central
       - ihv-alert-audit-backup-east
       - ihv-alert-audit-backup-west
@@ -137,6 +138,7 @@ rules:
       - ihv-data-mirror-east
       - ihv-data-mirror-pacific
       - ihv-failed-job-archive
+      - ihv-image-parity
       - ihv-s3-to-cephfs-nightly
       - ihv-weather-gov-observation-sync
       - label-studio-postgres-walg-backup
@@ -151,6 +153,7 @@ rules:
       - map-postgis-west-walg-retention
       - regional-s3-artifacts-central
       - regional-s3-artifacts-east
+      - s3-bucket-mirror-east
     verbs: [get]
   - apiGroups: [postgresql.cnpg.io]
     resources: [clusters]

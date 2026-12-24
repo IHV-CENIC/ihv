@@ -1,7 +1,0 @@
-11:36:05Z
-certificate.cert-manager.io/ihv-alert-audit-postgres unchanged
-cluster.postgresql.cnpg.io/ihv-alert-audit-postgres configured
-11:36:07Z
-certificate.cert-manager.io/map-postgis-west-recovery-20261002 unchanged
-cluster.postgresql.cnpg.io/map-postgis-west-recovery-20261002 configured
-11:36:08Z

@@ -15,10 +15,17 @@ not retain the previous behavior.
 
 The files in `tmp/tasks/splat/splat-review-2026-11-14/` link to this viewer. The standalone
 public viewer uses its own image, Service, and `/splats` Ingress rule. It shares the Map
-hostname. Build the image in Kubernetes with `k8s/images/build_support_image_in_k8s.sh` and a
-source archive that contains the viewer files and `splat/review/public/direction-trials.js`.
-Apply `deployment.yaml` with the image digest. The public viewer serves trained exports. The
-SfM and camera path overlays are available in the local reviewer.
+hostname. Build the image in Kubernetes:
+
+```bash
+IMAGE_NAME=ihv-splat-review TAG=<yyyymmdd-name> DOCKERFILE=splat/review/Dockerfile.review \
+  bash k8s/images/build_support_image_in_k8s.sh
+```
+
+The builder stages the files that `splat/review/review-sources.list` names. Move the image in
+`deployment.yaml` to the published digest with
+`python3 -m dev.tools.image_pins update NEW --from OLD`, and then apply it. The public viewer
+serves trained exports. The SfM and camera path overlays are available in the local reviewer.
 
 Select a column heading to sort the table. Select a model to see its notes and metrics. **File
 size** shows MiB and sorts by byte count. Hover over a size to see the exact count. Use

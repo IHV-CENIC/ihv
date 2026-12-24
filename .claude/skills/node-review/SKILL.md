@@ -1,0 +1,79 @@
+---
+name: node-review
+description:
+  Review the due records of the IHV node exclusion registry. Read the node state and the time
+  rule, probe each hold, record keep, trim, or release, publish, and set the live hostname
+  lists. Use when a node record is due, when the weekly review CronJob fails, or when we add or
+  release an excluded node.
+---
+
+# Node review
+
+`k8s/config/cluster-node-exclusions.json` keeps our workloads off nodes that failed them. Each
+record names its holds, the profiles that exclude the node, and a `review_due` date. A review
+decides each due record from evidence. Then the decision goes to the manifests, to the
+published ConfigMap `ihv-node-exclusions`, and to the live objects. The section Weekly review
+of `k8s/config/README.md` gives the rules of evidence and each tool. Read it before step 1.
+
+The evidence goes in `tmp/tasks/dev/node-review-MMDD/README.md`, with times in UTC. Git tracks
+nothing under `tmp/`.
+
+## Steps
+
+1. **Scope.** Run
+   `python -m k8s.nodes.review_time_rule --due YYYY-MM-DD --state --out tmp/tasks/dev/node-review-MMDD/rule.json`.
+   Done when the record gives each due record its not-Ready minutes, its earliest pass, and its
+   state. A node that NRP no longer lists, or that shows a fault condition such as `CPUFailed`,
+   keeps its record.
+2. **Probe.** `python -m k8s.nodes.live_drift index` names the consumers of each profile. For
+   each hold of a due record, run `python -m k8s.nodes.native_probe` on the held node with the
+   CronJob of that hold, when a copy of its run is read-only or safe to repeat. A hold whose
+   workload writes data, pushes an image, or runs a CI job has no safe copy, so it stays. Done
+   when each hold has a probe result, or a reason why it has none.
+3. **Decide.** Release a record only when its node passes the time rule of its class and each
+   hold passed its probe. Trim the holds that passed. Keep the other records, with a new
+   `review_due` at most 30 days later. A Ready node alone does not show that a workload
+   recovered. Write the decisions file in the format of the docstring of
+   `k8s/nodes/review_record.py`. Done when the file names each due record once.
+4. **Record.** Run `python -m k8s.nodes.review_record --decisions FILE`, read the dry run, and
+   run it again with `--write`. Then run `make cluster-nodes-sync`,
+   `python -m k8s.nodes.cluster_node_exclusions check`, and
+   `.venv/bin/python -m pytest tests/k8s/nodes tests/k8s/monitoring`. A test that names a
+   released host gets the new list. Done when the check and the tests pass.
+5. **Land.** Land the registry, the synced manifests, the tests, and our `TODO.md` and
+   `CHANGELOG.md` hunks with the `land` skill. Done when the commit is on `origin/main`.
+6. **Publish.** Confirm that `git diff HEAD -- k8s/config/cluster-node-exclusions.json` is
+   empty, then run `k8s/nodes/publish_node_exclusions.sh`. It writes the ConfigMap in
+   `ihv-cenic` and `nrp-thingsboard`. Done when it exits 0 and the record keeps its output.
+7. **Sync.** Run
+   `python -m k8s.nodes.sync_live_lists --out tmp/tasks/dev/node-review-MMDD/sync-dry --all`.
+   Read each line, then run it with `--apply` and a new `--out`. Done when each object is
+   `current`, `ready`, `patched`, `absent`, `held`, or `manual`, and the record names each
+   `held` and `manual` object with its next step.
+8. **Report.** Give the decisions, the probe results, and the sync results to us in Pacific
+   time, and update the TODO item.
+
+## Approvals
+
+- Steps 1 to 7 are routine for CronJobs and stateless Deployments: do them and report.
+- A patch of a StatefulSet or a database cluster restarts a database. Ask us before a run with
+  `--allow-stateful`. Without it, the object takes the lists at its next coordinated restart.
+- Publish with `k8s/nodes/publish_node_exclusions.sh`. `make cluster-nodes-deploy` also applies
+  the review CronJob, and we run it ourselves.
+
+## Gotchas
+
+- The NRP admission webhooks refuse a Deployment or StatefulSet patch, also a server dry run,
+  while too many of our Pods use a small part of their memory request. The sync names such an
+  object `failed`. Run the sync again later.
+- The restart CronJobs of `proxy`, `hub`, `ihv-purpleair-sync`, and the Dagster webserver and
+  daemon set their lists to the published registry at each restart, at most two days later. The
+  sync can find them `current`.
+- A list in the text of a ConfigMap, such as the Dagster instance settings, or a list that only
+  Helm writes, such as the old `ren-gp-argo-01.madren.org` list of `hub`, has no JSON path. The
+  sync names it `manual`. Its manifest or a Helm upgrade carries the change.
+- `native_probe` turns off email, Slack, and webhook alerts in each copy, and keeps each probe
+  Job, so the failed-Job sweeper archives a failure.
+- The same webhook can refuse the create of a probe Job. `native_probe` then gives that copy
+  the result `Refused` with the error, follows the other copies, and exits 1. A refused copy is
+  no evidence about the node. Probe it again later, and keep its hold until a probe runs.

@@ -90,7 +90,7 @@ RUN pip install --no-cache-dir --upgrade \
 RUN /usr/local/cuda/bin/nvcc --version \
     && pip install --no-cache-dir \
     "numpy==${NUMPY_VERSION}" \
-    "pyyaml==6.0.3" \
+    "pyyaml==6.0.5" \
     && pip install --no-cache-dir \
     "torch==${TORCH_VERSION}" "torchvision==${TORCHVISION_VERSION}" --index-url ${TORCH_CUDA_INDEX_URL} \
     && pip install --no-cache-dir \

@@ -14,7 +14,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
-from ingestion.odm.direct import orthophoto_recovery
+from ingestion.odm.direct import orthophoto_recovery, pose_recipe
 from ingestion.odm.direct.batch_profiles import DirectOdmResourceProfile
 from ingestion.odm.direct.gdal_preflight import gdal_tool_preflight
 from ingestion.odm.direct.source_selection import (
@@ -54,6 +54,7 @@ def build_process_script(
     selection_guard += selection_preflight_script(entry, workdir)
     if selection_guard:
         selection_guard = "set -euo pipefail\n" + selection_guard
+    recipe = pose_recipe.pose_recipe_mode(entry, require_metadata=require_metadata)
     if entry.get("odm_orthophoto_strategy") is None:
         return selection_guard + _standard_process_script(
             job_id,
@@ -62,6 +63,7 @@ def build_process_script(
             profile,
             asset_class=str(entry["asset_class"]),
             require_metadata=require_metadata,
+            recipe=recipe,
         )
     return selection_guard + orthophoto_recovery.build_recovery_process_script(
         entry,
@@ -78,6 +80,7 @@ def _standard_process_script(
     *,
     asset_class: str,
     require_metadata: bool,
+    recipe: str | None = None,
 ) -> str:
     """Build the normal full-workspace ODM invocation.
 
@@ -86,6 +89,7 @@ def _standard_process_script(
         workdir: Absolute shared-workspace path containing the source images.
         odm_options: Source-class-specific ODM command options.
         profile: CPU and GDAL-cache limits for the processor.
+        recipe: Pose recipe mode, ``auto`` or ``on``, or None for the incremental path.
 
     Returns:
         Bash script that preflights GDAL, patches bounded upstream behavior, and runs ODM.
@@ -93,6 +97,8 @@ def _standard_process_script(
 
     from ingestion.odm.direct.metadata_job import verify_metadata_script
 
+    if recipe is not None:
+        odm_options = f"{odm_options} {pose_recipe.SFM_OPTIONS}"
     command = (
         f"python3 run.py {odm_options} --feature-type sift --max-concurrency {profile.cpu} "
         f'\\\n  --orthophoto-resolution "$MAP_SCALEODM_ORTHOPHOTO_RESOLUTION" '
@@ -112,6 +118,12 @@ def _standard_process_script(
             + command
             + " --rerun-from odm_meshing\n"
         )
+        if recipe is not None:
+            guarded_process = (
+                pose_recipe.sparse_steps(command, workdir, recipe)
+                + guarded_process
+                + pose_recipe.sparse_unchanged(workdir)
+            )
     return (
         "set -euo pipefail\n"
         + gdal_tool_preflight()

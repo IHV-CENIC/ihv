@@ -58,6 +58,7 @@ def dataset_to_stac_item(
         "processed_date",
         "processing_metadata",
         "public_asset_uri",
+        "relocation",
         "reviewed_spatial_scope",
         "route_id",
         "route_boundary_id",

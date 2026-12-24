@@ -41,8 +41,9 @@ def _context() -> AlertMessageContext:
         details_file="",
         observed_at="2026-12-03T15:00:05Z",
         pod_name="digest-pod",
-        subject_prefix="[IHV Prometheus]",
+        subject_prefix="[IHV][Prometheus]",
         body=TEXT,
+        severity="warning",
     )
 
 
@@ -59,7 +60,7 @@ def test_digest_message_keeps_its_full_text_and_own_subject() -> None:
     )
     message = build_message(_context(), "digest", settings)
 
-    assert message["Subject"] == f"[IHV Prometheus] {TITLE}"
+    assert message["Subject"] == f"[WARNING][IHV][Prometheus] {TITLE}"
     body = message.get_content()
     assert len(TEXT) > 4000
     assert body.startswith(TEXT)
@@ -109,7 +110,7 @@ def test_digest_webhooks_post_plain_text_once_per_channel(receiver, monkeypatch)
     assert len(receiver.requests) == 2
     slack = by_url["https://hooks.slack.com/services/test"]
     payload = json.loads(slack.data)
-    assert payload["text"] == f"[IHV Prometheus] {TITLE}\n\n{TEXT}"
+    assert payload["text"] == f"[WARNING][IHV][Prometheus] {TITLE}\n\n{TEXT}"
     assert payload["mrkdwn"] is False
     assert all(block["text"]["type"] == "plain_text" for block in payload["blocks"])
     assert all(len(block["text"]["text"]) <= 3000 for block in payload["blocks"])
@@ -197,7 +198,9 @@ def test_send_digest_emails_first_then_posts_to_slack(delivery) -> None:
         DIGEST, state=state, state_owner=FileAlertStateStore(delivery["path"]), record=_record
     )
 
-    assert [m["Subject"] for m in delivery["sent"]] == [f"[{DIGEST.namespace}] {TITLE}"]
+    assert [m["Subject"] for m in delivery["sent"]] == [
+        f"[WARNING][IHV][{DIGEST.namespace}] {TITLE}"
+    ]
     assert len(delivery["receiver"].requests) == 1
     saved = _saved(delivery["path"])
     assert saved["digest_window"] == {"covered_until": "2026-12-03T15:00:00+00:00"}
@@ -205,6 +208,27 @@ def test_send_digest_emails_first_then_posts_to_slack(delivery) -> None:
         '["nrp-thingsboard","prometheus-alert-digest","warning-alerts"]'
     ]
     assert record["last_reason"] == TITLE
+
+
+def test_each_digest_of_one_identity_continues_one_email_thread(delivery) -> None:
+    """Stack warning digests in one conversation, whatever their age."""
+    store = FileAlertStateStore(delivery["path"])
+    send_digest(DIGEST, state=store.load(), state_owner=store, record=_record)
+    state = store.load()
+    key = '["nrp-thingsboard","prometheus-alert-digest","warning-alerts"]'
+    state["resources"][key]["status_since"] = "2026-01-01T00:00:00+00:00"
+    store.write(state)
+    send_digest(DIGEST, state=store.load(), state_owner=store, record=_record)
+
+    first, second = delivery["sent"]
+    assert (
+        first["Subject"] == second["Subject"] == f"[WARNING][IHV][{DIGEST.namespace}] {TITLE}"
+    )
+    assert first["In-Reply-To"] is None
+    assert second["In-Reply-To"] == second["References"] == first["Message-ID"]
+    assert _saved(delivery["path"])["resources"][key]["thread"]["last"] == str(
+        second["Message-ID"]
+    )
 
 
 def test_disabled_email_still_records_the_window(delivery, monkeypatch, capsys) -> None:

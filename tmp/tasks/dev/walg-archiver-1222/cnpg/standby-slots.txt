@@ -1,4 +1,0 @@
-04:28:49 slot ihv_walg_archive on the standbys (name | active | wal_status | restart_lsn)
-nrp-thingsboard/thingsboard-native-postgres-1 ihv_walg_archive | false | reserved | 8D/F6000000 | recovery=true
-nrp-thingsboard/thingsboard-native-postgres-2 ihv_walg_archive | false | reserved | 8D/F6000000 | recovery=true
-ihv-cenic/map-postgis-west-recovery-20261002-3 ihv_walg_archive | false | reserved | 75/16000000 | recovery=true

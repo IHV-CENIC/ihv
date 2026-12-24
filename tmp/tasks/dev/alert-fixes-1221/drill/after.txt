@@ -1,4 +1,0 @@
-Error from server (NotFound): poddisruptionbudgets.policy "label-studio-postgres-drill-1220-primary" not found
-enablePDB=false hib=on phase=Cluster in healthy state ready=0
-No resources found in ihv-cenic namespace.
-label-studio-postgres-drill-1220-1 uid=53546844-953c-4d8e-bccb-9e8ebc2deea1 phase=Bound size=2Gi

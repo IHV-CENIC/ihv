@@ -1,0 +1,11 @@
+description = "The Pods, waiting reasons, and outcomes of the Jobs whose names match a regex."
+
+[parameters]
+namespace = "ihv-cenic"
+window = "6h"
+
+[queries]
+pods = 'last_over_time(kube_pod_info{namespace="$namespace",created_by_kind="Job",created_by_name=~"$jobs"}[$window])'
+waiting = 'max_over_time(kube_pod_container_status_waiting_reason{namespace="$namespace",pod=~"($jobs)-.+"}[$window]) > 0'
+failed = 'max_over_time(kube_job_status_failed{namespace="$namespace",job_name=~"$jobs"}[$window]) > 0'
+succeeded = 'max_over_time(kube_job_status_succeeded{namespace="$namespace",job_name=~"$jobs"}[$window]) > 0'

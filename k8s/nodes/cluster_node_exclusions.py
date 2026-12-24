@@ -384,11 +384,20 @@ def _constraints(
     return excluded, requirements
 
 
+def _pod_spec(manifest: dict[str, Any]) -> dict[str, Any] | None:
+    """Return the Pod spec of a Job or a Pod, or ``None`` for another kind."""
+    if manifest.get("kind") == "Job":
+        return manifest["spec"]["template"]["spec"]
+    if manifest.get("kind") == "Pod":
+        return manifest["spec"]
+    return None
+
+
 def _job_requests_gpu(job: dict[str, Any]) -> bool:
     """Include NVIDIA product names, init containers and limit-only GPU reservations."""
-    if job.get("kind") != "Job":
+    pod = _pod_spec(job)
+    if pod is None:
         return False
-    pod = job["spec"]["template"]["spec"]
     return any(
         resource.startswith("nvidia.com/") and int(amount) > 0
         for container in [*pod.get("containers", []), *pod.get("initContainers", [])]
@@ -411,6 +420,7 @@ def constrain_job_nodes(
 ) -> dict[str, Any]:
     """AND registry exclusions and optional host pools with existing Job placement.
 
+    A Pod gets the same rules as the Pod template of a Job. Another kind comes back unchanged.
     Read policy on each call so a registry update applies to the next submission. Without
     registry_path, read the list that load_manifest selects for this process.
     Keep workload scopes explicit; registry review deadlines never release nodes.
@@ -446,9 +456,9 @@ def constrain_job_nodes(
         if not _HOST.fullmatch(hostname):
             raise ValueError(f"Invalid hostname: {hostname}")
     result = deepcopy(job)
-    if result.get("kind") != "Job":
+    pod = _pod_spec(result)
+    if pod is None:
         return result
-    pod = result["spec"]["template"]["spec"]
     if pod.get("nodeName"):
         raise ValueError("nodeName bypasses node affinity; use a node selector or pool")
     selected = pod.get("nodeSelector", {}).get("kubernetes.io/hostname")

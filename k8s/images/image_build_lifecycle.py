@@ -13,6 +13,7 @@ from typing import Any
 
 from common.io import kubectl
 from common.io.json_helpers import load_json_object, write_json
+from common.io.redaction import redact
 
 
 def _kubectl(namespace: str, *arguments: str, timeout: float = 20) -> dict[str, Any] | None:
@@ -37,9 +38,7 @@ def _capture_logs(namespace: str, name: str, target: Path) -> None:
         )
     except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
         output = f"Native logs unavailable: {type(error).__name__}\n"
-    output = re.sub(r"(https?://)[^/@\s]+:[^/@\s]+@", r"\1[REDACTED]@", output)
-    output = re.sub(r"(?:glpat-|glrt-|glcbt-)[A-Za-z0-9_-]+", "[REDACTED]", output)
-    target.write_text(output)
+    target.write_text(redact(output))
 
 
 def _terminal(job: dict[str, Any]) -> bool:

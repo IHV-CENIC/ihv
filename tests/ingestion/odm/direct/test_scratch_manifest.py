@@ -34,7 +34,7 @@ def test_new_direct_odm_jobs_share_the_qualified_west_workspace() -> None:
     assert manifest["spec"] == {
         "accessModes": ["ReadWriteMany"],
         "storageClassName": "rook-cephfs",
-        "resources": {"requests": {"storage": "4Ti"}},
+        "resources": {"requests": {"storage": "6Ti"}},
     }
     entry = {
         "dataset_id": "west-scratch-control",

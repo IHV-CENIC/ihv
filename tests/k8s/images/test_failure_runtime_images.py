@@ -39,12 +39,12 @@ def _runtime_package_markers() -> list[str]:
 
 IMAGE_REPOSITORY = "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime"
 # A new consumer changes this count, so a release cannot miss one.
-IMAGE_REFERENCE_COUNT = 40
+IMAGE_REFERENCE_COUNT = 41
 # Every managed consumer runs this runtime. A release moves the failure-alert senders too, so
 # qualify the Bash, Python, and rclone sender paths on a new digest before changing it here.
 QUALIFIED_RUNTIME_IMAGE = (
     "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:"
-    "94a67d782a00c8b562c4bf441e0dc25bcbd149f12fdc07b0ced312414bd9af7e"
+    "22c97e977841344ca836e7b42ae44b4278592c6fda9f4ec1a8f8df6245660279"
 )
 # Failure-alert senders keep the archive settings for a future enabled notification.
 SENDER_CRONJOBS = frozenset(
@@ -128,7 +128,7 @@ def test_runtime_code_is_initialized_before_consumers() -> None:
                         assert all(m["name"] in volumes for m in c.get("volumeMounts", [])), (
                             path
                         )
-    assert count == 21
+    assert count == 22
 
 
 def test_runtime_image_makes_copied_shell_entrypoints_executable(tmp_path: Path) -> None:

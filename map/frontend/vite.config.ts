@@ -151,6 +151,12 @@ export default defineConfig(({ command }) => ({
               test: /node_modules[\\/](echarts|zrender)[\\/]/,
             },
             {
+              // React 19.3 alone would take the entry chunk past the 500 kB limit.
+              maxSize: 500_000,
+              name: "react",
+              test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/,
+            },
+            {
               maxSize: 1_000_000,
               name: "maplibre",
               test: /node_modules[\\/]maplibre-gl[\\/]/,

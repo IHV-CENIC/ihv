@@ -1,7 +1,0 @@
-11:38:16Z
-[map-postgis-east-recovery-20261116] uid=32abb4c5-75b4-4890-8c60-b1fb4a5f0008 restarts=0 phase=Cluster in healthy state
-postmaster_start=2026-12-20 06:13:11.410415+00 receiver=streaming replay_lag_s=2 pending_restart=0 wal_keep_size=2GB
-[map-postgis-pacific-recovery-20261116] uid=7e633199-c125-4c24-9367-b1a3027d80b8 restarts=0 phase=Cluster in healthy state
-postmaster_start=2026-12-20 06:02:45.436475+00 receiver=streaming replay_lag_s=4 pending_restart=0 wal_keep_size=2GB
-[thingsboard-postgres-east] uid=6e055eea-8de9-4b0c-9c1f-8466f309ff4e restarts=0 phase=Cluster in healthy state
-postmaster_start=2026-12-20 06:24:54.710566+00 receiver=streaming replay_lag_s=10 pending_restart=0 wal_keep_size=4GB

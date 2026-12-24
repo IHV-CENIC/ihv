@@ -6,6 +6,22 @@ done.
 
 ## Priority
 
+- [ ] Fit the direct ODM resource profiles to the NRP utilization rule. NRP refuses new Pods of
+      a user who has more than 4 Pods outside the limits. A Pod must use 20% to 150% of its
+      memory request and 20% to 200% of its CPU request. On December 23 at 03:50 PT the NRP
+      webhook refused each Pod that we sent. 7 rerun Jobs on the balanced profile (192 GiB)
+      used 1 to 37 GiB each. Pods of CronJobs and Dagster runs still started. ODM memory peaks
+      at 5 to 30 times its median.
+
+  No fixed request meets the rule for a whole run. The compact, balanced, and full profiles
+  request 96, 192, and 320 GiB. The trials peaked at 7 to 181 GiB. On December 23 we chose to
+  set the memory from the measured peaks per processed file count, with no cap on Jobs at a
+  time: 64 GiB up to 1,600 files, 112 GiB up to 2,600, 128 GiB up to 5,600, and 208 GiB above.
+  The 128 GiB class has no measured peak yet. Next: read the peaks of reruns rr14, rr21, rr23,
+  and rr26 (3,068 to 5,536 files), then set the memory of `direct_odm_resource_profile` in
+  `ingestion/odm/direct/batch_profiles.py` by these classes.
+  [Rule and peaks](../tmp/tasks/map/catalog-quality-1222/rerun-35/README.md#nrp-utilization-rule)
+
 - [SKIP] Regenerate the July 24, 2026 P + Q orthomosaic from multispectral survey
   `DJI_202607241228_015`. Keep the Big-route height hold and preserve the published product.
   Use the verified RootDSP-SIFT model and the frozen comparison grid. The private candidate
@@ -156,6 +172,11 @@ done.
         [Recheck](../tmp/tasks/map/product-availability-1205/README.md) and
         [June 8 Big 2](../tmp/tasks/dev/june8-big2-retry-20261205/README.md#product)
 
+- [ ] Add the ODM diagnostics package `ingestion/odm/diagnostics/` and
+      `ingestion/odm/direct/trial_job.py`, with parameters and tests. They replace 91 ODM
+      diagnostics and 12 trial generators in `tmp/`.
+      [Survey](../tmp/tasks/dev/tmp-audit-1222/README.md#code-to-promote)
+
 ## Same-day survey-area recovery
 
 - [WAIT] Check the March 26, 2026 Ironhorse survey for duplicates, then ingest the missing
@@ -174,17 +195,18 @@ done.
         `IHV_UPLOAD/_unsorted/M3M/DJI_202603261147_001/`, and each readback matched the source
         SHA-256. Image 87 is truncated and has no band images.
         [Record](../tmp/tasks/map/ironhorse-0326-ingest-1212/README.md)
-  - [WAIT] Verify the ingestion readback in the survey journal. At 08:01 UTC on December 13 the
-    source review held the folder with `Native inventory family counts differ`. The report has
-    87 RGB images and 86 images for each band, because image 87 has no band images. On December
-    20 we decided that qualification skips an RGB-only image only when it is the last capture
-    and has no band images, and the report names it. The code is in
-    `odm/survey/source_qualification.py`. `QUALIFICATION_RULES_VERSION` 2 makes the next review
-    qualify the held report once more from its stored rows. Check that the report names
-    `DJI_20260326115327_0087_D.JPG` in `excluded_trailing_rgb_images`.
-    [Decisions](../tmp/tasks/dev/decisions-1220/README.md)
-    [Source review](../tmp/tasks/map/ironhorse-0326-ingest-1212/README.md#source-review) Wait:
-    the next coordinated Dagster image rollout.
+  - [ ] Verify the ingestion readback in the survey journal. At 08:01 UTC on December 13 the
+        source review held the folder with `Native inventory family counts differ`. The report
+        has 87 RGB images and 86 images for each band, because image 87 has no band images. On
+        December 20 we decided that qualification skips an RGB-only image only when it is the
+        last capture and has no band images, and the report names it. The code is in
+        `odm/survey/source_qualification.py`. `QUALIFICATION_RULES_VERSION` 2 makes the next
+        review qualify the held report once more from its stored rows. Check that the report
+        names `DJI_20260326115327_0087_D.JPG` in `excluded_trailing_rgb_images`.
+        [Decisions](../tmp/tasks/dev/decisions-1220/README.md)
+        [Source review](../tmp/tasks/map/ironhorse-0326-ingest-1212/README.md#source-review)
+        Version 2 is live since the Dagster rollout of December 23 at 08:37 PT. Next: after the
+        next source review, check that the report names the image.
 
 - [WAIT] Resolve the discovery holds that need a source selection. On December 5 the journal
   held 175 sources: 153 not qualified, 10 with too few area families, 2 with too little field
@@ -289,12 +311,12 @@ done.
       `tests/support/survey_area_planning_support.py`. The pipeline tests now also pass with
       `--import-mode=importlib`.
 
-- [WAIT] Keep a dataset that we removed from public STAC out of it when a pipeline write
-  rebuilds its item. On December 20 a dataset record field `stac_listed: false` made
-  `_write_stac_snapshot` skip the item, and a re-registration keeps the saved value. At 14:48
-  UTC audit row 6830 set the field on `derived-odm-202603261402-002`.
-  [Removal](../tmp/tasks/map/stac-unlist-1402-1220/README.md) Wait: the next coordinated
-  Dagster image rollout, which carries the change to the pipeline writes.
+- [x] Keep a dataset that we removed from public STAC out of it when a pipeline write rebuilds
+      its item. On December 20 a dataset record field `stac_listed: false` made
+      `_write_stac_snapshot` skip the item, and a re-registration keeps the saved value. At
+      14:48 UTC audit row 6830 set the field on `derived-odm-202603261402-002`.
+      [Removal](../tmp/tasks/map/stac-unlist-1402-1220/README.md) The Dagster rollout of
+      December 23 at 08:37 PT put the change to the pipeline writes live.
 
 ## Sensor charts and map overlays
 
@@ -668,24 +690,34 @@ done.
         We did not review it, because the choice no longer depends on it.
         [Heading check](../tmp/tasks/map/aug7-heading-check-1221/README.md),
         [layer image record](../tmp/tasks/map/odm-heading-layer-1221/README.md#dense-trials)
-  - [ ] Put the DJI roll fix, the OPK frame fix with the 2° rotation prior, and the
-        triangulation setting (3° minimum ray angle, threshold 0.06) into the production direct
-        ODM path for triangulation runs, with tests. `gen_trial.py` patches ODM 3.6.2
-        `photo.py` and the OpenSfM config only inside trial Jobs, and production chooses
-        options only by asset class. The `ihv-odm` layer image now holds the roll fix and takes
-        OpenSfM lines from `IHV_OPENSFM_CONFIG`. On December 21 we found the flipped priors in
-        93 of 100 ODM metadata caches, every M3M set we processed. But incremental SfM, the
-        only production algorithm, picks the same candidate pairs with corrected priors in all
-        79 distinct sets, so no other set needs the port or a rerun.
-        [Reach check](../tmp/tasks/map/dji-roll-reach-1221/README.md) On December 22 our review
-        confirmed the heading settings of December 21: the frame fix with
-        `ihv_rotation_prior_sd_degrees: 2`. The band comparison found correct bands and
-        dense-cloud gaps under the bent rows.
-        [Band check](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#band-comparison-and-surface-check)
-        The port must take `ingestion/odm/image/ihv_rotation_prior.py` with the sign fix of
-        `d211c51ac`. The earlier module held each camera at the transpose of its prior, and
-        only a nadir rotation equals its transpose.
-        [Oblique trials](../tmp/tasks/map/catalog-quality-1222/README.md#oblique-trials)
+  - [WAIT] Put the DJI roll fix, the OPK frame fix with the 2° rotation prior, and the
+    triangulation setting (3° minimum ray angle, threshold 0.06) into the production direct ODM
+    path for triangulation runs, with tests. `gen_trial.py` patches ODM 3.6.2 `photo.py` and
+    the OpenSfM config only inside trial Jobs, and production chooses options only by asset
+    class. The `ihv-odm` layer image now holds the roll fix and takes OpenSfM lines from
+    `IHV_OPENSFM_CONFIG`. On December 21 we found the flipped priors in 93 of 100 ODM metadata
+    caches, every M3M set we processed. But incremental SfM, the only production algorithm,
+    picks the same candidate pairs with corrected priors in all 79 distinct sets, so no other
+    set needs the port or a rerun.
+    [Reach check](../tmp/tasks/map/dji-roll-reach-1221/README.md) On December 22 our review
+    confirmed the heading settings of December 21: the frame fix with
+    `ihv_rotation_prior_sd_degrees: 2`. The band comparison found correct bands and dense-cloud
+    gaps under the bent rows.
+    [Band check](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#band-comparison-and-surface-check)
+    The port must take `ingestion/odm/image/ihv_rotation_prior.py` with the sign fix of
+    `d211c51ac`. The earlier module held each camera at the transpose of its prior, and only a
+    nadir rotation equals its transpose.
+    [Oblique trials](../tmp/tasks/map/catalog-quality-1222/README.md#oblique-trials) On
+    December 22 we scoped the port read-only: production runs the stock ODM image with options
+    by asset class only. On December 22 we chose a pinned `ihv-odm` for every direct Job, the
+    recipe by default for nadir M3M multispectral sets, and a measured offset that production
+    applies only within the limits of a straightforward correction, with a review flag
+    otherwise. The gate, the heading check, and the offset now live in `ingestion/odm/image/`
+    with tests, and the layer image copies them. Every direct Job now pins
+    `ihv-odm@sha256:0e719caf…`, and a multispectral processor on prepared metadata runs the
+    recipe. We rolled out the Dagster image on December 23 at 08:37 PT, with no run in flight.
+    Wait: our approval to qualify one small nadir set through Dagster.
+    [Port plan](../tmp/tasks/map/odm-production-port-1222/README.md#answers-of-december-22)
   - [x] Run the v3 gates on the `prior` orthophoto: 99% valid pixels on B North, and a G peak
         NCC of 0.7 or more in 90% of shots against the native G image. Done December 22:
         99.987% of B North is valid (3.785 m² in 3 edge regions, none inside), and 297 of 306
@@ -699,47 +731,121 @@ done.
   stage. The pose gate tests each set against a heading line over capture time. Each
   replacement keeps an archive copy of the published prefix. We published the H2 2025-08-29
   `_006` and `_005` maps on December 21 (both stay hidden in the map UI, under 50 m), and the
-  Ca-Cc 2026-08-07 `_001` and Cd 2025-12-13 repair reruns on December 22. On December 22 we
-  also chose to rerun the 14 oblique maps of the survey and put them on hold until then. The
-  three oblique qualifiers failed: the prior held each oblique camera at the transpose of its
-  tag rotation, a sign fault that nadir rotations hide. On the fixed image the Cd 2025-12-17
-  `_015` qualifier passed: 0 of 56 cameras over 20° from the tag, median 1.3° (34.4° before).
-  Each other oblique set now runs alone on that image, in two waves. For Cd 2025-12-17 we then
-  add one combined run, chosen on the measured footprints for the most coverage with the least
-  overlap. For other days, combine same-day sets of one block and one camera setting, but keep
-  two sets apart when they overlap by more than 50%, or by more than 20% while the second adds
-  less than 20% new coverage. Next: wave 2, then before and after views for our per-set
-  replacement decisions. Wait: the wave 1 trials, our review of the Big joint map, and our
-  choice of the production offset mechanism.
+  Ca-Cc 2026-08-07 `_001` and Cd 2025-12-13 repair reruns and the Big 2026-07-27 joint map on
+  December 22. On December 22 we also chose to rerun the 14 oblique maps of the survey and put
+  them on hold until then. The three oblique qualifiers failed: the prior held each oblique
+  camera at the transpose of its tag rotation, a sign fault that nadir rotations hide. On the
+  fixed image the Cd 2025-12-17 `_015` qualifier passed: 0 of 56 cameras over 20° from the tag,
+  median 1.3° (34.4° before). Each other oblique set now runs alone on that image, in two
+  waves. For Cd 2025-12-17 we then add one combined run, chosen on the measured footprints for
+  the most coverage with the least overlap. For other days, combine same-day sets of one block
+  and one camera setting, but keep two sets apart when they overlap by more than 50%, or by
+  more than 20% while the second adds less than 20% new coverage. All 6 wave 1 sets and all 7
+  wave 2 sets pass, with rows that match the clean maps of their blocks. The combined Cd
+  2025-12-17 run `-r3` ended on December 23 at 01:08 PT, without the two home shots of `_011`.
+  It placed 2,004 of 2,061 shots, all within 8.4° of their tags, and its rows run at 29.5°. It
+  has 8 small patches of smooth fill (about 10 m²) in one area in the north middle of the
+  block, and the single maps have none
+  ([result](../tmp/tasks/map/catalog-quality-1222/README.md#combined-cd-result)). The single
+  `_011` trial placed both home shots, so a `_011` replacement needs a rerun without them. We
+  published the combined map on December 23 at 04:15 PT, with 96.84% of Cd covered
+  ([publish](../tmp/tasks/map/catalog-quality-1222/README.md#combined-cd-publish)). Next:
+  before and after views for our per-set replacement decisions. Wait: for the drifting sets,
+  the production heading correction. On December 22 we chose to apply it automatically and to
+  flag each set that is not a straightforward correction for our review
+  ([port plan](../tmp/tasks/map/odm-production-port-1222/README.md#answers-of-december-22)).
   [Catalog survey](../tmp/tasks/map/catalog-heading-survey-1221/README.md),
   [trials](../tmp/tasks/map/catalog-pose-trial-1221/README.md),
   [holds](../tmp/tasks/map/catalog-quality-1222/README.md#holds-on-the-oblique-maps)
 
+- [ ] Leave home shots out of every ODM generation. On December 22 we decided that no home shot
+      enters a generation. A home shot is a leading or trailing capture of a flight in or near
+      I, H2, or H4. It stays in its set folder, but ODM input leaves out all of its bands. A
+      home shot also gets a separate panel tag when it shows a usable reflectance panel: the
+      marker is found, and the panel pixels are flat and not saturated. Only a calibration step
+      reads a panel shot. Three earlier steps handle home shots, but none of them reaches the
+      ODM photo list. `_trim_home_endpoints` (`ingestion/spatial/footprints/points.py`) trims
+      them from the footprint as `home_block_endpoint`. The split policy keeps small H2, H4,
+      and I counts as shared context (`ingestion/contracts/split_candidate_policy.py`). Block
+      assignment drops them from its counts (`ingestion/spatial/assignment/outliers.py`).
+      `excluded_native_image_names` is a hand-written list for one folder. Approval refuses it
+      for joint sets and exact family selections. 38 trials kept a photo list, and 4 of their
+      captures are home shots. 2 are in Cd 2025-12-17 `_011`, 1 is in the Big 2 grouped trial,
+      and 1 is in Ca-Cc 2026-08-07 `_001`. Both `_011` home shots hover over our panel in H2
+      before the mission. At 5.6 m, OpenCV finds the panel's ArUco marker (6x6 dictionary,
+      ID 63) in all five frames. At 9.2 m the marker is too small for the detector. Production
+      runs keep no photo list, so we have not counted the published maps. Next: in the metadata
+      job, find each home shot and set its panel tag. Then leave home shots out of the source
+      selection for single and joint sets, and count them in the published sets.
+
+- [ ] Calibrate our multispectral maps to reflectance. We own one panel, a Sentera 6X
+      Calibrated Reflectance Panel. Sentera has made four versions of it, and each version has
+      its own ArUco marker: 23, 63, 217, and 220 for versions 1 to 4. Our panel shows 63, so it
+      is version 2.
+      [Sentera](https://support.senterasensors.com/home/sentera-calibrated-reflectance-panel/sentera-calibrated-reflectance-panel/specifications-and-coefficients)
+      lists version 2 at G 0.1096, R 0.1081, RE 0.1069, and NIR 0.1049 for the M3M band centres
+      (560, 650, 730, and 860 nm). With `--radiometric-calibration camera`, ODM divides each
+      photo by the M3M sunlight reading (`Camera:Irradiance`, which the M3M also writes as
+      `drone-dji:Irradiance`). The sunlight sensor gives a relative calibration only, and DJI
+      publishes no absolute constant. Our maps thus hold values in proportion to reflectance.
+      Over vine rows the NIR median is 0.047 to 0.057 in three maps. On December 22 we chose to
+      keep the sunlight correction and to set the scale from the panel. ODM 3.6.2 in our image
+      read the first Cd 2025-12-17 `_011` home shot. On the panel it gives G 0.0206, R 0.0200,
+      RE 0.0225, and NIR 0.0257, with a spread of 2.6% to 4.2%. The factors for that shot are G
+      5.33, R 5.41, RE 4.74, and NIR 4.08. The cover crop around the panel then reads NIR 0.30
+      and R 0.045. Its NDVI drops from 0.80 to 0.74. The marker shows in 11 home shots of 9
+      flights, and 8 of those shots in 7 flights have all bands. Two shots 35 seconds apart
+      agree within 3%. Over 6 flights above 2 m, the NIR factor runs from 3.91 to 4.47, and G
+      and R spread 18%. The medians are G 5.25, R 5.24, RE 4.74, and NIR 4.07. A shot from the
+      ground reads 12% to 15% low. In it the open case lies on the landing pad next to the
+      camera. So a flight with a panel shot from 3 m to 15 m gets its own factors, and other
+      flights get the medians, within about 10%. A factor per band scales a map of one flight
+      after ODM, with no rerun. A map of several flights keeps steps of up to 14% between its
+      flights unless a rerun puts the factor on each photo. Next: write the scaling step and a
+      factor table per flight
+      ([panel survey](../tmp/tasks/map/catalog-quality-1222/README.md#panel-survey)).
+
 - [/] Check every public derived raster for bent rows and enclosed holes, and rerun the maps
   that fail with the pose recipe. `sweep.py` measures the row direction per block in 30 m tiles
-  at 10 cm and counts holes that valid pixels enclose. Next: rank the results against the clean
-  controls and the two replaced maps, then review the flagged maps. Wait: the sweep Pod.
-  [Sweep](../tmp/tasks/map/catalog-quality-1222/README.md#row-and-hole-sweep)
+  at 10 cm and counts holes that valid pixels enclose. The sweep read all 146 maps, and
+  `flag_sweep.py` ranks each block against its own history: 61 of the 144 public maps fail, 34
+  of them badly. On December 23 we chose to rerun all 35 maps of the review page, without their
+  home shots. 28 runs cover 33 maps, as maps with the same sources share one run. The Pix4D map
+  has no ODM source, and the E 2025-12-13 alternate waits for our review of its rerun. The 8
+  runs of waves 1 and 2 passed by 07:02 PT on the production `ihv-odm` image. They remove the
+  hole of B North 2026-06-26. They also remove the G and Q defects of the Big 3 route of
+  2026-06-01. The other six, and rr10 of wave 3, keep their row turns within 1.1° of the
+  published maps. In the Big 3 route of 2026-06-01 block E turns −7.5°. In that of 2026-06-29
+  it turns +6.9°. So the rows of E turn or bend wrongly in at least one of the two maps. The
+  reruns hold each camera to its heading tag with no offset. So they repeat any heading error
+  in the tags. Waves 3 and 4 (12 runs) started at 08:45 and 11:02 PT. Next: our review of the 9
+  maps on the local page `rerun-review-1223/`. Then we compare the turned maps with the
+  headings that the production recipe measures. A rerun folder can go after its S3 copy checks
+  and our decision.
+  [Sweep](../tmp/tasks/map/catalog-quality-1222/README.md#row-and-hole-sweep),
+  [rerun plan](../tmp/tasks/map/catalog-quality-1222/rerun-35/README.md#rerun-plan),
+  [review](../tmp/tasks/map/catalog-quality-1222/rerun-35/README.md#review-of-waves-1-and-2)
 
 - [/] Sort the 69 unsorted sets that need a block decision, and split the Big route sets into
   their routes. On December 22 we decided every row of the
   [sorting review](../tmp/tasks/map/catalog-quality-1222/sorting-review.md#decisions-of-december-22).
   24 unsorted Big route flights feed 39 published maps, and the survey keys each source by its
   folder path. We chose capture identity (option A): a ledger maps each new key to its
-  first-seen key, so a moved or split capture keeps its map version. The ledger and the survey
-  side are done. The path-update step still must write the ledger and show the new paths in the
-  catalog and the map provenance. It runs only when the file lists match, with a dry run first.
-  A Big route flight splits by camera position: a capture outside every route goes to the
-  nearest route, and a route with under 5% of the captures joins the nearest remaining route. A
-  photo grid over touching blocks goes to a combined folder. A video splits by segment, and a
-  video with no main block goes to a new `TOURS/` folder. Stray images stay with their set but
-  do not count in block or route decisions. The current splitter writes only to `BLOCKS/`
-  folders. Sets combine in a processing group that reads each member from its own folder, not
-  in a shared folder. Next: build the path-update step, then the route, segment, and `TOURS/`
-  support in the sorter, then move in batches. Run the sorting review again after each batch
-  until a pass finds no new move, split, or group.
+  first-seen key, so a moved or split capture keeps its map version. The ledger, the survey
+  side, and the path-update step are done. The step checks the file lists and the sidecar files
+  in a dry run. Then it writes the ledger, the catalog paths, and a receipt, and
+  `deletion_ready` holds the delete until a survey tick has used the new ledger. A Big route
+  flight splits by camera position: a capture outside every route goes to the nearest route,
+  and a route with under 5% of the captures joins the nearest remaining route. A photo grid
+  over touching blocks goes to a combined folder. A video splits by segment, and a video with
+  no main block goes to a new `TOURS/` folder. Stray images stay with their set but do not
+  count in block or route decisions. The current splitter writes only to `BLOCKS/` folders.
+  Sets combine in a processing group that reads each member from its own folder, not in a
+  shared folder. Next: call the step from the executors before any delete, then add the route,
+  segment, and `TOURS/` support in the sorter, then move in batches. Run the sorting review
+  again after each batch until a pass finds no new move, split, or group.
   [Decisions](../tmp/tasks/map/catalog-quality-1222/README.md#sorting-decisions) and
-  [path-update design](../tmp/tasks/map/source-path-update-1222/README.md#plan-for-option-a)
+  [path-update design](../tmp/tasks/map/source-path-update-1222/README.md#slice-3-the-path-update-step)
 
 - [SKIP] Qualify conditional replacement on the West S3 gateway after the storage owner deploys
   the Ceph fix. Verify that a matching ETag permits replacement and that two writers with the

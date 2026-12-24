@@ -48,6 +48,17 @@ outside this directory.
   the output of a failed apply under the Job's failure-log prefix. The caller picks the Jobs
   that use it. A test keeps these four shared libraries free of any Splat name.
 
+- `dev/apply_committed.py`: applies each manifest as a commit holds it, never the working file.
+  Run `python -m k8s.dev.apply_committed apply [--ref REV] [-n NAMESPACE] PATH...`. Other
+  sessions edit files in our checkout, so `kubectl apply -f FILE` can put their uncommitted
+  edits live. `show PATH` prints the committed file, for a script that changes it before its
+  own apply. Both warn when the working file differs from the commit. The module needs only the
+  standard library and Python 3.9, so a script can run the file by its path, also with the
+  system Python of macOS. `jobs/apply_keeping_suspend.sh`, the restart failure-logging helper,
+  `jobs/derived_job.py`, and `images/apply_image_pin.py` read their files through it.
+  `nodes/publish_node_exclusions.sh` copies the registry, its targets, and its two tools from
+  `HEAD`, and runs them in that copy.
+
 - `images/upload_buildctx_from_archive.sh`: uploads a caller-supplied tarball with the local
   AWS CLI or the `jobs/upload-buildctx.job.yaml` Job. Set `ARCHIVE_PATH` to that tarball. The
   Job receives the tarball on stdin through `kubectl attach` and uploads it only when its
@@ -57,6 +68,20 @@ outside this directory.
   take precedence over that profile and the checked-in defaults. The Job template needs
   `__S3_SECRET_NAME__`, `__S3_CONTEXT_BUCKET__`, `__S3_CONTEXT_KEY__`, and
   `__BUILD_CONTEXT_SHA256__`.
+
+- `images/verify_image.py`: runs a smoke check of a new image in the Pod of a workload that
+  uses it, before the rollout. After the commit of `dev.tools.image_pins update`, run
+  `python3 -m k8s.images.verify_image run REF --check JSON --out FOLDER`. `list REF` prints
+  each committed CronJob, Job, and Deployment whose Pod names REF. The command copies one with
+  `jobs/derived_job.py`: the one that `--consumer NAMESPACE/NAME` names, else the first that
+  runs only REF, else the first. Each container with REF runs the check, such as
+  `["python3", "-c", "import boto3"]`. Each other container needs `--command CONTAINER=JSON`,
+  such as `["true"]`, because it would do the work of the workload. The command refuses an
+  empty command, because it keeps the entrypoint of the image. The Job keeps the env, secrets,
+  volumes, resources, and placement of the workload. The option `--resources CPU,MEMORY`, such
+  as `100m,256Mi`, replaces the CPU and memory of each container for a short check. It sends no
+  message, and its deadline is 900 seconds. `render` writes the Job only. No such workload
+  names the JupyterHub profile images. Three of them have check Pods in `notebooks/k8s/`.
 
 - `k8s_image_build_resources.sh`: owns CPU and memory defaults for the shared COLMAP and
   trainer build templates. The manifest renderer loads the defaults locally when a selected
@@ -82,6 +107,17 @@ outside this directory.
   directly, so keep it out of the shared inventory. The `ihv-failed-job-archive` CronJob runs
   it every five minutes. See the
   [sweeper notes](monitoring/README.md#failed-job-evidence-sweeper).
+
+- `qualify_runtime.py`: qualifies a new failure runtime image before its rollout. Run
+  `python3 -m k8s.failure_logging.qualify_runtime run --image REF --out FOLDER`. For each
+  sender, `python` and `rclone`, it makes one probe Pod. The init container copies the scripts
+  of REF, and the main container runs the wrapper of the sender around `probe_command.sh`. That
+  script prints whether the command sees the S3 keys, then waits for TERM. The command deletes
+  each probe with a grace period, as a Job deadline does. Then one reader Pod reads each
+  failure bundle back from S3. The sender path is on, and each email and Slack channel is off.
+  `FOLDER/summary.json` lists each check, and the command exits 0 when each sender passes. A
+  probe or a reader that the NRP webhook refuses gives status 2. The runtime build copies only
+  listed files, so `images/failure-runtime-sources.list` lists `probe_command.sh`.
 
 - `failure_logging_asset_paths.sh`: owns the exact shared failure-logging package inventory
   used by the failure runtime and other service-image build contexts that execute those Python
@@ -115,6 +151,69 @@ outside this directory.
   ends the success wait. An observer error does not establish Job failure. The helper stops and
   reaps its owned watchers before diagnostics. Failed waits retain the existing S3-backed
   triage path.
+
+- `follow_job.py`: follows one Job to its end and saves its evidence before NRP deletes its
+  Pods. Run it as `python -m k8s.jobs.follow_job --job JOB --out tmp/tasks/<area>/<task>/job`
+  from the repository root, in the background. It saves the Job, each Pod, the log of each
+  container run, the events, and `summary.json`. It appends the new lines of a log when the
+  container starts, and each `--log-every` seconds while it runs. It appends them again when
+  the container ends, or when Kubernetes deletes its Pod. So a saved log keeps its start after
+  the kubelet rotates the log. Its exit status has the classes of `check_job.sh`, and 4 when it
+  cannot read the Job. `job_evidence.py` reads the Job state and writes the evidence folder.
+  `--job JOB --from-cronjob CRONJOB` first makes the Job from the CronJob, as
+  `kubectl create job --from` does, so the approvals of a manual run apply. `--cronjob CRONJOB`
+  waits for a scheduled run made at or after `--since` (default: 5 seconds before now), and
+  follows it. `--delete-on-success` deletes the Job after a success with no failed read and no
+  failed Pod, after it saves the evidence. In `summary.json`, `gaps` lists the logs that can
+  miss lines. `mixed` lists the logs that can hold lines of the next run, because the Pod
+  status lagged a restart. For a Job that failed, or that succeeded with a failed Pod, `bundle`
+  names the S3 bundle folder that the failed-Job archive writes below `_logs/job/`, in the two
+  namespaces that the archive reads.
+
+- `watch_first_runs.py`: follows the first scheduled run of the new image for each CronJob
+  after a rollout, in one loop. Run
+  `python -m k8s.jobs.watch_first_runs --applied FILE --out FOLDER` in the background, under
+  `caffeinate -i` on a Mac. `python -m k8s.images.apply_image_pin REF --apply --applied FILE`
+  writes FILE, with the image and the time of each apply. A run counts when its Job was made at
+  most 5 seconds before that time and its Pod template names the image. Each run gets the
+  evidence of `follow_job.py` in `FOLDER/<namespace>/<cronjob>/`, and `FOLDER/summary.json`
+  gives each outcome. A suspended CronJob without a run since the apply ends as `suspended`. A
+  CronJob whose job template names the image in no container ends as `unpinned` at its first
+  read. `--timeout` (default: 48 hours) ends each open watch as `running`. The exit status is 0
+  only when a run succeeded and none failed. A staged rollout has three steps. Apply the first
+  stage with `apply_image_pin --only NAMESPACE/NAME`. Watch it. Apply the rest only when the
+  watch exits 0. Pick a first stage that runs within `--timeout`.
+  `--cronjob NAMESPACE/NAME --since TIME [--image REF]` watches without a FILE.
+
+- `derived_job.py`: makes a one-off Job from a committed `CronJob`, `Job`, or `Deployment`, for
+  a drill or a health probe. Run
+  `python -m k8s.jobs.derived_job render|run --manifest PATH --kind KIND --name NAME --job-name JOB --out FOLDER`.
+  It reads the source with `git show` at `--ref` (default: `HEAD`), never from the working
+  tree. `--command`, `--append-arg`, `--env`, `--image`, and `--resources C=CPU,MEMORY` change
+  one named container. The option `--resources` sets the CPU and memory requests and limits,
+  and keeps the other resources. `--image-repo REF` sets each container of the repository of
+  REF to REF, and `--node NODE` pins the Pod to a node. `--quiet` blanks the email and Slack
+  senders. `--deadline` sets the Job deadline and a Pod deadline 60 seconds earlier. A
+  `Deployment` gives a Job with new Pod labels, so its Services and network policies do not
+  select the Job. `render` writes `job.json` and `params.json`. `run` sends those bytes and
+  follows the Job with `follow_job.py`. It never deletes the Job. `--dry-run` sends the Job
+  with `--dry-run=server`. The WAL-G restore drill, `storage/recovery/walg/restore_drill.py`,
+  uses it.
+
+- `reader_pod.py`: starts a Pod that sleeps for `--ttl`, so we can read a claim or S3 from
+  inside the cluster. Run
+  `python -m k8s.jobs.reader_pod start NAME --profile PROFILE --out FOLDER [--claim CLAIM] [--s3]`,
+  then `exec NAME --script FILE`, `fetch NAME REMOTE LOCAL`, and `stop NAME --out FOLDER`. A
+  profile (`aws`, `rclone`, `python`, `odm`, or `dagster`) takes its image tag and digest from
+  a committed file at `HEAD`. `--s3` adds the read-only keys of `s3-readonly-credentials`, and
+  `--s3 write` the keys of `s3-credentials`. The Pod gets the node exclusions of the
+  `monitoring` profile and prefers `us-west`. `--require-west` is for bulk I/O on a West CephFS
+  claim. A claim mounts read-only unless `--writable` is given. `exec` sends the script on
+  standard input and prints redacted output. `fetch` reads 8 MiB pieces and checks the SHA-256
+  before it writes the local file. `stop` saves the last Pod state and log, then deletes the
+  Pod with its UID as a precondition. Stop a Pod that did not start too: an unscheduled Pod
+  never reaches its deadline. `--dry-run` sends the Pod through the admission webhooks with
+  `--dry-run=server`.
 
 - `retry_k8s_job.py`: recreates a Kubernetes Job from a previous manifest/spec. Run it as
   `python3 -m k8s.jobs.retry_k8s_job` from the repo root.
@@ -198,14 +297,14 @@ Prometheus bridge, the external cluster monitor, and the ChirpStack watchdogs al
 it. It imports only `common/`, `k8s/runtime/`, and its own modules, so each caller can use it
 without an import cycle. `tests/k8s/alerting/test_package_direction.py` keeps that direction.
 
-Eight modules own the alert path: `k8s.alerting.state`, `k8s.alerting.state_runtime`,
-`k8s.alerting.notification`, `k8s.alerting.smtp`, `k8s.alerting.audit`,
+Nine modules own the alert path: `k8s.alerting.state`, `k8s.alerting.state_runtime`,
+`k8s.alerting.threads`, `k8s.alerting.notification`, `k8s.alerting.smtp`, `k8s.alerting.audit`,
 `k8s.alerting.delivery`, `k8s.alerting.send_failure_alert`, and `k8s.alerting.monitor`.
 
 They persist transition-aware workload state and select its local or Kubernetes backend. They
-compose notifications and run SMTP delivery. They retain the prepared/SMTP-accepted delivery
-audit and own the audited send ordering that survives a crash mid-delivery. They orchestrate
-optional wrapper alerts through separate direct owners.
+keep each alert in one email thread, compose notifications, and run SMTP delivery. They retain
+the prepared/SMTP-accepted delivery audit and own the audited send ordering that survives a
+crash mid-delivery. They orchestrate optional wrapper alerts through separate direct owners.
 
 Python monitors submit one typed `AlertTransition` request directly, while shell callers retain
 the stable command-line adapter. Local monitors also share file-backed state/recovery
@@ -259,6 +358,27 @@ These modules own the Prometheus path:
   for per-series deduplication on one CronJob.
 - `k8s.monitoring.prometheus_alert_digest` sends the other series in one digest every four
   hours. See [severity routing](monitoring/README.md#severity-routing-and-the-warning-digest).
+
+## Cluster reads
+
+Each read below has a tool. Use it before writing a read script in `tmp/`, and give it an
+output path in the task folder. Each module's docstring gives its options.
+
+| Read                                                           | Tool                                                                                                                                             |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A PromQL query, a query set, or one Prometheus replica         | `python3 -m k8s.diagnostics.prometheus_query`, [guide](diagnostics/README.md)                                                                    |
+| Our firing alerts, Job Pods, restarts, or one node             | `python3 -m k8s.diagnostics.prometheus_query --query-set NAME`, with NAME `ihv_firing_alerts`, `job_pods`, `container_restarts`, or `node_state` |
+| The health of named rule groups                                | `python3 -m k8s.diagnostics.prometheus_rule_health`                                                                                              |
+| Failed and late data-protection Jobs                           | `python3 -m storage.recovery.protection.data_protection_jobs`                                                                                    |
+| A Job or a CronJob run, with its logs                          | `python3 -m k8s.jobs.follow_job`                                                                                                                 |
+| A claim or S3 from inside the cluster                          | `python3 -m k8s.jobs.reader_pod`                                                                                                                 |
+| Our image digests in use                                       | `python3 -m dev.tools.image_pins report`                                                                                                         |
+| The consumers of an image in a commit                          | `python3 -m k8s.images.verify_image list REF`                                                                                                    |
+| The node exclusion records due by a date                       | `python3 -m k8s.nodes.review_time_rule --due DATE --state`                                                                                       |
+| The hostname lists of live consumers against the node registry | `python3 -m k8s.nodes.live_drift`                                                                                                                |
+| Old Pods, Jobs, and workloads                                  | `python3 -m k8s.dev.audit_cluster --namespace ihv-cenic`                                                                                         |
+| One snapshot of alerts, Pods, Jobs, endpoints, and services    | `python3 -m k8s.dev.health_snapshot --out FOLDER`, which also keeps each failed Job and its logs                                                 |
+| The failure bundles of a Job or a CronJob in S3                | `python3 -m k8s.failure_logging.read_bundles`                                                                                                    |
 
 ## Cluster diagnostics
 
@@ -468,7 +588,10 @@ another build.
 Set `REVIEW_IMAGE_FILTER` through a per-push CI variable to publish one catalog image, for
 example `git push -o ci.variable="REVIEW_IMAGE_FILTER=ci-check" origin main`. A push without
 the filter publishes no image. For the full catalog, start a pipeline from the Run pipeline
-form without the filter. Content tags still determine which images need a build.
+form without the filter. Content tags still determine which images need a build. A newer
+pipeline on `main` cancels only the check jobs of an older one, because the check jobs are
+`interruptible` and `workflow:auto_cancel:on_new_commit` is `interruptible`. A requested
+publish runs to the end, also while it waits for the `review-image-builds` resource group.
 
 The pipeline selects the project-owned `ihv-review-images` runner. See
 [the runner configuration](ci/README.md) for its namespace identities and installation steps.

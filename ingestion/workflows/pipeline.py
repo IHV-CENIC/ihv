@@ -302,6 +302,41 @@ def _update_processing_state(
     return updated_record
 
 
+def update_dataset_record(
+    store: CatalogBackend,
+    previous: DatasetRecord,
+    data: Mapping[str, Any],
+    *,
+    event: str,
+) -> DatasetRecord:
+    """Save a changed dataset record, refresh its STAC snapshot, and audit the change.
+
+    Args:
+        store: Catalog store that holds the record.
+        previous: The record as it was, kept as the previous state in the audit event.
+        data: The whole changed record. ``updated_at`` gets the current time.
+        event: Audit event name, such as ``dataset_relocated``.
+
+    Returns:
+        The validated record as saved.
+    """
+
+    changed = dict(data)
+    changed["updated_at"] = utc_now_iso(timespec="seconds")
+    record = validate_dataset_record(changed)
+    store.dataset_writes.update(record)
+    _write_stac_snapshot(store, record)
+    store.audit.write_event(
+        event,
+        record.dataset_id,
+        record.to_dict(),
+        previous_state=previous.to_dict(),
+        record_type="dataset",
+        record_id=record.dataset_id,
+    )
+    return record
+
+
 def search_datasets(
     store: CatalogBackend,
     query: CatalogSearchQuery | Mapping[str, Any] | None = None,

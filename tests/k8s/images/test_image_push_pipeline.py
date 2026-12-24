@@ -484,13 +484,11 @@ def test_pipeline_covers_catalog_and_publishes_on_request_from_the_default_branc
     config = yaml.safe_load((ROOT / ".gitlab-ci.yml").read_text())
     job = config["publish-review-image"]
     assert set(job["parallel"]["matrix"][0]["REVIEW_IMAGE"]) == set(pipeline.IMAGES)
-    assert config["workflow"]["rules"] == [
-        {
-            "if": "$CI_PIPELINE_SOURCE =~ /^(push|web|api)$/"
-            " && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH"
-        },
-        {"when": "never"},
-    ]
+    assert config["workflow"]["rules"][0] == {
+        "if": "$CI_PIPELINE_SOURCE =~ /^(push|web|api)$/"
+        " && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH"
+    }
+    assert config["workflow"]["rules"][-1] == {"when": "never"}
     assert job["resource_group"] == "review-image-builds"
     assert job["tags"] == ["ihv-review-images"]
     assert job["variables"]["BUILD_CONTEXT_UPLOAD_MODE"] == "local"
@@ -503,6 +501,7 @@ def test_pipeline_covers_catalog_and_publishes_on_request_from_the_default_branc
     assert job["after_script"][:2] == job["before_script"]
     assert "--reconcile" in job["after_script"][-1]
     assert job["rules"] == [
+        {"if": '$CI_PIPELINE_SOURCE == "schedule"', "when": "never"},
         {
             "if": '$CI_PIPELINE_SOURCE == "push"'
             ' && ($REVIEW_IMAGE_FILTER == null || $REVIEW_IMAGE_FILTER == "")',
@@ -517,6 +516,29 @@ def test_pipeline_covers_catalog_and_publishes_on_request_from_the_default_branc
     assert job["needs"] == []
     assert "--publish" in job["script"][-1]
     assert config["stages"] == ["check", "publish"]
+
+
+def test_a_newer_pipeline_cancels_old_checks_but_never_an_image_publish():
+    """Let a later push stop the checks of an older commit but never its image publish.
+
+    A publish job waits for the review-image-builds lock, and GitLab counts a waiting job as
+    not started. In the default auto-cancel mode a later push on main then canceled the whole
+    older pipeline, its requested publish too (December 22).
+    """
+    config = yaml.safe_load((ROOT / ".gitlab-ci.yml").read_text())
+    assert config["workflow"]["auto_cancel"] == {"on_new_commit": "interruptible"}
+
+    def interruptible(name: str) -> bool:
+        job = config[name]
+        return job.get(
+            "interruptible", config.get(job.get("extends", ""), {}).get("interruptible", False)
+        )
+
+    for name in ("lint", "build", "test", "titiler-cases"):
+        assert interruptible(name) is True, name
+    # The weekly audit and the image publish run to the end once a pipeline asks for them.
+    assert interruptible("dependency-audit") is False
+    assert interruptible("publish-review-image") is False
 
 
 def test_project_runner_keeps_management_and_publication_permissions_separate():

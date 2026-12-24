@@ -1,0 +1,132 @@
+{
+  "images": {
+    "nginx": {
+      "stable": "even-minor",
+      "reason": "nginx stable releases use the even minor line, such as 1.30."
+    },
+    "ghcr.io/nginx/nginx-unprivileged": {
+      "stable": "even-minor",
+      "follows": "nginx",
+      "reason": "This copy of nginx must keep up with each nginx stable release."
+    },
+    "node": {
+      "stable": "even-major",
+      "reason": "Node.js long-term support releases use even major versions."
+    },
+    "ubuntu": {
+      "stable": "ubuntu-lts",
+      "reason": "Ubuntu long-term support releases are the April releases of even years."
+    }
+  },
+  "moved": {
+    "nginxinc/nginx-unprivileged": "ghcr.io/nginx/nginx-unprivileged"
+  },
+  "ignored_images": {
+    "ihv/chirpstack-local-archive": "Our local Compose file builds this image on the host.",
+    "ihv/mosquitto-archive": "Our local Compose file builds this image on the host."
+  },
+  "codenames": {
+    "buster": 10,
+    "bullseye": 11,
+    "bookworm": 12,
+    "trixie": 13
+  },
+  "holds": [
+    {
+      "kind": "image-major",
+      "name": "postgres",
+      "reason": "Our PostgreSQL clusters stay on their major version until we qualify an upgrade with pg_upgrade and a restore test.",
+      "review": "2027-03-22"
+    },
+    {
+      "kind": "image-major",
+      "name": "ghcr.io/cloudnative-pg/postgresql",
+      "reason": "Our PostgreSQL clusters stay on their major version until we qualify an upgrade with pg_upgrade and a restore test.",
+      "review": "2027-03-22"
+    },
+    {
+      "kind": "image-major",
+      "name": "postgis/postgis",
+      "reason": "The map database stays on PostgreSQL 18 with PostGIS 3.6 until we qualify an upgrade with pg_upgrade and a restore test.",
+      "review": "2027-03-22"
+    },
+    {
+      "kind": "pypi",
+      "name": "jupyterhub",
+      "reason": "The newest stable JupyterHub chart, 4.5.0, ships JupyterHub 5.5.5. Our single-user images and this test pin stay on major 5 until a stable chart ships JupyterHub 6.",
+      "review": "2027-03-22"
+    },
+    {
+      "kind": "pypi",
+      "name": "jupyterlab",
+      "version": "==4.6.7",
+      "reason": "The Nerfstudio notebook image runs the Python 3.10 of Nerfstudio 1.1.5, the newest release. JupyterLab 4.7, Notebook 7.7, and Jupyter Builder 1.4 need Python 3.11, so the image takes the newest releases for Python 3.10. We move with a Nerfstudio image on a newer Python.",
+      "review": "2027-03-22"
+    },
+    {
+      "kind": "pypi",
+      "name": "notebook",
+      "version": "==7.6.6",
+      "reason": "The Nerfstudio notebook image runs the Python 3.10 of Nerfstudio 1.1.5, the newest release. JupyterLab 4.7, Notebook 7.7, and Jupyter Builder 1.4 need Python 3.11, so the image takes the newest releases for Python 3.10. We move with a Nerfstudio image on a newer Python.",
+      "review": "2027-03-22"
+    },
+    {
+      "kind": "pypi",
+      "name": "jupyter-builder",
+      "version": "==1.3.0",
+      "reason": "The Nerfstudio notebook image runs the Python 3.10 of Nerfstudio 1.1.5, the newest release. JupyterLab 4.7, Notebook 7.7, and Jupyter Builder 1.4 need Python 3.11, so the image takes the newest releases for Python 3.10. We move with a Nerfstudio image on a newer Python.",
+      "review": "2027-03-22"
+    },
+    {
+      "kind": "pypi",
+      "name": "cvat-cli",
+      "reason": "The operator CLI and SDK stay on the CVAT server version we run, v2.84.0. They move with the server upgrade, which the open cvat/server image finding tracks.",
+      "review": "2027-03-22"
+    },
+    {
+      "kind": "pypi",
+      "name": "cvat-sdk",
+      "reason": "The operator CLI and SDK stay on the CVAT server version we run, v2.84.0. They move with the server upgrade, which the open cvat/server image finding tracks.",
+      "review": "2027-03-22"
+    },
+    {
+      "kind": "pypi",
+      "name": "sqlalchemy",
+      "reason": "SQLAlchemy 2.1 selects psycopg 3 for the driverless PostgreSQL URL of dagster-postgres, and dagster-postgres 0.29.35 still needs psycopg2. The Dagster image build fails on a driver change. We move when dagster-postgres supports psycopg 3 or the URL names its driver.",
+      "review": "2027-03-22"
+    },
+    {
+      "kind": "pypi",
+      "name": "s3transfer",
+      "version": "==0.17.1",
+      "reason": "The alert-audit backup image takes boto3 1.43.6 and botocore from Alpine, and that boto3 requires s3transfer 0.17. pip replaces only the older Alpine s3transfer. We move with the Alpine py3-boto3 package.",
+      "review": "2027-03-22"
+    },
+    {
+      "kind": "pypi",
+      "name": "opencv-python",
+      "reason": "Nerfstudio 1.1.5, the newest release, requires opencv-python-headless 4.10.0.84, and the splat trainer keeps opencv-python on the same version with NumPy 1.26. We move with a Nerfstudio release that allows OpenCV 5.",
+      "review": "2027-03-22"
+    },
+    {
+      "kind": "pypi",
+      "name": "opencv-python-headless",
+      "reason": "Nerfstudio 1.1.5, the newest release, requires opencv-python-headless 4.10.0.84, and the splat trainer keeps opencv-python on the same version with NumPy 1.26. We move with a Nerfstudio release that allows OpenCV 5.",
+      "review": "2027-03-22"
+    },
+    {
+      "kind": "npm",
+      "name": "maplibre-gl",
+      "version": "6.8.0",
+      "reason": "Our map frontend build rejects each JavaScript output above 500 kB and must not raise that limit for a dependency. MapLibre 6.9 and later ship worker assets above it, and 6.13 and later ship one worker file of 506 to 557 kB that we cannot split. 6.8.0 is the newest release that fits. We hold it until we decide whether the upstream worker gets its own limit.",
+      "review": "2027-01-22"
+    },
+    {
+      "kind": "vulnerability",
+      "name": "PyPI:pillow",
+      "version": "13.0.0",
+      "reason": "OSV lists no fixed release for GHSA-rr9w-vmjp-9cg9, a moderate ImageMath division fault. We take the first Pillow release that fixes it.",
+      "review": "2027-01-22"
+    }
+  ]
+}

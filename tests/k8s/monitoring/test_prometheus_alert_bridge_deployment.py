@@ -2,7 +2,12 @@
 
 from __future__ import annotations
 
+import copy
+import json
 from pathlib import Path
+import shutil
+import subprocess
+from typing import Any
 
 import pytest
 from k8s.monitoring.prometheus_alert_scope import AlertScope
@@ -21,6 +26,8 @@ ROOT = Path(__file__).parents[3]
 MANIFEST = ROOT / "k8s/monitoring/prometheus-email-bridge.yaml"
 RECONCILER = ROOT / "k8s/monitoring/reconcile_thingsboard_influxdb_alerts.sh"
 VALIDATOR = ROOT / "k8s/monitoring/validate_prometheus_email_delivery.sh"
+JOB_FILTER = ROOT / "k8s/monitoring/email_validation_job.jq"
+NEW_RUNTIME = f"registry.test/ihv/ihv-failure-runtime@sha256:{'b' * 64}"
 MAKEFILE = ROOT / "Makefile"
 ASSET_OWNER = ROOT / "k8s/failure_logging/failure_logging_asset_paths.sh"
 AUDIT_QUERY = ROOT / "k8s/monitoring/query_alert_delivery_audit.sh"
@@ -164,10 +171,124 @@ def test_reconciler_uses_image_harness_and_copies_smtp_secret() -> None:
     assert "jhub-hub-restart-email" in source
     assert "ihv-prometheus-email-smtp" in source
     assert "prometheus-email-bridge.yaml" in source
-    assert 'args = ["--validate-delivery"]' in validator
-    assert ".metadata.ownerReferences" in validator
-    assert "ttlSecondsAfterFinished = 3600" in validator
+    assert '--arg runtime "${RUNTIME_IMAGE}" -f "${SCRIPT_DIR}/email_validation_job.jq"' in (
+        validator
+    )
     assert "thingsboard-influxdb-monitoring-email-test:" in makefile
+
+
+def created_job() -> dict[str, Any]:
+    """Return a Job as ``kubectl create job --from`` makes it from the committed bridge."""
+
+    cronjob = manifest_resource(manifest_documents(MANIFEST), "CronJob")
+    return {
+        "apiVersion": "batch/v1",
+        "kind": "Job",
+        "metadata": {
+            "name": "ihv-prometheus-email-validation-1",
+            "annotations": {"cronjob.kubernetes.io/instantiate": "manual"},
+            "ownerReferences": [{"kind": "CronJob", "name": "ihv-prometheus-alert-email"}],
+        },
+        "spec": copy.deepcopy(cronjob["spec"]["jobTemplate"]["spec"]),
+    }
+
+
+def validation_job(job: dict[str, Any], runtime: str) -> subprocess.CompletedProcess[str]:
+    """Run the job filter of the validation script with jq, as the script runs it."""
+
+    jq = shutil.which("jq")
+    if jq is None:
+        pytest.skip("jq is required for the filter of the delivery validation")
+    return subprocess.run(
+        [jq, "--arg", "runtime", runtime, "-f", str(JOB_FILTER)],
+        input=json.dumps(job),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+def test_the_validation_job_keeps_the_pinned_runtime_without_runtime_image() -> None:
+    """The filter frees the Job from its CronJob and asks the bridge for a delivery pair."""
+
+    job = created_job()
+    result = validation_job(job, "")
+
+    assert result.returncode == 0, result.stderr
+    made = json.loads(result.stdout)
+    assert "ownerReferences" not in made["metadata"]
+    assert "cronjob.kubernetes.io/instantiate" not in made["metadata"]["annotations"]
+    assert made["spec"]["ttlSecondsAfterFinished"] == 3600
+    assert made["spec"]["template"]["spec"]["containers"][0]["args"] == ["--validate-delivery"]
+    assert (
+        made["spec"]["template"]["spec"]["initContainers"]
+        == (job["spec"]["template"]["spec"]["initContainers"])
+    )
+
+
+def test_runtime_image_replaces_only_the_runtime_of_the_init_container() -> None:
+    """A new runtime qualifies in the bridge, and the bridge container keeps its image."""
+
+    job = created_job()
+    other = {"name": "wait", "image": "busybox:1", "command": ["true"]}
+    job["spec"]["template"]["spec"]["initContainers"].append(other)
+    result = validation_job(job, NEW_RUNTIME)
+
+    assert result.returncode == 0, result.stderr
+    pod = json.loads(result.stdout)["spec"]["template"]["spec"]
+    assert [c["image"] for c in pod["initContainers"]] == [NEW_RUNTIME, "busybox:1"]
+    assert (
+        pod["containers"][0]["image"]
+        == (job["spec"]["template"]["spec"]["containers"][0]["image"])
+    )
+
+
+def test_runtime_image_without_a_runtime_init_container_fails() -> None:
+    """The validation must not pass on the old image when the runtime moved."""
+
+    job = created_job()
+    job["spec"]["template"]["spec"]["initContainers"][0]["image"] = "busybox:1"
+
+    result = validation_job(job, NEW_RUNTIME)
+
+    assert result.returncode != 0
+    assert "No init container of the bridge uses ihv-failure-runtime." in result.stderr
+
+
+@pytest.mark.parametrize(
+    ("runtime", "refused"),
+    [
+        ("registry.test/ihv/ihv-failure-runtime:latest", True),
+        ("registry.test/ihv/other@sha256:" + "b" * 64, True),
+        (NEW_RUNTIME, False),
+    ],
+)
+def test_the_script_checks_runtime_image_before_any_kubectl_call(
+    runtime: str, refused: bool, tmp_path: Path
+) -> None:
+    """A bad RUNTIME_IMAGE stops the script with status 2 before any kubectl call."""
+
+    # The PATH holds only dirname and date, so the script cannot reach kubectl here.
+    for tool in ("dirname", "date"):
+        found = shutil.which(tool)
+        assert found is not None
+        (tmp_path / tool).symlink_to(found)
+    result = subprocess.run(
+        ["/bin/bash", str(VALIDATOR)],
+        env={"PATH": str(tmp_path), "RUNTIME_IMAGE": runtime},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    if refused:
+        assert result.returncode == 2
+        assert "RUNTIME_IMAGE needs REGISTRY/ihv-failure-runtime@sha256:<64 hex>." in (
+            result.stderr
+        )
+    else:
+        assert result.returncode != 2
+        assert "kubectl: command not found" in result.stderr
 
 
 def test_delivery_audit_query_is_bounded_and_credential_safe() -> None:

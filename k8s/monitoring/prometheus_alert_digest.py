@@ -35,12 +35,14 @@ from zoneinfo import ZoneInfo
 from common.config.environment import text_env
 from k8s.alerting.state_runtime import load_transition_state
 from k8s.alerting.send_digest import AlertDigest, send_digest
+from k8s.alerting.slack_blocks import MAX_BLOCKS, SECTION_CHARACTERS, code, escape
 from k8s.monitoring import prometheus_alert_history, prometheus_alert_query
 from k8s.monitoring.prometheus_alert_contract import IMMEDIATE_SEVERITY
 from k8s.monitoring.prometheus_alert_scope import AlertScope
 
 
 DIGEST_TIMEZONE = "America/Los_Angeles"
+DIGEST_TITLE = "Alert Digest"
 DIGEST_HOURS = (3, 7, 11, 15, 19, 23)
 STATE_KEY = "prometheus_alert_digest"
 DEFAULT_STATE_OWNER_NAME = "ihv-prometheus-alert-digest"
@@ -82,6 +84,7 @@ class DigestRow:
         still_firing: Whether the series was firing at the window end.
         windows: Count of firing periods. A pause longer than ``GAP_SECONDS`` starts a new one.
         firing_minutes: Count of one-minute samples in which the series fired.
+        target_labels: The labels of ``target`` as ``(key, value)`` pairs, sorted by key.
     """
 
     alertname: str
@@ -94,6 +97,7 @@ class DigestRow:
     still_firing: bool
     windows: int
     firing_minutes: int
+    target_labels: tuple[tuple[str, str], ...] = ()
 
 
 def _zone() -> ZoneInfo:
@@ -216,15 +220,16 @@ def summarize_history(
             if later - earlier - STEP_SECONDS > GAP_SECONDS
         )
         alertname = labels.get("alertname", "unknown-alert")
+        target_labels = tuple(
+            (key, value)
+            for key, value in sorted(labels.items())
+            if key not in _ROW_EXCLUDED_LABELS
+        )
         rows.append(
             DigestRow(
                 alertname=alertname,
                 namespace=labels.get("namespace", ""),
-                target=", ".join(
-                    f"{key}={value}"
-                    for key, value in sorted(labels.items())
-                    if key not in _ROW_EXCLUDED_LABELS
-                ),
+                target=", ".join(f"{key}={value}" for key, value in target_labels),
                 summary=summaries.get(alertname, ""),
                 first_start=_as_utc(stamps[0] - STEP_SECONDS),
                 last_end=_as_utc(stamps[-1]),
@@ -232,6 +237,7 @@ def summarize_history(
                 still_firing=stamps[-1] >= end,
                 windows=pauses + 1,
                 firing_minutes=len(stamps),
+                target_labels=target_labels,
             )
         )
     return sorted(
@@ -265,6 +271,9 @@ def render_digest(
 ) -> tuple[str, str]:
     """Write the digest title and plain text with Pacific times.
 
+    The title is the same for each digest, so all digests stack in one email thread. The
+    first text line gives the window end time and the series count.
+
     Args:
         rows: Warning series summaries, in display order.
         window: Window that the digest covers.
@@ -277,10 +286,10 @@ def render_digest(
 
     count = len(rows)
     noun = "warning alert" if count == 1 else "warning alerts"
-    title = f"Alert digest {window.end.astimezone(_zone()):%H:%M %Z}: {count} {noun}"
+    headline = f"Alert digest {window.end.astimezone(_zone()):%H:%M %Z}: {count} {noun}"
     still_firing = sum(1 for row in rows if row.still_firing)
     lines = [
-        "IHV warning alert digest",
+        headline,
         f"Window: {_local(window.start)} to {_local(window.end)}",
         f"Warning alert series: {count}. Still firing: {still_firing}.",
         _critical_line(critical_now),
@@ -300,7 +309,169 @@ def render_digest(
         lines.append(
             f"   Firing windows: {row.windows}. Firing minutes: {row.firing_minutes}."
         )
-    return title, "\n".join(lines)
+    return DIGEST_TITLE, "\n".join(lines)
+
+
+def _slack_time(moment: datetime, end: datetime) -> str:
+    """Return a Pacific clock time, with the date when it is not the date of ``end``."""
+
+    local = moment.astimezone(_zone())
+    if local.date() == end.astimezone(_zone()).date():
+        return f"{local:%H:%M}"
+    return f"{local:%b} {local.day} {local:%H:%M}"
+
+
+def _slack_row(row: DigestRow, end: datetime) -> str:
+    """Return one bullet line: the target, the firing time, and the firing minutes."""
+
+    labels = row.target_labels
+    if len(labels) == 1:
+        target = code(f"{row.namespace}/{labels[0][1]}")
+    else:
+        target = " ".join([code(row.namespace)] + [code(f"{k}={v}") for k, v in labels])
+    start = ("before " if row.started_before else "") + _slack_time(row.first_start, end)
+    if row.still_firing:
+        when = f":red_circle: {target}  since {start}"
+    else:
+        when = f"{target}  {start} to {_slack_time(row.last_end, end)}"
+    windows = f", {row.windows} windows" if row.windows > 1 else ""
+    return f"• {when}  ({row.firing_minutes} min{windows})"
+
+
+def _slack_window(window: DigestWindow) -> str:
+    """Return the window as Pacific times, with the date once when both are on one day."""
+
+    start = window.start.astimezone(_zone())
+    end = window.end.astimezone(_zone())
+    if start.date() == end.date():
+        return f"{start:%b} {start.day} {start:%H:%M} to {end:%H:%M %Z}"
+    return f"{start:%b} {start.day} {start:%H:%M} to {end:%b} {end.day} {end:%H:%M %Z}"
+
+
+def _slack_critical(critical_now: Mapping[str, int] | None) -> str:
+    """Return the count of critical alerts that fire at run time, for a context line."""
+
+    if critical_now is None:
+        return "Critical now: unknown, the query failed"
+    total = sum(critical_now.values())
+    if not total:
+        return "Critical now: 0"
+    names = ", ".join(f"{name} {count}" for name, count in sorted(critical_now.items()))
+    return f":rotating_light: Critical now: *{total}* ({escape(names)})"
+
+
+def render_slack_digest(
+    rows: Sequence[DigestRow],
+    *,
+    window: DigestWindow,
+    critical_now: Mapping[str, int] | None,
+) -> tuple[dict[str, Any], ...]:
+    """Write the digest as Slack Block Kit blocks, with the same facts as the email text.
+
+    A header gives the window end time and the series count. A context line gives the window,
+    the still-firing count, and the critical count. Below a divider, one section lists each
+    alert type: its summary, its alert name, and one bullet line for each series. Types with
+    a firing series come first, then the types with more series. A section that is longer
+    than Slack allows continues in the next section. When the blocks are more than Slack
+    allows, a last context line gives the count of types that only the email lists.
+
+    Args:
+        rows: Warning series summaries.
+        window: Window that the digest covers.
+        critical_now: Firing critical series counts by alert name, or ``None`` when the
+            query failed.
+
+    Returns:
+        The blocks of one Slack post.
+    """
+
+    count = len(rows)
+    noun = "warning alert" if count == 1 else "warning alerts"
+    still_firing = sum(1 for row in rows if row.still_firing)
+    headline = f"Alert Digest {window.end.astimezone(_zone()):%H:%M %Z}: {count} {noun}"
+    context = [
+        _slack_window(window),
+        f"Still firing: *{still_firing}*",
+        _slack_critical(critical_now),
+    ]
+    if window.capped:
+        context.append("Capped at 24 hours")
+    blocks: list[dict[str, Any]] = [
+        {
+            "type": "header",
+            "text": {
+                "type": "plain_text",
+                "text": headline,
+            },
+        },
+        {
+            "type": "context",
+            "elements": [{"type": "mrkdwn", "text": text} for text in context],
+        },
+        {
+            "type": "context",
+            "elements": [
+                {
+                    "type": "mrkdwn",
+                    "text": "Critical alerts get immediate messages. "
+                    "This digest does not repeat them.",
+                }
+            ],
+        },
+        {"type": "divider"},
+    ]
+    groups: dict[str, list[DigestRow]] = {}
+    for row in rows:
+        groups.setdefault(row.alertname, []).append(row)
+    ordered = sorted(
+        groups.values(),
+        key=lambda group: (
+            not any(row.still_firing for row in group),
+            -len(group),
+            group[0].alertname,
+        ),
+    )
+    sections: list[dict[str, Any]] = []
+    # For each section: the alert type that it ends, or "" when that type continues.
+    last_of: list[str] = []
+    for group in ordered:
+        name = group[0].alertname
+        summary = group[0].summary
+        lines = [
+            f"*{escape(summary)}*  ·  {len(group)}  ·  {code(name)}"
+            if summary
+            else f"*{escape(name)}*  ·  {len(group)}"
+        ]
+        lines += [
+            _slack_row(row, window.end)
+            for row in sorted(group, key=lambda row: (not row.still_firing, row.first_start))
+        ]
+        text = ""
+        for line in lines:
+            line = line[:SECTION_CHARACTERS]
+            if text and len(text) + 1 + len(line) > SECTION_CHARACTERS:
+                sections.append({"type": "section", "text": {"type": "mrkdwn", "text": text}})
+                last_of.append("")
+                text = line
+            else:
+                text = f"{text}\n{line}" if text else line
+        sections.append({"type": "section", "text": {"type": "mrkdwn", "text": text}})
+        last_of.append(name)
+    room = MAX_BLOCKS - len(blocks)
+    if len(sections) > room:
+        missing = len(ordered) - sum(1 for name in last_of[: room - 1] if name)
+        sections = sections[: room - 1] + [
+            {
+                "type": "context",
+                "elements": [
+                    {
+                        "type": "mrkdwn",
+                        "text": f"{missing} more alert types are in the email.",
+                    }
+                ],
+            }
+        ]
+    return tuple(blocks + sections)
 
 
 def _rule_summaries(scope: AlertScope) -> dict[str, str]:
@@ -398,7 +569,8 @@ def run_digest(now: datetime | None = None) -> int:
         state_owner.write(state)
         print(f"No warning alerts fired from {_local(window.start)} to {_local(window.end)}.")
         return 0
-    title, text = render_digest(rows, window=window, critical_now=_critical_now(scope, now))
+    critical_now = _critical_now(scope, now)
+    title, text = render_digest(rows, window=window, critical_now=critical_now)
     send_digest(
         AlertDigest(
             namespace=scope.namespace,
@@ -406,6 +578,7 @@ def run_digest(now: datetime | None = None) -> int:
             resource_name=DIGEST_RESOURCE_NAME,
             title=title,
             text=text,
+            slack_blocks=render_slack_digest(rows, window=window, critical_now=critical_now),
         ),
         state=state,
         state_owner=state_owner,
@@ -424,6 +597,7 @@ def main() -> int:
 __all__ = [
     "DIGEST_HOURS",
     "DIGEST_TIMEZONE",
+    "DIGEST_TITLE",
     "STATE_KEY",
     "DigestRow",
     "DigestWindow",

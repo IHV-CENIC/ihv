@@ -101,6 +101,7 @@ evaluations. Dagster East has current last-success metrics and no stale alert. S
 | `ihv-cenic`       | `map-postgis-west-walg-check`                | Every 15 minutes    | 30 minutes                           | WAL-G slot, newest base backup age, and `wal-verify` from that backup                          |
 | `ihv-cenic`       | `ihv-alert-audit-postgres-walg-check`        | Every 15 minutes    | 30 minutes                           | WAL-G slot, newest base backup age, and `wal-verify` from that backup                          |
 | `ihv-cenic`       | `label-studio-postgres-walg-check`           | Every 15 minutes    | 30 minutes                           | WAL-G slot, newest base backup age, and `wal-verify` from that backup                          |
+| `ihv-cenic`       | `ihv-admin-change-watch`                     | Every 15 minutes    | 30 minutes                           | Writes by other accounts, Pod kills without a cause, and smaller workloads. Not applied yet    |
 | `nrp-thingsboard` | `influxdb-metadata-snapshot`                 | Every 15 minutes    | 45 minutes                           | InfluxDB chart watchdog path                                                                   |
 | `nrp-thingsboard` | `influxdb-metadata-snapshot-central`         | Every 15 minutes    | 45 minutes                           | InfluxDB chart watchdog path                                                                   |
 | `nrp-thingsboard` | `influxdb-watchdog`                          | Minutes 7 and 37    | 3 hours                              | InfluxDB chart watchdog path                                                                   |
@@ -118,6 +119,7 @@ evaluations. Dagster East has current last-success metrics and no stale alert. S
 | `ihv-cenic`       | `cvat-coordinated-backup-east`               | Daily 06:47 UTC     | 30 hours                             | Matching capture and database/backend restore verified; daily enabled                          |
 | `ihv-cenic`       | `map-dagster-artifacts-east`                 | Daily 04:13 UTC     | 30 hours                             | Full East-only receipt readback qualified the scheduled copy                                   |
 | `ihv-cenic`       | `regional-s3-artifacts-central`              | Daily 05:37 UTC     | 30 hours                             | Central log and approval copy; enabled after readback                                          |
+| `ihv-cenic`       | `s3-bucket-mirror-east`                      | Daily 09:23 UTC     | 30 hours                             | Whole-bucket copy-only mirror to East `ihv-cenic-mirror`; enabled after seed                   |
 | `ihv-cenic`       | `regional-s3-artifacts-east`                 | Daily 05:47 UTC     | 30 hours                             | East log and approval copy; enabled after readback                                             |
 | `ihv-cenic`       | `ihv-data-mirror-east`                       | Daily 10:13 UTC     | 30 hours                             | East CephFS copy of the shared IHV data                                                        |
 | `ihv-cenic`       | `ihv-data-mirror-pacific`                    | Daily 10:13 UTC     | 30 hours                             | Pacific CephFS copy of the shared IHV data; suspended                                          |
@@ -148,6 +150,7 @@ evaluations. Dagster East has current last-success metrics and no stale alert. S
 | `ihv-cenic`       | `ihv-alert-audit-postgres-walg-backup`       | Weekly              | 8 days                               | Remote WAL-G base backup of the alert-audit PostgreSQL                                         |
 | `ihv-cenic`       | `label-studio-postgres-walg-backup`          | Weekly              | 8 days                               | Remote WAL-G base backup of the Label Studio PostgreSQL                                        |
 | `nrp-thingsboard` | `influxdb-restore-drill-central`             | Weekly              | 8 days                               | InfluxDB chart restore-drill path                                                              |
+| `ihv-cenic`       | `ihv-image-parity`                           | Monday 16:30 UTC    | 8 days                               | Live images and workloads that differ from the repository. Not applied yet                     |
 | `nrp-thingsboard` | `ihv-cluster-node-review`                    | Monday 16:00 UTC    | 8 days                               | Node registry review deadlines                                                                 |
 | `ihv-cenic`       | `cvat-postgres-walg-retention`               | Monthly on day 2    | 33 days                              | Restore check of the WAL-G archive of CVAT PostgreSQL West, then the 30-day purge              |
 | `nrp-thingsboard` | `thingsboard-timescaledb-walg-retention`     | Monthly on day 3    | 33 days                              | Restore check of the WAL-G archive of TimescaleDB West, then the 30-day purge                  |
@@ -260,7 +263,7 @@ On December 12, 2026 a rule-engine Pod refused LoRaWAN messages for 40 hours whi
 stayed ready. The sink check now fails about 15 minutes after the first refused attempt. The
 freshness alert fires about 35 minutes after the last stored reading. At the December 12 rate,
 the rule-engine alert fires about 11 minutes after a Pod starts to fail messages. See
-[the delivery alert record](../../tmp/tasks/sensors/lorawan-delivery-alerts-1214/README.md).
+[the delivery alert record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/e9b2efb4adfc/tmp/tasks/sensors/lorawan-delivery-alerts-1214/README.md).
 
 ## External failure-domain checks
 

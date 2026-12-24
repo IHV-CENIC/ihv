@@ -142,7 +142,12 @@ def test_python_dependency_roots_keep_floors_and_upstream_holds() -> None:
             if line and not line.startswith("#"):
                 specifiers = Requirement(line).specifier
                 assert {spec.operator for spec in specifiers} & operators, line
-    for hold in (r"coloredlogs <=\d+", r"grpcio-health-checking <\d", r"Protobuf <\d"):
+    for hold in (
+        r"coloredlogs <=\d+",
+        r"grpcio-health-checking !=\d",
+        r"Protobuf <\d",
+        r"kubernetes <\d",
+    ):
         assert re.search(hold, dagster), hold
 
 

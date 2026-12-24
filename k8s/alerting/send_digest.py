@@ -32,6 +32,7 @@ from k8s.alerting.state import STATUS_OK, record_status
 from k8s.alerting.state_runtime import (
     AlertStateStore as _AlertStateStore,
 )
+from k8s.alerting.threads import SEVERITY_WARNING
 from k8s.alerting.webhook import (
     notify_digest_webhooks as _notify_digest_webhooks,
 )
@@ -50,8 +51,12 @@ class AlertDigest:
         namespace: Namespace of the digest owner. It is the default subject prefix.
         resource_type: Logical record type, such as ``prometheus-alert-digest``.
         resource_name: Logical record name, such as ``warning-alerts``.
-        title: Subject text after the prefix. It is also the record reason.
+        title: Subject text after the prefix. It is also the record reason. A digest is a
+            warning message, so each digest of one identity continues one email thread. Keep
+            the title the same for each digest, and put times and counts in ``text``.
         text: Complete plain message text.
+        slack_blocks: Optional Slack Block Kit blocks with the same facts as ``text``. Without
+            them, Slack gets ``text`` in plain text sections.
     """
 
     namespace: str
@@ -59,6 +64,7 @@ class AlertDigest:
     resource_name: str
     title: str
     text: str
+    slack_blocks: tuple[dict[str, Any], ...] = ()
 
 
 def send_digest(
@@ -103,8 +109,12 @@ def send_digest(
         details_file="",
         observed_at=_observed_at(),
         pod_name=os.environ.get("POD_NAME", "unknown"),
-        subject_prefix=os.environ.get("ALERT_EMAIL_SUBJECT_PREFIX", f"[{digest.namespace}]"),
+        subject_prefix=os.environ.get(
+            "ALERT_EMAIL_SUBJECT_PREFIX", f"[IHV][{digest.namespace}]"
+        ),
         body=digest.text,
+        severity=SEVERITY_WARNING,
+        slack_blocks=digest.slack_blocks,
     )
     record(state)
     if skipped is not None or audit_settings is None:
@@ -128,7 +138,7 @@ def send_digest(
             state_owner=state_owner,
         )
         print(f"Alert digest sent to {recipient}.", file=sys.stderr)
-    _notify_digest_webhooks(context)
+    _notify_digest_webhooks(context, state=state, state_owner=state_owner)
 
 
 __all__ = ["AlertDigest", "send_digest"]

@@ -1,0 +1,176 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: s3-bucket-mirror-east
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/part-of: ihv-data-protection
+spec:
+  schedule: "23 9 * * *"
+  timeZone: Etc/UTC
+  # Enable after a Job from this CronJob has seeded the mirror and passed its check.
+  suspend: true
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      # A failed Pod gets a replacement. The copy skips the objects that already match and
+      # deletes nothing.
+      backoffLimit: 6
+      # Node remediation evicts the Pod from a failed node. That Pod is not a failure.
+      podFailurePolicy:
+        rules:
+          - action: Ignore
+            onPodConditions:
+              - type: DisruptionTarget
+                status: "True"
+      # The first copy moves about 21 TiB. Later runs copy only new and changed objects.
+      activeDeadlineSeconds: 432000
+      ttlSecondsAfterFinished: 86400
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: s3-bucket-mirror-east
+            app.kubernetes.io/part-of: ihv-data-protection
+        spec:
+          # The kubelet ends a stalled Pod 60 s before the Job deadline, so the archive keeps its log.
+          activeDeadlineSeconds: 431940
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          # The wrapper needs 10 seconds for the command, 2 for its readers, and the upload.
+          terminationGracePeriodSeconds: 60
+          nodeSelector:
+            kubernetes.io/arch: amd64
+          # A multi-day copy must not run on a host that restarts often. West is preferred,
+          # because the copy reads every West object, but any region can write to East.
+          affinity:
+            nodeAffinity:
+              preferredDuringSchedulingIgnoredDuringExecution:
+                - weight: 100
+                  preference:
+                    matchExpressions:
+                      - key: topology.kubernetes.io/region
+                        operator: In
+                        values:
+                          - us-west
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                  - matchExpressions:
+                      - key: kubernetes.io/hostname
+                        operator: NotIn
+                        values: # node-exclusions: core-services
+                          - ucm-fiona01.ucmerced.edu
+                          - ry-gpu-08.sdsc.optiputer.net
+                          - prp-gpu-2.t2.ucsd.edu
+                          - k8s-chase-ci-07.calit2.optiputer.net
+                          - k8s-haosu-09.sdsc.optiputer.net
+                          - suncave-14
+                          - k8s-haosu-06.sdsc.optiputer.net
+                          - ry-gpu-06.sdsc.optiputer.net
+                          - service-01.nrp.mghpcc.org
+                          - nautilus-it-gpu05.fullerton.edu
+                          - nautilus-it-gpu06.fullerton.edu
+                          - bw6600-01.ts.fresnostate.edu
+                          - cph-blade12.humboldt.edu
+                          - cph-blade16.humboldt.edu
+                          - dtn-sp.testbeds.rnp.br
+                          - gpu-01.csusb.edu
+                          - hcc-chase-shor-c4705.unl.edu
+                          - hcc-chase-shor-c4709.unl.edu
+                          - hcc-nrp-sec-c1109.unl.edu
+                          - k8s-chase-ci-02.calit2.optiputer.net
+                          - k8s-chase-ci-05.calit2.optiputer.net
+                          - k8s-haosu-03.sdsc.optiputer.net
+                          - k8s-haosu-12.sdsc.optiputer.net
+                          - k8s-haosu-15.sdsc.optiputer.net
+                          - k8s-haosu-17.sdsc.optiputer.net
+                          - k8s-haosu-18.sdsc.optiputer.net
+                          - k8s-haosu-21.sdsc.optiputer.net
+                          - k8s-haosu-22.sdsc.optiputer.net
+                          - nautilus-ext-gpu01.fullerton.edu
+                          - nautilus02.hsrn.nyu.edu
+                          - nrp-01.laccd.edu
+                          - patternlab.calit2.optiputer.net
+                          - ry-gpu-15.sdsc.optiputer.net
+                          - ry-gpu-16.sdsc.optiputer.net
+                          - tusk-ps.sox.net
+                          - ucsd-nrp.cern.ch
+          securityContext:
+            runAsNonRoot: false
+            runAsUser: 0
+            runAsGroup: 0
+            seccompProfile:
+              type: RuntimeDefault
+          initContainers:
+            - name: install-runtime-scripts
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:22c97e977841344ca836e7b42ae44b4278592c6fda9f4ec1a8f8df6245660279
+              imagePullPolicy: IfNotPresent
+              command:
+                - /bin/sh
+                - -ec
+              args:
+                - cp -R /opt/ihv-runtime/. /runtime/
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop:
+                    - ALL
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  cpu: 50m
+                  memory: 64Mi
+              volumeMounts:
+                - name: scripts-volume
+                  mountPath: /runtime
+          containers:
+            - name: copy
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-s3-mirror@sha256:b2f66400376d026fb5544bf45b23cf35384596d108228fda0da285eae204f864
+              imagePullPolicy: IfNotPresent
+              command:
+                - /scripts/k8s/failure_logging/run_with_rclone_failure_logging.sh
+                - /bin/ash
+                - /opt/ihv/s3_bucket_mirror.sh
+              env:
+                - name: POD_NAMESPACE
+                  valueFrom:
+                    fieldRef:
+                      fieldPath: metadata.namespace
+                - name: RESOURCE_TYPE
+                  value: job
+                - name: RESOURCE_NAME
+                  value: s3-bucket-mirror-east
+                - name: SEND_FAILURE_ALERTS
+                  value: "0"
+                - name: LOG_S3_ENDPOINT_URL
+                  valueFrom: { secretKeyRef: { name: s3-credentials, key: S3_ENDPOINT_URL } }
+                - name: MIRROR_ENDPOINT_URL
+                  value: https://s3-east.nrp-nautilus.io
+                - name: MIRROR_BUCKET
+                  value: ihv-cenic-mirror
+                # West held 2,072,183 current objects on December 22, 2026.
+                - name: MIN_SOURCE_OBJECTS
+                  value: "2000000"
+                - name: AWS_ACCESS_KEY_ID
+                  valueFrom: { secretKeyRef: { name: s3-credentials, key: AWS_ACCESS_KEY_ID } }
+                - name: AWS_SECRET_ACCESS_KEY
+                  valueFrom:
+                    { secretKeyRef: { name: s3-credentials, key: AWS_SECRET_ACCESS_KEY } }
+                - name: S3_ENDPOINT_URL
+                  valueFrom: { secretKeyRef: { name: s3-credentials, key: S3_ENDPOINT_URL } }
+              resources:
+                # The listings of about 2 million objects on each side and 16 multipart
+                # uploads of 4 x 32 MiB parts need about 6 GiB.
+                requests: { cpu: "4", memory: 8Gi, ephemeral-storage: 2Gi }
+                limits: { cpu: "4", memory: 8Gi, ephemeral-storage: 4Gi }
+              volumeMounts:
+                - name: scripts-volume
+                  mountPath: /scripts
+                  readOnly: true
+          volumes:
+            - name: scripts-volume
+              emptyDir: {}

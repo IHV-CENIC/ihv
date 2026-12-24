@@ -10,7 +10,9 @@ Each run sends the files that media landing put in S3 since the last push to the
 new or changed local file. It moves each server file that the Mac no longer has, and the old
 version of each file that it replaces, into a dated holding folder on the server. It never
 deletes a server file. ``--max-delete`` stops a sync that would hold more files than expected,
-such as after a drive goes missing.
+such as after a drive goes missing. A file that the Mac moved keeps its name, size, and
+time, so ``--track-renames`` renames it on the server. A rename uploads and holds nothing and
+does not count toward the cap, so a move of any size finishes in one sync.
 
 A held server file that no sync or push saw on the Mac is a server-only file. A replaced
 server version that differs from the last version a sync or push saw on the Mac is a version
@@ -26,7 +28,7 @@ retries. The job keeps the compressed log of a failed command and deletes the ot
 from __future__ import annotations
 
 import argparse
-from collections.abc import Callable, Iterable, Iterator, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from contextlib import closing
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -34,6 +36,7 @@ import gzip
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import sqlite3
 import subprocess
@@ -69,6 +72,8 @@ EXCLUDES = (
     ".owncloudsync.log",
 )
 REPORT_SIGNS = {"=": "unchanged", "+": "uploaded", "*": "replaced", "-": "held", "!": "errors"}
+# rclone logs each rename at INFO level, with the old path in Go quotes.
+RENAMED = re.compile(r' INFO  : (?P<new>.+): Renamed from (?P<old>".*")$')
 
 RunCommand = Callable[[Sequence[str]], None]
 ListCommand = Callable[[Sequence[str]], str]
@@ -374,17 +379,30 @@ def _attempt_sync(
             str(settings.max_moves),
             "--combined",
             str(report),
+            "--track-renames",
+            "--track-renames-strategy",
+            "modtime,leaf",
             *_transfer_flags(),
             *(["--dry-run"] if settings.dry_run else []),
         ]
-        failure = _run_logged(settings, run, command, f"sync-{share.name}", started)
+        renamed: dict[str, str] = {}
+        failure = _run_logged(
+            settings,
+            run,
+            command,
+            f"sync-{share.name}",
+            started,
+            read_log=lambda log: renamed.update(_renames(log)),
+        )
         if failure:
             record["error"] = f"rclone sync failed: {failure}"
         if not report.exists():
             record["error"] = record["error"] or "rclone wrote no report"
             return
         lines = report.read_text(encoding="utf-8").splitlines()
-    counts, server_only, on_mac, replaced = _read_report(lines, _known(database, share.name))
+    counts, server_only, on_mac, replaced = _read_report(
+        lines, _known(database, share.name), renamed
+    )
     server_replaced: list[str] = []
     record.pop("server_replaced_check_error", None)
     if replaced and not settings.dry_run:
@@ -417,26 +435,36 @@ def _attempt_sync(
 
 
 def _read_report(
-    lines: Sequence[str], known: set[str]
+    lines: Sequence[str], known: set[str], renamed: Mapping[str, str] | None = None
 ) -> tuple[dict[str, int], list[str], list[str], list[str]]:
     """Count an rclone ``--combined`` report and sort its paths.
 
     rclone marks a path only on the source with ``+``, one only on the destination with
     ``-``, and a replaced one with ``*``. A ``-`` path that no earlier sync or push saw on
-    the Mac is server-only.
+    the Mac is server-only. A rename still shows its old path with ``-`` and its new path
+    with ``+``. ``renamed`` maps each old path to its new path, and such a pair counts once
+    as renamed, not as held and uploaded.
 
     Returns:
         The counts by outcome, the server-only paths, every path that the Mac has, and the
         replaced paths.
     """
 
-    counts = dict.fromkeys(REPORT_SIGNS.values(), 0)
+    renamed = renamed or {}
+    targets = set(renamed.values())
+    counts = dict.fromkeys(REPORT_SIGNS.values(), 0) | {"renamed": 0}
     server_only: list[str] = []
     on_mac: list[str] = []
     replaced: list[str] = []
     for line in lines:
         sign, _, path = line.partition(" ")
         if sign not in REPORT_SIGNS:
+            continue
+        if sign == "-" and path in renamed:
+            counts["renamed"] += 1
+            continue
+        if sign == "+" and path in targets:
+            on_mac.append(path)
             continue
         counts[REPORT_SIGNS[sign]] += 1
         if sign == "-" and path not in known:
@@ -575,12 +603,14 @@ def _run_logged(
     command: Sequence[str],
     name: str,
     started: datetime,
+    read_log: Callable[[Path], None] | None = None,
 ) -> str:
     """Run one rclone command with a debug log, and keep the log only when it fails.
 
     The log file takes rclone's output from the launchd log, so a failure prints its error
     lines there again. A finish of a chunked upload that times out and is retried shows
-    only in the debug lines.
+    only in the debug lines. ``read_log`` reads the log of a passed or failed command
+    before the log goes away.
 
     Returns:
         An empty string, or the failure and the path of the kept log.
@@ -593,12 +623,37 @@ def _run_logged(
         except (subprocess.CalledProcessError, OSError) as exc:
             if not log.is_file():
                 return str(exc)
+            if read_log:
+                read_log(log)
             try:
                 kept = _keep_log(settings, log, name, started)
             except OSError as keep_error:
                 return f"{exc}; rclone log not kept: {keep_error}"
             return f"{exc}; rclone log kept at {kept}"
+        if read_log and log.is_file():
+            read_log(log)
     return ""
+
+
+def _renames(log: Path) -> dict[str, str]:
+    """Return the old and new path of each rename in an rclone log."""
+
+    renamed: dict[str, str] = {}
+    with log.open(encoding="utf-8", errors="replace") as lines:
+        for line in lines:
+            match = RENAMED.search(line.rstrip("\n"))
+            if match:
+                renamed[_go_unquote(match["old"])] = match["new"]
+    return renamed
+
+
+def _go_unquote(quoted: str) -> str:
+    """Return a path that rclone logged in Go quotes, which JSON reads for usual paths."""
+
+    try:
+        return str(json.loads(quoted))
+    except ValueError:
+        return quoted[1:-1]
 
 
 def _keep_log(settings: PushSettings, log: Path, name: str, started: datetime) -> Path:

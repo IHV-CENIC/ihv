@@ -21,7 +21,10 @@ from ingestion.spatial.spatial_boundary_labels import (
 from ingestion.odm.area_names import survey_area_routes
 
 _GRID_SIZE = 2048
-_MIN_VALID_FRACTION = 0.99
+# On December 23, 2026 we lowered the floor from 99% to 90%. A same-day product that
+# combines partial sets, such as Cd on 2025-12-17 at about 93%, can then publish. A broken
+# run still fails.
+_MIN_VALID_FRACTION = 0.90
 _MIN_BOUNDARY_CELLS = 1000
 
 

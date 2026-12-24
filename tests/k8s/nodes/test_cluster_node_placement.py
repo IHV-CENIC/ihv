@@ -68,6 +68,24 @@ def test_exclusions_are_anded_into_every_existing_or_term_without_mutation():
     )
 
 
+def test_a_pod_gets_the_rules_of_a_job_template_and_another_kind_stays():
+    """A bare Pod gets the exclusions of a Job's Pod template. A Deployment stays as it is.
+
+    A reader Pod of ``k8s/jobs/reader_pod.py`` has no Job around it.
+    """
+    template = job(
+        [{"matchExpressions": [{"key": "zone", "operator": "In", "values": ["w"]}]}]
+    )
+    pod = {"kind": "Pod", "spec": deepcopy(pod_spec_of(template))}
+    placed = constrain_job_nodes(pod, profiles=["monitoring"])
+    assert placed["spec"] == pod_spec_of(
+        constrain_job_nodes(template, profiles=["monitoring"])
+    )
+    assert placed["spec"] != pod["spec"]
+    deployment = {"kind": "Deployment", "spec": {"template": {"spec": {}}}}
+    assert constrain_job_nodes(deployment, profiles=["monitoring"]) == deployment
+
+
 @pytest.mark.parametrize("terms", [[], [{}]])
 def test_match_nothing_affinity_does_not_become_permissive(terms):
     """Reject empty node selector terms instead of turning them into a permissive term."""

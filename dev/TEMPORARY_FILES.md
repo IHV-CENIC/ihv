@@ -3,7 +3,13 @@
 Keep generated reports, task records, logs, captures, and historical data under `tmp/`. All
 files that remain there stay local, ignored, and untracked. Links into `tmp/` refer to local
 records and are unavailable in a fresh checkout. Keep health evidence under
-`tmp/ihv-health-evidence/`.
+`tmp/ihv-health-evidence/`. The same rules apply to the scratchpad folders of agent sessions
+outside the repository.
+
+Git tracks no file under `tmp/`. Do not add one with `git add -f`.
+`tests/dev/test_project_layout.py` fails when Git tracks a file there. A tracked document that
+must show evidence in a fresh checkout states the facts itself, or links to evidence in its
+owner folder.
 
 ## Task documents
 
@@ -16,6 +22,9 @@ Record current requirements in the project TODO. Put completion history in the c
 Keep maintained setup, usage, architecture, and recovery guidance with its project owner.
 Promote reusable code to its direct owner with explicit inputs and existing validation. Keep
 incident-specific commands, resource identities, and captured manifests as historical data.
+When a second task needs a script that an earlier task wrote, move the script to its owner with
+parameters and a test. Do not copy it into the new task folder. Before we write a script that
+reads the cluster, we look for its tool in [Cluster reads](../k8s/README.md#cluster-reads).
 
 Tests must read required snapshots from `tests/fixtures/`, not from the local scratch tree.
 Runtime build inputs belong with their runtime owner. Preserve captured fixture bytes and
@@ -26,7 +35,44 @@ storage tools. Keep sensor tools in `sensors/` and ingestion tools in `ingestion
 
 ## Cleanup
 
+Each cleanup follows our [rules for deleting data](../storage/README.md#deleting-data). A
+tracked file or an agent memory note can name a path in `tmp/`. So can a record or a script in
+`tmp/` or in a session scratchpad. Such a name keeps the path only while its own file stays. So
+two stale task folders that name each other do not keep each other.
+
 Delete reproducible caches and redundant copies after checking their retained counterpart.
 Compare complete hashes before classifying copies as identical. Retain unique failure evidence,
 active task inputs, and recovery snapshots while they support a current requirement. Age alone
 does not establish that a file is stale. Check references before deleting a cited file.
+
+Run `python3 -m dev.tools.tmp_audit --plan tmp/cleanup-plan.json` to sort `tmp/` into the
+classes `active`, `media`, `cited`, `history`, and `stale`. The report shows the size of each
+class, its largest units, and the session scratchpads. The plan lists each stale unit whole
+when it keeps no path in it. For a history unit, it lists the files that nothing names, except
+the Markdown records at the unit's top level. A unit with a capture-like file, or with a
+repository copy that holds work that Git does not hold elsewhere, stays out of the plan. Each
+entry names its size, the copies that stay after its deletion, and the worktree records that
+apply removes with it.
+
+The plan keeps each script of a unit, the Markdown files beside it, and each path that these
+files name. It lists the other files. We keep this default until the code of our tasks moves to
+its owners. A unit that a kept script names stays out too. Add `--include-scripts` to plan the
+scripts too. Add `--keep PATH` to keep a path and each path in it.
+
+The command reads the names in tracked files, in the agent memory folder of the checkout, and
+in the records that the plan keeps. A Markdown copy or draft of a TODO or CHANGELOG file names
+nothing, because Git holds the tracked file. Add `--cite-dir` for each other folder of notes
+that names `tmp/` paths. Add `--include-scratchpads` to plan old session scratchpads too. Apply
+deletes only whole scratchpads, so one with a script stays out without `--include-scripts`. A
+scratchpad that a file names, that holds a `--keep` path, or that changed in the last
+`--min-age-days` days, stays out too. That age is 14 days by default and 7 days at least.
+
+The plan step prints the SHA-256 sum of the plan file. Read the plan and get our approval. Then
+run `python3 -m dev.tools.tmp_audit --apply tmp/cleanup-plan.json --approve SHA256` with that
+sum.
+
+Apply refuses a plan of another checkout, and takes the scratchpad root and the note folders
+from the plan. It checks each entry again just before it deletes it, and reads the names again
+each minute. A file in `tmp/` that changed after the plan names paths again, also inside the
+plan. Apply prints each result, and stops at the first check that fails or the first error. It
+also removes the Git record of each worktree that it deletes.

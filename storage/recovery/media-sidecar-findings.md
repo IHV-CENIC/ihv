@@ -13,7 +13,7 @@ To record a new finding, add a row with the finding, the path in backticks, and 
 finding is resolved, remove its row. The check reports rows whose finding it no longer sees.
 
 The first audit found these 11 on December 14.
-[Loss record](../../tmp/tasks/dev/pass6-followups-1213/mac/nextcloud-originals-1214.md)
+[Loss record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/e9b2efb4adfc/tmp/tasks/dev/pass6-followups-1213/mac/nextcloud-originals-1214.md)
 
 | Finding | Sidecar                                                                                            | Note                                                                  |
 | ------- | -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
@@ -33,7 +33,7 @@ The first audit found these 11 on December 14.
 
 On December 15 we listed the `ihv-cenic` bucket and found no copy of either photo. We moved and
 deleted nothing.
-[Raw output](../../tmp/tasks/dev/pass6-followups-1213/mac/nextcloud-originals-1214.log)
+[Raw output](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/e9b2efb4adfc/tmp/tasks/dev/pass6-followups-1213/mac/nextcloud-originals-1214.log)
 
 - A search of all current objects for `IMG_2701` and `od_photo-5630` found only the two `.xmp`
   sidecars.

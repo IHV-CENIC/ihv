@@ -8,6 +8,8 @@ ingestion/dagster/health/run_pod_health_cli.py
 ingestion/dagster/runtime_database_role.py
 ingestion/dagster/upload_watcher/scaling.py
 ingestion/odm/direct/big_sets_tick.py
+k8s/monitoring/admin_change_watch.py
+k8s/monitoring/image_parity.py
 k8s/nodes/cluster_node_exclusions.py
 k8s/nodes/live_drift.py
 k8s/runtime/k8s_service_account.py

@@ -1,9 +1,0 @@
-== at 02:38:02
-job.batch/thingsboard-timescaledb-walg-check-initial-1222 created
-job.batch/thingsboard-timescaledb-walg-check-initial-1222 condition met
-{"check": "slot", "ok": true, "detail": "slot ihv_walg_archive active=t wal_status=reserved"}
-{"check": "backup", "ok": true, "detail": "newest base_000000530000003B00000097 finished 2026-12-22T02:37:40.109000+00:00 age 24 s"}
-{"check": "wal-verify", "ok": true, "detail": "integrity OK timeline OK from base_000000530000003B00000097"}
-1/
-backup_name modified start_lsn finish_lsn is_permanent 
-base_000000530000003B00000097 2026-12-22T02:37:40Z 3B/97000028 3B/970661B0 false 

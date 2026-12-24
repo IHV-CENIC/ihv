@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { once } from "node:events";
 import { test } from "node:test";
@@ -77,9 +77,10 @@ test("allows comment writes only for real catalog keys", async (t) => {
 });
 
 test("comment persists across server restarts", async (t) => {
-  const directory = mkdtempSync(
-    fileURLToPath(new URL("../../tmp/.comments-test-", import.meta.url)),
-  );
+  // A fresh checkout has no tmp/, because Git tracks no file there.
+  const scratch = fileURLToPath(new URL("../../tmp/", import.meta.url));
+  mkdirSync(scratch, { recursive: true });
+  const directory = mkdtempSync(scratch + ".comments-test-");
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const database = directory + "/comments.sqlite";
   const first = createCommentServer(database, origin, modelExists);

@@ -10,6 +10,7 @@ from typing import Any
 import pytest
 
 from k8s.alerting import audit
+from k8s.alerting import slack_blocks
 from k8s.alerting import smtp
 from k8s.alerting import webhook
 from k8s.monitoring import prometheus_alert_digest as digest
@@ -152,7 +153,7 @@ def test_history_summary_counts_windows_minutes_and_firing_state() -> None:
 
 
 def test_render_uses_pacific_times_and_counts_critical_alerts() -> None:
-    """Write a clear subject, a still-firing marker, and the critical context line."""
+    """Keep one generic title, and put the window time and counts in the first line."""
     rows = digest.summarize_history(_history(), window=WINDOW, summaries=SUMMARIES)
     title, text = digest.render_digest(
         rows,
@@ -160,10 +161,10 @@ def test_render_uses_pacific_times_and_counts_critical_alerts() -> None:
         critical_now={"IHVWorkloadEvicted": 1, "IHVCronJobLastSuccessStale": 2},
     )
 
-    assert title == "Alert digest 07:00 PST: 3 warning alerts"
+    assert title == "Alert Digest"
     lines = text.splitlines()
     assert lines[:4] == [
-        "IHV warning alert digest",
+        "Alert digest 07:00 PST: 3 warning alerts",
         "Window: 2026-12-03 03:00 PST to 2026-12-03 07:00 PST",
         "Warning alert series: 3. Still firing: 1.",
         "Critical alerts firing now: 3 (IHVCronJobLastSuccessStale 2, IHVWorkloadEvicted 1).",
@@ -188,9 +189,116 @@ def test_render_reports_capped_window_and_unknown_critical_count() -> None:
     title, text = digest.render_digest(
         rows, window=digest.DigestWindow(WINDOW.start, WINDOW.end, True), critical_now=None
     )
-    assert title == "Alert digest 07:00 PST: 1 warning alert"
+    assert (title, text.splitlines()[0]) == (
+        "Alert Digest",
+        "Alert digest 07:00 PST: 1 warning alert",
+    )
     assert "Critical alerts firing now: unknown. The query failed." in text
     assert "The window is capped at 24 hours. Earlier alerts are not included." in text
+
+
+def _sections(blocks: tuple[dict[str, Any], ...]) -> list[str]:
+    return [block["text"]["text"] for block in blocks if block["type"] == "section"]
+
+
+def test_slack_digest_lists_each_alert_type_with_firing_ones_first() -> None:
+    """Give Slack a header, one context line, and one short section for each alert type."""
+    rows = digest.summarize_history(_history(), window=WINDOW, summaries=SUMMARIES)
+    blocks = digest.render_slack_digest(
+        rows,
+        window=WINDOW,
+        critical_now={"IHVWorkloadEvicted": 1, "IHVCronJobLastSuccessStale": 2},
+    )
+
+    assert [block["type"] for block in blocks[:4]] == [
+        "header",
+        "context",
+        "context",
+        "divider",
+    ]
+    assert blocks[0]["text"] == {
+        "type": "plain_text",
+        "text": "Alert Digest 07:00 PST: 3 warning alerts",
+    }
+    assert [element["text"] for element in blocks[1]["elements"]] == [
+        "Dec 3 03:00 to 07:00 PST",
+        "Still firing: *1*",
+        ":rotating_light: Critical now: *3* (IHVCronJobLastSuccessStale 2, "
+        "IHVWorkloadEvicted 1)",
+    ]
+    assert _sections(blocks) == [
+        "*IHV CronJob run failed*  ·  1  ·  `IHVCronJobRunFailed`\n"
+        "• :red_circle: `nrp-thingsboard/influxdb-watchdog`  since 03:09  (72 min, 2 windows)",
+        "*IHVPodCPUUnderutilized*  ·  1\n"
+        "• `ihv-cenic/map-postgis-0`  before 03:00 to 03:30  (30 min)",
+        "*Workload restarted*  ·  1  ·  `IHVWorkloadRestarted`\n"
+        "• `nrp-thingsboard/thingsboard-0`  03:59 to 04:10  (8 min)",
+    ]
+
+
+def _row(alertname: str, **changes: Any) -> digest.DigestRow:
+    values: dict[str, Any] = {
+        "alertname": alertname,
+        "namespace": "ihv-cenic",
+        "target": "cronjob=example",
+        "summary": "",
+        "first_start": _utc("2026-12-03T11:10:00"),
+        "last_end": _utc("2026-12-03T11:20:00"),
+        "started_before": False,
+        "still_firing": False,
+        "windows": 1,
+        "firing_minutes": 10,
+        "target_labels": (("cronjob", "example"),),
+    }
+    return digest.DigestRow(**{**values, **changes})
+
+
+def test_slack_digest_dates_other_days_escapes_markup_and_names_the_cap() -> None:
+    """Show dates once the window spans days, and keep label text from becoming markup."""
+    window = digest.DigestWindow(_utc("2026-12-02T15:00:00"), WINDOW.end, True)
+    row = _row(
+        "IHVPodOnExcludedNode",
+        summary="Pod <on> excluded & node",
+        first_start=_utc("2026-12-02T23:30:00"),
+        target_labels=(("node", "n1.example.edu"), ("pod", "a`b")),
+    )
+    blocks = digest.render_slack_digest([row], window=window, critical_now=None)
+
+    assert blocks[0]["text"]["text"] == "Alert Digest 07:00 PST: 1 warning alert"
+    assert [element["text"] for element in blocks[1]["elements"]] == [
+        "Dec 2 07:00 to Dec 3 07:00 PST",
+        "Still firing: *0*",
+        "Critical now: unknown, the query failed",
+        "Capped at 24 hours",
+    ]
+    assert _sections(blocks) == [
+        "*Pod &lt;on&gt; excluded &amp; node*  ·  1  ·  `IHVPodOnExcludedNode`\n"
+        "• `ihv-cenic` `node=n1.example.edu` `pod=a'b`  Dec 2 15:30 to 03:20  (10 min)"
+    ]
+
+
+def test_slack_digest_splits_a_long_type_and_keeps_the_block_limit() -> None:
+    """Continue a long section in the next one, and point to the email past 50 blocks."""
+    long_type = [
+        _row(
+            "IHVCronJobRunFailed", target_labels=(("cronjob", f"job-{index:03d}-" + "x" * 40),)
+        )
+        for index in range(80)
+    ]
+    blocks = digest.render_slack_digest(long_type, window=WINDOW, critical_now={})
+    sections = _sections(blocks)
+    assert len(sections) > 1
+    assert all(len(text) <= slack_blocks.SECTION_CHARACTERS for text in sections)
+    assert sum(text.count("\n• ") + text.startswith("• ") for text in sections) == 80
+
+    many_types = [_row(f"IHVAlert{index:02d}") for index in range(60)]
+    blocks = digest.render_slack_digest(many_types, window=WINDOW, critical_now={})
+    assert len(blocks) == slack_blocks.MAX_BLOCKS
+    assert blocks[-1] == {
+        "type": "context",
+        "elements": [{"type": "mrkdwn", "text": "15 more alert types are in the email."}],
+    }
+    assert all("group" not in block for block in blocks)
 
 
 class _Receiver:
@@ -230,7 +338,7 @@ def live(monkeypatch, tmp_path: Path) -> dict[str, Any]:
         "FAILURE_ALERT_AUDIT_URL": "https://audit.example.test/events",
         "FAILURE_ALERT_AUDIT_TOKEN": "audit-token",
         "SLACK_WEBHOOK_URL": "https://hooks.slack.com/services/test",
-        "ALERT_EMAIL_SUBJECT_PREFIX": "[IHV Prometheus]",
+        "ALERT_EMAIL_SUBJECT_PREFIX": "[IHV][Prometheus]",
         "SMTP_HOST": "smtp.example.test",
         "SMTP_PORT": "587",
         "SMTP_SECURITY": "none",
@@ -314,8 +422,9 @@ def test_digest_sends_one_email_and_one_slack_post_then_skips_a_rerun(live) -> N
 
     assert len(live["messages"]) == 1
     message = live["messages"][0]
-    assert message["Subject"] == "[IHV Prometheus] Alert digest 07:00 PST: 3 warning alerts"
+    assert message["Subject"] == "[WARNING][IHV][Prometheus] Alert Digest"
     body = message.get_content()
+    assert body.startswith("Alert digest 07:00 PST: 3 warning alerts\n")
     assert "1. IHVCronJobRunFailed in nrp-thingsboard" in body
     assert "Critical alerts firing now: 1 (IHVWorkloadEvicted 1)." in body
     assert [record["notificationKind"] for record in live["audits"]] == ["digest", "digest"]
@@ -325,8 +434,12 @@ def test_digest_sends_one_email_and_one_slack_post_then_skips_a_rerun(live) -> N
     ]
     assert len(live["slack"]) == 1
     slack = json.loads(live["slack"][0].data)
-    assert slack["text"].startswith(
-        "[IHV Prometheus] Alert digest 07:00 PST: 3 warning alerts"
+    assert slack["text"] == (
+        "[WARNING][IHV][Prometheus] Alert Digest\nAlert digest 07:00 PST: 3 warning alerts"
+    )
+    assert slack["blocks"][0]["text"]["text"] == "Alert Digest 07:00 PST: 3 warning alerts"
+    assert slack["blocks"][1]["elements"][2]["text"] == (
+        ":rotating_light: Critical now: *1* (IHVWorkloadEvicted 1)"
     )
     assert slack["mrkdwn"] is False
     assert _saved_state(live)[digest.STATE_KEY] == {
