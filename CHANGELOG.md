@@ -2,6 +2,11 @@
 
 ## 2026-12-23
 
+- `dev.tools.pipeline` waits for, traces, and reads the digests of mcp pipelines with
+  `--repo ../mcp`. The project comes from the origin of the checkout. A wait for mcp follows
+  its `web` and `api` pipelines, because a push there starts none, and needs `--image`. The
+  skills `land` and `rollout` name the option for an mcp publish.
+  [Record](tmp/tasks/dev/pipeline-mcp-1224/README.md)
 - `k8s.dev.health_snapshot` reads `ihv-cenic-coder` by default, beside `ihv-cenic` and
   `nrp-thingsboard`, so the alert audit covers IHV, mcp, and coder with no `--namespace`. The
   stopped Coder, a 0-replica StatefulSet and a 0-instance database, gives no finding.

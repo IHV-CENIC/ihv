@@ -1199,10 +1199,12 @@ done.
         commit. Until then, `land` checks them in place.
   - [ ] `k8s.jobs.derived_job`: read the manifest of a workload of `mcp` or `coder`.
   - [x] `k8s.dev.health_snapshot`: add `ihv-cenic-coder` to the default namespaces. Done: the
-        stopped Coder gives no finding, and a live run at 06:50 UTC on December 24 read the
+        stopped Coder gives no finding, and a live run at 06:44 UTC on December 24 read the
         namespace. [Record](tmp/tasks/dev/alert-audit-1224/README.md#coder-namespace)
-  - [ ] `dev.tools.pipeline`: wait for a pipeline of `mcp`, which starts from its Run pipeline
-        form.
+  - [x] `dev.tools.pipeline`: wait for a pipeline of `mcp`, which starts from its Run pipeline
+        form. Done: `--repo ../mcp` reads the project of the checkout, follows its `web` and
+        `api` pipelines, and runs Git there.
+        [Record](tmp/tasks/dev/pipeline-mcp-1224/README.md)
 
 ### Maintenance
 

@@ -1,4 +1,4 @@
-"""Wait for a GitLab pipeline of the IHV project, read a job trace, and print image digests.
+"""Wait for a GitLab pipeline of IHV or mcp, read a job trace, and print image digests.
 
 Run it from the repository root, ``wait`` in the background::
 
@@ -7,6 +7,13 @@ Run it from the repository root, ``wait`` in the background::
     python3 -m dev.tools.pipeline wait --pipeline ID [...]
     python3 -m dev.tools.pipeline trace --job ID [--tail N] [--grep REGEX]
     python3 -m dev.tools.pipeline digest --pipeline ID | --job ID
+
+Each command takes ``--repo PATH``, a checkout of another project, such as ``../mcp``. The
+project comes from the remote ``origin`` of that checkout, and Git runs there. Without
+``--repo`` the project is IHV. The mcp pipeline starts only from its Run pipeline form or the
+API, and it runs only publish jobs, so a wait for mcp follows its ``web`` and ``api`` pipelines
+and needs ``--image`` or ``--job``. When two runs hold the commit, the publish job is read
+in the older one, so follow a later run with ``--pipeline``.
 
 Each GitLab read is a ``glab api`` call, so the keychain login of ``glab`` holds the token and
 our code never sees it.
@@ -61,7 +68,6 @@ from urllib.parse import quote
 
 from common.io.redaction import redact
 
-PROJECT = quote("ihv-cenic1/ihv", safe="")
 CHECK_JOBS = ("lint", "build", "test", "titiler-cases")
 PUBLISH_JOB = "publish-review-image"
 REPORT_FOLDER = "image-review"
@@ -92,6 +98,59 @@ EXIT_STATUS: dict[Outcome, int] = {
 
 class GitLabError(RuntimeError):
     """A ``glab api`` call failed, or gave text that is not JSON."""
+
+
+@dataclass(frozen=True)
+class Project:
+    """A GitLab project, and the pipelines on ``main`` that run the jobs we judge.
+
+    Attributes:
+        path: The project path, such as ``ihv-cenic1/ihv``.
+        sources: The pipeline sources of those pipelines.
+        check_jobs: The jobs that ``wait`` judges when no ``--job`` names one.
+    """
+
+    path: str
+    sources: tuple[str, ...]
+    check_jobs: tuple[str, ...]
+
+    @property
+    def api(self) -> str:
+        """Return the API path prefix of the project."""
+
+        return f"projects/{quote(self.path, safe='')}"
+
+
+IHV = Project("ihv-cenic1/ihv", ("push",), CHECK_JOBS)
+# The mcp pipeline starts only from its Run pipeline form or the API, and runs publish jobs.
+MCP = Project("ihv-cenic1/mcp", ("web", "api"), ())
+PROJECTS = {project.path: project for project in (IHV, MCP)}
+# The last two path parts of an HTTPS or SSH remote URL, without ``.git``.
+REMOTE_PROJECT = re.compile(r"[:/]([^/:@]+/[^/:@]+?)(?:\.git)?/*$")
+
+
+def git_args(repo: str | None, *args: str) -> list[str]:
+    """Return a Git command, run in ``repo`` when one is given."""
+
+    return ["git", *(["-C", repo] if repo is not None else []), *args]
+
+
+def project_of(repo: str | None, *, run: Runner) -> Project:
+    """Return the project of a checkout from its remote ``origin``, IHV with no checkout.
+
+    Raises:
+        ValueError: If the remote names no project of ``PROJECTS``.
+    """
+
+    if repo is None:
+        return IHV
+    result = run(git_args(repo, "remote", "get-url", "origin"))
+    match = REMOTE_PROJECT.search(result.stdout.strip()) if result.returncode == 0 else None
+    found = match.group(1) if match else None
+    if found not in PROJECTS:
+        named = found or "no project"
+        raise ValueError(f"The origin of {repo} names {named}, not one of {sorted(PROJECTS)}.")
+    return PROJECTS[found]
 
 
 def run_command(args: Sequence[str]) -> subprocess.CompletedProcess[str]:
@@ -140,14 +199,14 @@ def clean_trace(text: str) -> str:
     return redact(TERMINAL_CODES.sub("", text))
 
 
-def job_trace(job_id: int, *, run: Runner) -> str:
+def job_trace(job_id: int, *, run: Runner, project: Project = IHV) -> str:
     """Return the clean trace of one job.
 
     Raises:
         GitLabError: If the trace cannot be read.
     """
 
-    return clean_trace(api_text(f"projects/{PROJECT}/jobs/{job_id}/trace", run=run))
+    return clean_trace(api_text(f"{project.api}/jobs/{job_id}/trace", run=run))
 
 
 def publish_job_name(image: str) -> str:
@@ -177,14 +236,16 @@ def worst(outcomes: Iterable[Outcome]) -> Outcome:
     return max(outcomes, key=EXIT_STATUS.__getitem__, default="succeeded")
 
 
-def resolve_commit(revision: str, *, run: Runner = run_command) -> str:
+def resolve_commit(
+    revision: str, *, run: Runner = run_command, repo: str | None = None
+) -> str:
     """Return the full commit ID of a revision of the local repository.
 
     Raises:
         ValueError: If the revision names no commit.
     """
 
-    result = run(["git", "rev-parse", "--verify", "--quiet", f"{revision}^{{commit}}"])
+    result = run(git_args(repo, "rev-parse", "--verify", "--quiet", f"{revision}^{{commit}}"))
     commit = result.stdout.strip()
     if result.returncode != 0 or not commit:
         raise ValueError(f"{revision} is not a commit of this repository.")
@@ -198,11 +259,13 @@ class Ancestry:
     Attributes:
         commit: Our full commit ID.
         run: Command runner for Git.
+        repo: The checkout that Git runs in, else the current folder.
         fetched_for: Unknown commits that a fetch was done for.
     """
 
     commit: str
     run: Runner = run_command
+    repo: str | None = None
     fetched_for: set[str] = field(default_factory=set)
 
     def holds(self, sha: str) -> bool:
@@ -210,31 +273,40 @@ class Ancestry:
 
         if sha == self.commit:
             return True
-        result = self.run(["git", "merge-base", "--is-ancestor", self.commit, sha])
+        result = self.run(git_args(self.repo, "merge-base", "--is-ancestor", self.commit, sha))
         if result.returncode == 128 and sha not in self.fetched_for:
             # A pipeline of another session's push can name a commit that we have not fetched.
             self.fetched_for.add(sha)
-            self.run(["git", "fetch", "-q", "origin"])
-            result = self.run(["git", "merge-base", "--is-ancestor", self.commit, sha])
+            self.run(git_args(self.repo, "fetch", "-q", "origin"))
+            result = self.run(
+                git_args(self.repo, "merge-base", "--is-ancestor", self.commit, sha)
+            )
         return result.returncode == 0
 
 
 def holding_pipelines(
-    ancestry: Ancestry, *, run: Runner = run_command
+    ancestry: Ancestry, *, run: Runner = run_command, project: Project = IHV
 ) -> list[dict[str, Any]]:
-    """Return the pipelines of pushes to ``main`` whose commit holds ours, newest first.
+    """Return the pipelines on ``main`` of the project's sources that hold ours, newest first.
 
     Raises:
         GitLabError: If the pipelines cannot be read.
     """
 
-    path = (
-        f"projects/{PROJECT}/pipelines?ref=main&source=push&order_by=id&sort=desc&per_page=20"
-    )
-    return [dict(row) for row in api_json(path, run=run) if ancestry.holds(str(row["sha"]))]
+    rows: list[dict[str, Any]] = []
+    for source in project.sources:
+        path = (
+            f"{project.api}/pipelines?ref=main&source={source}"
+            "&order_by=id&sort=desc&per_page=20"
+        )
+        rows += [dict(row) for row in api_json(path, run=run)]
+    rows.sort(key=lambda row: int(row["id"]), reverse=True)
+    return [row for row in rows if ancestry.holds(str(row["sha"]))]
 
 
-def pipeline_jobs(pipeline: int, *, run: Runner = run_command) -> list[dict[str, Any]]:
+def pipeline_jobs(
+    pipeline: int, *, run: Runner = run_command, project: Project = IHV
+) -> list[dict[str, Any]]:
     """Return the latest try of each job of a pipeline.
 
     One page holds the jobs of a pipeline: the matrix has 34 images, and there are four checks.
@@ -243,7 +315,7 @@ def pipeline_jobs(pipeline: int, *, run: Runner = run_command) -> list[dict[str,
         GitLabError: If the jobs cannot be read.
     """
 
-    path = f"projects/{PROJECT}/pipelines/{pipeline}/jobs?per_page=100"
+    path = f"{project.api}/pipelines/{pipeline}/jobs?per_page=100"
     return [dict(job) for job in api_json(path, run=run)]
 
 
@@ -259,6 +331,7 @@ class PipelineWait:
 
     Attributes:
         judged: Names of the jobs that decide the outcome.
+        project: The project of the pipelines.
         ancestry: Ancestry of our commit, for ``--commit``, else ``None``.
         pipeline: ID of the pipeline of the check jobs, when one holds the commit.
         home: ID of the pipeline of the publish jobs, when one holds the commit.
@@ -270,6 +343,7 @@ class PipelineWait:
     """
 
     judged: tuple[str, ...]
+    project: Project = IHV
     ancestry: Ancestry | None = None
     pipeline: int | None = None
     home: int | None = None
@@ -308,7 +382,8 @@ class PipelineWait:
             source = self.source_of(name)
             if source not in pages:
                 pages[source] = {
-                    str(job["name"]): job for job in pipeline_jobs(source, run=run)
+                    str(job["name"]): job
+                    for job in pipeline_jobs(source, run=run, project=self.project)
                 }
             job = pages[source].get(name)
             if job is None:
@@ -350,7 +425,7 @@ class PipelineWait:
         """
 
         assert self.ancestry is not None
-        holding = holding_pipelines(self.ancestry, run=run)
+        holding = holding_pipelines(self.ancestry, run=run, project=self.project)
         if not holding or int(holding[0]["id"]) == self.pipeline:
             return self.pipeline is not None and not moved_only
         newest = holding[0]
@@ -384,13 +459,15 @@ def wait(
         sleep(poll_seconds)
 
 
-def report_failure(job: dict[str, Any], save_dir: Path | None, *, run: Runner) -> None:
+def report_failure(
+    job: dict[str, Any], save_dir: Path | None, *, run: Runner, project: Project = IHV
+) -> None:
     """Print the last lines of the trace of a failed job, and save the whole trace."""
 
     name, job_id = str(job["name"]), int(job["id"])
     print(f"Job {job_id} ({name}) failed: {job.get('web_url', '')}")
     try:
-        trace = job_trace(job_id, run=run)
+        trace = job_trace(job_id, run=run, project=project)
     except GitLabError as error:
         print(f"Its trace cannot be read: {error}")
         return
@@ -402,7 +479,9 @@ def report_failure(job: dict[str, Any], save_dir: Path | None, *, run: Runner) -
     print("\n".join(trace.splitlines()[-TAIL_LINES:]))
 
 
-def digest_row(job: dict[str, Any], *, run: Runner) -> tuple[str, Outcome]:
+def digest_row(
+    job: dict[str, Any], *, run: Runner, project: Project = IHV
+) -> tuple[str, Outcome]:
     """Return the digest line of one publish job, and its outcome."""
 
     image = publish_job_image(str(job["name"])) or str(job["name"])
@@ -410,7 +489,7 @@ def digest_row(job: dict[str, Any], *, run: Runner) -> tuple[str, Outcome]:
     if status != "success":
         stopped: Outcome = "canceled" if status in STOPPED else "running"
         return f"{image} {status}", "failed" if status == "failed" else stopped
-    path = f"projects/{PROJECT}/jobs/{job['id']}/artifacts/{REPORT_FOLDER}/{image}.json"
+    path = f"{project.api}/jobs/{job['id']}/artifacts/{REPORT_FOLDER}/{image}.json"
     try:
         report = api_json(path, run=run)
     except GitLabError as error:
@@ -424,6 +503,7 @@ def digest_row(job: dict[str, Any], *, run: Runner) -> tuple[str, Outcome]:
 
 def run_wait(
     args: argparse.Namespace,
+    project: Project,
     *,
     run: Runner,
     clock: Callable[[], float],
@@ -432,16 +512,22 @@ def run_wait(
     """Run the ``wait`` command, and return its exit status."""
 
     images = tuple(publish_job_name(image) for image in args.image)
-    judged = tuple(args.job or CHECK_JOBS) + images
+    judged = tuple(args.job or project.check_jobs) + images
+    if not judged:
+        print(f"{project.path} has no check jobs: name a --job or --image.", file=sys.stderr)
+        return 2
     if args.commit is not None:
         try:
-            commit = resolve_commit(args.commit, run=run)
+            commit = resolve_commit(args.commit, run=run, repo=args.repo)
         except ValueError as error:
             print(error, file=sys.stderr)
             return 2
-        pipeline_wait = PipelineWait(judged, ancestry=Ancestry(commit, run=run))
+        ancestry = Ancestry(commit, run=run, repo=args.repo)
+        pipeline_wait = PipelineWait(judged, project, ancestry=ancestry)
     else:
-        pipeline_wait = PipelineWait(judged, pipeline=args.pipeline, home=args.pipeline)
+        pipeline_wait = PipelineWait(
+            judged, project, pipeline=args.pipeline, home=args.pipeline
+        )
     outcome = wait(
         pipeline_wait,
         timeout=args.timeout,
@@ -451,9 +537,11 @@ def run_wait(
         sleep=sleep,
     )
     if pipeline_wait.failed_job is not None:
-        report_failure(pipeline_wait.failed_job, args.save_dir, run=run)
+        report_failure(pipeline_wait.failed_job, args.save_dir, run=run, project=project)
     if outcome == "succeeded":
-        rows = [digest_row(pipeline_wait.jobs[name], run=run) for name in images]
+        rows = [
+            digest_row(pipeline_wait.jobs[name], run=run, project=project) for name in images
+        ]
         for line, _ in rows:
             print(line)
         outcome = worst(found for _, found in rows)
@@ -467,11 +555,11 @@ def run_wait(
     return EXIT_STATUS[outcome]
 
 
-def run_trace(args: argparse.Namespace, *, run: Runner) -> int:
+def run_trace(args: argparse.Namespace, project: Project, *, run: Runner) -> int:
     """Run the ``trace`` command, and return its exit status."""
 
     try:
-        trace = job_trace(args.job, run=run)
+        trace = job_trace(args.job, run=run, project=project)
     except GitLabError as error:
         print(error, file=sys.stderr)
         return EXIT_STATUS["unread"]
@@ -485,14 +573,14 @@ def run_trace(args: argparse.Namespace, *, run: Runner) -> int:
     return 0
 
 
-def run_digest(args: argparse.Namespace, *, run: Runner) -> int:
+def run_digest(args: argparse.Namespace, project: Project, *, run: Runner) -> int:
     """Run the ``digest`` command, and return its exit status."""
 
     try:
         if args.job is not None:
-            jobs = [dict(api_json(f"projects/{PROJECT}/jobs/{args.job}", run=run))]
+            jobs = [dict(api_json(f"{project.api}/jobs/{args.job}", run=run))]
         else:
-            jobs = pipeline_jobs(args.pipeline, run=run)
+            jobs = pipeline_jobs(args.pipeline, run=run, project=project)
     except GitLabError as error:
         print(error, file=sys.stderr)
         return EXIT_STATUS["unread"]
@@ -500,7 +588,7 @@ def run_digest(args: argparse.Namespace, *, run: Runner) -> int:
     if not publish:
         print("No publish job.")
         return EXIT_STATUS["failed"]
-    rows = [digest_row(job, run=run) for job in publish]
+    rows = [digest_row(job, run=run, project=project) for job in publish]
     for line, _ in rows:
         print(line)
     return EXIT_STATUS[worst(found for _, found in rows)]
@@ -512,8 +600,14 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         prog="python3 -m dev.tools.pipeline", description=__doc__.split("\n", 1)[0]
     )
+    common = argparse.ArgumentParser(add_help=False)
+    common.add_argument(
+        "--repo", help="checkout of mcp, such as ../mcp; the project comes from its origin"
+    )
     commands = parser.add_subparsers(dest="command", required=True)
-    wait_parser = commands.add_parser("wait", help="wait for the judged jobs of a pipeline")
+    wait_parser = commands.add_parser(
+        "wait", parents=[common], help="wait for the judged jobs of a pipeline"
+    )
     target = wait_parser.add_mutually_exclusive_group(required=True)
     target.add_argument("--commit", help="follow the pipelines on main that hold REV")
     target.add_argument("--pipeline", type=int, help="follow one pipeline")
@@ -530,11 +624,15 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
     wait_parser.add_argument(
         "--save-dir", type=Path, help="folder for the trace of a failed job"
     )
-    trace_parser = commands.add_parser("trace", help="print the trace of a job")
+    trace_parser = commands.add_parser(
+        "trace", parents=[common], help="print the trace of a job"
+    )
     trace_parser.add_argument("--job", type=int, required=True)
     trace_parser.add_argument("--tail", type=int, help="print only the last N lines")
     trace_parser.add_argument("--grep", type=re.compile, help="print only lines that match")
-    digest_parser = commands.add_parser("digest", help="print the image of each publish job")
+    digest_parser = commands.add_parser(
+        "digest", parents=[common], help="print the image of each publish job"
+    )
     source = digest_parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--pipeline", type=int)
     source.add_argument("--job", type=int)
@@ -551,11 +649,16 @@ def main(
     """Run one command, and return its exit status."""
 
     args = parse_args(sys.argv[1:] if argv is None else argv)
+    try:
+        project = project_of(args.repo, run=run)
+    except ValueError as error:
+        print(error, file=sys.stderr)
+        return 2
     if args.command == "wait":
-        return run_wait(args, run=run, clock=clock, sleep=sleep)
+        return run_wait(args, project, run=run, clock=clock, sleep=sleep)
     if args.command == "trace":
-        return run_trace(args, run=run)
-    return run_digest(args, run=run)
+        return run_trace(args, project, run=run)
+    return run_digest(args, project, run=run)
 
 
 if __name__ == "__main__":

@@ -25,8 +25,10 @@ pins none.
    the record names the image, each repository that pins it, and the approval class.
 2. **Publish.** Push with `-o ci.variable="REVIEW_IMAGE_FILTER=<review_key>"`, as step 5 of the
    skill `land` says. Wait with `python3 -m dev.tools.pipeline wait --commit HASH`, and read
-   REF with `python3 -m dev.tools.pipeline digest --pipeline N`. A publish changes no workload.
-   Done when REF is `NAME@sha256:<64 hex>` from the publish job.
+   REF with `python3 -m dev.tools.pipeline digest --pipeline N`. For an mcp image, start the
+   mcp pipeline on `main` from its Run pipeline form or the API with
+   `REVIEW_IMAGE_FILTER=<review_key>`, and give `wait` and `digest` the option `--repo ../mcp`.
+   A publish changes no workload. Done when REF is `NAME@sha256:<64 hex>` from the publish job.
 3. **Pin.** Run `python3 -m dev.tools.image_pins update REF --dry-run`, read each reference,
    then run it without `--dry-run` and land the commit. In mcp, replace the digest in its
    manifests and in `tests/test_failure_runtime_contracts.py`, run `make lint test`, and push.

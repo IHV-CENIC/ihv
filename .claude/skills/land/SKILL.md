@@ -71,9 +71,10 @@ condition:
   `mcp` checkout. `coder` has no `node_modules` or `.venv`, so give its `make lint test` the
   IHV tools: `PRETTIER=`, `MARKDOWNLINT=`, and `PYTHON=` with their paths in `../ihv`. A check
   in place also reads uncommitted edits, so first confirm that `git status` shows only ours.
-- **Push.** Push from that checkout. A push to `mcp` starts no pipeline: its publish job runs
-  from the Run pipeline form, as the skill `rollout` says. `coder` has no CI.
-- **Pipeline and Mac Studio.** Skip steps 6 and 7. The Mac Studio holds only the IHV clone.
+- **Push.** Push from that checkout. A push to `mcp` starts no pipeline, and `coder` has no CI.
+- **Pipeline and Mac Studio.** After an `mcp` publish that the skill `rollout` starts, run step
+  6 with `--repo ../mcp` and `--image <name>`. Skip step 6 otherwise. Skip step 7: the Mac
+  Studio holds only the IHV clone.
 
 ## Gotchas
 

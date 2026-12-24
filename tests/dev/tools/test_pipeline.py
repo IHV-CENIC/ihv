@@ -47,6 +47,7 @@ class FakeRunner:
         unknown: Commits that Git knows only after a fetch.
         lost: Commits that Git does not know, also after a fetch.
         revisions: Commit of each revision that ``git rev-parse`` knows.
+        remote: The URL of the remote ``origin``.
     """
 
     def __init__(self) -> None:
@@ -57,6 +58,7 @@ class FakeRunner:
         self.unknown: set[str] = set()
         self.lost: set[str] = set()
         self.revisions: dict[str, str] = {"HEAD": COMMIT}
+        self.remote = "https://gitlab.test/ihv-cenic1/ihv.git"
 
     def __call__(self, args: Sequence[str]) -> subprocess.CompletedProcess[str]:
         """Answer one command."""
@@ -72,6 +74,10 @@ class FakeRunner:
                 return subprocess.CompletedProcess(words, 1, "", answer.stderr)
             text = answer if isinstance(answer, str) else json.dumps(answer)
             return subprocess.CompletedProcess(words, 0, text, "")
+        if words[:2] == ["git", "-C"]:
+            words = ["git", *words[3:]]
+        if words[1:3] == ["remote", "get-url"]:
+            return subprocess.CompletedProcess(words, 0, self.remote + "\n", "")
         if words[1] == "rev-parse":
             commit = self.revisions.get(words[-1].removesuffix("^{commit}"), "")
             return subprocess.CompletedProcess(words, 0 if commit else 1, commit, "")
@@ -717,3 +723,100 @@ def test_the_failure_report_says_when_the_trace_cannot_be_read(
 
     assert "Its trace cannot be read: glab api" in capsys.readouterr().out
     assert not (tmp_path / "t").exists()
+
+
+MCP = "projects/ihv-cenic1%2Fmcp"
+
+
+def mcp_pipelines_path(source: str) -> str:
+    """Return the API path of the list of mcp pipelines on ``main`` from one source."""
+
+    return f"{MCP}/pipelines?ref=main&source={source}&order_by=id&sort=desc&per_page=20"
+
+
+def mcp_runner() -> FakeRunner:
+    """Return a runner whose ``--repo`` checkout is a clone of mcp."""
+
+    runner = FakeRunner()
+    runner.remote = "https://gitlab.test/ihv-cenic1/mcp.git"
+    return runner
+
+
+def test_wait_with_repo_follows_the_web_and_api_pipelines_of_mcp(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """mcp runs from its form or the API: the wait merges both sources, newest first.
+
+    The newest holding pipeline comes from ``api``, and the publish job stays in the oldest,
+    from ``web``. Git runs in the mcp checkout.
+    """
+
+    runner = mcp_runner()
+    runner.answers[mcp_pipelines_path("web")] = [[{"id": 29, "sha": COMMIT}]]
+    runner.answers[mcp_pipelines_path("api")] = [
+        [{"id": 31, "sha": COMMIT}, {"id": 30, "sha": OTHER}]
+    ]
+    runner.answers[f"{MCP}/pipelines/29/jobs?per_page=100"] = [
+        [publish_job(5, "mcp-gpu", "running")],
+        [publish_job(5, "mcp-gpu")],
+    ]
+    runner.answers[f"{MCP}/pipelines/31/jobs?per_page=100"] = [[]]
+    runner.answers[f"{MCP}/jobs/5/artifacts/image-review/mcp-gpu.json"] = [
+        {"status": "published", "immutable_image": IMAGE}
+    ]
+    runner.holds.discard(OTHER)
+
+    status, _ = launch(
+        runner, "wait", "--repo", "../mcp", "--commit", "HEAD", "--image", "mcp-gpu"
+    )
+
+    out = capsys.readouterr().out
+    assert status == 0
+    assert "pipeline 31 holds the commit" in out
+    assert "pipeline 29 publish-review-image: [mcp-gpu]: success" in out
+    assert f"mcp-gpu published {IMAGE}" in out
+    git = [call for call in runner.calls if call[0] == "git"]
+    assert git and all(call[1:3] == ["-C", "../mcp"] for call in git)
+
+
+def test_wait_for_mcp_needs_a_judged_job(capsys: pytest.CaptureFixture[str]) -> None:
+    """mcp has no check jobs, so a wait with no ``--job`` or ``--image`` is a usage error."""
+
+    status, _ = launch(mcp_runner(), "wait", "--repo", "../mcp", "--commit", "HEAD")
+
+    assert status == 2
+    assert "--job or --image" in capsys.readouterr().err
+
+
+def test_repo_of_an_unknown_project_is_a_usage_error(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """A checkout whose origin is not a project of the table gives 2 and reads no GitLab."""
+
+    runner = FakeRunner()
+    runner.remote = "git@gitlab.test:someone/else.git"
+
+    status, _ = launch(runner, "digest", "--repo", "../else", "--pipeline", "4")
+
+    assert status == 2
+    assert "someone/else" in capsys.readouterr().err
+    assert not [call for call in runner.calls if call[0] == "glab"]
+
+
+def test_digest_and_trace_with_repo_read_that_project(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """``--repo`` moves each job, trace, and artifact read to the project of the checkout."""
+
+    runner = mcp_runner()
+    runner.answers[f"{MCP}/pipelines/40/jobs?per_page=100"] = [[publish_job(6, "mcp")]]
+    runner.answers[f"{MCP}/jobs/6/artifacts/image-review/mcp.json"] = [
+        {"status": "reused", "immutable_image": IMAGE}
+    ]
+    runner.answers[f"{MCP}/jobs/6/trace"] = ["built mcp\n"]
+
+    digest_status, _ = launch(runner, "digest", "--repo", "../mcp", "--pipeline", "40")
+    trace_status, _ = launch(runner, "trace", "--repo", "../mcp", "--job", "6")
+
+    assert (digest_status, trace_status) == (0, 0)
+    assert capsys.readouterr().out == f"mcp reused {IMAGE}\nbuilt mcp\n"
