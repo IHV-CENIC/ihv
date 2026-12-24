@@ -33,6 +33,7 @@ import argparse
 from collections.abc import Iterable
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+import socket
 import ssl
 import sys
 import tempfile
@@ -75,13 +76,20 @@ class _Store(BundleStore, Protocol):
 
 
 def _is_transient(error: BaseException) -> bool:
-    """Return whether a later attempt can pass: a time-out, a lost link, or a busy server."""
+    """Return whether a later attempt can pass: a time-out, a lost link, or a busy server.
+
+    A resolver that gives no answer in time (``EAI_AGAIN``) is a time-out too. A name that does
+    not resolve is not.
+    """
     if isinstance(error, KubernetesApiError):
         return error.status_code in _BUSY_STATUS
     if isinstance(error, urllib.error.HTTPError):
         return error.code in _BUSY_STATUS
     if isinstance(error, urllib.error.URLError):
-        return isinstance(error.reason, _TRANSIENT_FAULTS)
+        reason = error.reason
+        if isinstance(reason, socket.gaierror):
+            return reason.errno == socket.EAI_AGAIN
+        return isinstance(reason, _TRANSIENT_FAULTS)
     return isinstance(error, _TRANSIENT_FAULTS)
 
 

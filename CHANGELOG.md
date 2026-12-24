@@ -2,6 +2,10 @@
 
 ## 2026-12-23
 
+- The failed-Job archive gives a Job one more attempt when the DNS resolver gives no answer in
+  time (`EAI_AGAIN`). At 02:35 UTC on December 24, `[Errno -3] Try again` failed a run of
+  `ihv-failed-job-archive` with no second attempt. A name that does not resolve still fails at
+  once. [archive_failed_jobs.py](k8s/failure_logging/archive_failed_jobs.py)
 - `python3 -m k8s.dev.health_snapshot --out FOLDER` reads our alerts, Pods, workloads,
   CronJobs, failed Jobs, endpoints, databases, Kafka partitions, and watchdog heartbeats. Each
   section writes JSON, and `summary.md` lists the findings. Each failed Job keeps its Job,

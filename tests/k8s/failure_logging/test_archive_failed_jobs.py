@@ -526,6 +526,11 @@ TRANSIENT_ERRORS = [
         id="reset",
     ),
     pytest.param(ssl.SSLEOFError(8, "EOF occurred in violation of protocol"), id="tls-eof"),
+    # The resolver gave no answer in time, as at 02:35 UTC on December 24.
+    pytest.param(
+        urllib.error.URLError(socket.gaierror(socket.EAI_AGAIN, "Try again")),
+        id="dns-try-again",
+    ),
     pytest.param(
         KubernetesApiError("GET", "/api/v1/events", 500, "etcdserver: request timed out"),
         id="api-500",
