@@ -21,6 +21,7 @@ from ingestion.storage.media_storage_paths import (
     odm_output_key,
     published_set_prefix,
 )
+from ingestion.odm.image import panel_factors
 from ingestion.odm.direct.batch_process_job import build_direct_odm_job
 from ingestion.odm.direct.batch_job_support import (
     DIRECT_ODM_SCRATCH_CLAIM,
@@ -395,6 +396,7 @@ def _upload_result_script(workdir: str, output: str, checkpoint: str) -> str:
         ODM_ORTHOPHOTO_PATH,
         ODM_STATS_PATH,
         "odm_geometry_guard.json",
+        panel_factors.FACTORS_NAME,
         SOURCE_SELECTION_REPORT,
         "odm-input-family-review.json",
         "odm-orientation-review.json",

@@ -19,7 +19,8 @@ The rule, per flight:
 So a Big 2 route capture over a home block stays, and a launch or landing shot does not. A
 survey line of H5 that crosses a corner of H4 keeps its captures in H5 and loses those in H4.
 A set with no known mapped area loses all such captures. ``odm-home-shot-review.json`` names
-each home shot with its reasons and facts.
+each home shot with its reasons and facts, and the first and last capture of each flight. The
+reflectance step of ``ingestion/odm/image/panel_factors.py`` reads both.
 """
 
 from __future__ import annotations
@@ -321,6 +322,7 @@ def review_photo_list(
     home_blocks = payload["home_blocks"]
     mapped = payload["mapped_area"]
     captures = captures_from_photos(photos)
+    flights = split_flights(captures)
     shots = find_home_shots(captures, home_blocks=home_blocks, mapped_area=mapped["polygons"])
     excluded = {name for shot in shots for name in shot["images"]}
     kept = [photo for photo in photos if str(photo.get("filename")) not in excluded]
@@ -339,7 +341,16 @@ def review_photo_list(
         "mapped_polygons_near_home": len(mapped["polygons"]),
         "photos": len(photos),
         "captures": len(captures),
-        "flights": len(split_flights(captures)),
+        "flights": len(flights),
+        "flight_ranges": [
+            {
+                "flight": index,
+                "first": flight[0].stem,
+                "last": flight[-1].stem,
+                "captures": len(flight),
+            }
+            for index, flight in enumerate(flights)
+        ],
         "photos_without_capture_name": len(photos) - sum(len(c.images) for c in captures),
         "home_shot_count": len(shots),
         "excluded_image_count": len(excluded),

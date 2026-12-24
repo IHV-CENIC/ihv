@@ -4,7 +4,9 @@ The direct processor-Job owner supplies entry metadata and resource reservations
 owns the standard full-workspace ODM invocation and dispatches explicitly selected orthophoto
 recovery strategies to :mod:`ingestion.odm.direct.orthophoto_recovery`. On prepared metadata,
 the standard script leaves the home shots out of the verified photo list after the source
-checks, with the step of :mod:`ingestion.odm.direct.home_shot_step`.
+checks, with the step of :mod:`ingestion.odm.direct.home_shot_step`. A multispectral script
+then measures our panel in those home shots and gives each photo the reflectance factor of its
+flight, with the step of :mod:`ingestion.odm.direct.reflectance_step`.
 """
 
 # ruff: noqa: E501
@@ -16,7 +18,12 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
-from ingestion.odm.direct import home_shot_step, orthophoto_recovery, pose_recipe
+from ingestion.odm.direct import (
+    home_shot_step,
+    orthophoto_recovery,
+    pose_recipe,
+    reflectance_step,
+)
 from ingestion.odm.direct.batch_profiles import DirectOdmResourceProfile
 from ingestion.odm.direct.gdal_preflight import gdal_tool_preflight
 from ingestion.odm.direct.source_selection import (
@@ -76,6 +83,9 @@ def build_process_script(
                 home_shots=(
                     home_shot_step.exclusion_script(entry, workdir) if require_metadata else ""
                 ),
+                reflectance=reflectance_step.reflectance_applies(
+                    entry, require_metadata=require_metadata
+                ),
             )
         )
     return selection_guard + orthophoto_recovery.build_recovery_process_script(
@@ -95,6 +105,7 @@ def _standard_process_script(
     require_metadata: bool,
     recipe: str | None = None,
     home_shots: str = "",
+    reflectance: bool = False,
 ) -> str:
     """Build the normal full-workspace ODM invocation.
 
@@ -105,6 +116,7 @@ def _standard_process_script(
         profile: CPU and GDAL-cache limits for the processor.
         recipe: Pose recipe mode, ``auto`` or ``on``, or None for the incremental path.
         home_shots: Bash step that leaves the home shots out of the verified photo list.
+        reflectance: Whether ODM gives each photo the panel factor of its flight.
 
     Returns:
         Bash script that preflights GDAL, patches bounded upstream behavior, and runs ODM.
@@ -139,6 +151,12 @@ def _standard_process_script(
                 + guarded_process
                 + pose_recipe.sparse_unchanged(workdir)
             )
+    if reflectance:
+        guarded_process = (
+            reflectance_step.factor_script(workdir)
+            + guarded_process
+            + reflectance_step.stamp_check(workdir)
+        )
     return (
         "set -euo pipefail\n"
         + gdal_tool_preflight()

@@ -15,3 +15,13 @@ RUN python3 /tmp/ihv-odm/patch_odm.py / \
     && python3 /opt/ihv-odm/pose_gate.py --help > /dev/null \
     && python3 -c 'import sys; sys.path.insert(0, "/opt/ihv-odm"); import heading_offset' \
     && rm -rf /tmp/ihv-odm
+
+# Our panel factor of each flight, on each photo after ODM's camera calibration. The
+# processor writes the factor file with /opt/ihv-odm/panel_factors.py before ODM runs.
+COPY ingestion/odm/image/ihv_reflectance.py /code/opendm/ihv_reflectance.py
+COPY ingestion/odm/image/panel_factors.py /opt/ihv-odm/
+COPY ingestion/odm/image/patch_reflectance.py ingestion/odm/image/reflectance_selftest.py /tmp/ihv-reflectance/
+
+RUN python3 /tmp/ihv-reflectance/patch_reflectance.py / \
+    && cd /code && python3 /tmp/ihv-reflectance/reflectance_selftest.py \
+    && rm -rf /tmp/ihv-reflectance

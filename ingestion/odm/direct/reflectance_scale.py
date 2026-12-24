@@ -1,0 +1,513 @@
+"""Scale a published single-flight multispectral map to reflectance with its panel factors.
+
+New ODM runs give each photo the factor of its flight, see
+:mod:`ingestion.odm.direct.reflectance_step`. This module serves the maps that we published
+before that step. The factors of a map of one flight scale each band of its published COG, as
+a per-photo factor of one flight scales the whole map. A map of several flights needs a rerun,
+so the module refuses it. The factors come from :mod:`ingestion.odm.direct.reflectance_table`:
+the survey flight of the map, else the survey medians.
+
+Run it in the map Dagster image, where S3 and the catalog are available::
+
+    python -m ingestion.odm.direct.reflectance_scale plan DATASET_ID [DATASET_ID ...]
+    python -m ingestion.odm.direct.reflectance_scale scale DATASET_ID --workdir DIR
+    python -m ingestion.odm.direct.reflectance_scale register DATASET_ID
+
+``plan`` reads only. It loads the catalog record and the ``images.json`` of the map's ODM
+output, refuses a map of several flights, a map that is not a multispectral orthomosaic, and a
+map with factors already, and prints the factors and the new keys. ``scale`` writes the new
+COG ``odm_orthophoto.reflectance.cog.tif`` and its receipt beside the old COG. It refuses a key
+that exists, so it never overwrites an object, and it never deletes one. ``register`` points
+the catalog record and its STAC item at the new COG and records the factors under
+``processing_metadata.reflectance_calibration``, with the old COG as ``unscaled_storage_uri``.
+
+The scale reads and writes 512-pixel windows, so 1 to 2 CPU and 2 GiB serve any map. Its
+disk holds the old COG and the new one. A Job copies the Dagster webserver Deployment, which
+has the S3 keys and the catalog settings::
+
+    python -m k8s.jobs.derived_job run \\
+        --manifest ingestion/deploy/dagster/k8s/dagster.yaml --kind Deployment \\
+        --name map-dagster-webserver --job-name reflectance-scale-NAME --out FOLDER \\
+        --command 'webserver=["python","-m","ingestion.odm.direct.reflectance_scale",
+        "scale","DATASET_ID","--workdir","/tmp/reflectance-scale"]' \\
+        --resources webserver=2,2Gi --quiet
+"""
+
+from __future__ import annotations
+
+import argparse
+import copy
+import datetime
+import hashlib
+import json
+import math
+import os
+import sys
+from collections.abc import Callable, Mapping, Sequence
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from typing import Any
+
+import numpy as np
+import rasterio  # type: ignore[import-untyped]
+from rasterio.enums import ColorInterp  # type: ignore[import-untyped]
+from rasterio.shutil import copy as copy_raster  # type: ignore[import-untyped]
+
+from common.s3.uri import parse_s3_uri
+from ingestion.odm.direct import reflectance_table
+from ingestion.odm.image import panel_factors
+from ingestion.storage.media_storage_paths import odm_output_key
+
+SCALED_NAME = "odm_orthophoto.reflectance.cog.tif"
+RECEIPT_NAME = "odm_orthophoto.reflectance.json"
+METADATA_KEY = "reflectance_calibration"
+MODALITY = "multispectral_orthomosaic"
+BAND_ALIASES = {
+    "red": "R",
+    "r": "R",
+    "green": "G",
+    "g": "G",
+    "nir": "NIR",
+    "rededge": "RE",
+    "re": "RE",
+}
+_BLOCK = 512
+_SAMPLE_SIDE = 1024
+
+
+def band_map(descriptions: Sequence[str | None], colorinterp: Sequence[Any]) -> dict[int, str]:
+    """Return the band of each data band of a COG, by its 1-based index.
+
+    Args:
+        descriptions: Band descriptions of the COG, which ODM sets to the band names.
+        colorinterp: Colour interpretation of each band. The alpha band has no factor.
+
+    Returns:
+        The band name of each data band.
+
+    Raises:
+        ValueError: If a data band has no known name, or a band of the four is not there once.
+    """
+
+    bands: dict[int, str] = {}
+    for index, (description, color) in enumerate(zip(descriptions, colorinterp), start=1):
+        if color == ColorInterp.alpha:
+            continue
+        name = BAND_ALIASES.get(str(description or "").strip().lower().replace(" ", ""))
+        if name is None:
+            raise ValueError(f"band {index} has no known band name: {description!r}")
+        bands[index] = name
+    if sorted(bands.values()) != sorted(panel_factors.BANDS):
+        raise ValueError(f"the COG bands are {sorted(bands.values())}, not G, R, RE, and NIR")
+    return bands
+
+
+def scale_cog(
+    source: Path, output: Path, factors: Mapping[str, float], *, source_uri: str | None = None
+) -> dict[str, Any]:
+    """Write a new COG whose bands are the source bands times their factors, clipped to 1.
+
+    The new COG keeps the grid, the alpha band, the band descriptions, and the nodata value of
+    the source. A pixel scales where the alpha band is above 0 and the value is not nodata, as
+    ODM clips a scaled photo to 1.
+
+    Args:
+        source: Published COG on local disk.
+        output: New COG path. An existing path is refused.
+        factors: Factor of each band.
+        source_uri: Location of the source to record in the tags of the new COG.
+
+    Returns:
+        The bands, the factors, the count of valid and clipped pixels of each band, and the
+        median of each band before and after on a sample of the valid pixels.
+
+    Raises:
+        FileExistsError: If the output exists.
+        ValueError: If the source is not a float COG with the four bands.
+    """
+
+    if output.exists():
+        raise FileExistsError(output)
+    with rasterio.open(source) as src:
+        if not all(np.issubdtype(np.dtype(kind), np.floating) for kind in src.dtypes):
+            raise ValueError(f"{source.name} is not a float reflectance COG: {src.dtypes}")
+        bands = band_map(src.descriptions, src.colorinterp)
+        alpha = next(
+            (i for i, c in enumerate(src.colorinterp, start=1) if c == ColorInterp.alpha), None
+        )
+        nodata = src.nodata
+        profile = src.profile.copy()
+        profile.update(
+            driver="GTiff",
+            tiled=True,
+            blockxsize=_BLOCK,
+            blockysize=_BLOCK,
+            compress="deflate",
+            predictor=3,
+            BIGTIFF="YES",
+        )
+        valid = {name: 0 for name in bands.values()}
+        clipped = {name: 0 for name in bands.values()}
+        with TemporaryDirectory(prefix="reflectance-scale-", dir=output.parent) as temp:
+            intermediate = Path(temp) / "scaled.tif"
+            candidate = Path(temp) / "scaled.cog.tif"
+            with rasterio.open(intermediate, "w", **profile) as target:
+                target.colorinterp = src.colorinterp
+                target.descriptions = src.descriptions
+                target.update_tags(**src.tags())
+                for _, window in target.block_windows(1):
+                    pixels = src.read(window=window)
+                    mask = _valid_mask(pixels, alpha, nodata)
+                    for index, name in bands.items():
+                        band = pixels[index - 1]
+                        scaled = band[mask].astype("float64") * float(factors[name])
+                        valid[name] += int(mask.sum())
+                        clipped[name] += int((scaled > 1.0).sum())
+                        band[mask] = np.minimum(scaled, 1.0).astype(band.dtype)
+                    target.write(pixels, window=window)
+                target.update_tags(
+                    IHV_REFLECTANCE_FACTORS=json.dumps(dict(factors), sort_keys=True),
+                    IHV_REFLECTANCE_SOURCE=source_uri or source.name,
+                )
+            copy_raster(
+                intermediate,
+                candidate,
+                driver="COG",
+                BLOCKSIZE=_BLOCK,
+                COMPRESS="DEFLATE",
+                PREDICTOR="YES",
+                RESAMPLING="AVERAGE",
+                BIGTIFF="YES",
+            )
+            _check_copy(src, candidate)
+            os.link(candidate, output)
+    before = band_medians(source)
+    after = band_medians(output)
+    return {
+        "bands": {str(index): name for index, name in bands.items()},
+        "factors": dict(factors),
+        "valid_pixels": valid,
+        "clipped_pixels": clipped,
+        "medians_before": before,
+        "medians_after": after,
+        "median_ratios": {
+            name: (round(after[name] / before[name], 4) if before[name] else None)
+            for name in before
+        },
+    }
+
+
+def _valid_mask(pixels: np.ndarray, alpha: int | None, nodata: float | None) -> np.ndarray:
+    """Return the pixels of a window that hold data."""
+
+    mask = np.ones(pixels.shape[1:], dtype=bool)
+    if alpha is not None:
+        mask &= pixels[alpha - 1] > 0
+    for index in range(pixels.shape[0]):
+        if index + 1 == alpha:
+            continue
+        mask &= np.isfinite(pixels[index])
+        if nodata is not None and not math.isnan(nodata):
+            mask &= pixels[index] != nodata
+    return mask
+
+
+def _alpha_bands(colorinterp: Sequence[Any]) -> list[int]:
+    """Return the 1-based indexes of the alpha bands.
+
+    GeoTIFF keeps a grey or a colour interpretation of a data band only for some band layouts,
+    so a copy compares the alpha bands alone.
+    """
+
+    return [
+        index for index, color in enumerate(colorinterp, start=1) if color == ColorInterp.alpha
+    ]
+
+
+def _check_copy(source: Any, candidate: Path) -> None:
+    """Refuse a new COG that lost the grid or the band semantics of the source."""
+
+    with rasterio.open(candidate) as result:
+        if (
+            result.width != source.width
+            or result.height != source.height
+            or result.count != source.count
+            or result.crs != source.crs
+            or result.transform != source.transform
+            or _alpha_bands(result.colorinterp) != _alpha_bands(source.colorinterp)
+            or result.descriptions != source.descriptions
+            or result.nodata != source.nodata
+            or result.tags(ns="IMAGE_STRUCTURE").get("LAYOUT") != "COG"
+        ):
+            raise ValueError(
+                "the scaled COG lost the grid or the band semantics of the source"
+            )
+
+
+def band_medians(path: Path) -> dict[str, float]:
+    """Return the median of each band over the valid pixels of a decimated read."""
+
+    with rasterio.open(path) as src:
+        bands = band_map(src.descriptions, src.colorinterp)
+        alpha = next(
+            (i for i, c in enumerate(src.colorinterp, start=1) if c == ColorInterp.alpha), None
+        )
+        scale = max(1.0, max(src.width, src.height) / _SAMPLE_SIDE)
+        shape = (
+            src.count,
+            max(1, round(src.height / scale)),
+            max(1, round(src.width / scale)),
+        )
+        pixels = src.read(out_shape=shape, resampling=rasterio.enums.Resampling.nearest)
+        mask = _valid_mask(pixels, alpha, src.nodata)
+        return {
+            name: (float(np.median(pixels[index - 1][mask])) if mask.any() else 0.0)
+            for index, name in bands.items()
+        }
+
+
+def plan_map(
+    record: Mapping[str, Any],
+    photos: Sequence[Mapping[str, Any]] | None,
+    *,
+    factor_file_exists: bool,
+    survey: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Return the scale plan of one published map, or raise why it cannot scale.
+
+    Args:
+        record: Catalog record of the map.
+        photos: ``images.json`` of the map's ODM output, or None when it is missing.
+        factor_file_exists: Whether the ODM output holds a reflectance factor file.
+        survey: Panel survey, by default the tracked one.
+
+    Returns:
+        The dataset, the old and new keys and URLs, the factors, and the flight match.
+
+    Raises:
+        ValueError: If the map is not a multispectral orthomosaic, has factors already, has no
+            photo list, or holds several flights.
+    """
+
+    dataset_id = str(record["dataset_id"])
+    if record.get("modality") != MODALITY:
+        raise ValueError(f"{dataset_id} is not a {MODALITY}")
+    processing = record.get("processing_metadata") or {}
+    if factor_file_exists or METADATA_KEY in processing:
+        raise ValueError(f"{dataset_id} has reflectance factors already")
+    if photos is None:
+        raise ValueError(f"{dataset_id} has no images.json in its ODM output")
+    flights = reflectance_table.survey_flights(survey or reflectance_table.load_survey())
+    flight, match = reflectance_table.match_flight(photos, flights)
+    chosen = flight or reflectance_table.median_flight()
+    storage = str(record["storage_uri"])
+    public = str(record.get("public_asset_uri") or "")
+    bucket, key = parse_s3_uri(storage)
+    folder = key.rsplit("/", 1)[0]
+    return {
+        "dataset_id": dataset_id,
+        "bucket": bucket,
+        "source_key": key,
+        "scaled_key": f"{folder}/{SCALED_NAME}",
+        "receipt_key": f"{folder}/{RECEIPT_NAME}",
+        "unscaled_storage_uri": storage,
+        "unscaled_public_asset_uri": public or None,
+        "storage_uri": f"s3://{bucket}/{folder}/{SCALED_NAME}",
+        "public_asset_uri": (public.rsplit("/", 1)[0] + "/" + SCALED_NAME) if public else None,
+        "flight": chosen["flight"],
+        "match": match,
+        "method": chosen["method"],
+        "factors": chosen["factors"],
+        "band_methods": chosen["band_methods"],
+        "panel_shots": chosen["panel_shots"],
+        "spread": chosen["spread"],
+    }
+
+
+def calibrated_record(record: Mapping[str, Any], receipt: Mapping[str, Any]) -> dict[str, Any]:
+    """Return the catalog record that points at the scaled COG and records its factors."""
+
+    updated = copy.deepcopy(dict(record))
+    if updated["storage_uri"] != receipt["unscaled_storage_uri"]:
+        raise ValueError("the receipt belongs to another COG of the record")
+    processing = dict(updated.get("processing_metadata") or {})
+    if METADATA_KEY in processing:
+        raise ValueError(f"{updated['dataset_id']} has reflectance factors already")
+    processing[METADATA_KEY] = {
+        "values": "reflectance",
+        "method": "post_odm_band_scale",
+        "flight_method": receipt["method"],
+        "flight": receipt["flight"],
+        "match": receipt["match"],
+        "factors": receipt["factors"],
+        "band_methods": receipt["band_methods"],
+        "panel_shots": receipt["panel_shots"],
+        "panel": panel_factors.PANEL["name"],
+        "panel_reflectance": dict(panel_factors.REFLECTANCE),
+        "receipt_uri": f"s3://{receipt['bucket']}/{receipt['receipt_key']}",
+        "unscaled_storage_uri": receipt["unscaled_storage_uri"],
+        "unscaled_public_asset_uri": receipt["unscaled_public_asset_uri"],
+        "scaled_at": receipt["scaled_at"],
+    }
+    updated["processing_metadata"] = processing
+    updated["storage_uri"] = receipt["storage_uri"]
+    if receipt["public_asset_uri"]:
+        updated["public_asset_uri"] = receipt["public_asset_uri"]
+    updated["updated_at"] = receipt["scaled_at"]
+    return updated
+
+
+def _now() -> str:
+    """Return the current UTC time in the catalog format."""
+
+    return datetime.datetime.now(datetime.UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _sha256(path: Path) -> str:
+    """Return the SHA-256 of a file."""
+
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(8 * 1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+class _Runtime:
+    """The S3 client and the catalog store of the Dagster image."""
+
+    def __init__(self) -> None:
+        from ingestion.catalog.live.catalog import LiveCatalogStore
+        from ingestion.storage.s3_clients import DEFAULT_PROFILE, s3_client
+
+        self.s3 = s3_client(DEFAULT_PROFILE)
+        self.store = LiveCatalogStore.from_env()
+
+    def record(self, dataset_id: str) -> dict[str, Any]:
+        """Return the saved catalog record of a dataset."""
+
+        return dict(self.store.dataset_queries.load(dataset_id).to_dict())
+
+    def exists(self, bucket: str, key: str) -> bool:
+        """Return whether an object exists, and raise on any error but not found."""
+
+        from botocore.exceptions import ClientError
+
+        try:
+            self.s3.head_object(Bucket=bucket, Key=key)
+        except ClientError as error:
+            if error.response.get("Error", {}).get("Code") in {"404", "NoSuchKey", "NotFound"}:
+                return False
+            raise
+        return True
+
+    def read_json(self, bucket: str, key: str) -> Any:
+        """Return a JSON object of S3, or None when it does not exist."""
+
+        if not self.exists(bucket, key):
+            return None
+        return json.loads(self.s3.get_object(Bucket=bucket, Key=key)["Body"].read())
+
+    def plan(self, dataset_id: str) -> dict[str, Any]:
+        """Return the scale plan of one catalog dataset."""
+
+        record = self.record(dataset_id)
+        prefix = str(record.get("ihv_storage_prefix") or "")
+        bucket, _ = parse_s3_uri(str(record["storage_uri"]))
+        photos = self.read_json(bucket, odm_output_key(prefix, "images.json"))
+        factor_file = self.exists(bucket, odm_output_key(prefix, panel_factors.FACTORS_NAME))
+        return plan_map(record, photos, factor_file_exists=factor_file)
+
+
+def run_scale(runtime: Any, dataset_id: str, workdir: Path) -> dict[str, Any]:
+    """Write the scaled COG and its receipt of one map beside its COG, never over an object."""
+
+    plan = runtime.plan(dataset_id)
+    bucket = plan["bucket"]
+    for key in (plan["scaled_key"], plan["receipt_key"]):
+        if runtime.exists(bucket, key):
+            raise FileExistsError(
+                f"s3://{bucket}/{key} exists, and we never overwrite an object"
+            )
+    workdir.mkdir(parents=True, exist_ok=True)
+    source = workdir / "source.cog.tif"
+    output = workdir / SCALED_NAME
+    runtime.s3.download_file(bucket, plan["source_key"], str(source))
+    result = scale_cog(
+        source, output, plan["factors"], source_uri=plan["unscaled_storage_uri"]
+    )
+    digest = _sha256(output)
+    runtime.s3.upload_file(
+        str(output),
+        bucket,
+        plan["scaled_key"],
+        ExtraArgs={"ContentType": "image/tiff", "Metadata": {"sha256": digest}},
+    )
+    head = runtime.s3.head_object(Bucket=bucket, Key=plan["scaled_key"])
+    if int(head["ContentLength"]) != output.stat().st_size:
+        raise ValueError("the uploaded COG has another size than the local one")
+    receipt = {
+        **plan,
+        **result,
+        "source_sha256": _sha256(source),
+        "scaled_sha256": digest,
+        "scaled_bytes": output.stat().st_size,
+        "scaled_at": _now(),
+    }
+    runtime.s3.put_object(
+        Bucket=bucket,
+        Key=plan["receipt_key"],
+        Body=(json.dumps(receipt, indent=1, sort_keys=True) + "\n").encode(),
+        ContentType="application/json",
+    )
+    return receipt
+
+
+def run_register(runtime: Any, dataset_id: str) -> dict[str, Any]:
+    """Point the catalog record of a map at its scaled COG and record the factors."""
+
+    from ingestion.workflows.pipeline import register_dataset
+
+    record = runtime.record(dataset_id)
+    bucket, key = parse_s3_uri(str(record["storage_uri"]))
+    receipt = runtime.read_json(bucket, f"{key.rsplit('/', 1)[0]}/{RECEIPT_NAME}")
+    if receipt is None:
+        raise ValueError(f"{dataset_id} has no scale receipt. Run scale first")
+    saved = register_dataset(calibrated_record(record, receipt), runtime.store)
+    return {
+        "dataset_id": dataset_id,
+        "storage_uri": saved.to_dict()["storage_uri"],
+        METADATA_KEY: saved.to_dict()["processing_metadata"][METADATA_KEY],
+    }
+
+
+def main(
+    argv: Sequence[str] | None = None, runtime_factory: Callable[[], Any] = _Runtime
+) -> int:
+    """Run ``plan``, ``scale``, or ``register`` and print one JSON line per dataset."""
+
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("mode", choices=("plan", "scale", "register"))
+    parser.add_argument("dataset_ids", nargs="+")
+    parser.add_argument("--workdir", type=Path, default=Path("/tmp/reflectance-scale"))
+    args = parser.parse_args(argv)
+    if args.mode != "plan" and len(args.dataset_ids) != 1:
+        parser.error(f"{args.mode} takes one dataset")
+    runtime = runtime_factory()
+    status = 0
+    for dataset_id in args.dataset_ids:
+        try:
+            if args.mode == "plan":
+                line = runtime.plan(dataset_id)
+            elif args.mode == "scale":
+                line = run_scale(runtime, dataset_id, args.workdir)
+            else:
+                line = run_register(runtime, dataset_id)
+        except (ValueError, FileExistsError) as error:
+            line, status = {"dataset_id": dataset_id, "refused": str(error)}, 1
+        print(json.dumps(line, sort_keys=True), flush=True)
+    return status
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

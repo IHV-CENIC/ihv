@@ -1,0 +1,198 @@
+"""Post-ODM scaling of a published single-flight multispectral COG and its catalog record."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import pytest
+import rasterio
+from affine import Affine
+from rasterio.enums import ColorInterp
+
+from ingestion.odm.direct import reflectance_scale as scale
+from ingestion.odm.image import panel_factors
+
+FACTORS = {"G": 5.0, "R": 5.5, "RE": 4.5, "NIR": 4.0}
+DESCRIPTIONS = ("Red", "Green", "NIR", "RedEdge", None)
+COLORS = (ColorInterp.gray,) * 4 + (ColorInterp.alpha,)
+
+
+def _cog(path: Path, *, size: int = 600) -> np.ndarray:
+    """Write an ODM-like float COG with an alpha gap and one bright pixel; return its bands."""
+    rng = np.random.default_rng(5)
+    pixels = rng.uniform(0.01, 0.08, (5, size, size)).astype("float32")
+    pixels[4] = 255.0
+    pixels[:, :10, :10] = 0.0
+    pixels[2, size // 2, size // 2] = 0.3
+    with rasterio.open(
+        path,
+        "w",
+        driver="COG",
+        width=size,
+        height=size,
+        count=5,
+        dtype="float32",
+        crs="EPSG:32610",
+        transform=Affine(0.05, 0, 500000, 0, -0.05, 4250000),
+        BLOCKSIZE=512,
+    ) as raster:
+        raster.write(pixels)
+        raster.descriptions = DESCRIPTIONS
+        raster.colorinterp = COLORS
+    return pixels
+
+
+def test_each_band_scales_by_its_factor_and_clips_at_1(tmp_path: Path) -> None:
+    """Data bands scale where the alpha band holds data; alpha and gaps stay as they were."""
+    source = tmp_path / "odm_orthophoto.cog.tif"
+    pixels = _cog(source)
+    output = tmp_path / scale.SCALED_NAME
+    result = scale.scale_cog(source, output, FACTORS)
+    with rasterio.open(output) as raster:
+        scaled = raster.read()
+        assert raster.descriptions == DESCRIPTIONS
+        assert raster.colorinterp[4] == ColorInterp.alpha
+        assert raster.tags(ns="IMAGE_STRUCTURE")["LAYOUT"] == "COG"
+        assert json.loads(raster.tags()["IHV_REFLECTANCE_FACTORS"]) == FACTORS
+    for index, band in enumerate(("R", "G", "NIR", "RE")):
+        expected = np.minimum(pixels[index] * FACTORS[band], 1.0)
+        expected[:10, :10] = 0.0
+        assert np.allclose(scaled[index], expected, rtol=1e-6)
+    assert np.array_equal(scaled[4], pixels[4])
+    assert result["clipped_pixels"]["NIR"] == 1
+    assert result["valid_pixels"]["G"] == 600 * 600 - 100
+    assert result["median_ratios"]["R"] == pytest.approx(5.5, rel=1e-3)
+
+
+def test_an_existing_output_is_never_overwritten(tmp_path: Path) -> None:
+    """The new COG goes beside the old one and refuses a path that exists."""
+    source = tmp_path / "odm_orthophoto.cog.tif"
+    _cog(source, size=64)
+    output = tmp_path / scale.SCALED_NAME
+    output.write_bytes(b"keep")
+    with pytest.raises(FileExistsError):
+        scale.scale_cog(source, output, FACTORS)
+    assert output.read_bytes() == b"keep"
+
+
+@pytest.mark.parametrize(
+    ("descriptions", "message"),
+    [
+        (("Red", "Green", "NIR", None, None), "no known band name"),
+        (("Red", "Green", "NIR", "NIR", None), "not G, R, RE, and NIR"),
+    ],
+)
+def test_bands_need_their_names(descriptions: tuple, message: str) -> None:
+    """A band without a known name, or a band twice, stops the scale."""
+    with pytest.raises(ValueError, match=message):
+        scale.band_map(descriptions, COLORS)
+
+
+def _record(**extra: Any) -> dict[str, Any]:
+    return {
+        "dataset_id": "derived-odm-big-3",
+        "modality": scale.MODALITY,
+        "storage_uri": "s3://ihv-cenic/IHV/PUBLISHED/UGCS/Big-3/2026-05-27/m3m/X/odm_orthophoto.cog.tif",
+        "public_asset_uri": "https://s3-west.nrp-nautilus.io/ihv-cenic/IHV/PUBLISHED/UGCS/Big-3/2026-05-27/m3m/X/odm_orthophoto.cog.tif",
+        "ihv_storage_prefix": "IHV/PUBLISHED/UGCS/Big-3/2026-05-27/m3m/X/",
+        "processing_metadata": {"tool": "opendronemap"},
+        **extra,
+    }
+
+
+PHOTOS = [
+    {"filename": "DJI_20260527144150_0001_MS_G.TIF"},
+    {"filename": "DJI_20260527145000_0200_MS_G.TIF"},
+]
+
+
+def test_a_plan_gives_the_flight_factors_and_new_keys_beside_the_old() -> None:
+    """The Big 3 map of May 27 takes its own panel factors."""
+    plan = scale.plan_map(_record(), PHOTOS, factor_file_exists=False)
+    assert plan["match"] == "stem" and plan["method"] == "panel"
+    assert plan["factors"]["NIR"] == pytest.approx(4.297, abs=1e-3)
+    assert plan["scaled_key"].endswith("/X/" + scale.SCALED_NAME)
+    assert plan["public_asset_uri"].endswith("/X/" + scale.SCALED_NAME)
+    assert plan["source_key"].endswith("/X/odm_orthophoto.cog.tif")
+
+
+def test_a_map_without_a_survey_flight_takes_the_medians() -> None:
+    """A map whose flight showed no panel gets the survey medians."""
+    plan = scale.plan_map(
+        _record(), [{"filename": "DJI_20260801120000_0001_MS_G.TIF"}], factor_file_exists=False
+    )
+    assert plan["method"] == "median" and plan["factors"] == panel_factors.MEDIAN_FACTORS
+
+
+@pytest.mark.parametrize(
+    ("record", "photos", "exists", "message"),
+    [
+        (_record(modality="rgb_orthomosaic"), PHOTOS, False, "not a multispectral"),
+        (_record(), PHOTOS, True, "factors already"),
+        (
+            _record(processing_metadata={scale.METADATA_KEY: {}}),
+            PHOTOS,
+            False,
+            "factors already",
+        ),
+        (_record(), None, False, "no images.json"),
+        (
+            _record(),
+            PHOTOS + [{"filename": "DJI_20260527150951_0001_MS_G.TIF"}],
+            False,
+            "2 flights",
+        ),
+    ],
+)
+def test_a_plan_refuses_what_it_cannot_scale(record, photos, exists, message) -> None:
+    """Other maps, scaled maps, maps without a photo list, and multi-flight maps stop."""
+    with pytest.raises(ValueError, match=message):
+        scale.plan_map(record, photos, factor_file_exists=exists)
+
+
+def test_the_record_points_at_the_new_cog_and_keeps_the_old_one() -> None:
+    """Register moves the record to the scaled COG and records the factors and the old URI."""
+    record = _record()
+    plan = scale.plan_map(record, PHOTOS, factor_file_exists=False)
+    receipt = {**plan, "scaled_at": "2026-12-24T08:00:00Z"}
+    updated = scale.calibrated_record(record, receipt)
+    calibration = updated["processing_metadata"][scale.METADATA_KEY]
+    assert updated["storage_uri"].endswith(scale.SCALED_NAME)
+    assert updated["public_asset_uri"].endswith(scale.SCALED_NAME)
+    assert calibration["unscaled_storage_uri"] == record["storage_uri"]
+    assert calibration["factors"] == plan["factors"]
+    assert updated["processing_metadata"]["tool"] == "opendronemap"
+    with pytest.raises(ValueError, match="factors already"):
+        scale.calibrated_record(
+            updated, {**receipt, "unscaled_storage_uri": updated["storage_uri"]}
+        )
+
+
+class _Runtime:
+    """A fake S3 and catalog for the command."""
+
+    def __init__(self) -> None:
+        self.objects: dict[str, Any] = {}
+
+    def plan(self, dataset_id: str) -> dict[str, Any]:
+        if dataset_id == "two-flights":
+            raise ValueError("the map holds 2 flights, but post-ODM scaling needs one")
+        return scale.plan_map(_record(dataset_id=dataset_id), PHOTOS, factor_file_exists=False)
+
+
+def test_the_plan_command_reports_refusals_and_exits_1(capsys) -> None:
+    """Plan prints one line per map and exits 1 when any map is refused."""
+    status = scale.main(["plan", "big-3", "two-flights"], runtime_factory=_Runtime)
+    lines = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    assert status == 1
+    assert lines[0]["dataset_id"] == "big-3" and lines[0]["method"] == "panel"
+    assert "2 flights" in lines[1]["refused"]
+
+
+def test_scale_and_register_take_one_map() -> None:
+    """A write mode acts on one map at a time."""
+    with pytest.raises(SystemExit):
+        scale.main(["scale", "a", "b"], runtime_factory=_Runtime)

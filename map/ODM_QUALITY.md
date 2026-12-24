@@ -171,6 +171,10 @@ those can hold a capture near home. A test fails when the export changes. Then
 the rule found the same home shots as our decisions for all 28 rerun inputs of the 35-map
 review.
 
+A multispectral processor then reads our reflectance panel in the held home shots. Each home
+shot of the review gets a `panel` tag, true when the shot gives a usable panel value. A panel
+shot serves the calibration only, and like every home shot it never enters the map.
+
 ## Postprocessing geometry screen
 
 The repository direct-ODM batch checks the uploaded `odm_report/stats.json` before it submits a
@@ -232,12 +236,13 @@ records the limits and their evidence.
 
 Multispectral jobs process aligned bands together and retain
 `--radiometric-calibration camera`. The installed ODM 3.6.2 code uses DJI horizontal irradiance
-metadata when present with this mode. Keep automatic primary-band selection until a source
-inspection supports a different band. Check complete capture families before comparing
-RGB-guided and spectral-band reconstruction. The pinned ODM 3.6.2 implementation removes Mavic
-3M RGB photos from multispectral reconstruction because the lenses differ. Automatic selection
-therefore uses Green for these inputs. Selecting RGB alone does not bypass that filter. A joint
-RGB-guided recovery needs a separate validated workflow.
+metadata when present with this mode. Each photo then gets the panel factor of its flight, as
+[Reflectance calibration](#reflectance-calibration) tells. Keep automatic primary-band
+selection until a source inspection supports a different band. Check complete capture families
+before comparing RGB-guided and spectral-band reconstruction. The pinned ODM 3.6.2
+implementation removes Mavic 3M RGB photos from multispectral reconstruction because the lenses
+differ. Automatic selection therefore uses Green for these inputs. Selecting RGB alone does not
+bypass that filter. A joint RGB-guided recovery needs a separate validated workflow.
 
 The requested orthophoto resolution remains 0.1 cm/pixel, with ODM's GSD cap enabled. This
 request does not establish 1 mm image detail or positional accuracy. Measure the effective
@@ -255,6 +260,89 @@ The active September batch uses a 4 TiB shared scratch volume. It admits up to f
 and six total workspaces. New workspace admission requires 256 GiB free reserve plus the larger
 of 64 GiB or ten times each active and proposed source inventory. This conservative estimate
 does not guarantee peak scratch usage.
+
+## Reflectance calibration
+
+ODM `--radiometric-calibration camera` divides each photo by the M3M sunlight reading. That
+gives values in proportion to reflectance, but DJI publishes no absolute constant. Our Sentera
+panel sets the scale. It is version 2, with ArUco marker 63, and its reflectance is G 0.1096, R
+0.1081, RE 0.1069, and NIR 0.1049.
+
+After the home-shot step, each multispectral processor on the metadata preflight path runs
+`/opt/ihv-odm/panel_factors.py` of the `ihv-odm` image
+([reflectance_step.py](../ingestion/odm/direct/reflectance_step.py)). The script finds the
+marker in each held home shot. It calibrates each band with the code of ODM, without our
+factor, and reads a spot of the panel below the marker. The factor of a band is the panel
+reflectance divided by that value. The script writes `odm-reflectance-factors.json` with the
+factors of each flight, the method of each band, and the flight of each photo. The flights are
+the `flight_ranges` of the home-shot review. Our edit of `dn_to_reflectance` multiplies each
+photo by the factor of its flight and band, before the clip to 1 and before ODM blends the
+photos. So a map of one flight and a map of several flights take the same path. The upload
+keeps the factor file with the ODM output.
+
+The rule takes a home shot from 3 m to 15 m above takeoff. A band of that shot counts when its
+spot holds at least 20 pixels, with a coefficient of variation of 0.06 or less, no pixel at
+65,000 or more, and a factor from 0.7 to 1.4 times the median. A flight takes the median of its
+counting shots for each band. A band with no counting shot takes the median of our survey, with
+method `median`. The survey medians are G 5.31, R 5.24, RE 4.74, and NIR 4.06. A shot from the
+ground reads 12% to 15% low, as the open case lies on the landing pad next to the camera.
+
+Our edit writes the SHA-256 of the factor file to a stamp beside the undistorted images. ODM
+reuses finished undistorted images. So the processor stops with exit 93 before ODM when the
+undistorted images of an earlier attempt have no stamp or another one. It also stops with exit
+93 after ODM when the stamp is not there. A rerun from the opensfm stage then applies the
+factors. A processor that runs an image without our edit stops with exit 2, as the script is
+missing.
+
+[reflectance_table.py](../ingestion/odm/direct/reflectance_table.py) applies the same rule to
+the panel values of our December 22 survey of all M3M sets, in
+[reflectance_panel_survey.json](../ingestion/config/reflectance_panel_survey.json). Its factor
+table follows. B North 2026-06-26 has one panel shot, but from the ground, so it takes the
+medians. The two H4 shots, 35 seconds apart, agree within 2.8%.
+
+| Survey flight          | G     | R     | RE    | NIR   | Method |
+| ---------------------- | ----- | ----- | ----- | ----- | ------ |
+| B North 2026-06-05     | 5.969 | 5.692 | 5.029 | 4.429 | panel  |
+| B North 2026-06-26     | 5.31  | 5.24  | 4.74  | 4.06  | median |
+| Cd 2025-12-17 `_011`   | 5.306 | 5.406 | 4.736 | 4.026 | panel  |
+| H4 2026-06-03          | 5.023 | 4.893 | 4.275 | 3.965 | panel  |
+| Big 2 route 2026-05-27 | 5.202 | 5.041 | 4.394 | 4.065 | panel  |
+| Big 3 route 2026-05-27 | 5.414 | 5.238 | 4.932 | 4.297 | panel  |
+| Big 4 route 2026-05-27 | 5.706 | 5.477 | 4.914 | 4.468 | panel  |
+
+The maps that we published before the step get a scale per band after ODM
+([reflectance_scale.py](../ingestion/odm/direct/reflectance_scale.py)). For a map of one
+flight, one factor per band scales each photo, so the scale of the map gives the same result.
+`plan` reads the photo list of the ODM output. It refuses a map of several flights, a map that
+is not a multispectral orthomosaic, and a map with factors already. A map takes the factors of
+the survey flight whose panel shot is in its photo list, or within the flight gap of its first
+or last capture. Other maps take the medians. `scale` writes
+`odm_orthophoto.reflectance.cog.tif` and its receipt beside the old COG. It refuses a key that
+exists and deletes nothing. `register` points the catalog record and its STAC item at the new
+COG, and keeps the old COG as `unscaled_storage_uri`. A map of several flights needs a rerun.
+
+Both paths lower NDVI, as the NIR factor is about 0.77 times the red factor. With the medians,
+an NDVI of 0.80 becomes 0.75 and an NDVI of 0.30 becomes 0.18. That is the calibration, not a
+fault.
+
+[reflectance_verify.py](../ingestion/odm/direct/reflectance_verify.py) checks that the medians
+cause nothing unexpected:
+
+- `loo` takes each of the 6 flights with a panel, and sets the medians of the other 5 against
+  its own factors. The largest error is G 12.0%, R 10.6%, RE 14.9%, and NIR 9.4%. The root mean
+  square is about 7%, and 9.3% for RE. The NIR and red errors partly cancel in NDVI. The
+  largest NDVI error is 0.040 at NDVI 0.3 (Cd) and 0.015 at NDVI 0.8. So a flight without a
+  panel lands within about 15% of its true scale in each band.
+- `seams` reads two maps of neighbouring flights of one block, before the factors. On their
+  overlap it gives the step between the flights in each band and in NDVI, before and after the
+  factors of each flight. In a map of both flights ODM blends their photos, so that step shows
+  at the seam. The factors must make the step smaller, or leave it within the noise of the
+  overlap.
+- `rows` reads one block in a map before and after the scale. Over the vine canopy, the top 40%
+  of the block by NDVI, each band median must change by its factor. NDVI must change as the
+  ratio of the NIR and red factors predicts, with a correlation near 1 to the NDVI before.
+
+`seams` and `rows` wait on the first maps of the new image and the first scaled maps.
 
 ## Validation and limits
 

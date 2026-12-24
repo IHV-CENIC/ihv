@@ -3,3 +3,7 @@ ingestion/odm/image/ihv_rotation_prior.py
 ingestion/odm/image/layer_selftest.py
 ingestion/odm/image/patch_odm.py
 ingestion/odm/image/pose_gate.py
+ingestion/odm/image/ihv_reflectance.py
+ingestion/odm/image/panel_factors.py
+ingestion/odm/image/patch_reflectance.py
+ingestion/odm/image/reflectance_selftest.py

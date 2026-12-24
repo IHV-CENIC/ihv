@@ -786,32 +786,34 @@ done.
   4.12.0 with ArUco, but we have not checked our pinned 3.6.2 base. Production runs before the
   change kept no photo list, so their published maps get counts only from a rerun.
 
-- [ ] Calibrate our multispectral maps to reflectance. We own one panel, a Sentera 6X
-      Calibrated Reflectance Panel. Sentera has made four versions of it, and each version has
-      its own ArUco marker: 23, 63, 217, and 220 for versions 1 to 4. Our panel shows 63, so it
-      is version 2.
-      [Sentera](https://support.senterasensors.com/home/sentera-calibrated-reflectance-panel/sentera-calibrated-reflectance-panel/specifications-and-coefficients)
-      lists version 2 at G 0.1096, R 0.1081, RE 0.1069, and NIR 0.1049 for the M3M band centres
-      (560, 650, 730, and 860 nm). With `--radiometric-calibration camera`, ODM divides each
-      photo by the M3M sunlight reading (`Camera:Irradiance`, which the M3M also writes as
-      `drone-dji:Irradiance`). The sunlight sensor gives a relative calibration only, and DJI
-      publishes no absolute constant. Our maps thus hold values in proportion to reflectance.
-      Over vine rows the NIR median is 0.047 to 0.057 in three maps. On December 22 we chose to
-      keep the sunlight correction and to set the scale from the panel. ODM 3.6.2 in our image
-      read the first Cd 2025-12-17 `_011` home shot. On the panel it gives G 0.0206, R 0.0200,
-      RE 0.0225, and NIR 0.0257, with a spread of 2.6% to 4.2%. The factors for that shot are G
-      5.33, R 5.41, RE 4.74, and NIR 4.08. The cover crop around the panel then reads NIR 0.30
-      and R 0.045. Its NDVI drops from 0.80 to 0.74. The marker shows in 11 home shots of 9
-      flights, and 8 of those shots in 7 flights have all bands. Two shots 35 seconds apart
-      agree within 3%. Over 6 flights above 2 m, the NIR factor runs from 3.91 to 4.47, and G
-      and R spread 18%. The medians are G 5.25, R 5.24, RE 4.74, and NIR 4.07. A shot from the
-      ground reads 12% to 15% low. In it the open case lies on the landing pad next to the
-      camera. So a flight with a panel shot from 3 m to 15 m gets its own factors, and other
-      flights get the medians, within about 10%. A factor per band scales a map of one flight
-      after ODM, with no rerun. A map of several flights keeps steps of up to 14% between its
-      flights unless a rerun puts the factor on each photo. Next: write the scaling step and a
-      factor table per flight
-      ([panel survey](../tmp/tasks/map/catalog-quality-1222/README.md#panel-survey)).
+- [/] Calibrate our multispectral maps to reflectance. We own one panel, a Sentera 6X
+  Calibrated Reflectance Panel. Sentera has made four versions of it, and each version has its
+  own ArUco marker: 23, 63, 217, and 220 for versions 1 to 4. Our panel shows 63, so it is
+  version 2.
+  [Sentera](https://support.senterasensors.com/home/sentera-calibrated-reflectance-panel/sentera-calibrated-reflectance-panel/specifications-and-coefficients)
+  lists version 2 at G 0.1096, R 0.1081, RE 0.1069, and NIR 0.1049 for the M3M band centres
+  (560, 650, 730, and 860 nm). With `--radiometric-calibration camera`, ODM divides each photo
+  by the M3M sunlight reading (`Camera:Irradiance`, which the M3M also writes as
+  `drone-dji:Irradiance`). The sunlight sensor gives a relative calibration only, and DJI
+  publishes no absolute constant. Our maps thus hold values in proportion to reflectance. Over
+  vine rows the NIR median is 0.047 to 0.057 in three maps. On December 22 we chose to keep the
+  sunlight correction and to set the scale from the panel. The marker shows in 11 home shots of
+  9 flights, and 8 of those shots in 7 flights have all bands. A shot from the ground reads 12%
+  to 15% low. So a flight with a panel shot from 3 m to 15 m gets its own factors, and other
+  flights get the medians. On December 23 we chose three parts: a scale per band after ODM for
+  the published maps of one flight, the factors on each photo inside ODM for new maps, and the
+  medians for flights with no usable panel shot, after a check that they cause nothing
+  unexpected. The image, the processors, the scale of published maps, and the checks are built
+  and tested ([method and factor table](ODM_QUALITY.md#reflectance-calibration),
+  [factor table](../tmp/tasks/map/reflectance-calibration-1223/factor-table.json)). Our patched
+  `panel_factors.py` gives the survey factors of 4 real home shots within 0.04%. A new Big 3 G
+  value and rounding move the medians to G 5.31, R 5.24, RE 4.74, and NIR 4.06. Leave-one-out
+  puts a flight without a panel within 15% of its true scale in each band, and within 0.04 in
+  NDVI. The cluster runs need the build and rollout of the `ihv-odm` image with the new
+  `DIRECT_ODM_PROCESS_IMAGE` pin and the Dagster image. Next: rerun one map of several flights
+  and compare its seams with `reflectance_verify seams`. Then run `reflectance_scale plan` on
+  the published single-flight maps, scale and register them, and check their vine rows with
+  `reflectance_verify rows`.
 
 - [/] Check every public derived raster for bent rows and enclosed holes, and rerun the maps
   that fail with the pose recipe. `sweep.py` measures the row direction per block in 30 m tiles

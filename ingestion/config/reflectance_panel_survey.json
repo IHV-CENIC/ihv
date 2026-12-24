@@ -1,0 +1,319 @@
+{
+  "description": "Panel values of our December 22 survey: the median ODM 3.6.2 camera reflectance of the panel spot in each band of each home shot that shows marker 63. One G value came from panel_factors.py on December 23, where the survey found no marker.",
+  "record": "tmp/tasks/map/catalog-quality-1222/README.md#panel-survey",
+  "shots": [
+    {
+      "set": "BLOCKS/Cd/2025-12-17/m3m/DJI_202512171148_011",
+      "stem": "DJI_20251217115532_0001",
+      "height_m": 5.608,
+      "bands": {
+        "G": {
+          "k": 1.2,
+          "n": 154,
+          "value": 0.020656,
+          "cv": 0.0308,
+          "saturated": 0.0,
+          "side": 23.2
+        },
+        "R": {
+          "k": 1.5,
+          "n": 149,
+          "value": 0.019997,
+          "cv": 0.0237,
+          "saturated": 0.0,
+          "side": 23.2
+        },
+        "RE": {
+          "k": 1.3,
+          "n": 179,
+          "value": 0.022571,
+          "cv": 0.037,
+          "saturated": 0.0,
+          "side": 25.3
+        },
+        "NIR": {
+          "k": 1.6,
+          "n": 165,
+          "value": 0.026057,
+          "cv": 0.0397,
+          "saturated": 0.0,
+          "side": 24.2
+        }
+      }
+    },
+    {
+      "set": "UGCS/Big-2/2026-05-27/m3m/DJI_202605271338_003",
+      "stem": "DJI_20260527134050_0001",
+      "height_m": 10.071,
+      "bands": {
+        "G": {
+          "k": 1.6,
+          "n": 64,
+          "value": 0.021071,
+          "cv": 0.021,
+          "saturated": 0.0,
+          "side": 14.8
+        },
+        "R": {
+          "k": 1.3,
+          "n": 61,
+          "value": 0.021444,
+          "cv": 0.0263,
+          "saturated": 0.0,
+          "side": 15.0
+        },
+        "RE": {
+          "k": 1.5,
+          "n": 64,
+          "value": 0.02433,
+          "cv": 0.0307,
+          "saturated": 0.0,
+          "side": 15.3
+        },
+        "NIR": {
+          "k": 1.3,
+          "n": 62,
+          "value": 0.025806,
+          "cv": 0.0243,
+          "saturated": 0.0,
+          "side": 14.8
+        }
+      }
+    },
+    {
+      "set": "UGCS/Big-3/2026-05-27/m3m/DJI_202605271438_005",
+      "stem": "DJI_20260527144150_0001",
+      "height_m": 9.997,
+      "bands": {
+        "G": {
+          "k": 1.2,
+          "n": 58,
+          "value": 0.02024266216903925,
+          "cv": 0.0205,
+          "saturated": 0.0,
+          "side": 14.3,
+          "measured": "2026-12-23, panel_factors.py in ODM 3.6.2"
+        },
+        "R": {
+          "k": 1.6,
+          "n": 66,
+          "value": 0.020636,
+          "cv": 0.0248,
+          "saturated": 0.0,
+          "side": 15.3
+        },
+        "RE": {
+          "k": 1.4,
+          "n": 64,
+          "value": 0.021675,
+          "cv": 0.0223,
+          "saturated": 0.0,
+          "side": 15.1
+        },
+        "NIR": {
+          "k": 1.3,
+          "n": 66,
+          "value": 0.024412,
+          "cv": 0.0277,
+          "saturated": 0.0,
+          "side": 15.1
+        }
+      }
+    },
+    {
+      "set": "UGCS/Big-4/2026-05-27/m3m/DJI_202605271502_006",
+      "stem": "DJI_20260527150951_0001",
+      "height_m": 10.022,
+      "bands": {
+        "G": {
+          "k": 1.5,
+          "n": 62,
+          "value": 0.019207,
+          "cv": 0.0185,
+          "saturated": 0.0,
+          "side": 14.5
+        },
+        "R": {
+          "k": 1.6,
+          "n": 61,
+          "value": 0.019738,
+          "cv": 0.0234,
+          "saturated": 0.0,
+          "side": 15.0
+        },
+        "RE": {
+          "k": 1.6,
+          "n": 61,
+          "value": 0.021756,
+          "cv": 0.0227,
+          "saturated": 0.0,
+          "side": 15.0
+        },
+        "NIR": {
+          "k": 1.2,
+          "n": 65,
+          "value": 0.02348,
+          "cv": 0.026,
+          "saturated": 0.0,
+          "side": 15.0
+        }
+      }
+    },
+    {
+      "set": "BLOCKS/H4/2026-06-03/m3m/DJI_202606031418_006",
+      "stem": "DJI_20260603143503_0087",
+      "height_m": 8.001,
+      "bands": {
+        "G": {
+          "k": 1.6,
+          "n": 92,
+          "value": 0.021758,
+          "cv": 0.0214,
+          "saturated": 0.0,
+          "side": 18.0
+        },
+        "R": {
+          "k": 1.2,
+          "n": 115,
+          "value": 0.022351,
+          "cv": 0.0259,
+          "saturated": 0.0,
+          "side": 20.2
+        },
+        "RE": {
+          "k": 1.3,
+          "n": 110,
+          "value": 0.025058,
+          "cv": 0.028,
+          "saturated": 0.0,
+          "side": 19.7
+        },
+        "NIR": {
+          "k": 1.4,
+          "n": 112,
+          "value": 0.026834,
+          "cv": 0.0357,
+          "saturated": 0.0,
+          "side": 19.4
+        }
+      }
+    },
+    {
+      "set": "BLOCKS/H4/2026-06-03/m3m/DJI_202606031418_006",
+      "stem": "DJI_20260603143538_0088",
+      "height_m": 5.017,
+      "bands": {
+        "G": {
+          "k": 1.5,
+          "n": 260,
+          "value": 0.02188,
+          "cv": 0.0245,
+          "saturated": 0.0,
+          "side": 30.2
+        },
+        "R": {
+          "k": 1.2,
+          "n": 280,
+          "value": 0.021839,
+          "cv": 0.0335,
+          "saturated": 0.0,
+          "side": 31.6
+        },
+        "RE": {
+          "k": 1.4,
+          "n": 282,
+          "value": 0.024957,
+          "cv": 0.0327,
+          "saturated": 0.0,
+          "side": 31.6
+        },
+        "NIR": {
+          "k": 1.4,
+          "n": 274,
+          "value": 0.026084,
+          "cv": 0.0364,
+          "saturated": 0.0,
+          "side": 31.1
+        }
+      }
+    },
+    {
+      "set": "BLOCKS/B-North/2026-06-05/m3m/DJI_202606051222_002",
+      "stem": "DJI_20260605124050_0352",
+      "height_m": 10.146,
+      "bands": {
+        "G": {
+          "k": 1.3,
+          "n": 53,
+          "value": 0.018362,
+          "cv": 0.0255,
+          "saturated": 0.0,
+          "side": 13.6
+        },
+        "R": {
+          "k": 1.5,
+          "n": 60,
+          "value": 0.018991,
+          "cv": 0.0315,
+          "saturated": 0.0,
+          "side": 14.6
+        },
+        "RE": {
+          "k": 1.2,
+          "n": 68,
+          "value": 0.021255,
+          "cv": 0.0334,
+          "saturated": 0.0,
+          "side": 15.5
+        },
+        "NIR": {
+          "k": 1.4,
+          "n": 64,
+          "value": 0.023684,
+          "cv": 0.0344,
+          "saturated": 0.0,
+          "side": 14.9
+        }
+      }
+    },
+    {
+      "set": "BLOCKS/B-North/2026-06-26/m3m/DJI_202606261337_008",
+      "stem": "DJI_20260626140207_0590",
+      "height_m": 0.001,
+      "bands": {
+        "G": {
+          "k": 1.5,
+          "n": 9410,
+          "value": 0.024156,
+          "cv": 0.0399,
+          "saturated": 0.0,
+          "side": 182.5
+        },
+        "R": {
+          "k": 1.5,
+          "n": 9494,
+          "value": 0.025143,
+          "cv": 0.0602,
+          "saturated": 0.0,
+          "side": 183.2
+        },
+        "RE": {
+          "k": 1.5,
+          "n": 9525,
+          "value": 0.027923,
+          "cv": 0.0448,
+          "saturated": 0.0,
+          "side": 183.6
+        },
+        "NIR": {
+          "k": 1.5,
+          "n": 9515,
+          "value": 0.029734,
+          "cv": 0.0448,
+          "saturated": 0.0,
+          "side": 183.4
+        }
+      }
+    }
+  ]
+}

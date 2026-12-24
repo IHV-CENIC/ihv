@@ -171,3 +171,23 @@ def test_photo_list_loses_every_band_of_a_home_shot_and_keeps_unnamed_photos() -
     assert review["photos_without_capture_name"] == 1
     assert review["mapped_area"] == ["P"]
     assert review["flights"] == 1
+    assert review["flight_ranges"] == [
+        {"flight": 0, "first": captures[0].stem, "last": captures[-1].stem, "captures": 13}
+    ]
+
+
+def test_review_gives_the_first_and_last_capture_of_each_flight() -> None:
+    """The reflectance step assigns each photo to a flight from these ranges."""
+    first = flight([(50, 50, 0.0, 0)] + survey(400, 300, 20, start=60))
+    second = flight([(50, 50, 0.0, 600)] + survey(400, 350, 20, start=660))
+    photos = [
+        {"filename": f"{c.stem}_MS_G.TIF", "longitude": c.lon, "latitude": c.lat}
+        for c in first + second
+    ]
+    payload = {"home_blocks": HOME, "mapped_area": {"names": [], "polygons": []}}
+    _, review = home_shots.review_photo_list(photos, payload)
+    assert [(r["first"], r["last"], r["captures"]) for r in review["flight_ranges"]] == [
+        (first[0].stem, first[-1].stem, 21),
+        (second[0].stem, second[-1].stem, 21),
+    ]
+    assert {shot["flight"] for shot in review["home_shots"]} == {0, 1}

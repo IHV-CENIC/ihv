@@ -2,6 +2,23 @@
 
 ## 2026-12-23
 
+- Multispectral maps get absolute reflectance from our Sentera panel (version 2, marker 63).
+  After the home-shot step, each multispectral direct-ODM processor on the metadata preflight
+  path runs `/opt/ihv-odm/panel_factors.py`. It measures the panel in the held home shots and
+  writes `odm-reflectance-factors.json` with the factors of each flight and the flight of each
+  photo. A flight with no usable panel shot from 3 m to 15 m takes the survey medians, G 5.31,
+  R 5.24, RE 4.74, and NIR 4.06. Our new edit of ODM `dn_to_reflectance` multiplies each photo
+  by the factor of its flight before ODM blends the photos. A stamp of the factor file beside
+  the undistorted images stops a processor with exit 93 when ODM reused undistorted images
+  without the factors. The upload keeps the factor file with the ODM output, and each home shot
+  of the review gets a `panel` tag. `odm-home-shot-review.json` now gives the `flight_ranges`
+  of the set. `reflectance_scale` scales a published map of one flight to a new COG beside the
+  old one, with no overwrite and no delete, and records the factors in the catalog and STAC. It
+  refuses a map of several flights. `reflectance_table` gives the factor table of our survey,
+  and `reflectance_verify` checks the medians by leave-one-out, at seams, and over vine rows.
+  The image, the scale Jobs, and the seam and row checks wait on the cluster.
+  [Method](map/ODM_QUALITY.md#reflectance-calibration),
+  [factor table](tmp/tasks/map/reflectance-calibration-1223/factor-table.json)
 - `python -m ingestion.odm.direct.orthophoto_quality_review` reviews one orthophoto from S3 or
   the West scratch claim and writes a `*.quality-review.json` result. It replaces the hole,
   row, and co-registration parts of the review scripts of December 22 and 23. It counts the

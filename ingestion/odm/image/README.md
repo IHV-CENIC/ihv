@@ -60,6 +60,28 @@ Both commands of `pose_gate.py` write their record and exit 0, and the caller re
 or `straightforward`. The limits of a straightforward correction and their evidence are in the
 [port plan](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/e9b2efb4adfc/tmp/tasks/map/odm-production-port-1222/README.md#limits-of-a-straightforward-correction).
 
+## Panel reflectance factors
+
+A fifth edit sets the scale of multispectral maps from our reflectance panel. The build applies
+it with [patch_reflectance.py](patch_reflectance.py), apart from `patch_odm.py`, and then runs
+[reflectance_selftest.py](reflectance_selftest.py).
+
+| File                      | Edit                                                                                                                                                                                                                                 |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `opendm/multispectral.py` | `dn_to_reflectance` multiplies each photo by the factor of its flight and band from [ihv_reflectance.py](ihv_reflectance.py), before the clip to 1. Without `IHV_REFLECTANCE_FACTORS` the factor is 1, so the stock values come out. |
+
+`ihv_reflectance.py` loads the factor file that `IHV_REFLECTANCE_FACTORS` names. It refuses a
+photo or a band that the file does not give, so no photo passes without its factor. It writes
+the SHA-256 of the file to the stamp that `IHV_REFLECTANCE_STAMP` names, and the processor
+compares that stamp with the file before and after ODM.
+
+[panel_factors.py](panel_factors.py) goes to `/opt/ihv-odm/`. The processor runs
+`python3 /opt/ihv-odm/panel_factors.py WORKDIR` after the home-shot step. The script finds
+ArUco marker 63 of the panel in the held home shots, measures each band with the code of ODM,
+and writes `odm-reflectance-factors.json`. It also gives each home shot of the review a `panel`
+tag. The rule and its evidence are in
+[ODM_QUALITY.md](../../../map/ODM_QUALITY.md#reflectance-calibration).
+
 ## Checks
 
 - `tests/ingestion/odm/image/` runs each edit on small fixtures and checks the build context.
@@ -71,6 +93,9 @@ or `straightforward`. The limits of a straightforward correction and their evide
   must match the native bundle. A shot with no image data must end on its prior heading. A
   second shot with no image data and an oblique prior, 60° down, must end within 0.5° of its
   whole prior rotation. With no config line, the nadir shot must keep its start heading.
+- The reflectance self-test checks the stock values without a factor file, the factor of Green
+  and of NIR with the clip to 1 after it, the refusal of an unknown photo, and the stamp. It
+  also finds and measures a synthetic panel with `panel_factors.py`.
 
 ## Build
 
