@@ -15,6 +15,13 @@ Run it from the repository root::
 
     python3 -m dev.tools.check_commit lint test
     python3 -m dev.tools.check_commit --commit 5183c212d lint
+    python3 -m dev.tools.check_commit --repo ../mcp lint test
+
+``--repo`` checks a commit of another repository, such as ``mcp`` or ``coder``. Its make gets
+``IHV_DIR``, the IHV checkout, because ``mcp`` reads the IHV tools there and its default
+``../ihv`` is not beside the worktree. Each IHV tool that the checkout lacks, Prettier and
+markdownlint without ``node_modules`` and Python without ``.venv``, reaches make as the
+variable ``PRETTIER``, ``MARKDOWNLINT``, or ``PYTHON``.
 
 It prints one line for each target: its exit status, its time, and the last line of its log.
 It writes each log to ``--log-dir``. It exits 0 when each target passes, 1 when a target fails,
@@ -36,6 +43,13 @@ import time
 SOCKET_LIMIT = 103
 SOCKET_TAIL = "/tmp/ihv-pg-xxxxxxxx/.s.PGSQL.5432"
 ENVIRONMENT_NAMES = (".venv", "node_modules")
+IHV_ROOT = Path(__file__).resolve().parents[2]
+# The IHV tool of each make variable, below the IHV checkout.
+IHV_TOOLS = {
+    "PRETTIER": "node_modules/.bin/prettier",
+    "MARKDOWNLINT": "node_modules/.bin/markdownlint-cli2",
+    "PYTHON": ".venv/bin/python",
+}
 # Variables of an outer make. With them a target runs as a sub-make, which prints directory
 # lines, and an outer ``make -n`` would make each check a dry run that passes.
 MAKE_VARIABLES = frozenset(
@@ -104,13 +118,35 @@ def environments(root: Path, env: dict[str, str]) -> list[str]:
     return sorted(found)
 
 
-def run_target(tree: Path, target: str, log: Path, env: dict[str, str]) -> tuple[int, float]:
+def tool_variables(root: Path, ihv: Path) -> list[str]:
+    """Return the make variables that give a checkout other than IHV the tools it lacks."""
+
+    if root.resolve() == ihv.resolve():
+        return []
+    return [
+        f"{name}={ihv / tool}"
+        for name, tool in IHV_TOOLS.items()
+        if not (root / tool.split("/")[0]).is_dir()
+    ]
+
+
+def run_target(
+    tree: Path,
+    target: str,
+    log: Path,
+    env: dict[str, str],
+    variables: Sequence[str] = (),
+) -> tuple[int, float]:
     """Run one make target in the worktree, write its log, and return its status and time."""
 
     start = time.monotonic()
     with log.open("wb") as output:
         status = subprocess.run(
-            ["make", target], cwd=tree, stdout=output, stderr=subprocess.STDOUT, env=env
+            ["make", target, *variables],
+            cwd=tree,
+            stdout=output,
+            stderr=subprocess.STDOUT,
+            env=env,
         ).returncode
     return status, time.monotonic() - start
 
@@ -130,6 +166,7 @@ def check(
     base: Path,
     log_dir: Path,
     out: Callable[[str], object] = print,
+    ihv: Path = IHV_ROOT,
 ) -> int:
     """Check one commit with make targets in a worktree, and return the exit status.
 
@@ -140,6 +177,7 @@ def check(
         base: Folder for the temporary worktree.
         log_dir: Folder for one log for each target.
         out: Function that prints one result line.
+        ihv: The IHV checkout, whose tools a checkout of another repository gets.
 
     Returns:
         0 when each target passes, and 1 when a target fails.
@@ -149,6 +187,9 @@ def check(
     """
 
     env = clean_environment()
+    variables = tool_variables(root, ihv)
+    if root.resolve() != ihv.resolve():
+        env["IHV_DIR"] = str(ihv)
     full = git(
         root, "rev-parse", "--verify", "--quiet", f"{commit}^{{commit}}", env=env
     ).strip()
@@ -169,7 +210,7 @@ def check(
         status = 0
         for target in targets:
             log = log_dir / f"{target}.log"
-            code, seconds = run_target(tree, target, log, env)
+            code, seconds = run_target(tree, target, log, env, variables)
             out(f"{target} rc={code} {seconds:.0f}s {last_line(log)}")
             status = status or int(code != 0)
         return status

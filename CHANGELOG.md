@@ -2,6 +2,10 @@
 
 ## 2026-12-23
 
+- `dev.tools.check_commit --repo ../mcp` and `--repo ../coder` check a commit of those
+  repositories in a worktree. Their make gets `IHV_DIR` and each IHV tool that the checkout
+  lacks. The four tools that our project skills name now act on `coder` and `mcp` as on IHV.
+  [Record](tmp/tasks/dev/check-commit-repo-1224/README.md)
 - `k8s.jobs.derived_job` copies a workload of `mcp` or `coder` with `--repo ../mcp` or
   `--repo ../coder`. It reads the manifest at a commit of that checkout, and `params.json`
   names the checkout. [Record](tmp/tasks/dev/derived-job-repo-1224/README.md)

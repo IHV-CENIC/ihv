@@ -1191,12 +1191,13 @@ done.
     and `trial_job.py` in [map/TODO.md](map/TODO.md). A skill can point only at a tool that
     exists.
 
-- [/] Let the tools that our project skills name act on `coder` and `mcp` as they act on IHV.
-  The skills serve all three repositories, and each tool below stops at IHV. When a tool lands,
-  remove its note from the skill that names it.
-  - [ ] `dev.tools.check_commit --repo`: set `IHV_DIR` for `mcp`, and the Prettier,
+- [x] Let the tools that our project skills name act on `coder` and `mcp` as they act on IHV.
+      The skills serve all three repositories. Done: each tool below acts on them, and the
+      skills `alert-audit`, `land`, `rollout`, and `run-job` name its option.
+  - [x] `dev.tools.check_commit --repo`: set `IHV_DIR` for `mcp`, and the Prettier,
         markdownlint, and Python paths for `coder`, so a check runs in a worktree of their
-        commit. Until then, `land` checks them in place.
+        commit. Done: a check of `HEAD` of each passed in a worktree on December 24.
+        [Record](tmp/tasks/dev/check-commit-repo-1224/README.md)
   - [x] `k8s.jobs.derived_job`: read the manifest of a workload of `mcp` or `coder`. Done:
         `--repo ../mcp` reads the manifest at a commit of that checkout, and `params.json`
         names the checkout. [Record](tmp/tasks/dev/derived-job-repo-1224/README.md)

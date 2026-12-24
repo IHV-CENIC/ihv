@@ -18,6 +18,7 @@ MAKEFILE = (
     "fail:\n\t@echo broken; exit 3\n"
     "envs:\n\ttest -L .venv && test -L web/node_modules && echo linked\n"
     'status:\n\ttest -z "$$GIT_INDEX_FILE" && echo clean\n'
+    'tools:\n\t@echo "$(PRETTIER)|$(MARKDOWNLINT)|$(PYTHON)|$$IHV_DIR"\n'
 )
 
 
@@ -64,12 +65,23 @@ def base() -> Iterator[Path]:
     shutil.rmtree(folder, ignore_errors=True)
 
 
-def run(repo: Path, base: Path, tmp_path: Path, *targets: str) -> tuple[int, list[str]]:
-    """Check HEAD of the repository and return the status and the printed lines."""
+def run(
+    repo: Path, base: Path, tmp_path: Path, *targets: str, ihv: Path | None = None
+) -> tuple[int, list[str]]:
+    """Check HEAD of the repository and return the status and the printed lines.
+
+    ``ihv`` stands in for the IHV checkout, by default a folder that is not the repository.
+    """
 
     lines: list[str] = []
     status = check_commit.check(
-        repo, "HEAD", targets, base=base, log_dir=tmp_path / "logs", out=lines.append
+        repo,
+        "HEAD",
+        targets,
+        base=base,
+        log_dir=tmp_path / "logs",
+        out=lines.append,
+        ihv=ihv or tmp_path / "ihv",
     )
     return status, lines
 
@@ -177,3 +189,44 @@ def test_an_unknown_commit_exits_2(
 
     assert status == 2
     assert "check_commit:" in capsys.readouterr().err
+
+
+def test_another_repository_gets_the_ihv_folder_and_each_missing_tool(
+    repo: Path, base: Path, tmp_path: Path
+) -> None:
+    """mcp and coder keep no tools: ``IHV_DIR`` and each IHV tool reach their make."""
+
+    (repo / ".venv").rmdir()
+    ihv = tmp_path / "ihv"
+
+    status, lines = run(repo, base, tmp_path, "tools", ihv=ihv)
+
+    assert status == 0
+    assert lines[0].endswith(
+        f" {ihv}/node_modules/.bin/prettier|{ihv}/node_modules/.bin/markdownlint-cli2"
+        f"|{ihv}/.venv/bin/python|{ihv}"
+    )
+
+
+def test_a_tool_of_the_checkout_itself_stays(repo: Path, base: Path, tmp_path: Path) -> None:
+    """A checkout with its own ``.venv`` keeps its Python, and still gets ``IHV_DIR``."""
+
+    ihv = tmp_path / "ihv"
+
+    status, lines = run(repo, base, tmp_path, "tools", ihv=ihv)
+
+    assert status == 0
+    assert lines[0].endswith(f"/.bin/markdownlint-cli2||{ihv}")
+
+
+def test_ihv_itself_gets_no_tool_variables(
+    repo: Path, base: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A check of the IHV checkout adds no make variable and no ``IHV_DIR``."""
+
+    monkeypatch.delenv("IHV_DIR", raising=False)
+
+    status, lines = run(repo, base, tmp_path, "tools", ihv=repo)
+
+    assert status == 0
+    assert lines[0].endswith(" |||")
