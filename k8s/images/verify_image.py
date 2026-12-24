@@ -14,11 +14,12 @@ Deployment of those files whose Pod template has a container or init container w
 image. The command skips a template: a document without a namespace, or with a
 ``__PLACEHOLDER__`` name. ``list`` prints the consumers in order of namespace, name, and path.
 
-``render`` and ``run`` take the consumer that ``--consumer`` names, else the first consumer
-whose Pod has only containers with the image, else the first consumer. They make a one-off Job
-of it with ``k8s/jobs/derived_job.py``. The Job keeps the Pod template of the consumer: env,
-secrets, volumes, placement, and resources, so the check runs as the workload runs. Each
-container with the image runs the ``--check`` command, a JSON list such as
+``render`` and ``run`` take the consumer that ``--consumer`` names. Else they take a CronJob or
+a Deployment before a one-off Job, whose copy can wait for an input that a run makes. Then
+they take a Pod with only containers of the image before one with other containers. They make
+a one-off Job of it with ``k8s/jobs/derived_job.py``. The Job keeps the Pod template of the
+consumer: env, secrets, volumes, placement, and resources, so the check runs as the workload
+runs. Each container with the image runs the ``--check`` command, a JSON list such as
 ``["python3", "-c", "import boto3"]``. Each other container would do the work of the consumer,
 so each needs ``--command CONTAINER=JSON``, such as ``["true"]``, else the command refuses the
 consumer. A command needs one or more words, because an empty one keeps the work of the image.
@@ -137,8 +138,8 @@ def choose(found: Sequence[Consumer], wanted: tuple[str, str] | None) -> Consume
 
     Args:
         found: Consumers in order.
-        wanted: Namespace and name from ``--consumer``, else ``None`` for the first consumer
-            whose Pod runs only the image, else the first consumer.
+        wanted: Namespace and name from ``--consumer``, else ``None`` for the first CronJob or
+            Deployment before the first Job, and in each, a Pod that runs only the image first.
 
     Raises:
         LookupError: If no consumer uses the image, or the count of consumers with the wanted
@@ -153,7 +154,8 @@ def choose(found: Sequence[Consumer], wanted: tuple[str, str] | None) -> Consume
         return named[0]
     if not found:
         raise LookupError("No CronJob, Job, or Deployment of the commit uses the image.")
-    return next((c for c in found if not c.others), found[0])
+    # A one-off Job can mount a ConfigMap that only a run makes, so its copy never starts.
+    return min(found, key=lambda c: (c.source.kind == "Job", bool(c.others)))
 
 
 def changes_for(

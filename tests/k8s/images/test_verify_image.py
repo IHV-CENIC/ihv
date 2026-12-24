@@ -367,6 +367,52 @@ def test_the_default_skips_a_first_consumer_with_other_containers(tmp_path: Path
     assert rendered_job(tmp_path)["metadata"]["name"] == "verify-b-health-12240205"
 
 
+def test_the_default_takes_a_recurring_consumer_before_a_one_off_job(tmp_path: Path) -> None:
+    """A one-off Job can need an input that a run makes, so a CronJob comes first."""
+
+    files = {
+        "a.yaml": [
+            workload("Job", "a-readback", pod(("readback", NEW))),
+            workload("CronJob", "b-backup", pod(("backup", NEW))),
+        ]
+    }
+
+    assert render(GitRunner(files), tmp_path) == 0
+    assert rendered_job(tmp_path)["metadata"]["name"] == "verify-b-backup-12240205"
+
+
+def test_a_recurring_consumer_with_other_containers_comes_before_a_one_off_job(
+    tmp_path: Path,
+) -> None:
+    """A CronJob that also runs another image still comes first, and takes a command for it."""
+
+    files = {
+        "a.yaml": [
+            workload("Job", "a-readback", pod(("readback", NEW))),
+            workload(
+                "CronJob", "b-backup", pod(("backup", "rclone:1"), init=("install", NEW))
+            ),
+        ]
+    }
+
+    assert render(GitRunner(files), tmp_path, "--command", 'backup=["true"]') == 0
+    assert rendered_job(tmp_path)["metadata"]["name"] == "verify-b-backup-12240205"
+
+
+def test_the_default_takes_a_one_off_job_when_no_other_consumer_exists(tmp_path: Path) -> None:
+    """With only Jobs, the first Job of only the image is the copy."""
+
+    files = {
+        "a.yaml": [
+            workload("Job", "a-readback", pod(("readback", "rclone:1"), init=("i", NEW))),
+            workload("Job", "b-readback", pod(("readback", NEW))),
+        ]
+    }
+
+    assert render(GitRunner(files), tmp_path) == 0
+    assert rendered_job(tmp_path)["metadata"]["name"] == "verify-b-readback-12240205"
+
+
 def test_two_consumers_of_one_name_need_another_choice(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

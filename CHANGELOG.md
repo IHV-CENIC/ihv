@@ -2,6 +2,10 @@
 
 ## 2026-12-23
 
+- `python3 -m k8s.images.verify_image run` copies a CronJob or a Deployment before a one-off
+  Job when `--consumer` is not given. On December 24 it copied the Job
+  `chirpstack-archive-backup-east-readback`, whose ConfigMap only a run makes, and the check
+  Pod waited until we deleted it. [verify_image.py](k8s/images/verify_image.py)
 - The failed-Job archive gives a Job one more attempt when the DNS resolver gives no answer in
   time (`EAI_AGAIN`). At 02:35 UTC on December 24, `[Errno -3] Try again` failed a run of
   `ihv-failed-job-archive` with no second attempt. A name that does not resolve still fails at

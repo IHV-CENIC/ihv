@@ -1108,9 +1108,11 @@ done.
     time-outs, lost links, and busy servers get one. The code now retries `EAI_AGAIN`, and a
     name that does not resolve still fails at once. Next: build the failure runtime, qualify
     it, and roll it out with the skill `rollout`.
-  - [ ] Rollouts: make `verify_image` copy a CronJob or a Deployment by default. On December 24
+  - [x] Rollouts: make `verify_image` copy a CronJob or a Deployment by default. On December 24
         it copied the one-off Job `chirpstack-archive-backup-east-readback`, whose ConfigMap a
-        run makes, so the check Pod never started.
+        run makes, so the check Pod never started. Done: the default takes a CronJob or a
+        Deployment before a Job, then a Pod of only the image.
+        [Record](tmp/tasks/k8s/rollout-skill-1224/README.md)
   - [ ] Alerts: add `k8s/failure_logging/read_bundle.py` and a committed readback Pod. They
         replace 99 bundle readers and 66 readback Pods.
   - [ ] Write the project skill `alert-audit`.
