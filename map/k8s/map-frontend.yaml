@@ -79,7 +79,7 @@ spec:
                       - ucsd-nrp.cern.ch
       containers:
         - name: nginx
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-frontend@sha256:3db4bd298c8e96cddaff339e7e141b7f4aff52bbe1b3282c4d874c0b08370311
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-frontend@sha256:532682920a182b9cf93fb7066bab7ee3a31d23b3401a949c63bc9270a8ecbdcf
           imagePullPolicy: IfNotPresent
           env:
             # Start one nginx worker for each CPU of the limit, not one for each node CPU.
