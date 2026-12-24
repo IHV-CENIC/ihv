@@ -23,6 +23,7 @@ from ingestion.odm.direct.retry_jobs import (
     build_retry_processor,
 )
 from ingestion.odm.direct.fullres_cog_jobs import build_fullres_cog_job
+from ingestion.odm.direct.orthophoto_quality_job import build_orthophoto_quality_job
 from tests.support.direct_odm_job_test_support import (
     direct_odm_entry,
     local_rgb_entry,
@@ -51,6 +52,19 @@ STAGE_JOBS: dict[str, Callable[[], dict[str, Any]]] = {
     "local processor": lambda: build_local_odm_job(local_rgb_entry(), batch_id="placement"),
     "cog": lambda: build_fullres_cog_job(
         direct_odm_entry(), COG_PRODUCT, batch_id="placement"
+    ),
+    "review": lambda: build_orthophoto_quality_job(
+        dataset_id="placement",
+        orthophoto=COG_PRODUCT["storage_uri"],
+        image="review:image",
+        batch_id="placement",
+    ),
+    "scratch review": lambda: build_orthophoto_quality_job(
+        dataset_id="placement",
+        orthophoto="/west/placement/odm_orthophoto/odm_orthophoto.tif",
+        image="review:image",
+        batch_id="placement",
+        output="s3://ihv-cenic/IHV/PUBLISHED/example/rerun.quality-review.json",
     ),
 }
 
@@ -81,7 +95,7 @@ RETRY_JOBS: dict[str, Callable[[str], dict[str, Any]]] = {
 
 # The stages that read or write the scratch claim in bulk. On December 8, 2026 one East
 # reader read that claim about four times slower than one West reader.
-WEST_REQUIRED = {"metadata", "processor", "download", "upload"}
+WEST_REQUIRED = {"metadata", "processor", "download", "upload", "scratch review"}
 
 
 @pytest.mark.parametrize("stage", STAGE_JOBS)

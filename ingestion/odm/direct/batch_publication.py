@@ -11,6 +11,7 @@ to their existing owners.
 from __future__ import annotations
 
 from collections.abc import Callable
+import os
 
 from ingestion.odm.direct.batch_context import DirectOdmTransition
 from ingestion.odm.direct import batch_kubernetes as _kubernetes
@@ -22,6 +23,10 @@ from ingestion.odm.direct.batch_transfer_jobs import (
 )
 from ingestion.odm.direct.fullres_cog_jobs import build_fullres_cog_job as _build_cog_job
 from ingestion.odm.direct.fullres_cog_jobs import fullres_cog_job_name as _cog_job_name
+from ingestion.odm.direct.orthophoto_quality_job import (
+    ORTHOPHOTO_REVIEW_IMAGE_ENV,
+    build_orthophoto_quality_job as _build_quality_job,
+)
 
 
 _PublicationStateHandler = Callable[[DirectOdmTransition], dict[str, str]]
@@ -94,7 +99,7 @@ def _advance_workspace_upload_submitted(
 
 
 def _advance_cog_submitted(transition: DirectOdmTransition) -> dict[str, str]:
-    """Observe COG publication, queue a bounded retry, or await public visibility."""
+    """Observe COG publication, queue a bounded retry, or review the COG and await it."""
 
     observation = _kubernetes.observe_job(
         transition.context.batch_api,
@@ -115,8 +120,33 @@ def _advance_cog_submitted(transition: DirectOdmTransition) -> dict[str, str]:
             job_namespace=observation.identity.namespace,
         )
     if observation.state == "succeeded":
+        _submit_quality_review(transition)
         transition.execution["state"] = "awaiting_public_cog"
     return transition.result()
+
+
+def _submit_quality_review(transition: DirectOdmTransition) -> None:
+    """Submit the review Job of a new COG when the run names the review image.
+
+    The review writes its result beside the COG and only reports, so publication goes on.
+    A failed create leaves the COG state, and the next tick submits the review again.
+    """
+
+    image = os.environ.get(ORTHOPHOTO_REVIEW_IMAGE_ENV, "").strip()
+    if not image or not transition.context.submit:
+        return
+    job = _build_quality_job(
+        dataset_id=transition.dataset_id,
+        orthophoto=str(transition.product["storage_uri"]),
+        image=image,
+        batch_id=transition.context.batch_id,
+    )
+    _kubernetes.submit_job(
+        transition.context.batch_api,
+        job,
+        transition.execution,
+        stage="quality_review",
+    )
 
 
 _PUBLICATION_STATE_HANDLERS: dict[str, _PublicationStateHandler] = {

@@ -191,20 +191,28 @@ def test_dagster_runtime_bakes_ingestion_code_into_the_immutable_image() -> None
 
 
 def test_dagster_services_and_run_pods_pin_one_image() -> None:
-    """The webserver, the daemon, and each run Pod must load one image revision.
+    """The webserver, the daemon, each run Pod, and its review Jobs must load one image.
 
     The manifest names the image by digest. No build context holds the manifest, so a digest
-    edit rebuilds no image.
+    edit rebuilds no image. A run Pod gives its own image to the orthophoto review Jobs that
+    it submits, through ``MAP_ORTHOPHOTO_REVIEW_IMAGE``.
     """
     launcher = dagster_instance_config()["run_launcher"]["config"]
     deployments = {
         doc["metadata"]["name"]: [c["image"] for c in pod_spec_of(doc)["containers"]]
         for doc in dagster_manifest_resources("Deployment")
     }
+    review_images = [
+        value.split("=", 1)[1]
+        for value in launcher["env_vars"]
+        if value.startswith("MAP_ORTHOPHOTO_REVIEW_IMAGE=")
+    ]
 
     assert set(deployments) == {"map-dagster-webserver", "map-dagster-daemon"}
+    assert len(review_images) == 1
     images = {
         launcher["job_image"],
+        *review_images,
         *(image for pins in deployments.values() for image in pins),
     }
     assert len(images) == 1

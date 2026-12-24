@@ -310,6 +310,14 @@ holds products with less than 90% sampled boundary coverage (99% until December 
 is deployed but still needs an admitted-job check, and it does not measure row geometry or
 cross-band alignment. These checks remain open in `TODO.md`.
 
+After a COG Job succeeds, the batch submits an orthophoto review Job
+(`ingestion/odm/direct/orthophoto_quality_review.py`). It writes `*.quality-review.json` next
+to the COG. It counts enclosed holes inside each live vineyard block and reports holes outside
+the blocks apart. With a reference map of the same place it measures shift, turn, and misfit.
+It flags a hole over 10 m² in a block, a turn over 1°, or a misfit over 1 m. The row direction
+per block is a diagnostic field only. The review does not hold publication, and it is not live
+until the Dagster image and its `MAP_ORTHOPHOTO_REVIEW_IMAGE` setting roll out.
+
 On September 27, the live Dagster image matched the repository geometry-review, COG-review, and
 processor-option files byte for byte. The deployed profile and Job-builder files also match the
 repository's 96/192/320 GiB standard tiers and 48-hour deadline. Its RGB options specify high

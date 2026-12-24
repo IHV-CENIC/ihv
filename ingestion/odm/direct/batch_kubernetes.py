@@ -22,6 +22,7 @@ DirectOdmJobStage = Literal[
     "direct_odm",
     "workspace_upload",
     "cog",
+    "quality_review",
 ]
 DirectOdmJobState = Literal["missing", "failed", "succeeded", "running"]
 

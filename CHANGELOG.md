@@ -2,6 +2,19 @@
 
 ## 2026-12-23
 
+- `python -m ingestion.odm.direct.orthophoto_quality_review` reviews one orthophoto from S3 or
+  the West scratch claim and writes a `*.quality-review.json` result. It replaces the hole,
+  row, and co-registration parts of the review scripts of December 22 and 23. It counts the
+  enclosed holes of each live vineyard block and reports holes outside the blocks apart, and it
+  never flags those. Against a reference map of the same place, a co-registration in 9 windows
+  measures shift, turn, and misfit. A turn over 1° or a misfit over 1 m flags the map. Shift
+  alone does not. The self-test turn of 2° comes back as 2.0°. The row direction per block is a
+  diagnostic field, not a flag, because the "turned" flags of the sweep were false. A 150 Mpx
+  test map with a reference used 1.2 GB of memory. After a COG Job succeeds, the direct-ODM
+  batch submits the review as a Job of 1 CPU and 2 GiB when `MAP_ORTHOPHOTO_REVIEW_IMAGE` is
+  set. `dagster.yaml` sets it to the run image. Nothing runs live until a new Dagster image and
+  that setting roll out. `python -m ingestion.odm.direct.orthophoto_quality_job` renders the
+  same Job for a manual run.
 - `dev.tools.check_commit --repo ../mcp` and `--repo ../coder` check a commit of those
   repositories in a worktree. Their make gets `IHV_DIR` and each IHV tool that the checkout
   lacks. The four tools that our project skills name now act on `coder` and `mcp` as on IHV.

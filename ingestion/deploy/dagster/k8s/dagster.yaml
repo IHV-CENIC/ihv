@@ -117,6 +117,8 @@ data:
           - PGCONNECT_TIMEOUT=5
           # Job placement reads the node exclusion list that we publish to this ConfigMap.
           - IHV_NODE_EXCLUSIONS_PATH=/etc/ihv/node-exclusions/cluster-node-exclusions.json.gz
+          # The orthophoto review Job of each new COG runs this image, the job_image above.
+          - MAP_ORTHOPHOTO_REVIEW_IMAGE=gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:483744ef97228bee6a84e4812fd2763c7a582b8e60e7fec720faee81197a4566
           - PYTHONPATH=/workspace
           - PYTHONUNBUFFERED=1
         volume_mounts:
