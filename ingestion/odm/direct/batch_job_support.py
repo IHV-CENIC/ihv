@@ -34,7 +34,7 @@ def direct_odm_stage_job_name(dataset_id: str, stage: str) -> str:
 
     Args:
         dataset_id: Stable direct-ODM dataset identifier.
-        stage: Processor stage, such as ``sparse``, ``dense``, or ``products``.
+        stage: Processor stage, such as ``sparse`` or ``dense``.
 
     Returns:
         Deterministic Kubernetes Job name no longer than 63 characters.

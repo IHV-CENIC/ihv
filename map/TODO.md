@@ -39,11 +39,12 @@ done.
   the West claim, and a retry resumes at the failed stage. Each stage takes its memory from a
   continuous fit of its measured peaks, and an OOM retry asks for half more. Processor
   admission sets no limit by default. `MAP_DIRECT_ODM_MULTISPECTRAL_WORKSPACE_MODE` in the run
-  launcher picks the mode of new multispectral approvals, `node_local` until a trial passes. No
-  set uses the staged mode yet. Next: run one staged set of about 1,500 files on the claim
-  through Dagster, then set the staged mode, then split depth maps from fusion with an
-  `ihv-odm` edit and a trial.
-  [Design and measurements](../tmp/tasks/map/odm-stage-split-1223/README.md)
+  launcher picks the mode of new multispectral approvals, `node_local` until a trial passes. A
+  fourth stage splits the depth maps from their fusion through the `IHV_OPENMVS_PHASE` edit of
+  `ihv-odm`, which a build self-test checks. No set uses the staged mode yet. Next: build
+  `ihv-odm` and move the pin of the processor image, run one staged set of about 1,500 files on
+  the claim through Dagster and compare its dense cloud with an unsplit run, then set the
+  staged mode. [Design and measurements](../tmp/tasks/map/odm-stage-split-1223/README.md)
 
 - [SKIP] Regenerate the July 24, 2026 P + Q orthomosaic from multispectral survey
   `DJI_202607241228_015`. Keep the Big-route height hold and preserve the published product.

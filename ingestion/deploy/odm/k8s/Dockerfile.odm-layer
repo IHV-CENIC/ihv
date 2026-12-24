@@ -1,17 +1,19 @@
 # ODM 3.6.2 with the IHV edits of ingestion/odm/image/: the DJI gimbal roll fix, OpenSfM
-# config lines from the Job environment, and a camera rotation prior in bundle adjustment.
+# config lines from the Job environment, a camera rotation prior in bundle adjustment, and
+# IHV_OPENMVS_PHASE, which splits the OpenMVS depth maps from their fusion.
 # /opt/ihv-odm/ holds the pose gate and the heading offset that the direct ODM Jobs run.
-# The build applies the edits and then runs a synthetic bundle check in this image, so a
-# changed base or a broken edit stops the build.
+# The build applies the edits and then runs a synthetic bundle check and a check of the
+# OpenMVS phases in this image, so a changed base or a broken edit stops the build.
 
 FROM docker.io/opendronemap/odm:3.6.2@sha256:a96f56dbc4f775e352fb2b3acc472bb59f456c0948a699eb1c433659dccfbdf7
 
 COPY ingestion/odm/image/ihv_rotation_prior.py /code/SuperBuild/install/bin/opensfm/opensfm/ihv_rotation_prior.py
-COPY ingestion/odm/image/patch_odm.py ingestion/odm/image/layer_selftest.py /tmp/ihv-odm/
+COPY ingestion/odm/image/patch_odm.py ingestion/odm/image/layer_selftest.py ingestion/odm/image/openmvs_selftest.py /tmp/ihv-odm/
 COPY ingestion/odm/image/pose_gate.py ingestion/odm/image/heading_offset.py /opt/ihv-odm/
 
 RUN python3 /tmp/ihv-odm/patch_odm.py / \
     && cd /code && python3 /tmp/ihv-odm/layer_selftest.py \
+    && python3 /tmp/ihv-odm/openmvs_selftest.py \
     && python3 /opt/ihv-odm/pose_gate.py --help > /dev/null \
     && python3 -c 'import sys; sys.path.insert(0, "/opt/ihv-odm"); import heading_offset' \
     && rm -rf /tmp/ihv-odm

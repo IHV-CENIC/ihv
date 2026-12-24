@@ -28,16 +28,17 @@ from ingestion.odm.image import ihv_reflectance, panel_factors
 from tests.support.direct_odm_job_test_support import direct_odm_entry, stage_node_affinity
 from tests.support.k8s_manifest_support import pod_spec_of
 
-# A stand-in for python3 in the ODM image. It logs each ODM call and each geometry guard.
-# Only an opensfm pass writes the sparse files and undistorts, as ODM does when it resumes.
-# With a factor file, it stamps the undistorted images as our ODM edit does, unless stock-odm
-# is there. Each ODM call logs the factor file it got. The heading check of the triangulation
-# pass of an oblique set has its own record. Other calls go to Python.
+# A stand-in for python3 in the ODM image. It logs each ODM call, with its OpenMVS phase when
+# one is set, and each geometry guard. Only an opensfm pass writes the sparse files and
+# undistorts, as ODM does when it resumes. With a factor file, it stamps the undistorted images
+# as our ODM edit does, unless stock-odm is there. Each ODM call logs the factor file it got.
+# The heading check of the triangulation pass of an oblique set has its own record. Other calls
+# go to Python.
 FAKE_PYTHON = r"""#!/bin/bash
 set -euo pipefail
 case "$1" in
   run.py)
-    printf '%s\n' "$*" >> "$FAKE/odm.log"
+    printf '%s\n' "${IHV_OPENMVS_PHASE:+phase=$IHV_OPENMVS_PHASE }$*" >> "$FAKE/odm.log"
     mkdir -p "$WORK/opensfm"
     case "$*" in
       *"--end-with opensfm"*)
@@ -87,6 +88,7 @@ esac
 """
 RECIPE_COMMAND = 'python3 run.py --opt "${ODM_SFM[@]}" --project-path /workspace job'
 PLAIN_COMMAND = "python3 run.py --opt --project-path /workspace job"
+OPENMVS_STAGE = "/code/stages/openmvs.py"
 
 
 def _staged_entry(**changes: object) -> dict[str, object]:
@@ -97,11 +99,13 @@ def _staged_entry(**changes: object) -> dict[str, object]:
 class _Workspace:
     """One fake ODM workspace that separate shells share, as stage Jobs share the claim."""
 
-    def __init__(self, root: Path, *, nadir: bool = True) -> None:
-        """Write the stand-in python3 and the pose records of one scenario."""
+    def __init__(self, root: Path, *, nadir: bool = True, phase_edit: bool = True) -> None:
+        """Write the stand-in python3, the ODM openmvs stage, and the pose records."""
         self.fake, self.work = root / "fake", root / "work"
         self.fake.mkdir()
         self.work.mkdir()
+        edit = 'os.environ.get("IHV_OPENMVS_PHASE", "")\n' if phase_edit else ""
+        (self.fake / "openmvs.py").write_text("class ODMOpenMVSStage:\n" + edit)
         (self.fake / "python3").write_text(FAKE_PYTHON)
         (self.fake / "python3").chmod(0o755)
         (self.work / "images.json").write_text("[]")
@@ -120,10 +124,10 @@ class _Workspace:
         *,
         reflectance: bool = False,
     ) -> subprocess.CompletedProcess[str]:
-        """Run the ODM steps of one stage in a new bash process."""
+        """Run the ODM steps of one stage in a new bash process, on the fake openmvs stage."""
         script = "set -euo pipefail\n" + stage_odm_steps(
             stage, command, str(self.work), recipe, reflectance=reflectance
-        )
+        ).replace(OPENMVS_STAGE, str(self.fake / "openmvs.py"))
         env = os.environ | {
             "PATH": f"{self.fake}:{os.environ['PATH']}",
             "FAKE": str(self.fake),
@@ -148,6 +152,15 @@ MEASURED_PEAKS = {
         (5536, 12.4),
         (6604, 14.5),
     ],
+    "depthmaps": [
+        (288, 2.5),
+        (1208, 4.9),
+        (1492, 5.3),
+        (1640, 6.3),
+        (2012, 7.1),
+        (5148, 10.5),
+        (7812, 9.4),
+    ],
     "dense": [
         (288, 2.5),
         (1524, 27.7),
@@ -164,17 +177,22 @@ MEASURED_PEAKS = {
     ("files", "stage", "cpu", "memory"),
     [
         (288, "sparse", "4", "8Gi"),
-        (288, "dense", "8", "8Gi"),
+        (288, "depthmaps", "8", "8Gi"),
+        (288, "dense", "4", "8Gi"),
         (288, "products", "4", "16Gi"),
         (1000, "sparse", "8", "16Gi"),
         (1468, "products", "8", "96Gi"),
-        (1524, "dense", "16", "36Gi"),
-        (5536, "dense", "16", "128Gi"),
+        (1524, "depthmaps", "16", "8Gi"),
+        (1524, "dense", "8", "36Gi"),
+        (2012, "depthmaps", "16", "12Gi"),
+        (5148, "depthmaps", "16", "16Gi"),
+        (5536, "dense", "8", "128Gi"),
         (5536, "products", "8", "96Gi"),
         (6604, "sparse", "8", "20Gi"),
-        (6604, "dense", "16", "152Gi"),
-        (7812, "dense", "16", "180Gi"),
-        (20000, "dense", "16", "256Gi"),
+        (6604, "dense", "8", "152Gi"),
+        (7812, "dense", "8", "180Gi"),
+        (20000, "depthmaps", "16", "16Gi"),
+        (20000, "dense", "8", "256Gi"),
     ],
 )
 def test_each_stage_reserves_its_fitted_memory_for_the_file_count(
@@ -235,16 +253,17 @@ def test_a_stage_memory_override_can_only_raise_that_stage() -> None:
 
 
 def test_stage_sizes_refuse_other_asset_classes_and_stages() -> None:
-    """The sizes come from multispectral runs, and only the three stages have one."""
+    """The sizes come from multispectral runs, and only the four stages have one."""
     with pytest.raises(ValueError, match="multispectral runs only"):
         direct_odm_stage_profile(_staged_entry(asset_class="drone_rgb_image"), "sparse")
     with pytest.raises(ValueError, match="unknown direct ODM processor stage"):
-        direct_odm_stage_profile(_staged_entry(), "depthmaps")
+        direct_odm_stage_profile(_staged_entry(), "fusion")
 
 
 def test_the_stage_order_ends_after_products() -> None:
     """Each stage names the next one, and an unknown stage is refused."""
-    assert processor_stages.next_stage("sparse") == "dense"
+    assert processor_stages.next_stage("sparse") == "depthmaps"
+    assert processor_stages.next_stage("depthmaps") == "dense"
     assert processor_stages.next_stage("dense") == "products"
     assert processor_stages.next_stage("products") is None
     with pytest.raises(ValueError, match="unknown direct ODM processor stage"):
@@ -259,25 +278,50 @@ def test_the_stage_order_ends_after_products() -> None:
             "8",
             "20Gi",
             ["--end-with opensfm\n", "pose_gate.py --heading-check", "odm_sparse.sha256)"],
-            ["--end-with odm_filterpoints", "--rerun-from odm_meshing", "--check --quiet"],
+            [
+                "--end-with odm_filterpoints",
+                "--rerun-from odm_meshing",
+                "--check --quiet",
+                "IHV_OPENMVS_PHASE",
+            ],
+        ),
+        (
+            "depthmaps",
+            "16",
+            "16Gi",
+            [
+                f"grep -q IHV_OPENMVS_PHASE {OPENMVS_STAGE} ||",
+                "triangulation) ODM_SFM=",
+                "IHV_OPENMVS_PHASE=depthmaps python3 run.py ",
+                "--end-with openmvs\n",
+                "--check --quiet",
+            ],
+            ["pose_gate.py", "--end-with odm_filterpoints", "PY_ODM_GEOMETRY_GUARD", "fusion"],
         ),
         (
             "dense",
-            "16",
+            "8",
             "128Gi",
             [
+                f"grep -q IHV_OPENMVS_PHASE {OPENMVS_STAGE} ||",
                 "triangulation) ODM_SFM=",
+                "IHV_OPENMVS_PHASE=fusion python3 run.py ",
                 "--end-with odm_filterpoints\n",
                 "PY_ODM_GEOMETRY_GUARD",
             ],
-            ["pose_gate.py", "--rerun-from odm_meshing", "--end-with opensfm"],
+            ["pose_gate.py", "--rerun-from odm_meshing", "--end-with opensfm", "=depthmaps"],
         ),
         (
             "products",
             "8",
             "96Gi",
             ["triangulation) ODM_SFM=", "--rerun-from odm_meshing\n", "--check --quiet"],
-            ["pose_gate.py", "--end-with odm_filterpoints", "PY_ODM_GEOMETRY_GUARD"],
+            [
+                "pose_gate.py",
+                "--end-with odm_filterpoints",
+                "PY_ODM_GEOMETRY_GUARD",
+                "IHV_OPENMVS_PHASE",
+            ],
         ),
     ],
 )
@@ -344,19 +388,23 @@ def test_stage_jobs_refuse_unstaged_entries_unknown_stages_and_recovery() -> Non
 def test_the_stages_hand_off_the_triangulation_choice_through_the_workspace(
     tmp_path: Path,
 ) -> None:
-    """A nadir set keeps the triangulation options in the dense and products shells."""
+    """A nadir set keeps the triangulation options in the shells of the later stages."""
     workspace = _Workspace(tmp_path)
     for stage in processor_stages.PROCESSOR_STAGES:
         done = workspace.run(stage, "auto")
         assert done.returncode == 0, (stage, done.stderr)
 
-    incremental, triangulation, dense, guard, products = workspace.calls()
+    incremental, triangulation, depthmaps, dense, guard, products = workspace.calls()
     assert incremental.endswith("--end-with opensfm")
     assert "--sfm-algorithm triangulation" not in incremental
     assert triangulation.endswith("--rerun-from opensfm --end-with opensfm")
+    assert depthmaps.startswith("phase=depthmaps run.py ")
+    assert depthmaps.endswith("--end-with openmvs")
+    assert dense.startswith("phase=fusion run.py ")
     assert dense.endswith("--end-with odm_filterpoints")
+    assert products.startswith("run.py ")
     assert products.endswith("--rerun-from odm_meshing")
-    for call in (triangulation, dense, products):
+    for call in (triangulation, depthmaps, dense, products):
         assert "--sfm-algorithm triangulation" in call
     assert guard == f"geometry guard {workspace.work}"
     assert (workspace.work / pose_recipe.SFM_CHOICE_FILE).read_text() == "triangulation\n"
@@ -390,18 +438,32 @@ def test_an_oblique_set_runs_three_sparse_passes_and_later_stages_restore_triang
         done = workspace.run(stage, "auto")
         assert done.returncode == 0, (stage, done.stderr)
 
-    later = [call for call in workspace.calls()[3:] if call.startswith("run.py")]
+    later = [call for call in workspace.calls()[3:] if "run.py" in call]
     assert len(later) == len(processor_stages.PROCESSOR_STAGES) - 1
     assert all("--sfm-algorithm triangulation" in call for call in later)
 
 
 def test_a_later_stage_without_the_sparse_record_stops_before_odm(tmp_path: Path) -> None:
-    """A dense stage on a workspace without the SfM choice fails and runs no ODM."""
+    """A later stage on a workspace without the SfM choice fails and runs no ODM."""
     workspace = _Workspace(tmp_path)
-    done = workspace.run("dense", "auto")
-    assert done.returncode != 0
-    assert "no SfM choice of the sparse stage" in done.stderr
+    for stage in ("depthmaps", "dense", "products"):
+        done = workspace.run(stage, "auto")
+        assert done.returncode != 0
+        assert "no SfM choice of the sparse stage" in done.stderr
     assert workspace.calls() == []
+
+
+@pytest.mark.parametrize("stage", ["depthmaps", "dense"])
+def test_an_odm_image_without_the_phase_edit_stops_the_split_stages(
+    tmp_path: Path, stage: str
+) -> None:
+    """An older ihv-odm image would run the whole openmvs stage, so the stage Job stops."""
+    workspace = _Workspace(tmp_path, phase_edit=False)
+    assert workspace.run("sparse", "auto").returncode == 0
+    done = workspace.run(stage, "auto")
+    assert done.returncode == 1
+    assert "the ODM image has no IHV_OPENMVS_PHASE edit" in done.stderr
+    assert not any("phase=" in call for call in workspace.calls())
 
 
 def test_the_products_stage_fails_when_the_sparse_reconstruction_changed(
@@ -409,7 +471,7 @@ def test_the_products_stage_fails_when_the_sparse_reconstruction_changed(
 ) -> None:
     """A sparse file changed after the dense stage ends products with the sparse exit."""
     workspace = _Workspace(tmp_path)
-    for stage in ("sparse", "dense"):
+    for stage in ("sparse", "depthmaps", "dense"):
         assert workspace.run(stage, "auto").returncode == 0
     (workspace.work / "opensfm" / "reconstruction.json").write_text("rewritten\n")
 
@@ -426,9 +488,15 @@ def test_without_the_recipe_the_stages_run_the_plain_command(tmp_path: Path) -> 
         done = workspace.run(stage, None, PLAIN_COMMAND)
         assert done.returncode == 0, (stage, done.stderr)
 
-    sparse, dense, guard, products = workspace.calls()
+    sparse, depthmaps, dense, guard, products = workspace.calls()
     assert sparse == "run.py --opt --project-path /workspace job --end-with opensfm"
-    assert dense.endswith("--end-with odm_filterpoints")
+    assert (
+        depthmaps
+        == "phase=depthmaps run.py --opt --project-path /workspace job --end-with openmvs"
+    )
+    assert dense == (
+        "phase=fusion run.py --opt --project-path /workspace job --end-with odm_filterpoints"
+    )
     assert guard.startswith("geometry guard ")
     assert products.endswith("--rerun-from odm_meshing")
     assert not (workspace.work / pose_recipe.SFM_CHOICE_FILE).exists()

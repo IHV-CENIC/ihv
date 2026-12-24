@@ -5,11 +5,13 @@ on the West CephFS scratch claim. The other modes run one processor Job that res
 of the whole run. Each stage Job resumes ODM in the same workspace, so a later stage reads what
 an earlier stage wrote, and a failed stage keeps the workspace for a retry of that stage.
 
-The groups follow the ODM resume points that the processor script already uses: ``sparse``
-ends with the opensfm stage and the pose recipe, ``dense`` ends with odm_filterpoints and the
-geometry guard, and ``products`` reruns from odm_meshing. The sizes of each group are in
-:func:`ingestion.odm.direct.batch_profiles.direct_odm_stage_profile`. The measurements and the
-design are in ``tmp/tasks/map/odm-stage-split-1223/README.md``.
+The groups follow the ODM resume points that the processor script already uses: ``sparse`` ends
+with the opensfm stage and the pose recipe, ``depthmaps`` runs the OpenMVS depth maps,
+``dense`` fuses them and ends with odm_filterpoints and the geometry guard, and ``products``
+reruns from odm_meshing. The split of the depth maps from their fusion is an edit of the
+``ihv-odm`` image, ``IHV_OPENMVS_PHASE`` in ``ingestion/odm/image/patch_odm.py``. The sizes of
+each group are in :func:`ingestion.odm.direct.batch_profiles.direct_odm_stage_profile`. The
+measurements and the design are in ``tmp/tasks/map/odm-stage-split-1223/README.md``.
 """
 
 from __future__ import annotations
@@ -20,7 +22,7 @@ from typing import Any
 
 STAGED_WORKSPACE_MODE = "cephfs_staged"
 MULTISPECTRAL_WORKSPACE_MODE_SETTING = "MAP_DIRECT_ODM_MULTISPECTRAL_WORKSPACE_MODE"
-PROCESSOR_STAGES = ("sparse", "dense", "products")
+PROCESSOR_STAGES = ("sparse", "depthmaps", "dense", "products")
 
 
 def staged_processor(entry: Mapping[str, Any]) -> bool:

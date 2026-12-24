@@ -26,6 +26,14 @@
 
 ## 2026-12-23
 
+- A staged direct-ODM processor runs four stage Jobs: `sparse`, `depthmaps`, `dense`, and
+  `products`. The `ihv-odm` image reads `IHV_OPENMVS_PHASE` in its openmvs stage. `depthmaps`
+  estimates and filters the depth maps with `--fusion-mode 1` and marks them complete. `fusion`
+  fuses them with no geometric pass and no depth-map filter. The `depthmaps` Job asks for 8 to
+  16 GiB and 16 CPUs, and `dense` keeps the fusion peak with 8 CPUs. The image build runs
+  `openmvs_selftest.py` on the stage of the image, and a local ODM 3.6.2 container passed its 8
+  checks. The `depthmaps` and `dense` Jobs stop at once on an image without the edit. The image
+  is not built yet. [Check](tmp/tasks/map/odm-stage-split-1223/README.md#depth-map-split)
 - `MAP_DIRECT_ODM_MULTISPECTRAL_WORKSPACE_MODE` in the run launcher of
   `ingestion/deploy/dagster/k8s/dagster.yaml` picks the workspace mode of each new
   multispectral approval whose set record names none. The survey area plan leaves the mode to

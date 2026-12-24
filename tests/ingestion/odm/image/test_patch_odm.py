@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+import os
 import re
 from pathlib import Path
-from types import SimpleNamespace
+from types import ModuleType, SimpleNamespace
 
 import numpy as np
 import pytest
 
+from ingestion.odm.image import openmvs_selftest
 from ingestion.odm.image.patch_odm import EDITS, MARKER, Edit, apply
 
 ROOT = Path(__file__).resolve().parents[4]
@@ -112,6 +114,99 @@ def test_reconstruction_edit_wraps_bundle_at_the_end() -> None:
     patched = apply("def bundle():\n    pass\n", _edit("reconstruction.py"))
     assert patched.rstrip().endswith("bundle = _ihv_rotation_prior.wrap_bundle(bundle)")
     compile(patched, "reconstruction.py", "exec")
+
+
+# The part of ODM 3.6.2 stages/openmvs.py that the phase edits act on, with the same anchors,
+# names, and order of commands. The tiled fusion after an OOM exit is left out.
+_OPENMVS = """\
+class ODMOpenMVSStage:
+    def process(self, args, outputs):
+        tree = outputs['tree']
+        pc_tile = False
+        if not io.file_exists(tree.openmvs_model) or self.rerun():
+            openmvs_scene_file = os.path.join(tree.openmvs, "scene.mvs")
+            depthmaps_dir = os.path.join(tree.openmvs, "depthmaps")
+            if not io.dir_exists(depthmaps_dir):
+                os.mkdir(depthmaps_dir)
+            densify_ini_file = os.path.join(tree.openmvs, 'Densify.ini')
+            config = ['--dense-config-file "%s"' % densify_ini_file, '-w "%s"' % depthmaps_dir]
+            gpu_config = ["--cuda-device -2"]
+            extra_config = []
+            if args.pc_skip_geometric:
+                extra_config.append("--geometric-iters 0")
+            with open(densify_ini_file, 'w+') as f:
+                f.write("Optimize = 7\\nMin Views Filter = 1\\n")
+
+            def run_densify():
+                system.run('"%s" "%s" %s' % (context.omvs_densify_path,
+                                        openmvs_scene_file,
+                                        ' '.join(config + gpu_config + extra_config)))
+
+            try:
+                run_densify()
+            except system.SubprocessException as e:
+                if e.errorCode == 137 and not pc_tile:
+                    pc_tile = True
+                    config.append("--fusion-mode 1")
+                    run_densify()
+                else:
+                    raise e
+
+            self.update_progress(85)
+            scene_dense = os.path.join(tree.openmvs, 'scene_dense.mvs')
+            if args.pc_filter > 0 and os.path.exists(scene_dense):
+                config = ["--filter-point-cloud -20", '-i "%s"' % scene_dense, "-v 0"]
+                system.run('"%s" %s' % (context.omvs_densify_path,
+                                        ' '.join(config + gpu_config + extra_config)))
+"""
+
+
+class _ExitError(Exception):
+    """Stand-in for opendm.system.ExitException."""
+
+
+class _SubprocessError(Exception):
+    """Stand-in for opendm.system.SubprocessException."""
+
+    def __init__(self, message: str, error_code: int) -> None:
+        super().__init__(message)
+        self.errorCode = error_code
+
+
+def _patched_openmvs() -> ModuleType:
+    """Return the openmvs fixture with both phase edits, as a module with stub ODM names."""
+    source = _OPENMVS
+    for edit in EDITS:
+        if edit.path.endswith("stages/openmvs.py"):
+            source = apply(source, edit)
+    module = ModuleType("openmvs_fixture")
+    module.__dict__.update(
+        os=os,
+        io=SimpleNamespace(file_exists=os.path.isfile, dir_exists=os.path.isdir),
+        log=SimpleNamespace(ODM_INFO=print, ODM_WARNING=print),
+        system=SimpleNamespace(ExitException=_ExitError, SubprocessException=_SubprocessError),
+        context=SimpleNamespace(omvs_densify_path="DensifyPointCloud"),
+    )
+    exec(compile(source, "openmvs.py", "exec"), module.__dict__)  # noqa: S102
+    return module
+
+
+def test_openmvs_edits_split_depth_maps_from_fusion() -> None:
+    """Each check of the image self-test passes on the patched openmvs fixture."""
+    results = openmvs_selftest.check_phases(_patched_openmvs())
+    assert len(results) == 8
+    assert all(results)
+
+
+def test_the_openmvs_self_test_fails_on_the_stock_stage() -> None:
+    """Without the edits, the phase checks fail, so the build would stop."""
+    module = _patched_openmvs()
+    stock = ModuleType("stock_openmvs")
+    stock.__dict__.update({k: v for k, v in module.__dict__.items() if k != "ODMOpenMVSStage"})
+    exec(compile(_OPENMVS, "openmvs.py", "exec"), stock.__dict__)  # noqa: S102
+    results = openmvs_selftest.check_phases(stock)
+    assert results[0]
+    assert not all(results)
 
 
 @pytest.mark.parametrize("count", [0, 2])

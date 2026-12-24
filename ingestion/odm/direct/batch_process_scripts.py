@@ -29,6 +29,7 @@ from ingestion.odm.direct import (
 from ingestion.odm.direct.batch_profiles import DirectOdmResourceProfile
 from ingestion.odm.direct.gdal_preflight import gdal_tool_preflight
 from ingestion.odm.direct.processor_stages import checked_stage
+from ingestion.odm.image.patch_odm import OPENMVS_PHASE
 from ingestion.odm.direct.source_selection import (
     selection_preflight_script,
     verify_selection_report_script,
@@ -187,7 +188,7 @@ def build_stage_process_script(
 
     Args:
         entry: Approved manifest entry without an orthophoto-recovery strategy.
-        stage: ``sparse``, ``dense``, or ``products``.
+        stage: ``sparse``, ``depthmaps``, ``dense``, or ``products``.
         job_id: Stable ODM project name under the shared workspace.
         workdir: Absolute shared-workspace path for the project.
         odm_options: Source-class-specific ODM command options.
@@ -237,6 +238,14 @@ def build_stage_process_script(
     )
 
 
+# The stage Jobs that split the depth maps from their fusion need the edit of the ihv-odm
+# image. An older image would run the whole openmvs stage in the depthmaps Job.
+_OPENMVS_PHASE_CHECK = (
+    f"grep -q {OPENMVS_PHASE} /code/stages/openmvs.py || "
+    f'{{ echo "the ODM image has no {OPENMVS_PHASE} edit" >&2; exit 1; }}\n'
+)
+
+
 def stage_odm_steps(
     stage: str,
     command: str,
@@ -248,17 +257,20 @@ def stage_odm_steps(
 ) -> str:
     """Return the ODM steps of one processor stage, the part after the shared checks.
 
-    ``sparse`` ends with the opensfm stage, after the pose recipe when it applies. ``dense``
-    resumes ODM up to odm_filterpoints and runs the geometry guard. ``products`` reruns ODM
-    from odm_meshing. With the pose recipe, the later stages restore the SfM choice of the
-    sparse stage and check that the sparse reconstruction is unchanged.
+    ``sparse`` ends with the opensfm stage, after the pose recipe when it applies.
+    ``depthmaps`` resumes ODM up to the openmvs stage with ``IHV_OPENMVS_PHASE=depthmaps``,
+    which estimates the depth maps and stops before their fusion. ``dense`` resumes ODM with
+    ``IHV_OPENMVS_PHASE=fusion`` up to odm_filterpoints and runs the geometry guard.
+    ``products`` reruns ODM from odm_meshing. ``depthmaps`` and ``dense`` first check that the
+    ODM image has the phase edit. With the pose recipe, the later stages restore the SfM
+    choice of the sparse stage and check that the sparse reconstruction is unchanged.
 
     The opensfm stage of ODM undistorts the photos, so with the reflectance step the sparse
     stage writes the factor file before ODM and checks the stamp after it. Each later stage
     reads the undistorted images, so it checks the factor file and the stamp before ODM.
 
     Args:
-        stage: ``sparse``, ``dense``, or ``products``.
+        stage: ``sparse``, ``depthmaps``, ``dense``, or ``products``.
         command: ODM command of the processor, from the same options in every stage.
         workdir: ODM project folder.
         recipe: Pose recipe mode, ``auto`` or ``on``, or None for the incremental path.
@@ -292,11 +304,18 @@ def stage_odm_steps(
         pose_recipe.restore_sfm_choice(workdir) if recipe is not None else ""
     )
     check = pose_recipe.sparse_unchanged(workdir) if recipe is not None else ""
+    if stage == "depthmaps":
+        return (
+            _OPENMVS_PHASE_CHECK
+            + restore
+            + f"{OPENMVS_PHASE}=depthmaps {command} --end-with openmvs\n"
+            + check
+        )
     if stage == "dense":
         return (
-            restore
-            + command
-            + " --end-with odm_filterpoints\n"
+            _OPENMVS_PHASE_CHECK
+            + restore
+            + f"{OPENMVS_PHASE}=fusion {command} --end-with odm_filterpoints\n"
             + _geometry_guard(workdir)
             + check
         )

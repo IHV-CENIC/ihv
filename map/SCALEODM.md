@@ -73,10 +73,13 @@ Pod or local checkpoint is gone. A processor Job built before this change has no
 
 ### Staged CPU processor
 
-An approved multispectral entry with `workspace_mode: cephfs_staged` runs its processor as
-three Jobs on the West scratch claim, one after another: `sparse` (dataset, opensfm, and the
-pose recipe), `dense` (openmvs, odm_filterpoints, and the geometry guard), and `products`
-(odm_meshing to the report). Each Job reserves only the CPU and memory of its own stage. The
+An approved multispectral entry with `workspace_mode: cephfs_staged` runs its processor as four
+Jobs on the West scratch claim, one after another: `sparse` (dataset, opensfm, and the pose
+recipe), `depthmaps` (the OpenMVS depth maps), `dense` (their fusion, odm_filterpoints, and the
+geometry guard), and `products` (odm_meshing to the report). The split of the depth maps from
+their fusion is the `IHV_OPENMVS_PHASE` edit of the `ihv-odm` image
+([edits](../ingestion/odm/image/README.md#edits)). The `depthmaps` and `dense` Jobs stop at
+once on an image without it. Each Job reserves only the CPU and memory of its own stage. The
 memory is a continuous function of the processed file count: a line over the measured peaks of
 that stage, held at a plateau for `sparse` and `products`, plus 20%, rounded up to 4 GiB, and
 kept between a floor and a cap (`direct_odm_stage_profile` in

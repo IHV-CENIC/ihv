@@ -18,6 +18,13 @@ The edits:
   OpenSfM ``config.yaml``, so a Job sets OpenSfM options that ODM has no flag for.
 - ``opensfm/reconstruction.py``: ``bundle`` becomes the wrapper of ``ihv_rotation_prior``,
   which adds a camera rotation prior when the OpenSfM config asks for one.
+- ``stages/openmvs.py``: ``IHV_OPENMVS_PHASE`` splits the depth maps from their fusion, so
+  two Jobs of different sizes can run them. ``depthmaps`` runs DensifyPointCloud with
+  ``--fusion-mode 1``, which estimates and filters the depth maps and stops before the fusion.
+  It then writes ``depthmaps/ihv-depthmaps-complete`` and ends the stage. ``fusion`` requires
+  that file and runs DensifyPointCloud with no geometric pass and no depth-map filter, so it
+  fuses the depth maps of the first phase as they are. Without the variable the stage runs as
+  before. Another value stops the stage.
 
 Usage: python3 patch_odm.py [ROOT]
 """
@@ -32,6 +39,10 @@ MARKER = "IHV layer image"
 _PHOTO = "code/opendm/photo.py"
 _DJI = " " * 28
 _OPK = " " * 12
+_MVS = " " * 12
+_OPENMVS = "code/stages/openmvs.py"
+OPENMVS_PHASE = "IHV_OPENMVS_PHASE"
+DEPTHMAPS_COMPLETE = "ihv-depthmaps-complete"
 
 
 @dataclass(frozen=True)
@@ -78,6 +89,40 @@ EDITS = (
         "from opensfm import ihv_rotation_prior as _ihv_rotation_prior  # noqa: E402\n"
         "\n"
         "bundle = _ihv_rotation_prior.wrap_bundle(bundle)\n",
+    ),
+    Edit(
+        _OPENMVS,
+        '                f.write("Optimize = 7\\nMin Views Filter = 1\\n")\n',
+        f"{_MVS}# {MARKER}: {OPENMVS_PHASE} splits the depth maps from their fusion.\n"
+        f'{_MVS}ihv_phase = os.environ.get("{OPENMVS_PHASE}", "")\n'
+        f'{_MVS}ihv_marker = os.path.join(depthmaps_dir, "{DEPTHMAPS_COMPLETE}")\n'
+        f'{_MVS}if ihv_phase == "depthmaps":\n'
+        f"{_MVS}    if io.file_exists(ihv_marker):\n"
+        f'{_MVS}        log.ODM_INFO("Found complete depth maps in %s" % depthmaps_dir)\n'
+        f"{_MVS}        return\n"
+        f"{_MVS}    # An OOM exit stops the phase. It never starts the tiled fusion.\n"
+        f"{_MVS}    pc_tile = True\n"
+        f'{_MVS}    config.append("--fusion-mode 1")\n'
+        f'{_MVS}elif ihv_phase == "fusion":\n'
+        f"{_MVS}    if not io.file_exists(ihv_marker):\n"
+        f"{_MVS}        raise system.ExitException(\n"
+        f'{_MVS}            "No complete depth maps in %s" % depthmaps_dir)\n'
+        f'{_MVS}    if "--geometric-iters 0" not in extra_config:\n'
+        f'{_MVS}        config.append("--geometric-iters 0")\n'
+        f'{_MVS}    config.append("--postprocess-dmaps 0")\n'
+        f"{_MVS}elif ihv_phase:\n"
+        f"{_MVS}    raise system.ExitException(\n"
+        f'{_MVS}        "{OPENMVS_PHASE} must be depthmaps or fusion, not %s" % ihv_phase)\n',
+    ),
+    Edit(
+        _OPENMVS,
+        f"{_MVS}self.update_progress(85)\n",
+        f"{_MVS}# {MARKER}: the depth-map phase ends after the depth maps.\n"
+        f'{_MVS}if ihv_phase == "depthmaps":\n'
+        f'{_MVS}    with open(ihv_marker, "w") as ihv_file:\n'
+        f'{_MVS}        ihv_file.write("{OPENMVS_PHASE}=depthmaps\\n")\n'
+        f'{_MVS}    log.ODM_INFO("Depth maps complete. {OPENMVS_PHASE}=fusion fuses them.")\n'
+        f"{_MVS}    return\n",
     ),
 )
 

@@ -98,7 +98,7 @@ def build_direct_odm_stage_job(
 
     Args:
         entry: Approved ``cephfs_staged`` multispectral entry with prepared metadata.
-        stage: ``sparse``, ``dense``, or ``products``.
+        stage: ``sparse``, ``depthmaps``, ``dense``, or ``products``.
         batch_id: Durable ID of the manifest batch that owns the Job.
         job_name: Optional name, such as a retry name. The default is the stage Job name.
 

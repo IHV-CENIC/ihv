@@ -188,9 +188,11 @@ class _StageFit:
 # files.
 # NRP Prometheus measured the peaks on the December 23 reruns. A limit cannot reclaim RSS, but
 # it can reclaim the page cache that the working set adds. Points (files, peak RSS in GiB):
-#   sparse    (288, 6.6) (1,492, 13.7) (1,640, 14.9) (6,604, 14.5), 16 runs
-#   dense     (288, 2.5) (1,524, 27.7) (5,148, 96.8) (5,536, 97.3) (7,812, 137.8), 17 runs
-#   products  (288, 10.9) (1,468, 79.2) (1,880, 53.5) (6,604, 72.6), 14 runs
+#   sparse     (288, 6.6) (1,492, 13.7) (1,640, 14.9) (6,604, 14.5), 16 runs
+#   depthmaps  (288, 2.5) (2,012, 7.1) (5,148, 10.5) (7,812, 9.4), 17 runs
+#   dense      (288, 2.5) (1,524, 27.7) (5,148, 96.8) (5,536, 97.3) (7,812, 137.8), 17 runs
+#   products   (288, 10.9) (1,468, 79.2) (1,880, 53.5) (6,604, 72.6), 14 runs
+# The dense peaks are the peaks of the fusion, which the depthmaps stage leaves to dense.
 # The reruns ran the sparse pass with triangulation. The production sparse pass is incremental
 # first, which these runs did not measure. An OOM retry raises a stage up to its cap.
 _HEADROOM = 1.2
@@ -198,7 +200,8 @@ _ROUND_GIB = 4
 _SMALL_SET_FILES = 512
 _STAGE_FITS = {
     "sparse": _StageFit(4.83, 6.139, 14.9, floor=8, cap=64, small_cpu="4", cpu="8"),
-    "dense": _StageFit(-1.36, 19.067, None, floor=8, cap=256, small_cpu="8", cpu="16"),
+    "depthmaps": _StageFit(4.92, 1.085, 10.5, floor=8, cap=64, small_cpu="8", cpu="16"),
+    "dense": _StageFit(-1.36, 19.067, None, floor=8, cap=256, small_cpu="4", cpu="8"),
     "products": _StageFit(-5.77, 57.881, 79.2, floor=16, cap=192, small_cpu="4", cpu="8"),
 }
 
@@ -214,7 +217,8 @@ def direct_odm_stage_profile(entry: Mapping[str, Any], stage: str) -> DirectOdmR
 
     Args:
         entry: Approved direct-ODM entry of a ``drone_multispectral`` set.
-        stage: One of the processor stages, ``sparse``, ``dense``, or ``products``.
+        stage: One of the processor stages, ``sparse``, ``depthmaps``, ``dense``, or
+            ``products``.
 
     Returns:
         The CPU, memory, scratch, and GDAL-cache reservation of that stage Job.

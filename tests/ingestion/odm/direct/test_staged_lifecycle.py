@@ -75,6 +75,13 @@ def _execution(manifest_path: Path) -> dict[str, Any]:
     return candidate["execution"]
 
 
+def _reach_dense(api: BatchApiDouble, args: dict[str, Any]) -> None:
+    """Finish the sparse and depthmaps Jobs, so the batch tick submits the dense Job."""
+    for stage in ("sparse", "depthmaps"):
+        _finish(api, f"map-odm-{stage}-", "succeeded")
+        advance_direct_odm_batch(**args)
+
+
 def _processor_jobs(api: BatchApiDouble) -> list[dict[str, Any]]:
     """Return the created processor Jobs in order."""
     return [
@@ -90,7 +97,7 @@ def test_a_staged_entry_runs_its_stage_jobs_in_order_then_uploads(
     """Each stage Job starts after the one before succeeds, and the last one starts upload."""
     args, api, manifest_path = _staged_batch(tmp_path, monkeypatch)
     stages = []
-    for stage in ("sparse", "dense", "products"):
+    for stage in ("sparse", "depthmaps", "dense", "products"):
         execution = _execution(manifest_path)
         assert execution["state"] == "odm_submitted"
         assert execution["odm_stage"] == stage
@@ -101,14 +108,14 @@ def test_a_staged_entry_runs_its_stage_jobs_in_order_then_uploads(
         advance_direct_odm_batch(**args)
 
     execution = _execution(manifest_path)
-    assert stages == ["sparse", "dense", "products"]
+    assert stages == ["sparse", "depthmaps", "dense", "products"]
     assert execution["state"] == "workspace_upload_submitted"
-    assert execution["odm_stages_completed"] == ["sparse", "dense", "products"]
+    assert execution["odm_stages_completed"] == ["sparse", "depthmaps", "dense", "products"]
     memory = [
         pod_spec_of(job)["containers"][0]["resources"]["requests"]["memory"]
         for job in _processor_jobs(api)
     ]
-    assert memory == ["20Gi", "128Gi", "96Gi"]
+    assert memory == ["20Gi", "16Gi", "128Gi", "96Gi"]
     assert any(job["metadata"]["name"].startswith("map-upload-") for job in api.created)
     assert api.deleted == []
 
@@ -135,9 +142,9 @@ def test_a_finished_stage_waits_for_a_processor_slot_and_outlives_its_job(
     advance_direct_odm_batch(**args)
 
     execution = _execution(manifest_path)
-    assert execution["odm_stage"] == "dense"
+    assert execution["odm_stage"] == "depthmaps"
     assert "waiting_for_processor_capacity" not in execution
-    assert _processor_jobs(api)[-1]["metadata"]["labels"]["ihv.cenic/odm-stage"] == "dense"
+    assert _processor_jobs(api)[-1]["metadata"]["labels"]["ihv.cenic/odm-stage"] == "depthmaps"
 
 
 def test_a_failed_stage_keeps_its_workspace_and_the_retry_resumes_there(
@@ -145,15 +152,14 @@ def test_a_failed_stage_keeps_its_workspace_and_the_retry_resumes_there(
 ) -> None:
     """A failed dense Job fails the entry at dense. The retry runs dense, then products."""
     args, api, manifest_path = _staged_batch(tmp_path, monkeypatch)
-    _finish(api, "map-odm-sparse-", "succeeded")
-    advance_direct_odm_batch(**args)
+    _reach_dense(api, args)
     _finish(api, "map-odm-dense-", "failed")
     advance_direct_odm_batch(**args)
     execution = _execution(manifest_path)
     assert execution["state"] == "failed"
     assert execution["reason"] == "direct_odm_job_failed"
     assert execution["odm_stage"] == "dense"
-    assert execution["odm_stages_completed"] == ["sparse"]
+    assert execution["odm_stages_completed"] == ["sparse", "depthmaps"]
     assert api.deleted == []
     dataset_id = json.loads(manifest_path.read_text())["candidates"][0]["dataset_id"]
 
@@ -173,6 +179,7 @@ def test_a_failed_stage_keeps_its_workspace_and_the_retry_resumes_there(
     assert retry["metadata"]["name"].startswith("map-odm-retry-")
     assert retry["metadata"]["labels"]["ihv.cenic/odm-stage"] == "dense"
     script = pod_spec_of(retry)["containers"][0]["args"][0]
+    assert "IHV_OPENMVS_PHASE=fusion python3 run.py " in script
     assert "--end-with odm_filterpoints" in script
     assert "pose_gate.py --heading-check" not in script
     execution = _execution(manifest_path)
@@ -185,7 +192,7 @@ def test_a_failed_stage_keeps_its_workspace_and_the_retry_resumes_there(
 
     execution = _execution(manifest_path)
     assert execution["odm_stage"] == "products"
-    assert execution["odm_stages_completed"] == ["sparse", "dense"]
+    assert execution["odm_stages_completed"] == ["sparse", "depthmaps", "dense"]
     assert _processor_jobs(api)[-1]["metadata"]["labels"]["ihv.cenic/odm-stage"] == "products"
     assert api.deleted == []
 
@@ -230,8 +237,7 @@ def test_an_oom_killed_stage_retries_with_half_more_memory_up_to_its_cap(
 ) -> None:
     """Exit 137 raises the stage by half on each retry, records it, and stops at the cap."""
     args, api, manifest_path = _staged_batch(tmp_path, monkeypatch)
-    _finish(api, "map-odm-sparse-", "succeeded")
-    advance_direct_odm_batch(**args)
+    _reach_dense(api, args)
     dense = _processor_jobs(api)[-1]
     assert _memory(dense) == "128Gi"
     assert pod_spec_of(dense)["restartPolicy"] == "Never"
@@ -260,8 +266,7 @@ def test_a_stage_that_fails_without_an_oom_kill_retries_at_the_same_memory(
 ) -> None:
     """A failure that the policy did not mark keeps the fitted memory."""
     args, api, manifest_path = _staged_batch(tmp_path, monkeypatch)
-    _finish(api, "map-odm-sparse-", "succeeded")
-    advance_direct_odm_batch(**args)
+    _reach_dense(api, args)
     dense = _processor_jobs(api)[-1]
     api.states[(NAMESPACE, dense["metadata"]["name"])] = "failed"
     api.conditions[(NAMESPACE, dense["metadata"]["name"])] = [
