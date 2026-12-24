@@ -2,6 +2,11 @@
 
 ## 2026-12-23
 
+- The failure runtime `ihv-failure-runtime@sha256:5c867e25…` of pipeline 99826 passed its first
+  run of `qualify_runtime`. The python and rclone probes each saved a bundle with exit code
+  143, and a reader read both back from S3. A copy of `ihv-cephfs-free-space-health` with
+  `native_probe --image` then completed on the new runtime. No live workload uses it yet.
+  [Record](tmp/tasks/k8s/qualify-runtime-1224/README.md#live-qualification-of-december-24)
 - `python -m k8s.diagnostics.prometheus_query` prints its report with `--output -`, and
   `--format table` gives one line for each series. `--via-pod NAMESPACE/POD[:CONTAINER]` sends
   each request from a Pod with `kubectl exec`, so a read can name one Prometheus replica. The
