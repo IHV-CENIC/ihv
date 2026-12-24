@@ -24,17 +24,15 @@ The exit status is 1 when an object is held or an apply fails.
 from __future__ import annotations
 
 import argparse
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 import re
-import subprocess
 import sys
 from typing import Any
 
 import yaml
 
-
-Runner = Callable[[Sequence[str], str | None], subprocess.CompletedProcess[str]]
+from k8s.dev.apply_committed import NotCommitted, Runner, run_command, show
 
 ROLLING_KINDS = frozenset({"CronJob", "Deployment"})
 STATEFUL_KINDS = frozenset({"StatefulSet", "DaemonSet"})
@@ -68,12 +66,6 @@ class _Tally:
             f"{self.applied} applied, {self.ready} ready, {self.same} same, "
             f"{self.held} held, {self.skipped} skipped{failed}"
         )
-
-
-def _run(args: Sequence[str], stdin: str | None = None) -> subprocess.CompletedProcess[str]:
-    """Run one command with text input and captured output."""
-
-    return subprocess.run(list(args), input=stdin, capture_output=True, text=True, check=False)
 
 
 def changed_lines(diff: str) -> list[str]:
@@ -135,10 +127,11 @@ def _paths(run: Runner, repo: str, commit: str, reference: str) -> list[str]:
 def _documents(run: Runner, repo: str, commit: str, path: str) -> list[Any]:
     """Return the YAML documents of one file in the commit."""
 
-    result = run(["git", "-C", repo, "show", f"{commit}:{path}"], None)
-    if result.returncode != 0:
-        raise SystemExit(f"git show {commit}:{path} failed")
-    return list(yaml.safe_load_all(result.stdout))
+    try:
+        text = show(repo, commit, path, run=run)
+    except NotCommitted as error:
+        raise SystemExit(f"git show {commit}:{path} failed: {error}") from None
+    return list(yaml.safe_load_all(text))
 
 
 def _apply_document(
@@ -207,7 +200,7 @@ def _parse_args(argv: Sequence[str]) -> argparse.Namespace:
     return args
 
 
-def main(argv: Sequence[str] | None = None, *, run: Runner = _run) -> int:
+def main(argv: Sequence[str] | None = None, *, run: Runner = run_command) -> int:
     """Report or apply each object of the commit that names the new reference.
 
     Args:

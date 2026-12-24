@@ -1007,14 +1007,18 @@ done.
   - [x] Write the project skill `run-job`. Name `follow/summary.json` as the result of a run,
         and make our approval a step before a live `restore_drill run`.
         [Record](tmp/tasks/dev/run-job-skill-1223/README.md)
-  - [ ] Rollouts: add `k8s/dev/apply_committed.py`, which applies a manifest from `HEAD`. Reuse
+  - [x] Rollouts: add `k8s/dev/apply_committed.py`, which applies a manifest from `HEAD`. Reuse
         the commit reader of `k8s/images/apply_image_pin.py`. Fix the three scripts that apply
         working files: `k8s/jobs/apply_keeping_suspend.sh` (lines 41 and 42),
         `k8s/failure_logging/apply_restart_failure_logging_manifests.sh` (lines 45, 49, and
         51), and `k8s/nodes/publish_node_exclusions.sh`. Then add
         `follow_job.py --apply REV:PATH`, which applies a committed Job manifest and follows
         the Job. Merge the commit reader of `k8s/jobs/derived_job.py` with it, and warn when
-        the working file differs from `HEAD`.
+        the working file differs from `HEAD`. We left out `follow_job --apply`. Two routes
+        cover it: `derived_job run --kind Job` makes a Job with a new name from a committed
+        manifest and follows it, and `apply_committed apply` followed by `follow_job --job`
+        keeps the name of the manifest and its other objects.
+        [Record](tmp/tasks/k8s/apply-committed-1223/README.md)
   - [ ] Rollouts: add the staged order and the first-run watch of an image rollout, on
         `follow_job.py`. Since December 23, `k8s/images/apply_image_pin.py` applies the pins.
         Together they replace 10 rollout kits.

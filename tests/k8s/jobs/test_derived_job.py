@@ -14,6 +14,7 @@ import yaml
 
 from common.io import kubectl
 from common.io.kubectl import KubectlError
+from k8s.dev.apply_committed import Committed
 from k8s.jobs import derived_job
 from k8s.jobs.derived_job import Changes, Source
 from k8s.nodes.native_probe import QUIET_ENV
@@ -334,34 +335,57 @@ def test_a_short_plain_command_word_passes() -> None:
     ] == ["x" * 200]
 
 
-def fake_git(monkeypatch: pytest.MonkeyPatch, text: str) -> list[tuple[str, ...]]:
-    """Answer git with one commit and one manifest, and return the calls."""
+def fake_reader(
+    monkeypatch: pytest.MonkeyPatch, text: str, *, differs: bool = False
+) -> list[tuple[Any, ...]]:
+    """Answer the commit reader with one commit and one manifest, and return the calls."""
 
-    calls: list[tuple[str, ...]] = []
+    calls: list[tuple[Any, ...]] = []
 
-    def git(*args: str) -> str:
-        """Answer rev-parse with the commit and show with the manifest."""
+    def read(path: str, ref: str = "HEAD", *, repo: Path | None = None) -> Committed:
+        """Give the manifest at commit ``c0ffee``, as the shared reader gives it."""
 
-        calls.append(args)
-        return "c0ffee\n" if args[0] == "rev-parse" else text
+        calls.append((path, ref, repo))
+        return Committed(path, derived_job.REPOSITORY_ROOT, "c0ffee", text, differs)
 
-    monkeypatch.setattr(derived_job, "git", git)
+    monkeypatch.setattr(derived_job, "read_committed", read)
     return calls
 
 
 def test_the_source_comes_from_the_commit_not_the_working_tree(
-    monkeypatch: pytest.MonkeyPatch,
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """The read resolves the revision first, then reads the file at that commit."""
+    """The shared reader reads the path at the revision from our repository."""
 
     text = yaml.safe_dump_all([workload("Deployment"), None, workload("CronJob")])
-    calls = fake_git(monkeypatch, text)
+    calls = fake_reader(monkeypatch, text)
 
     found = derived_job.read_source("k8s/x.yaml", "main", "CronJob", "work")
 
-    assert calls == [("rev-parse", "--verify", "main^{commit}"), ("show", "c0ffee:k8s/x.yaml")]
-    assert (found.commit, found.ref, found.kind) == ("c0ffee", "main", "CronJob")
+    assert calls == [("k8s/x.yaml", "main", derived_job.REPOSITORY_ROOT)]
+    assert (found.path, found.commit, found.ref, found.kind) == (
+        "k8s/x.yaml",
+        "c0ffee",
+        "main",
+        "CronJob",
+    )
     assert found.workload == workload("CronJob")
+    assert capsys.readouterr().err == ""
+
+
+def test_a_working_edit_of_the_source_gets_a_warning(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A working file that differs from the commit is named on standard error."""
+
+    fake_reader(monkeypatch, yaml.safe_dump(workload("Job")), differs=True)
+
+    derived_job.read_source("k8s/x.yaml", "HEAD", "Job", "work")
+
+    assert capsys.readouterr().err == (
+        "Warning: the working file k8s/x.yaml differs from c0ffee. "
+        "We use the committed file.\n"
+    )
 
 
 @pytest.mark.parametrize("count", [0, 2])
@@ -370,7 +394,7 @@ def test_a_manifest_without_exactly_one_match_is_refused(
 ) -> None:
     """Zero or two workloads of the kind and name give a LookupError."""
 
-    fake_git(
+    fake_reader(
         monkeypatch, yaml.safe_dump_all([workload("CronJob")] * count + [workload("Job")])
     )
 
@@ -574,7 +598,7 @@ def test_main_redacts_a_source_error(
 ) -> None:
     """An error can quote a path or a command, so it goes through the redaction."""
 
-    fake_git(monkeypatch, yaml.safe_dump(workload("Job")))
+    fake_reader(monkeypatch, yaml.safe_dump(workload("Job")))
     argv = ["render", "--manifest=k8s/token=abc.yaml", "--kind=CronJob", "--name=work"]
 
     assert derived_job.main([*argv, "--job-name=one", f"--out={tmp_path / 'out'}"]) == 2
@@ -588,7 +612,7 @@ def test_main_renders_from_the_command_line(
 ) -> None:
     """Each option reaches the Job, and render sends nothing."""
 
-    fake_git(monkeypatch, yaml.safe_dump(workload("CronJob")))
+    fake_reader(monkeypatch, yaml.safe_dump(workload("CronJob")))
     monkeypatch.setattr(kubectl, "run", FakeKubectl(AssertionError("no create")).run)
     argv = [
         "render",
@@ -620,7 +644,7 @@ def test_main_exits_2_for_a_source_that_is_not_there(
 ) -> None:
     """A missing workload stops the command before it writes anything."""
 
-    fake_git(monkeypatch, yaml.safe_dump(workload("Job")))
+    fake_reader(monkeypatch, yaml.safe_dump(workload("Job")))
     argv = ["render", "--manifest=k8s/x.yaml", "--kind=CronJob", "--name=work"]
 
     assert derived_job.main([*argv, "--job-name=one", f"--out={tmp_path / 'out'}"]) == 2

@@ -48,6 +48,17 @@ outside this directory.
   the output of a failed apply under the Job's failure-log prefix. The caller picks the Jobs
   that use it. A test keeps these four shared libraries free of any Splat name.
 
+- `dev/apply_committed.py`: applies each manifest as a commit holds it, never the working file.
+  Run `python -m k8s.dev.apply_committed apply [--ref REV] [-n NAMESPACE] PATH...`. Other
+  sessions edit files in our checkout, so `kubectl apply -f FILE` can put their uncommitted
+  edits live. `show PATH` prints the committed file, for a script that changes it before its
+  own apply. Both warn when the working file differs from the commit. The module needs only the
+  standard library and Python 3.9, so a script can run the file by its path, also with the
+  system Python of macOS. `jobs/apply_keeping_suspend.sh`, the restart failure-logging helper,
+  `jobs/derived_job.py`, and `images/apply_image_pin.py` read their files through it.
+  `nodes/publish_node_exclusions.sh` copies the registry, its targets, and its two tools from
+  `HEAD`, and runs them in that copy.
+
 - `images/upload_buildctx_from_archive.sh`: uploads a caller-supplied tarball with the local
   AWS CLI or the `jobs/upload-buildctx.job.yaml` Job. Set `ARCHIVE_PATH` to that tarball. The
   Job receives the tarball on stdin through `kubectl attach` and uploads it only when its

@@ -8,6 +8,7 @@ import subprocess
 import sys
 from collections.abc import Iterable, Mapping
 from pathlib import Path
+from typing import Any
 
 
 _KUBECTL_SECRET_FAKE = r"""
@@ -49,6 +50,60 @@ def write_executable(path: Path, content: str) -> None:
     """
     path.write_text(content, encoding="utf-8")
     path.chmod(0o755)
+
+
+_RECORDING_KUBECTL = r"""
+import json
+import shutil
+import sys
+from pathlib import Path
+
+args = sys.argv[1:]
+folder = Path(__file__).resolve().parent.parent
+piped = any(a == "-f" and b == "-" for a, b in zip(args, args[1:]))
+for arg in args:
+    if arg.startswith("--from-file="):
+        source = Path(arg.split("=", 1)[1])
+        shutil.copy(source, folder / source.name)
+with open(folder / "calls.jsonl", "a", encoding="utf-8") as log:
+    log.write(json.dumps({"args": args, "stdin": sys.stdin.read() if piped else None}) + "\n")
+"""
+
+
+def write_recording_kubectl(folder: Path) -> Path:
+    """Write a fake ``kubectl`` and a ``python3`` of this interpreter into ``folder/bin``.
+
+    The fake answers each call with status 0 and no output. It appends the arguments, and the
+    standard input of a ``-f -`` call, as one JSON line to ``folder/calls.jsonl``. It copies
+    each ``--from-file`` source into ``folder``.
+
+    Args:
+        folder: New folder for the fake and its records.
+
+    Returns:
+        The ``bin`` folder to put first on ``PATH``.
+    """
+    commands = folder / "bin"
+    commands.mkdir(parents=True)
+    write_executable(commands / "kubectl", f"#!{sys.executable}\n{_RECORDING_KUBECTL}")
+    # A link would lose the virtual environment, which Python finds next to the path it runs.
+    write_executable(commands / "python3", f'#!/bin/sh\nexec "{sys.executable}" "$@"\n')
+    return commands
+
+
+def recorded_kubectl_calls(folder: Path) -> list[dict[str, Any]]:
+    """Return the calls that ``write_recording_kubectl`` recorded, in order.
+
+    Args:
+        folder: The folder given to ``write_recording_kubectl``.
+
+    Returns:
+        One mapping of ``args`` and ``stdin`` for each call.
+    """
+    log = folder / "calls.jsonl"
+    if not log.exists():
+        return []
+    return [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()]
 
 
 def copy_executable(src: Path, dest: Path) -> None:

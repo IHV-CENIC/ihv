@@ -2,6 +2,16 @@
 
 ## 2026-12-23
 
+- `python -m k8s.dev.apply_committed apply PATH...` applies each manifest as `HEAD` holds it,
+  and `show PATH` prints the committed file. Both warn when the working file differs. Before,
+  three scripts applied working files, so the uncommitted edit of another session could go live
+  with ours. `apply_keeping_suspend.sh` and the restart failure-logging helper now read through
+  it. `publish_node_exclusions.sh` copies the registry, its targets, and its two tools from
+  `HEAD` with `git archive`, and runs the check and the index in that copy. `derived_job` and
+  `apply_image_pin` share the reader. `derived_job run --kind Job`, or `apply_committed apply`
+  then `follow_job --job`, covers the planned `follow_job --apply`.
+  [Record](tmp/tasks/k8s/apply-committed-1223/README.md)
+
 - The project skill `run-job` tells an agent how to run a one-off Job, a reader Pod, or a WAL-G
   restore drill, and how to keep its evidence before NRP removes the Pods. It names
   `follow/summary.json` as the result of a run. A live `restore_drill run` waits for our

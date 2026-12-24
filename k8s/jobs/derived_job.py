@@ -58,6 +58,7 @@ import yaml
 from common.io import kubectl
 from common.io.kubectl import KubectlError
 from common.io.redaction import SECRET_NAME, redact
+from k8s.dev.apply_committed import read_committed
 from k8s.jobs.follow_job import EXIT_STATUS, Follower, follow, uid_of
 from k8s.jobs.job_evidence import (
     PROCESS_SECONDS,
@@ -134,24 +135,19 @@ class Changes:
         return {*self.commands, *self.appended, *self.env, *self.images}
 
 
-def git(*args: str) -> str:
-    """Run git in the repository and return its output."""
-
-    return subprocess.run(
-        ["git", "-C", str(REPOSITORY_ROOT), *args], capture_output=True, text=True, check=True
-    ).stdout
-
-
 def read_source(path: str, ref: str, kind: str, name: str) -> Source:
     """Return the one workload of a kind and name in a manifest at a revision.
 
+    A working file that differs from the commit gets a warning on standard error.
+
     Raises:
         LookupError: If the manifest holds no such workload, or more than one.
-        subprocess.CalledProcessError: If git cannot read the revision or the path.
+        NotCommitted: If git cannot read the revision or the path.
     """
 
-    commit = git("rev-parse", "--verify", f"{ref}^{{commit}}").strip()
-    documents = yaml.safe_load_all(git("show", f"{commit}:{path}"))
+    committed = read_committed(path, ref, repo=REPOSITORY_ROOT)
+    committed.warn()
+    documents = yaml.safe_load_all(committed.text)
     found = [
         document
         for document in documents
@@ -161,7 +157,7 @@ def read_source(path: str, ref: str, kind: str, name: str) -> Source:
     ]
     if len(found) != 1:
         raise LookupError(f"{path} at {ref} holds {len(found)} {kind} named {name}.")
-    return Source(path, ref, commit, kind, name, found[0])
+    return Source(committed.path, ref, committed.commit, kind, name, found[0])
 
 
 def job_spec(source: Source, job_name: str) -> tuple[dict[str, Any], dict[str, str]]:

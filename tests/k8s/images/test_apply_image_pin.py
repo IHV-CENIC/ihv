@@ -225,3 +225,23 @@ def test_a_reference_without_a_digest_is_refused() -> None:
     with pytest.raises(SystemExit) as exit_info:
         apply_image_pin.main([f"{REPOSITORY}:latest"], run=Runner({}, {}))
     assert exit_info.value.code == 2
+
+
+def test_a_failed_git_show_names_the_reason() -> None:
+    """A path that the commit cannot give stops the run with the error of git."""
+
+    runner = Runner({"a.yaml": [_workload("one")]}, {})
+
+    def fail_show(
+        args: Sequence[str], stdin: str | None = None
+    ) -> subprocess.CompletedProcess:
+        """Fail each git show, and answer the other calls as the runner does."""
+
+        if args[0] == "git" and "show" in args:
+            return _done(
+                list(args), 128, "", "fatal: path 'a.yaml' does not exist in 'abc123'"
+            )
+        return runner(args, stdin)
+
+    with pytest.raises(SystemExit, match="does not exist in 'abc123'"):
+        apply_image_pin.main([NEW, "--commit", "abc123", "a.yaml"], run=fail_show)

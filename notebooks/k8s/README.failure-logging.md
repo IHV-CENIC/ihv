@@ -350,7 +350,8 @@ That reapplies the restart-family manifests and recreates the controlled restart
 from `notebooks/k8s/failure-log-validation-restart.job.yaml`, after first applying the shared
 validation RBAC from `notebooks/k8s/failure-log-validation.rbac.yaml`. Set
 `RUN_VALIDATION_JOB=0` when we only want to reapply the manifests without recreating the
-validation Job.
+validation Job. The helper applies each manifest as `HEAD` holds it, with
+`k8s/dev/apply_committed.py`, so a working edit goes live only after its commit.
 
 The reusable Python/rclone validation Jobs are checked in at
 `notebooks/k8s/failure-log-validation-python-rclone.jobs.yaml` and can be applied manually
