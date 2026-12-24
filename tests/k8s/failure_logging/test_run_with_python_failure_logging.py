@@ -607,7 +607,9 @@ def test_wrapper_persists_the_log_when_the_command_exits_0_after_termination(
     ready, start, stray = terminate_when_ready
     persisted = _capture_persisted_logs(monkeypatch)
     command = f"trap 'exit 0' TERM; echo before; touch '{ready}'; sleep 30 & wait"
-    start()
+    # A TERM that comes before the shell blocks in wait can wait for the sleep, so the signal
+    # comes after a pause, as in the other tests of a background child.
+    start(delay=0.5)
 
     assert failure_wrapper.main(["--", "sh", "-c", command]) == 0
     assert [entry[:2] for entry in persisted] == [(0, "before\n")]
@@ -642,6 +644,8 @@ def test_wrapper_forwards_an_interrupt_to_the_command(tmp_path) -> None:
             deadline = time.monotonic() + 10
             while not ready.exists() and time.monotonic() < deadline:
                 time.sleep(0.02)
+            # The pause lets the shell block in wait, so the trap runs at once.
+            time.sleep(0.5)
             process.send_signal(signal.SIGINT)
             _, stderr = process.communicate(timeout=10)
             assert process.returncode == 9, stderr

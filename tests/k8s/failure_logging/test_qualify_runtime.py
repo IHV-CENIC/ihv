@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import signal
 import subprocess
+import time
 from typing import Any
 
 import pytest
@@ -679,6 +680,9 @@ def test_probe_command_exits_143_on_term(keys: dict[str, str], line: str) -> Non
             while seen[-1] not in ("probe waits for TERM\n", ""):
                 seen.append(process.stdout.readline())
             assert seen[-1] == "probe waits for TERM\n"
+            # The script prints the line before it blocks in wait. A TERM before the block
+            # can wait for the sleep, so the signal comes after a pause.
+            time.sleep(0.5)
             process.send_signal(signal.SIGTERM)
             output, _ = process.communicate(timeout=10)
         finally:

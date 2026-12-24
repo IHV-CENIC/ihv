@@ -1143,6 +1143,11 @@ done.
     `main`, and they keep runtime `c5cc20e3` live.
     [List](tmp/tasks/k8s/dns-runtime-1224/README.md#pins-and-diff) Wait: our approval, because
     these objects write data.
+  - [x] Tests: pause before the signal in the three tests that signal a `sleep & wait` shell
+        right after its ready mark. On December 24 a wrapper test got 137 after the 10 s grace,
+        because its TERM came before the shell blocked in `wait`. Done: a 0.5 s pause, as in
+        the other tests of a background child.
+        [Record](tmp/tasks/dev/probe-test-leak-1224/README.md#second-failure-of-the-same-shape)
   - [x] Tests: make `test_probe_command_exits_143_on_term` stop its script after a time-out. On
         December 24 its time-out in job 214225 left the script and its pipe, and the
         `gc.collect()` of the next wrapper test failed that test too. Done: a `with` block and

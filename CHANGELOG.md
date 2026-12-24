@@ -2,6 +2,10 @@
 
 ## 2026-12-23
 
+- Three failure-logging tests pause 0.5 s before they signal a `sleep & wait` shell. On
+  December 24 `test_wrapper_persists_the_log_when_the_command_exits_0_after_termination` got
+  137 after the 10 s grace, because its TERM came before the shell blocked in `wait`.
+  [Record](tmp/tasks/dev/probe-test-leak-1224/README.md#second-failure-of-the-same-shape)
 - Removed `storage/recovery/protection/wal_archive_receipt_check.py` and its test. Its CronJob
   retired on December 22, when the WAL-G archives replaced the barman WAL receipts. The
   alert-audit backup image no longer lists or imports it.
