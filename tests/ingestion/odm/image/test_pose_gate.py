@@ -185,6 +185,29 @@ def test_flipped_cameras_fail_the_gate_and_the_check(tmp_path: Path) -> None:
     assert "share of cameras off the line" in pose_gate.heading_check(result)["failed"]
 
 
+def test_cameras_that_follow_a_large_drift_are_not_bad(tmp_path: Path) -> None:
+    """An oblique set whose heading drifts 22 degrees, as on Ce 2025-12-16 _005, passes.
+
+    The cameras at the end of the flight sit more than 20 degrees from their tags, but on the
+    line, so their rotation is measured from the line.
+    """
+    work = _workspace(tmp_path, lambda i, t, h: -0.85 * t, minutes=26.0, pitch=-60.0)
+    result = pose_gate.measure(work)
+    assert result["time_line"]["end"] == pytest.approx(-22.1, abs=0.1)
+    assert result["bad"] == 0
+    assert pose_gate.gate_pass(result)
+
+
+def test_flipped_cameras_stay_bad_in_a_large_drift(tmp_path: Path) -> None:
+    """The rotation from the line still finds cameras turned upside down."""
+    work = _workspace(
+        tmp_path, lambda i, t, h: -0.85 * t, minutes=26.0, pitch=-60.0, flipped=3
+    )
+    result = pose_gate.measure(work)
+    assert result["bad"] == 3
+    assert not pose_gate.gate_pass(result)
+
+
 def test_missing_band_images_fail_the_kept_share(tmp_path: Path) -> None:
     """Band images that the reconstruction dropped lower the kept share."""
     work = _workspace(tmp_path, lambda i, t, h: -1.0)

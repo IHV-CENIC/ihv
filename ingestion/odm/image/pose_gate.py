@@ -15,9 +15,11 @@ The heading difference of each camera (reconstructed minus tag) is fitted with a
 capture time. The DJI yaw estimate drifts during some flights, so a correct reconstruction
 moves each camera away from the set median to its true heading, along a line. A camera is bad
 when its heading is more than 20 degrees from that line, its tilt is more than 20 degrees from
-the tag, or its whole rotation is more than 20 degrees from the tag attitude. The last test is
-for oblique sets, where a camera can flip about its image x-axis to the twin pose of a flat
-scene (Cd 2025-12-17 ``_015``, December 22).
+the tag, or its whole rotation is more than 20 degrees from the tag attitude turned onto the
+line. The last test is for oblique sets, where a camera can flip about its image x-axis to the
+twin pose of a flat scene (Cd 2025-12-17 ``_015``, December 22). It measures from the line, so
+a drift of more than 20 degrees does not make the cameras at the end of a flight bad
+(Ce 2025-12-16 ``_005``, 22 degrees in 26 minutes, December 24).
 
 The gate passes with no bad camera, 95% of headings within 3 degrees of the line, and 95% of
 the band images kept in the reconstruction. A smooth bend of the reconstruction also follows a
@@ -271,6 +273,7 @@ def measure(work: Path, opk_rotation: OpkRotation | None = None) -> dict[str, An
     band_images = [n for n in images if keep(n)]
     database = _database(work)
     rows = []
+    rotations = []
     for name in sorted(n for n in shots if keep(n)):
         t = read_tags(work / "images" / name)
         yaw, pitch = t["GimbalYawDegree"], t["GimbalPitchDegree"]
@@ -305,15 +308,19 @@ def measure(work: Path, opk_rotation: OpkRotation | None = None) -> dict[str, An
             row["prior_d"] = round(turn(p_heading, true), 2)
             row["prior_tilt_gap"] = round(p_tilt - pitch, 2)
         rows.append(row)
+        rotations.append(rotation)
     if not rows:
         raise SystemExit(f"{work}: no band shot of the reconstruction has DJI gimbal tags")
     median = float(np.median([r["d"] for r in rows]))
     spread = [abs(turn(r["d"], median)) for r in rows]
     line, residual = time_line(rows)
+    for r, rotation, e in zip(rows, rotations, residual, strict=True):
+        on_line = tag_rotation(r["true"] + r["d"] - float(e), r["tag_tilt"])
+        r["line_rotation_gap"] = round(rotation_gap(rotation, on_line), 2)
     bad = [
         r["name"]
         for r, e in zip(rows, residual, strict=True)
-        if abs(e) > BAD_DEG or abs(r["tilt_gap"]) > BAD_DEG or r["rotation_gap"] > BAD_DEG
+        if abs(e) > BAD_DEG or abs(r["tilt_gap"]) > BAD_DEG or r["line_rotation_gap"] > BAD_DEG
     ]
     return {
         "workspace": str(work),
@@ -325,6 +332,7 @@ def measure(work: Path, opk_rotation: OpkRotation | None = None) -> dict[str, An
         "recon_minus_true": stats([r["d"] for r in rows]),
         "tilt_recon_minus_tag": stats([r["tilt_gap"] for r in rows]),
         "rotation_recon_minus_tag": stats([r["rotation_gap"] for r in rows]),
+        "rotation_recon_minus_line": stats([r["line_rotation_gap"] for r in rows]),
         "prior_rotation_minus_tag": stats(
             [r["prior_rotation_gap"] for r in rows if "prior_rotation_gap" in r]
         ),

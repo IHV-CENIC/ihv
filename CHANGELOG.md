@@ -16,6 +16,13 @@
   missing from the archive. It found 853 S3 files (50.07 GiB) that no Mac drive holds, among
   them the i360 June 9 videos and the Ironhorse March 26 set. They reached S3 without passing
   through the Mac drives. [Record](tmp/tasks/storage/ext-archive-parity-1224/README.md)
+- The pose gate measures the rotation of each camera from the drift line, not from the raw tag.
+  Before, a camera was bad when its rotation was more than 20° from the tag attitude, so a
+  drift of more than 20° failed the gate at the end of the flight. The Ce 2025-12-16 `_005`
+  rerun with its measured offset of −11.2° stopped at 14:37 PT with 13 such cameras. Each
+  camera was within 3° of its 22° drift line, and each tilt was within 0.6° of its tag. The
+  test still finds a camera turned upside down. The `ihv-odm` image carries `pose_gate.py`.
+  [Record](tmp/tasks/map/reruns-1224/README.md#ce-005-drift-line-gate)
 - Archived and removed 32 folders from the West scratch claim `map-direct-odm-scratch-west-v1`
   between 11:55 and 13:47 PT, with our approval: the 14 oblique trial folders `-pose-1222-fix`,
   12 failed `-1224` workspaces, and 6 failed `-1224b` workspaces that later attempts replaced.
