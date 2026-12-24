@@ -74,8 +74,8 @@ def write_preset(path: Path) -> None:
 def reconstruction_bash() -> str:
     """Return a bash from PATH that has the features of the bash 5 COLMAP image.
 
-    The GPU mapper reads its output through a process substitution and waits for its PID.
-    Bash 4.4 is the first release that sets ``$!`` for a process substitution. macOS
+    The GPU mapper reads its output through a process substitution and stops it through its
+    PID. Bash 4.4 is the first release that sets ``$!`` for a process substitution. macOS
     ``/bin/bash`` is 3.2, so install a newer bash, for example ``brew install bash``.
     """
     shell = shutil.which("bash")
@@ -121,6 +121,16 @@ def run_reconstruction_shell(
         timeout=60,
         bash=reconstruction_bash(),
     )
+
+
+def process_exists(pid: int) -> bool:
+    """Tell whether a process with this PID still exists."""
+
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    return True
 
 
 @pytest.mark.parametrize("descriptor_image_id, existing", [(1, False), (2, False), (1, True)])
@@ -553,12 +563,14 @@ def test_gpu_mapping_stops_when_fallback_is_reported(tmp_path: Path) -> None:
     write_executable(
         executable,
         f"#!{sys.executable}\n"
-        "import sys,time\n"
+        "import os,pathlib,sys,time\n"
         "if '-h' in sys.argv or '--version' in sys.argv:\n"
         "    print('--Mapper.ba_use_gpu'); raise SystemExit(0)\n"
+        "pathlib.Path(os.environ['MAPPER_PID_FILE']).write_text(str(os.getpid()))\n"
         "print('GPU bundle adjustment failed, retrying with CPU.',flush=True)\n"
         "time.sleep(10)\n",
     )
+    pid_file = tmp_path / "mapper.pid"
     started = time.monotonic()
     proc = run_reconstruction_shell(
         'unset -f colmap\nexport PATH="$FAKE_BIN:$PATH"\n'
@@ -572,11 +584,17 @@ def test_gpu_mapping_stops_when_fallback_is_reported(tmp_path: Path) -> None:
             "COLMAP_GPU_COUNT": "1",
             "COLMAP_MAPPER_USE_GPU": "1",
             "FAKE_BIN": str(executable.parent),
+            "MAPPER_PID_FILE": str(pid_file),
         },
     )
     assert proc.returncode != 0
     assert "GPU mapping used a CPU fallback" in proc.stderr
     assert time.monotonic() - started < 5
+    mapper_pid = int(pid_file.read_text())
+    deadline = time.monotonic() + 3
+    while time.monotonic() < deadline and process_exists(mapper_pid):
+        time.sleep(0.05)
+    assert not process_exists(mapper_pid), "the fallback stop left the mapper running"
 
 
 def test_gpu_mapping_returns_the_mapper_failure_status(tmp_path: Path) -> None:
@@ -601,6 +619,39 @@ def test_gpu_mapping_returns_the_mapper_failure_status(tmp_path: Path) -> None:
     assert "mapper stopped" in proc.stdout
     assert (tmp_path / "logs" / "colmap_mapper.log").read_text() == "mapper stopped\n"
     assert "CPU fallback" not in proc.stderr
+
+
+@pytest.mark.parametrize("mapper_status", [0, 3])
+def test_gpu_mapping_keeps_the_mapper_status_when_bash_reaps_the_substitution_first(
+    tmp_path: Path, mapper_status: int
+) -> None:
+    """Return the mapper status even when the shell has lost the status of the substitution.
+
+    Under load, bash 5.2 can reap the process substitution that feeds the reader before `wait`
+    asks for it, and `wait` then returns 255. Pipeline 99930 failed so. The stub `wait` returns
+    255 in the top shell on each call, and keeps the real builtin in subshells.
+    """
+    config = tmp_path / "colmap.yaml"
+    write_preset(config)
+    proc = run_reconstruction_shell(
+        'wait() { if [[ "$BASHPID" == "$$" ]]; then return 255; fi; builtin wait "$@"; }\n'
+        'colmap() { if [[ "${2:-}" == "-h" || "$1" == "--version" ]]; '
+        'then echo "--Mapper.ba_use_gpu"; return; fi; '
+        f'echo "mapper ran"; return {mapper_status}; }}\n'
+        "gpu_solver_capabilities() { return 0; }\n"
+        "timing_log() { :; }; maybe_checkpoint_after_phase() { :; }\n"
+        f"run_colmap_mapping '{tmp_path / 'database.db'}' "
+        f"'{tmp_path / 'images'}' '{tmp_path / 'colmap'}'\n",
+        env={
+            "COLMAP_CONFIG_PATH": str(config),
+            "COLMAP_PRESET": "test",
+            "COLMAP_GPU_COUNT": "1",
+            "COLMAP_MAPPER_USE_GPU": "1",
+        },
+    )
+    assert proc.returncode == mapper_status, proc.stderr
+    assert (tmp_path / "logs" / "colmap_mapper.log").read_text() == "mapper ran\n"
+    assert not list((tmp_path / "logs").glob("colmap_mapper.log.status.*"))
 
 
 def test_reconstruction_owner_runs_global_exhaustive_and_undistort_phases(

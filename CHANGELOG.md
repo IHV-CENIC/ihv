@@ -2,6 +2,13 @@
 
 ## 2026-12-24
 
+- The GPU COLMAP mapper of `splat/images/colmap-runner/colmap_reconstruction_helpers.sh` keeps
+  its exit status under load. Bash 5.2 can reap the process substitution that feeds the reader
+  before `wait` asks for it, and `wait` then returns 255, as in pipeline 99930. The
+  substitution now writes the mapper status to a file and passes TERM on to the mapper. In the
+  CI base image the old pattern exited 255 in 5 of 15,000 runs, and the new one in none of
+  23,000. [Record](tmp/tasks/splat/colmap-gpu-wait-flake-1224/README.md)
+
 - The `dagster-runs` profile excludes `k8s-igrok-05.calit2.optiputer.net`. From 16:02 UTC the
   node could not pull `docker.io/rclone/rclone` for the direct ODM download Job of H4
   2025-12-16 `_007`, and the Pod waited 51 minutes. The image pulled on another node. The

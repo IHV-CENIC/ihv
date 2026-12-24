@@ -67,13 +67,12 @@ done.
 
 ### Priority
 
-- [ ] Fix the CI flake of
+- [x] Fix the CI flake of
       `tests/splat/images/test_colmap_reconstruction_helpers.py::test_mapping_can_resume_without_repeating_features_or_matches[1]`.
-      In pipeline 99930 it exited 255 after `Running COLMAP mapper`, and it passes locally. A
-      likely cause: `_run_colmap_gpu_mapper` in
-      `splat/images/colmap-runner/colmap_reconstruction_helpers.sh` waits on the PID of a
-      process substitution, which bash can reap first under load.
-      [Record](tmp/tasks/splat/colmap-gpu-wait-flake-1224/README.md)
+      Bash 5.2 can reap the process substitution of `_run_colmap_gpu_mapper` before `wait` asks
+      for it, and `wait` then returns 255. The substitution now writes the mapper status to a
+      file. In the CI base image the old pattern failed 5 of 15,000 runs, and the new one none
+      of 23,000. [Record](tmp/tasks/splat/colmap-gpu-wait-flake-1224/README.md)
 
 - [WAIT] Roll the new revisions of the StatefulSets `thingsboard-native-kafka` and
   `thingsboard-timescaledb`, so `KubeStatefulSetUpdateNotRolledOut` clears. Both use

@@ -316,28 +316,44 @@ _run_colmap_gpu_mapper() {
 	local fallback=0
 	local line
 	local mapper_fd
+	local status_file
+	status_file="$(mktemp "${logfile}.status.XXXXXX")"
 	: >"$logfile"
 	# Read the mapper output through a pipe, not a named FIFO. On macOS a FIFO open can wait
 	# forever when the writer opens, writes, and stops before the reader wakes.
-	exec {mapper_fd}< <(colmap mapper "$@" 2>&1)
-	local mapper_pid=$!
+	# Under load bash 5.2 can reap the process substitution before `wait` asks for it, and
+	# `wait` then returns 255. So the substitution runs the mapper as its own job, passes TERM
+	# on to it, and writes its status to a file. The pipe reaches end of file only after the
+	# substitution exits, so the file is complete when the loop ends.
+	exec {mapper_fd}< <(
+		trap 'kill -TERM "${mapper:-}" 2>/dev/null; exit 143' TERM
+		colmap mapper "$@" 2>&1 &
+		mapper=$!
+		mapper_status=0
+		wait "$mapper" || mapper_status=$?
+		printf '%s\n' "$mapper_status" >"$status_file"
+	)
+	local substitution_pid=$!
 	while IFS= read -r line <&"$mapper_fd"; do
 		printf '%s\n' "$line"
 		printf '%s\n' "$line" >>"$logfile"
 		case "$line" in
 		*"Falling back to CPU"* | *"falling back to CPU"* | *"retrying with CPU"* | *"GPU bundle adjustment failed"*)
 			fallback=1
-			kill -TERM "$mapper_pid" 2>/dev/null || true
+			kill -TERM "$substitution_pid" 2>/dev/null || true
 			break
 			;;
 		esac
 	done
 	exec {mapper_fd}<&-
-	local status=0
-	wait "$mapper_pid" || status=$?
 	if [[ "$fallback" == "1" ]]; then
+		rm -f "$status_file"
 		die "GPU mapping used a CPU fallback; retain snapshots and resume with a CPU allocation"
 	fi
+	local status
+	status="$(<"$status_file")"
+	rm -f "$status_file"
+	[[ "$status" =~ ^[0-9]+$ ]] || die "The GPU mapper stopped without an exit status"
 	return "$status"
 }
 
