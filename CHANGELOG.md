@@ -2,6 +2,12 @@
 
 ## 2026-12-23
 
+- `notebooks/k8s/check-sensor-jupyterhub-env.pod.yaml` checks a new Sensor Data image before
+  the Hub upgrade. It runs the home step of the start script, the export notebook for one day
+  of public readings in CSV, JSON, and Excel, and the analysis notebook. A test keeps the Pod
+  on the image of the profile and on the pins of its Dockerfile. The test also checks that the
+  notebooks still have each line that the Pod edits.
+  [Record](tmp/tasks/notebooks/sensor-check-pod-1224/README.md)
 - `python -m k8s.jobs.derived_job --resources C=CPU,MEMORY` sets the CPU and memory requests
   and limits of container C, such as `100m,256Mi`. It keeps the other resources of C. Also,
   `python -m k8s.images.verify_image --resources CPU,MEMORY` gives each container of the check

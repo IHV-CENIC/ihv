@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import json
 import os
 import re
 import shutil
@@ -14,7 +15,7 @@ import pytest
 from k8s.images.native_image_catalog import load_native_image_catalog
 
 from dev.tools.image_pins import parse
-from tests.support.image_pin_support import assert_pinned, from_images
+from tests.support.image_pin_support import OUR_REGISTRY, assert_pinned, from_images
 from tests.support.jupyterhub_profile_test_support import (
     CUSTOM_PROFILES,
     REPO_ROOT,
@@ -38,7 +39,7 @@ YOLO_CONTEXT_FILES = (
     "yolo26_vineyard_semantic_workflow.ipynb",
     "vineyard_semantic_dataset.py",
 )
-BUILT_PROFILES = ("yolo", "sam3", "nerfstudio")
+BUILT_PROFILES = ("yolo", "sam3", "nerfstudio", "sensor")
 
 
 def _dockerfile(profile_name: str) -> str:
@@ -225,6 +226,48 @@ def test_sam3_check_manifest_uses_profile_image_mounts_and_token() -> None:
         if "secret" in volume
     }
     assert secrets["huggingface-token"] == "huggingface-token"
+
+
+def _script_constants(check_pod: dict[str, Any]) -> dict[str, Any]:
+    """Return the literal constants that the script of an env check Pod assigns."""
+
+    script = check_pod["spec"]["containers"][0]["args"][0]
+    return {
+        node.targets[0].id: ast.literal_eval(node.value)
+        for node in ast.parse(script).body
+        if isinstance(node, ast.Assign)
+        and isinstance(node.targets[0], ast.Name)
+        and isinstance(node.value, ast.Constant | ast.Tuple)
+    }
+
+
+def _code_cells(name: str) -> list[str]:
+    """Return the source of each code cell of a packaged sensor notebook."""
+
+    path = REPO_ROOT / f"notebooks/sensor-notebooks/{name}"
+    cells = json.loads(path.read_text(encoding="utf-8"))["cells"]
+    return ["".join(cell["source"]) for cell in cells if cell["cell_type"] == "code"]
+
+
+def test_sensor_check_manifest_uses_profile_image_and_notebook_lines() -> None:
+    """Keep the sensor check on the profile image and on lines that its notebooks have."""
+
+    check_pod = _load_yaml(_check_pod_path("sensor"))
+    check_container = check_pod["spec"]["containers"][0]
+    override = _profile("Sensor Data")["kubespawner_override"]
+    assert check_container["image"] == override["image_spec"]
+    assert_pinned(check_container["image"], f"{OUR_REGISTRY}ihv-sensor-jupyterhub")
+    assert check_pod["spec"]["securityContext"]["runAsUser"] == override["uid"]
+    assert check_pod["spec"]["nodeSelector"] == override["node_selector"]
+
+    constants = _script_constants(check_pod)
+    for name, lines in (
+        ("influx-sensor-export.ipynb", [constants["EXPORT_FORMATS"]]),
+        ("sensor-data-analysis.ipynb", list(constants["SEASON"])),
+    ):
+        cells = _code_cells(name)
+        for line in lines:
+            assert sum(cell.count(line) for cell in cells) == 1, (name, line)
 
 
 def test_nerfstudio_profile_pins_upstream_and_jupyter_releases() -> None:

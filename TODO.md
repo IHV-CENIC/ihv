@@ -1042,9 +1042,12 @@ done.
         each. No such workload uses the JupyterHub profile images, so their 23 listed smoke
         Jobs stay with the check Pods in `notebooks/k8s/`.
         [Record](tmp/tasks/k8s/verify-image-1223/README.md)
-  - [ ] Rollouts: add a check Pod for the `ihv-sensor-jupyterhub` profile image in
+  - [x] Rollouts: add a check Pod for the `ihv-sensor-jupyterhub` profile image in
         `notebooks/k8s/`, as the yolo, sam3, and nerfstudio images have. `verify_image` cannot
-        check it, and the survey found 4 `sensor-nb-smoke` Jobs.
+        check it, and the survey found 4 `sensor-nb-smoke` Jobs. Done:
+        `notebooks/k8s/check-sensor-jupyterhub-env.pod.yaml` runs the home step and both
+        notebooks. A test keeps it on the profile image, the Dockerfile pins, and the notebook
+        lines that it edits. [Record](tmp/tasks/notebooks/sensor-check-pod-1224/README.md)
   - [x] Rollouts: let `derived_job` set the CPU and memory of a container, and let
         `verify_image` use it for a short check. A copy keeps the requests of its consumer, and
         NRP blocks our Pod creates when more than 4 Pods use under 20% of their memory request.
