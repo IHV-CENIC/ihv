@@ -5,7 +5,8 @@ owns the later durable-state registry and observation policy while the Kubernete
 resolves durable Job identity and state. Bounded retry policy and verified catalog registration
 belong to their direct owners; manifest and aggregate tick persistence remain with
 ``ingestion.odm.runner``. Registry entries bind retry and registration operations directly
-to their existing owners.
+to their existing owners. A completed entry on a claim workspace gets its cleanup planned here,
+which :mod:`ingestion.odm.direct.workspace_cleanup` then runs.
 """
 
 from __future__ import annotations
@@ -28,6 +29,7 @@ from ingestion.odm.direct.orthophoto_quality_job import (
     build_orthophoto_quality_job as _build_quality_job,
     submission_failure_reason as _failure_reason,
 )
+from ingestion.odm.direct.workspace_cleanup import plan_workspace_cleanup
 
 
 _PublicationStateHandler = Callable[[DirectOdmTransition], dict[str, str]]
@@ -162,8 +164,17 @@ def _submit_quality_review(transition: DirectOdmTransition) -> None:
     execution.pop("quality_review_reason", None)
 
 
+def _register_publication(transition: DirectOdmTransition) -> dict[str, str]:
+    """Register the product, and plan the cleanup of a claim workspace once it is complete."""
+
+    result = _registration.register_publication(transition)
+    if transition.execution.get("state") == "completed":
+        plan_workspace_cleanup(transition.entry, transition.execution)
+    return result
+
+
 _PUBLICATION_STATE_HANDLERS: dict[str, _PublicationStateHandler] = {
-    "awaiting_public_cog": _registration.register_publication,
+    "awaiting_public_cog": _register_publication,
     "cog_retry_queued": _retries.resume_publication_retry,
     "cog_submitted": _advance_cog_submitted,
     "workspace_upload_retry_queued": _retries.resume_publication_retry,

@@ -127,6 +127,19 @@ workflow relies on.
 - Delete media in S3 only with a plain delete, which leaves a noncurrent version that we can
   restore. A delete that names a version ID removes that version for good.
 
+A standing approval of December 23 covers one class only: the claim workspaces of direct-ODM
+runs. Our rule reads:
+
+> i think we can automatically delete these for runs that are confirmed successfully generated,
+> with an option to disable for a particular run, and retain for failed runs so they can be
+> resumed
+
+So the cleanup Job removes the claim workspace of an entry only after its product is complete.
+It checks the upload of the folder just before it removes it, and it never touches S3
+([claim workspace cleanup](../map/SCALEODM.md#claim-workspace-cleanup)). `keep_workspace: true`
+keeps the folder of a run, and a failed entry keeps its folder for a resume. The approval
+covers no other folder, claim, or object.
+
 [GIT.md](../GIT.md#remove-a-worktree-or-a-clone) gives the checks before we delete a worktree
 or a clone. [Cleanup](../dev/TEMPORARY_FILES.md#cleanup) gives the rules for `tmp/`.
 

@@ -2,7 +2,9 @@
 
 The batch runner owns manifest lifecycle and aggregate reports. This module owns terminal-state
 handling, deterministic plan construction, and per-entry plan persistence before delegating
-execution transitions to :mod:`ingestion.odm.direct.batch_transitions`.
+execution transitions to :mod:`ingestion.odm.direct.batch_transitions`. A completed entry
+whose claim workspace cleanup is pending or submitted advances that cleanup with
+:mod:`ingestion.odm.direct.workspace_cleanup`.
 """
 
 from __future__ import annotations
@@ -13,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from ingestion.odm.direct import batch_transitions as _transitions
+from ingestion.odm.direct import workspace_cleanup as _cleanup
 from ingestion.odm.direct.entry_outputs import apply_entry_outputs as _apply_entry_outputs
 from ingestion.odm.sorted.planning import (
     build_sorted_odm_pipeline_report as _build_plan,
@@ -65,6 +68,14 @@ def advance_direct_odm_batch_entry(
     execution = entry.setdefault("execution", {"state": "queued", "report_paths": {}})
     state = str(execution.get("state") or "queued")
     dataset_id = str(entry["dataset_id"])
+    if state == "completed" and _cleanup.cleanup_in_progress(execution):
+        _cleanup.advance_workspace_cleanup(
+            entry,
+            execution,
+            batch_id=context.batch_id,
+            submit=context.submit,
+            batch_api=context.batch_api,
+        )
     if state in {"completed", "failed"}:
         return {"dataset_id": dataset_id, "state": state}
     plan = _build_plan(context.metadata, selected_set_id=str(entry["relative_set_path"]))

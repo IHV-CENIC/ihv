@@ -26,6 +26,15 @@
 
 ## 2026-12-23
 
+- The workspace upload of a claim direct-ODM entry copies the outputs and keeps the folder, so
+  a run whose publication fails can resume there. It removed the folder before. A completed
+  entry, with a verified public COG and one catalog record, then gets a cleanup Job with 1 CPU
+  and 2 GiB. The Job refuses a symbolic link or a path outside the workspace of the entry,
+  checks each uploaded file in S3 by size with a read-only `rclone check`, and only then
+  removes the folder. A mismatch keeps the folder and sets `workspace_upload_mismatch`.
+  `execution.workspace_cleanup` records the folder, bytes, files, and time.
+  `keep_workspace: true` keeps the folder. The rclone 1.75.0 image passed the 8 cases of the
+  script. [Check](tmp/tasks/map/odm-stage-split-1223/README.md#workspace-cleanup)
 - A staged direct-ODM processor runs four stage Jobs: `sparse`, `depthmaps`, `dense`, and
   `products`. The `ihv-odm` image reads `IHV_OPENMVS_PHASE` in its openmvs stage. `depthmaps`
   estimates and filters the depth maps with `--fusion-mode 1` and marks them complete. `fusion`

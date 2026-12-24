@@ -41,10 +41,19 @@ done.
   admission sets no limit by default. `MAP_DIRECT_ODM_MULTISPECTRAL_WORKSPACE_MODE` in the run
   launcher picks the mode of new multispectral approvals, `node_local` until a trial passes. A
   fourth stage splits the depth maps from their fusion through the `IHV_OPENMVS_PHASE` edit of
-  `ihv-odm`, which a build self-test checks. No set uses the staged mode yet. Next: build
-  `ihv-odm` and move the pin of the processor image, run one staged set of about 1,500 files on
-  the claim through Dagster and compare its dense cloud with an unsplit run, then set the
-  staged mode. [Design and measurements](../tmp/tasks/map/odm-stage-split-1223/README.md)
+  `ihv-odm`, which a build self-test checks. The sparse Job writes the reflectance factor file,
+  and each later Job checks its stamp before ODM. The upload of a claim workspace now keeps it,
+  and a completed entry removes it with a checked cleanup Job unless `keep_workspace` is set.
+  No set uses the staged mode yet. Next: build `ihv-odm` and move the pin of the processor
+  image, run one staged set of about 1,500 files on the claim through Dagster and compare its
+  dense cloud with an unsplit run, then set the staged mode.
+  [Design and measurements](../tmp/tasks/map/odm-stage-split-1223/README.md)
+  - [WAIT] Fit the `products` memory by the orthophoto plan area of the set instead of the
+    processed file count. Wait: the staged trial gives the peaks of each stage. The file count
+    stays until then.
+  - [ ] Remove the claim workspace of a failed entry once a later rerun of the same set has
+        completed and been promoted, because that rerun supersedes it. Decided on December 24,
+        not built yet. Until then a failed entry keeps its workspace.
 
 - [SKIP] Regenerate the July 24, 2026 P + Q orthomosaic from multispectral survey
   `DJI_202607241228_015`. Keep the Big-route height hold and preserve the published product.

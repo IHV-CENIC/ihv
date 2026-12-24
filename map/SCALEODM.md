@@ -106,6 +106,26 @@ whose set record names none. Its value is `node_local`, the default, or `cephfs_
 sets stay `node_local`. An entry that is already approved keeps its mode. We set
 `cephfs_staged` after a staged trial passes through Dagster.
 
+### Claim workspace cleanup
+
+The workspace upload of a claim entry (`cephfs` or `cephfs_staged`) copies the outputs to S3
+and keeps the folder on the claim. A run whose publication fails can resume there. When the
+entry reaches `completed`, with a verified public COG and one catalog record, the batch tick
+submits a cleanup Job, `map-cleanup-<dataset>`, with 1 CPU and 2 GiB on the West claim. The Job
+removes only `/workspace/odm-<dataset slug>`. It refuses a symbolic link, a path that resolves
+elsewhere, and a path that is not a folder, with exit code 4. It then runs a read-only
+`rclone check --one-way --size-only` of each file that the upload copies against the upload
+prefix. A file that S3 lacks or holds at another size, or a folder with no output file, keeps
+the folder with exit code 3 and sets `workspace_upload_mismatch` on the execution. The Job
+never writes to or deletes from S3.
+
+`execution.workspace_cleanup` records the steps. After a removal it holds the folder, its bytes
+and files, the count of checked files, and the time, from the termination message of the Job. A
+failure without exit code 3 or 4 tries again, up to three Jobs. `keep_workspace: true` on an
+entry keeps its folder, also when we set it after the entry is complete and before the Job
+starts. A failed or unfinished entry keeps its workspace for a resume. Node-local entries have
+no claim workspace.
+
 When the previous Pod and checkpoint are gone, run a private diagnostic only after its matching
 metadata preflight succeeds. The diagnostic owner keeps the approval entry failed and sends
 processor output to

@@ -112,7 +112,7 @@ def build_direct_odm_transfer_job(
         batch_id: Durable ID of the manifest batch that owns the Job.
 
     Returns:
-        Kubernetes Job manifest for source transfer or workspace publication and cleanup.
+        Kubernetes Job manifest for source transfer or workspace publication.
 
     Raises:
         ValueError: If ``stage`` is not supported, or source exclusions use another scope.
@@ -197,8 +197,7 @@ def build_direct_odm_transfer_job(
             )
     else:
         container = _workspace_upload_container(
-            entry_output_prefix(entry),
-            f"/workspace/{job_id}",
+            direct_odm_workspace_output(entry), f"/workspace/{job_id}"
         )
     job = build_rclone_transfer_job(
         name=name,
@@ -403,27 +402,43 @@ def _source_download_resources() -> dict[str, dict[str, str]]:
     )
 
 
-def _workspace_upload_container(published_prefix: str, workdir: str) -> dict[str, Any]:
-    """Build the rclone container that publishes and removes a completed workspace.
+def direct_odm_workspace_output(entry: Mapping[str, Any]) -> str:
+    """Return the S3 prefix, as an rclone path, that the workspace upload of an entry fills.
+
+    The prefix comes from :func:`entry_output_prefix`, so a rerun entry uploads to its own run
+    folder. The workspace cleanup checks the same prefix before it removes the folder.
+    """
+
+    return f"s3:ihv-cenic/{odm_output_key(entry_output_prefix(entry))}/"
+
+
+def _workspace_upload_container(output: str, workdir: str) -> dict[str, Any]:
+    """Build the rclone container that copies a completed workspace and keeps it.
+
+    The folder stays on the claim, so a run whose publication fails can resume there. The
+    workspace cleanup of :mod:`ingestion.odm.direct.workspace_cleanup` removes it after the
+    entry is complete.
 
     Args:
-        published_prefix: Published set prefix that owns the ODM project output.
-        workdir: Completed CephFS workspace to publish and remove.
+        output: S3 prefix from :func:`direct_odm_workspace_output`.
+        workdir: Completed CephFS workspace to copy.
 
     Returns:
-        Low-resource rclone container with source-image exclusion and post-copy cleanup.
+        Low-resource rclone container that copies every file except the source images.
     """
 
     return build_rclone_container(
         name="upload",
         script=(
             f"test -d '{workdir}'\n"
-            + f"rm -rf '{workdir}/images'\n"
-            + f"rclone copy '{workdir}' 's3:ihv-cenic/{odm_output_key(published_prefix)}/' \\\n  --config /config/rclone/rclone.conf \\\n  --exclude '/images/**'\n"
-            + f"rm -rf '{workdir}'\n"
+            + f"rclone copy '{workdir}' '{output}' \\\n  --config /config/rclone/rclone.conf \\\n  --exclude '/images/**'\n"
         ),
         volume_mounts=volume_mounts("workspace", "/workspace"),
     )
 
 
-__all__ = ["build_direct_odm_transfer_job", "direct_odm_transfer_job_name"]
+__all__ = [
+    "build_direct_odm_transfer_job",
+    "direct_odm_transfer_job_name",
+    "direct_odm_workspace_output",
+]
