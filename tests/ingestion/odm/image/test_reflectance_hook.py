@@ -5,6 +5,8 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import os
+import threading
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -90,6 +92,54 @@ def test_a_photo_or_band_without_a_factor_stops_odm(factor_file: Path) -> None:
         ihv_reflectance.photo_factor(_photo("DJI_20260101130000_0001_MS_G.TIF", "Green"))
     with pytest.raises(ValueError, match="has band RGB"):
         ihv_reflectance.photo_factor(_photo("DJI_20260101120000_0001_MS_G.TIF", "RGB"))
+
+
+def test_threads_of_one_process_stamp_the_factor_file_once(
+    factor_file: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Undistort threads that take their first factor together each get it, with no race.
+
+    OpenSfM undistorts in threads of one process. In the staged trial of December 24 two
+    threads wrote the same temporary stamp file, and the second rename failed. Here each
+    rename waits until four threads reach it, or for half a second.
+    """
+    real_replace = os.replace
+    renames = threading.Barrier(4, timeout=0.5)
+
+    def held_replace(source: str, target: str) -> None:
+        try:
+            renames.wait()
+        except threading.BrokenBarrierError:
+            pass
+        real_replace(source, target)
+
+    monkeypatch.setattr(ihv_reflectance.os, "replace", held_replace)
+    start = threading.Barrier(4)
+    errors: list[BaseException] = []
+    factors: list[float] = []
+
+    def take() -> None:
+        start.wait()
+        try:
+            factors.append(
+                ihv_reflectance.photo_factor(
+                    _photo("DJI_20260101120000_0001_MS_G.TIF", "Green")
+                )
+            )
+        except BaseException as error:  # noqa: BLE001
+            errors.append(error)
+
+    threads = [threading.Thread(target=take) for _ in range(4)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert errors == []
+    assert factors == [5.0] * 4
+    stamp = Path(os.environ[ihv_reflectance.STAMP_ENV])
+    digest = hashlib.sha256(factor_file.read_bytes()).hexdigest()
+    assert stamp.read_text().strip() == digest
+    assert [p.name for p in stamp.parent.iterdir()] == [stamp.name]
 
 
 @pytest.mark.parametrize(

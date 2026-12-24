@@ -8,8 +8,8 @@ of several flights gets the factor of its own flight before ODM blends the photo
 ``IHV_REFLECTANCE_FACTORS`` names the factor file of ``panel_factors.py``. Without it each
 factor is 1, as in stock ODM. A photo or a band that the file lacks stops ODM.
 ``IHV_REFLECTANCE_STAMP`` names a file that gets the SHA-256 of the factor file at the first
-factor of each process. The processor compares it with the factor file, so undistorted images
-of an earlier attempt without these factors stop the run.
+factor of each process, written by one thread of it. The processor compares it with the factor
+file, so undistorted images of an earlier attempt without these factors stop the run.
 """
 
 from __future__ import annotations
@@ -18,6 +18,7 @@ import hashlib
 import json
 import math
 import os
+import threading
 from typing import Any
 
 FACTORS_ENV = "IHV_REFLECTANCE_FACTORS"
@@ -27,6 +28,8 @@ BANDS = ("G", "R", "RE", "NIR")
 ODM_BAND_NAMES = {"Green": "G", "Red": "R", "RedEdge": "RE", "NIR": "NIR"}
 
 _loaded: dict[str, dict[str, dict[str, float]]] = {}
+# OpenSfM undistorts in threads of one process, so one thread loads the file and stamps it.
+_load_lock = threading.Lock()
 
 
 def load(path: str) -> tuple[dict[str, dict[str, float]], str]:
@@ -72,9 +75,11 @@ def photo_factor(photo: Any) -> float:
     if not path:
         return 1.0
     if path not in _loaded:
-        photos, digest = load(path)
-        _stamp(digest)
-        _loaded[path] = photos
+        with _load_lock:
+            if path not in _loaded:
+                photos, digest = load(path)
+                _stamp(digest)
+                _loaded[path] = photos
     factors = _loaded[path].get(photo.filename)
     if factors is None:
         raise ValueError(f"{photo.filename} has no reflectance factor in {path}")
@@ -95,7 +100,7 @@ def _stamp(digest: str) -> None:
             if stream.read().strip() == digest:
                 return
     os.makedirs(os.path.dirname(stamp) or ".", exist_ok=True)
-    part = f"{stamp}.{os.getpid()}"
+    part = f"{stamp}.{os.getpid()}.{threading.get_ident()}"
     with open(part, "w", encoding="utf-8") as stream:
         stream.write(digest + "\n")
     os.replace(part, stamp)
