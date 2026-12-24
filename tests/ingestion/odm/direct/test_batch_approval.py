@@ -9,8 +9,10 @@ import json
 import pytest
 
 from ingestion.odm.direct.batch_approval import (
+    approval_entry_for_prefix,
     build_direct_odm_batch_approval_manifest,
 )
+from tests.support.sorted_odm_pipeline_test_support import m3m_file_rows
 
 
 def test_batch_approval_queues_still_images_and_excludes_video_only_m3m() -> None:
@@ -116,9 +118,10 @@ def _report() -> dict[str, object]:
     """Return compact M3M records spanning the direct-batch classification boundary."""
 
     return {
+        "files": m3m_file_rows("H4/2026-07-17/m3m/DJI_MS", 1, sidecars=0),
         "set_validation": {
             "sets": [
-                _set("drone_multispectral", "DJI_MS", "ready"),
+                _set("drone_multispectral", "DJI_MS", "ready", file_count=5),
                 _set("drone_rgb_image", "DJI_RGB", "ready"),
                 _set("drone_rgb_video", "DJI_VIDEO", "ready"),
                 _set("drone_multispectral", "DJI_REVIEW", "needs_review"),
@@ -129,7 +132,7 @@ def _report() -> dict[str, object]:
                     relative_suffix="/derivatives/odm/odm_orthophoto",
                 ),
             ]
-        }
+        },
     }
 
 
@@ -139,13 +142,14 @@ def _set(
     status: str,
     *,
     relative_suffix: str = "",
+    file_count: int = 1,
 ) -> dict[str, object]:
     """Return one compact sorted M3M validation record."""
 
     relative = f"H4/2026-07-17/m3m/{set_name}{relative_suffix}"
     return {
         "asset_class": asset_class,
-        "file_count": 1,
+        "file_count": file_count,
         "modality": asset_class.removeprefix("drone_"),
         "path_metadata": {
             "block_id": "H4",
@@ -158,6 +162,70 @@ def _set(
         "status": status,
         "total_size": 20,
     }
+
+
+H2 = "H2/2025-08-28/M3M/DJI_202508281444_003"
+H4_NO_RGB = "H4/2025-12-16/m3m/DJI_202512161357_008"
+
+
+def _family_report() -> dict[str, object]:
+    """Return the report of H2 2025-08-28 `_003` and of a set with no RGB photo.
+
+    H2 `_003` has 107 captures, each with four band TIFFs and one RGB JPG, and 4 sidecars: 539
+    files. The other set has 107 captures of four band TIFFs only.
+    """
+
+    h2 = _set("drone_multispectral", "DJI_202508281444_003", "ready", file_count=539)
+    h2.update(relative_set_path=H2, set_prefix=f"IHV/SORTED/BLOCKS/{H2}")
+    other = _set("drone_multispectral", "DJI_202512161357_008", "ready", file_count=432)
+    other.update(relative_set_path=H4_NO_RGB, set_prefix=f"IHV/SORTED/BLOCKS/{H4_NO_RGB}")
+    return {
+        "files": m3m_file_rows(H2, 107) + m3m_file_rows(H4_NO_RGB, 107, rgb=False),
+        "set_validation": {"sets": [h2, other, _set("drone_rgb_image", "DJI_RGB", "ready")]},
+    }
+
+
+FOUR_BAND = {
+    "source_image_selection": "m3m_four_band",
+    "source_image_scope": "root_native_only",
+    "processing_file_count": 428,
+}
+
+
+def test_a_multispectral_set_downloads_its_four_bands_and_leaves_each_rgb_photo() -> None:
+    """The four-band count comes from the file rows: 107 captures make 428 band TIFFs."""
+
+    manifest = build_direct_odm_batch_approval_manifest(
+        _family_report(), approved_by="operator", generated_at="2026-12-24T12:00:00+00:00"
+    )
+
+    by_path = {item["relative_set_path"]: item for item in manifest["candidates"]}
+    for path in (H2, H4_NO_RGB):
+        assert {key: by_path[path][key] for key in FOUR_BAND} == FOUR_BAND
+    assert (by_path[H2]["file_count"], by_path[H4_NO_RGB]["file_count"]) == (539, 432)
+    rgb = by_path["H4/2026-07-17/m3m/DJI_RGB"]
+    assert not set(FOUR_BAND) & set(rgb)
+    rerun = approval_entry_for_prefix(_family_report(), f"IHV/SORTED/BLOCKS/{H2}")
+    assert {key: rerun[key] for key in FOUR_BAND} == FOUR_BAND
+
+
+def test_a_set_whose_file_rows_are_not_all_in_the_report_gets_no_count() -> None:
+    """A new approval skips the set, and a rerun refuses it, rather than guess a count."""
+
+    report = _family_report()
+    report["files"] = [row for row in report["files"] if "_0107_" not in row["key"]]
+
+    manifest = build_direct_odm_batch_approval_manifest(
+        report, approved_by="operator", generated_at="2026-12-24T12:00:00+00:00"
+    )
+
+    skipped = {item["relative_set_path"]: item["reason"] for item in manifest["skipped_sets"]}
+    assert skipped == {
+        H2: "report_file_rows_incomplete",
+        H4_NO_RGB: "report_file_rows_incomplete",
+    }
+    with pytest.raises(ValueError, match="lists 534 of the 539 files"):
+        approval_entry_for_prefix(report, f"IHV/SORTED/BLOCKS/{H2}")
 
 
 @pytest.mark.parametrize(

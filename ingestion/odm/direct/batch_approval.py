@@ -17,7 +17,10 @@ from ingestion.odm.sorted.contracts import source_dataset_id as _source_dataset_
 from common.values.text_values import stripped_text as _stripped_text
 from common.values.time_helpers import utc_now_iso_offset as _utc_now_iso_offset
 from ingestion.odm.direct.processor_stages import default_workspace_mode
-from ingestion.odm.direct.source_selection import selected_source_inventory
+from ingestion.odm.direct.source_selection import (
+    m3m_four_band_fields,
+    selected_source_inventory,
+)
 
 _VIDEO_ONLY_ASSET_CLASS = "drone_rgb_video"
 # Capture-level processing holds survive source-prefix and inventory reconciliation.
@@ -46,10 +49,13 @@ def build_direct_odm_batch_approval_manifest(
     direct Job accepts still images and TIFFs, not video files.
 
     A new joint source also needs a loaded, SHA-256-verified native-header
-    review. The existing durable approval manifest is not rebuilt on each tick.
+    review. The existing durable approval manifest is not rebuilt on each tick. A
+    multispectral set takes the four-band selection of its report file rows, and a set
+    whose rows the report does not list in full is skipped.
     """
 
     timestamp = generated_at or _utc_now_iso_offset(timespec="seconds")
+    files = _files_by_set(report)
     candidates: list[dict[str, Any]] = []
     excluded: list[dict[str, Any]] = []
     skipped: list[dict[str, Any]] = []
@@ -69,9 +75,16 @@ def build_direct_odm_batch_approval_manifest(
             if joint_review_reason:
                 skipped.append({**summary, "reason": joint_review_reason})
                 continue
+            path = _stripped_text(set_record.get("relative_set_path")).strip("/")
+            try:
+                selection = m3m_four_band_fields(set_record, files.get(path, []))
+            except ValueError:
+                skipped.append({**summary, "reason": "report_file_rows_incomplete"})
+                continue
             candidates.append(
                 {
                     **summary,
+                    **selection,
                     "workspace_mode": set_record.get("workspace_mode")
                     or default_workspace_mode(asset_class),
                     "approval": {
@@ -135,12 +148,13 @@ def approval_entry_for_prefix(report: Mapping[str, Any], set_prefix: str) -> dic
         set_prefix: Key of the sorted set folder, such as ``IHV/SORTED/BLOCKS/Cd/...``.
 
     Returns:
-        The set summary and its workspace mode, with no approval or execution.
+        The set summary, the four-band selection of a multispectral set, and the workspace
+        mode, with no approval or execution.
 
     Raises:
         ValueError: If the report has no single set record in that folder, the set is not a
-            ready still-image M3M set, or it is a joint set, which needs its reviewed
-            native-header evidence.
+            ready still-image M3M set, it is a joint set, which needs its reviewed
+            native-header evidence, or the report does not list each file of the set.
     """
 
     folder = set_prefix.strip("/")
@@ -162,11 +176,24 @@ def approval_entry_for_prefix(report: Mapping[str, Any], set_prefix: str) -> dic
     reason = _joint_native_header_review_reason(set_record, evidence_loader=None)
     if reason:
         raise ValueError(f"a joint set needs its reviewed manifest entry ({reason}): {folder}")
+    path = _stripped_text(set_record.get("relative_set_path")).strip("/")
     return {
         **_set_summary(set_record),
+        **m3m_four_band_fields(set_record, _files_by_set(report).get(path, [])),
         "workspace_mode": set_record.get("workspace_mode")
         or default_workspace_mode(asset_class),
     }
+
+
+def _files_by_set(report: Mapping[str, Any]) -> dict[str, list[Mapping[str, Any]]]:
+    """Group the report's file rows by their set path."""
+
+    files: dict[str, list[Mapping[str, Any]]] = {}
+    for row in report.get("files") or []:
+        if isinstance(row, Mapping):
+            parent = _stripped_text(row.get("relative_parent")).strip("/")
+            files.setdefault(parent, []).append(row)
+    return files
 
 
 def _validated_sets(report: Mapping[str, Any]) -> list[Mapping[str, Any]]:

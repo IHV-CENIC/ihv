@@ -817,9 +817,15 @@ done.
   the old `IHV_UPLOAD/_sorted_data/` prefix work. The first launch on December 24 refused all
   requests on those old prefixes, and c00cf6bf3 fixes it. The second launch, `d62953e0`, added
   12 of 16 reruns. E 2025-12-13 `_001` and `_002` and Ce 2025-12-16 `_005` stopped because each
-  source also has a `-alternate` map, and a rerun now replaces both maps. Next: launch those
-  three again through `map_direct_odm_rerun_job` with `auto_promote`, then review each held
-  one. [Reruns](../tmp/tasks/map/reruns-1224/)
+  source also has a `-alternate` map, and a rerun now replaces both maps. The 12 added reruns
+  then stopped at the metadata step, because each capture also has an RGB JPG and no entry had
+  the four-band selection. A rerun now downloads only the band TIFFs, with the count from the
+  report's file rows. Next: when the 12 entries of the second launch have failed, launch them
+  again under new tokens (`pose-1224b`, `recipe-1224b`, `staged-1224b`), and the three
+  alternate sets too, then review each held one.
+  [Relaunch config](../tmp/tasks/map/reruns-1224/relaunch-config.json),
+  [alternates](../tmp/tasks/map/reruns-1224/relaunch-alternates-config.json),
+  [Reruns](../tmp/tasks/map/reruns-1224/)
   [Catalog survey](../tmp/tasks/map/catalog-heading-survey-1221/README.md),
   [trials](../tmp/tasks/map/catalog-pose-trial-1221/README.md),
   [holds](../tmp/tasks/map/catalog-quality-1222/README.md#holds-on-the-oblique-maps)

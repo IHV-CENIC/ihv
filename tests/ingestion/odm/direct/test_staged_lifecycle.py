@@ -15,6 +15,7 @@ from tests.support.direct_odm_batch_runner_test_support import (
     ready_sorted_metadata_report,
 )
 from tests.support.k8s_manifest_support import pod_spec_of
+from tests.support.sorted_odm_pipeline_test_support import m3m_file_rows
 
 NAMESPACE = "ihv-cenic"
 
@@ -32,9 +33,13 @@ def _staged_batch(
     """
     report = ready_sorted_metadata_report()
     sets = [s for s in report["set_validation"]["sets"] if s["asset_class"] == asset_class]
+    files = []
     for record in sets:
-        record.update(workspace_mode="cephfs_staged", processing_file_count=5536)
+        # 1,384 captures of four band TIFFs and one RGB JPG, with 4 sidecars: 5,536 TIFFs.
+        record.update(workspace_mode="cephfs_staged", file_count=1384 * 5 + 4)
+        files += m3m_file_rows(str(record["relative_set_path"]), 1384)
     report["set_validation"]["sets"] = sets
+    report["files"] = files
     metadata_path = tmp_path / "sorted-media-metadata-report.json"
     metadata_path.write_text(json.dumps(report), encoding="utf-8")
     manifest_path = tmp_path / "direct-odm-batch-approval.json"

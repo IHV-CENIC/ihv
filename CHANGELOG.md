@@ -2,6 +2,15 @@
 
 ## 2026-12-24
 
+- A multispectral set of the M3M now downloads only its four band TIFFs, in a new approval and
+  in a rerun. The 12 production reruns stopped at the metadata step: each capture also has one
+  RGB JPG, and the family check holds a multispectral set with any RGB photo, such as the 107
+  of H2 2025-08-28 `_003`. No manifest entry had `source_image_selection`. Now the entry takes
+  `m3m_four_band` and `root_native_only`, and `processing_file_count` is the count of band
+  TIFFs in the file rows of the sorted-media metadata report: 428 for H2 `_003`. Each RGB JPG
+  stays at the source. A set whose rows the report does not list in full is skipped or refused,
+  and no count comes from `file_count`, which holds the sidecars too.
+  [Capture eligibility](map/ODM_QUALITY.md#capture-eligibility)
 - A rerun of a source with an alternate map replaces both maps. The second production run of
   `map_direct_odm_rerun_job`, `d62953e0`, added 12 of 16 reruns. It refused E 2025-12-13 `_001`
   and `_002` and Ce 2025-12-16 `_005`, because each source also has the map

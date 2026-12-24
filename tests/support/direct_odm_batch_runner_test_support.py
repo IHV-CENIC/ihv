@@ -126,15 +126,25 @@ class BatchApiDouble:
         self.states.pop((namespace, name), None)
 
 
+_RELATIVE = "H4/2026-07-17/m3m/"
+
+
 def ready_sorted_metadata_report() -> dict[str, object]:
     """Return ready M3M records spanning still imagery and video-only input.
 
     Returns:
         Sorted-media metadata report with two processable still-image sets and one excluded
-        video-only set.
+        video-only set. The multispectral set lists its one band TIFF in the file rows.
     """
 
     return {
+        "files": [
+            {
+                "key": f"IHV/SORTED/BLOCKS/{_RELATIVE}DJI_MS/DJI_20260717120000_0001_MS_G.TIF",
+                "relative_parent": f"{_RELATIVE}DJI_MS",
+                "role": "media",
+            }
+        ],
         "source": {"bucket": "ihv-cenic"},
         "set_validation": {
             "sets": [
@@ -157,7 +167,7 @@ def _ready_set(asset_class: str, set_name: str) -> dict[str, object]:
         Ready sorted-set record for direct-ODM approval tests.
     """
 
-    relative = f"H4/2026-07-17/m3m/{set_name}"
+    relative = f"{_RELATIVE}{set_name}"
     return {
         "workspace_mode": "cephfs",
         "asset_class": asset_class,

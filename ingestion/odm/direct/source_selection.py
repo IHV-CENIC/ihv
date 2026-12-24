@@ -8,9 +8,10 @@ native-header evidence. Native preflight then checks full bytes and parsed UUIDs
 from __future__ import annotations
 
 from collections import Counter, defaultdict
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 import base64
+from fnmatch import fnmatchcase
 import hashlib
 import json
 from pathlib import PurePosixPath
@@ -23,6 +24,13 @@ from ingestion.odm.direct.source_reads import parallel_map_script
 
 SOURCE_SELECTION_REPORT = "odm-selected-source-review.json"
 _BANDS = frozenset({"RGB", "Green", "Red", "RedEdge", "NIR"})
+# The names of the four single-band TIFFs of an M3M capture, which a four-band download takes.
+M3M_SPECTRAL_SOURCE_PATTERNS = (
+    "*_MS_*.tif",
+    "*_MS_*.TIF",
+    "*_MS_*.tiff",
+    "*_MS_*.TIFF",
+)
 
 
 @dataclass(frozen=True)
@@ -50,6 +58,59 @@ def _valid_etag_layout(obj: Mapping[str, Any]) -> bool:
         and (total + size - 1) // size == int(match[1])
         and (int(match[1]) == 1 or size >= 5 * 1024**2)
     )
+
+
+def m3m_four_band_fields(
+    set_record: Mapping[str, Any], files: Sequence[Mapping[str, Any]]
+) -> dict[str, Any]:
+    """Return the four-band download fields of one M3M multispectral set folder.
+
+    Each capture of the M3M multispectral camera has four single-band TIFFs and one RGB JPG,
+    and the ODM metadata step holds a multispectral set with an RGB photo. So the download
+    takes the four bands only, and each RGB JPG stays at the source. The count of band TIFFs
+    comes from the file rows of the sorted-media metadata report, the rows that give the set
+    its ``file_count``. The download checks that count, and the metadata step then checks each
+    family from the image headers.
+
+    Args:
+        set_record: Set record of the report.
+        files: The report's file rows whose ``relative_parent`` is the set.
+
+    Returns:
+        ``source_image_selection``, ``source_image_scope``, and ``processing_file_count``.
+        Nothing for another class, a joint set, a set with its own selection, or a set with
+        no band TIFF.
+
+    Raises:
+        ValueError: If the rows do not list each file of the set.
+    """
+
+    if (
+        set_record.get("asset_class") != "drone_multispectral"
+        or set_record.get("source_inputs")
+        or "source_image_selection" in set_record
+    ):
+        return {}
+    names = [
+        PurePosixPath(str(row.get("key") or row.get("relative_path") or "")).name
+        for row in files
+    ]
+    if len(names) != set_record.get("file_count"):
+        raise ValueError(
+            f"the report lists {len(names)} of the {set_record.get('file_count')} files of "
+            f"{set_record.get('relative_set_path')}"
+        )
+    bands = sum(
+        any(fnmatchcase(name, pattern) for pattern in M3M_SPECTRAL_SOURCE_PATTERNS)
+        for name in names
+    )
+    if not bands:
+        return {}
+    return {
+        "source_image_selection": "m3m_four_band",
+        "source_image_scope": "root_native_only",
+        "processing_file_count": bands,
+    }
 
 
 def selected_source_inventory(entry: Mapping[str, Any]) -> SelectedSourceInventory | None:

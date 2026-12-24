@@ -1,11 +1,12 @@
 """Rerun published sets whose manifest entry or map predates the path update.
 
 The records follow the production shapes of December 24. The December 12 entries name the
-legacy folder ``IHV_UPLOAD/_sorted_data/BLOCKS/...`` and carry no ``workspace_mode``. The path
-update moved each set to ``IHV/SORTED/BLOCKS/...`` and left strays out of some folders, so the
-counts changed. E 2025-12-13 has a second folder whose name ends in " E". The plain E map is
-held for review, and its alternate map lies in the " E" folder with the same source. The
-Ca+Cb+Cc map of 2026-05-29 has no manifest entry and keeps the ID
+legacy folder ``IHV_UPLOAD/_sorted_data/BLOCKS/...`` and carry no ``workspace_mode`` and no
+four-band selection. Each capture has four band TIFFs and one RGB JPG, and each flight 4
+sidecars. The path update moved each set to ``IHV/SORTED/BLOCKS/...`` and left strays out of
+some folders, so the counts changed. E 2025-12-13 has a second folder whose name ends in " E".
+The plain E map is held for review, and its alternate map lies in the " E" folder with the
+same source. The Ca+Cb+Cc map of 2026-05-29 has no manifest entry and keeps the ID
 ``derived-odm-202605291431-007`` of its older naming, while the current report gives the set
 the block ``Ca+Cb+Cc``.
 """
@@ -33,6 +34,7 @@ from ingestion.odm.sorted.planning import build_sorted_odm_pipeline_report
 from ingestion.workflows.pipeline import update_dataset_record
 from tests.support.direct_odm_batch_runner_test_support import BatchApiDouble
 from tests.support.direct_odm_rerun_test_support import register_plan
+from tests.support.sorted_odm_pipeline_test_support import m3m_file_rows
 
 LEGACY_ROOT = "IHV_UPLOAD/_sorted_data/BLOCKS"
 SORTED_ROOT = "IHV/SORTED/BLOCKS"
@@ -45,28 +47,39 @@ E_TWIN = "E/2025-12-13/m3m/DJI_202512131430_001 E"
 E_ID = "drone-multispectral-20251213-e-dji-202512131430-001"
 E_MAP = "derived-odm-e-202512131430-001"
 E_ALTERNATE = f"{E_MAP}-alternate"
+H2 = "H2/2025-08-28/M3M/DJI_202508281444_003"
+H2_ID = "drone-multispectral-20250828-h2-dji-202508281444-003"
 CACC = "Ca+Cb+Cc/2026-05-29/m3m/DJI_202605291431_007"
 CACC_ID = "drone-multispectral-20260529-dji-202605291431-007"
 CACC_MAP = "derived-odm-202605291431-007"
 PUBLIC = "https://s3-west.nrp-nautilus.io/ihv-cenic/"
 
 
-def _set_record(
-    root: str, relative: str, captures: int, *, block: str | None = "", **fields: Any
-) -> dict[str, Any]:
-    """Return one ready multispectral set record of a sorted-media metadata report.
+Set = tuple[dict[str, Any], list[dict[str, Any]]]
+
+
+def _set(
+    root: str,
+    relative: str,
+    captures: int,
+    *,
+    rgb: bool = True,
+    block: str | None = "",
+) -> Set:
+    """Return one ready multispectral set record of a sorted-media report, with its file rows.
 
     Args:
         root: Report root, legacy or current.
         relative: Set path below the root.
-        captures: Captures in the folder. Each has four single-band TIFFs and one JPEG.
+        captures: Captures in the folder. Each has four band TIFFs and, with ``rgb``, one JPG.
+        rgb: Whether each capture has its RGB JPG.
         block: Block of the path metadata. The default takes it from the path, as the current
             parser does. None leaves it out, as the reports of September did for Ca+Cb+Cc.
-        **fields: More fields of the record, such as a four-band selection.
     """
 
     block_id, date, source, name = relative.split("/")
-    return {
+    rows = m3m_file_rows(relative, captures, rgb=rgb, root=root)
+    record = {
         "asset_class": "drone_multispectral",
         "classification_confidence": "high",
         "extracted_metadata": {
@@ -74,56 +87,52 @@ def _set_record(
             "capture_end": f"{date}T14:20:00Z",
             "capture_geometry": {"bbox": [-122.8944, 38.4598, -122.8939, 38.4602]},
         },
-        "file_count": captures * 5,
+        "file_count": len(rows),
         "modality": "multispectral",
         "path_metadata": {
             "block_id": block_id if block == "" else block,
             "capture_date": date,
             "review_notes": [],
             "set_name": name,
-            "source": source,
+            "source": source.lower(),
         },
         "relative_set_path": relative,
         "set_prefix": f"{root}/{relative}",
         "status": "ready",
-        "total_size": captures * 5 * BAND_BYTES,
-        **fields,
+        "total_size": len(rows) * BAND_BYTES,
     }
+    return record, rows
 
 
-def _report(root: str, *records: dict[str, Any]) -> dict[str, Any]:
-    """Return a sorted-media metadata report of the given set records."""
+def _report(root: str, *sets: Set) -> dict[str, Any]:
+    """Return a sorted-media metadata report of the given sets and their file rows."""
 
     return {
+        "files": [row for _, rows in sets for row in rows],
         "source": {"bucket": "ihv-cenic", "prefix": root, "uri": f"s3://ihv-cenic/{root}/"},
-        "set_validation": {"sets": list(records)},
+        "set_validation": {"sets": [record for record, _ in sets]},
     }
-
-
-def _four_band(root: str, relative: str, captures: int) -> dict[str, Any]:
-    """Return a set record that ODM reads as four single-band TIFFs per capture."""
-
-    return _set_record(
-        root,
-        relative,
-        captures,
-        source_image_selection="m3m_four_band",
-        processing_file_count=captures * 4,
-    )
 
 
 def _december_12_manifest(tmp_path: Path, report: dict[str, Any], **states: str) -> Path:
     """Write the manifest that the approval of December 12 built from the legacy folders.
 
-    Each entry has no ``workspace_mode``. ``states`` sets the execution state of an entry by
-    its dataset ID. Every other entry is completed.
+    Each entry has no ``workspace_mode`` and no four-band selection, as no entry of that day
+    has. ``states`` sets the execution state of an entry by its dataset ID. Every other entry
+    is completed.
     """
 
     manifest = build_direct_odm_batch_approval_manifest(
         report, approved_by="josephording", generated_at="2025-12-12T09:00:00-08:00"
     )
     for entry in manifest["candidates"]:
-        entry.pop("workspace_mode")
+        for field in (
+            "workspace_mode",
+            "source_image_selection",
+            "source_image_scope",
+            "processing_file_count",
+        ):
+            entry.pop(field, None)
         state = states.get(entry["dataset_id"], "completed")
         entry["execution"]["state"] = state
         entry["execution"]["report_paths"]["plan"] = (
@@ -201,8 +210,8 @@ def _entries(manifest: Path) -> dict[str, dict[str, Any]]:
 def _cd_case(tmp_path: Path) -> tuple[Path, dict[str, Any], CatalogStore]:
     """Return the December 12 manifest, the current report, and the catalog of Cd `_015`."""
 
-    legacy = _report(LEGACY_ROOT, _four_band(LEGACY_ROOT, CD, 289))
-    current = _report(SORTED_ROOT, _four_band(SORTED_ROOT, CD, 285))
+    legacy = _report(LEGACY_ROOT, _set(LEGACY_ROOT, CD, 58))
+    current = _report(SORTED_ROOT, _set(SORTED_ROOT, CD, 57))
     store = _catalog(tmp_path, current, CD)
     _relocate(store, CD_ID, f"{LEGACY_ROOT}/{CD}")
     return _december_12_manifest(tmp_path, legacy), current, store
@@ -222,8 +231,9 @@ def test_a_december_12_entry_reruns_from_the_current_sorted_folder(tmp_path: Pat
     assert (result["source_entry"], result["published_map"]) == ("completed", CD_MAP)
     assert rerun["set_prefix"] == f"{SORTED_ROOT}/{CD}"
     assert rerun["relative_set_path"] == CD
-    assert (rerun["file_count"], rerun["processing_file_count"]) == (1425, 1140)
-    assert (source["file_count"], source["processing_file_count"]) == (1445, 1156)
+    assert (rerun["file_count"], rerun["processing_file_count"]) == (289, 228)
+    assert rerun["source_image_selection"] == "m3m_four_band"
+    assert (source["file_count"], "processing_file_count" in source) == (294, False)
     assert rerun["workspace_mode"] == "node_local"
     assert rerun["rerun_of"] == CD_ID
     assert (
@@ -266,7 +276,7 @@ def test_the_tick_downloads_the_rerun_from_the_current_folder_with_its_counts(
     )
     script = json.dumps(job)
     assert f"s3:ihv-cenic/{SORTED_ROOT}/{CD}" in script
-    assert "-eq 1140" in script
+    assert "-eq 228" in script
     assert "IHV_UPLOAD" not in script
     rerun = _entries(manifest)[rerun_id]
     assert "IHV_UPLOAD" not in json.dumps(build_local_odm_job(rerun, batch_id="b"))
@@ -276,17 +286,77 @@ def test_the_tick_downloads_the_rerun_from_the_current_folder_with_its_counts(
     assert product["processing_metadata"]["odm_run"]["rerun_of"] == CD_MAP
 
 
+def _h2_case(tmp_path: Path, *, rgb: bool = True) -> tuple[Path, dict[str, Any], CatalogStore]:
+    """Return the manifest, the current report, and the catalog of H2 2025-08-28 `_003`.
+
+    The set has 107 captures. Each has four band TIFFs and, with ``rgb``, one RGB JPG. With the
+    4 sidecars of the flight that makes 539 files, or 432 without the JPGs.
+    """
+
+    legacy = _report(LEGACY_ROOT, _set(LEGACY_ROOT, H2, 107, rgb=rgb))
+    current = _report(SORTED_ROOT, _set(SORTED_ROOT, H2, 107, rgb=rgb))
+    store = _catalog(tmp_path, current, H2)
+    _relocate(store, H2_ID, f"{LEGACY_ROOT}/{H2}")
+    return _december_12_manifest(tmp_path, legacy), current, store
+
+
+@pytest.mark.parametrize(("rgb", "file_count"), [(True, 539), (False, 432)])
+def test_a_rerun_downloads_the_four_bands_and_leaves_each_rgb_photo(
+    tmp_path: Path, monkeypatch, rgb: bool, file_count: int
+) -> None:
+    """107 captures make 428 band TIFFs. The download takes those, and checks the count."""
+    manifest, report, store = _h2_case(tmp_path, rgb=rgb)
+    assert "source_image_selection" not in _entries(manifest)[H2_ID]
+    _add(tmp_path, manifest, report, store, H2_ID, "pose-1224b")
+    rerun_id = f"{H2_ID}-pose-1224b"
+    rerun = _entries(manifest)[rerun_id]
+    assert (rerun["file_count"], rerun["processing_file_count"]) == (file_count, 428)
+    assert (rerun["source_image_selection"], rerun["source_image_scope"]) == (
+        "m3m_four_band",
+        "root_native_only",
+    )
+    report_path = tmp_path / "sorted-media-metadata-report.json"
+    report_path.write_text(json.dumps(report))
+    monkeypatch.setattr(
+        "ingestion.odm.direct.batch_transitions._public_asset_is_available", lambda _uri: False
+    )
+    api = BatchApiDouble()
+
+    advance_direct_odm_batch(
+        metadata_report_path=report_path,
+        approval_manifest_path=manifest,
+        report_root=tmp_path,
+        approved_by="josephording",
+        create_approval=False,
+        submit=True,
+        store_kind="local",
+        store_root=tmp_path / "catalog",
+        batch_api=api,
+    )
+
+    [job] = api.created
+    assert job["metadata"]["name"] == direct_odm_transfer_job_name(
+        rerun_id, stage="source-download"
+    )
+    script = json.dumps(job)
+    assert f"s3:ihv-cenic/{SORTED_ROOT}/{H2}" in script
+    assert "rclone copy --max-depth 1" in script
+    assert "*_MS_*.TIF" in script
+    assert "*.JPG" not in script
+    assert "-eq 428" in script
+
+
 def test_the_plain_e_set_is_not_its_twin_folder(tmp_path: Path) -> None:
     """The set whose folder ends in " E" has its own source record and map."""
     legacy = _report(
         LEGACY_ROOT,
-        _set_record(LEGACY_ROOT, E_PLAIN, 224),
-        _set_record(LEGACY_ROOT, E_TWIN, 112),
+        _set(LEGACY_ROOT, E_PLAIN, 224),
+        _set(LEGACY_ROOT, E_TWIN, 112),
     )
     current = _report(
         SORTED_ROOT,
-        _set_record(SORTED_ROOT, E_PLAIN, 221),
-        _set_record(SORTED_ROOT, E_TWIN, 112),
+        _set(SORTED_ROOT, E_PLAIN, 221),
+        _set(SORTED_ROOT, E_TWIN, 112),
     )
     store = _catalog(tmp_path, current, E_PLAIN, E_TWIN)
     manifest = _december_12_manifest(tmp_path, legacy)
@@ -296,14 +366,14 @@ def test_the_plain_e_set_is_not_its_twin_folder(tmp_path: Path) -> None:
 
     rerun = _entries(manifest)[f"{E_ID}-pose-1224"]
     assert rerun["set_prefix"] == f"{SORTED_ROOT}/{E_PLAIN}"
-    assert rerun["file_count"] == 1105
+    assert (rerun["file_count"], rerun["processing_file_count"]) == (1109, 884)
     assert result["published_map"] == "derived-odm-e-202512131430-001"
 
 
 def test_a_failed_entry_drops_its_recovery_strategy(tmp_path: Path) -> None:
     """A failed December 12 entry reruns with the full recipe of a new approval."""
-    legacy = _report(LEGACY_ROOT, _four_band(LEGACY_ROOT, CD, 289))
-    current = _report(SORTED_ROOT, _four_band(SORTED_ROOT, CD, 285))
+    legacy = _report(LEGACY_ROOT, _set(LEGACY_ROOT, CD, 58))
+    current = _report(SORTED_ROOT, _set(SORTED_ROOT, CD, 57))
     store = _catalog(tmp_path, current, CD)
     manifest = _december_12_manifest(tmp_path, legacy, **{CD_ID: "failed"})
     assert _entries(manifest)[CD_ID]["odm_orthophoto_strategy"] == "spatially-tiled-bands"
@@ -341,13 +411,13 @@ def _e_case(tmp_path: Path) -> tuple[Path, dict[str, Any], CatalogStore]:
 
     legacy = _report(
         LEGACY_ROOT,
-        _set_record(LEGACY_ROOT, E_PLAIN, 224),
-        _set_record(LEGACY_ROOT, E_TWIN, 112),
+        _set(LEGACY_ROOT, E_PLAIN, 224),
+        _set(LEGACY_ROOT, E_TWIN, 112),
     )
     current = _report(
         SORTED_ROOT,
-        _set_record(SORTED_ROOT, E_PLAIN, 221),
-        _set_record(SORTED_ROOT, E_TWIN, 112),
+        _set(SORTED_ROOT, E_PLAIN, 221),
+        _set(SORTED_ROOT, E_TWIN, 112),
     )
     store = _catalog(tmp_path, current, E_PLAIN)
     alternate = copy.deepcopy(
@@ -452,8 +522,8 @@ def _cacc_case(tmp_path: Path) -> tuple[Path, dict[str, Any], CatalogStore]:
     and map IDs have none. The current report gives it the block ``Ca+Cb+Cc``.
     """
 
-    september = _report(SORTED_ROOT, _set_record(SORTED_ROOT, CACC, 590, block=None))
-    current = _report(SORTED_ROOT, _set_record(SORTED_ROOT, CACC, 590))
+    september = _report(SORTED_ROOT, _set(SORTED_ROOT, CACC, 590, block=None))
+    current = _report(SORTED_ROOT, _set(SORTED_ROOT, CACC, 590))
     store = _catalog(tmp_path, september, CACC)
     manifest = tmp_path / "direct-odm-batch-approval.json"
     manifest.write_text(json.dumps({"candidates": []}))
@@ -547,7 +617,7 @@ def test_a_source_record_under_another_id_is_found_by_its_legacy_folder(
     source = records.pop(CD_ID) | {"dataset_id": "drone-multispectral-cd-202512171409-015"}
     records[source["dataset_id"]] = source
     records[CD_MAP]["derived_from"] = [source["dataset_id"]]
-    report = _report(SORTED_ROOT, _four_band(SORTED_ROOT, CD, 285))
+    report = _report(SORTED_ROOT, _set(SORTED_ROOT, CD, 57))
 
     found = _source(records, report, set_prefix=f"{LEGACY_ROOT}/{CD}")
 
@@ -620,7 +690,7 @@ def test_a_rerun_source_that_is_not_one_current_set_with_one_map_is_refused(
     """
     records = _records(tmp_path)
     change(records)
-    report = _report(report_root, _four_band(report_root, CD, 285))
+    report = _report(report_root, _set(report_root, CD, 57))
     with pytest.raises(ValueError, match=message):
         _source(records, report)
 

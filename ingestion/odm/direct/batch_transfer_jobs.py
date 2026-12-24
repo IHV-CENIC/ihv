@@ -42,7 +42,10 @@ from ingestion.odm.direct.batch_job_support import (
 from ingestion.odm.direct.batch_profiles import (
     direct_odm_resource_profile,
 )
-from ingestion.odm.direct.source_selection import selected_source_inventory
+from ingestion.odm.direct.source_selection import (
+    M3M_SPECTRAL_SOURCE_PATTERNS,
+    selected_source_inventory,
+)
 from ingestion.odm.direct.entry_outputs import entry_output_prefix
 from ingestion.storage.media_storage_paths import odm_output_key
 
@@ -57,12 +60,6 @@ _DIRECT_ODM_SOURCE_PATTERNS = (
     "*.tif",
     "*.TIFF",
     "*.TIF",
-)
-_M3M_SPECTRAL_SOURCE_PATTERNS = (
-    "*_MS_*.tif",
-    "*_MS_*.TIF",
-    "*_MS_*.tiff",
-    "*_MS_*.TIFF",
 )
 _M3M_RGB_SOURCE_PATTERNS = ("*_D_*.jpg", "*_D_*.JPG", "*_D_*.jpeg", "*_D_*.JPEG")
 _DirectOdmTransferStage = Literal["source-download", "workspace-upload"]
@@ -140,7 +137,7 @@ def build_direct_odm_transfer_job(
                 raise ValueError("M3M RGB selection cannot exclude native images")
             source_patterns = _M3M_RGB_SOURCE_PATTERNS
         elif selection == "m3m_four_band":
-            source_patterns = _M3M_SPECTRAL_SOURCE_PATTERNS
+            source_patterns = M3M_SPECTRAL_SOURCE_PATTERNS
         else:
             source_patterns = _DIRECT_ODM_SOURCE_PATTERNS
         if selection in ("m3m_four_band", "m3m_rgb"):

@@ -196,7 +196,10 @@ metadata report then gives the set record at that folder: its file count, size, 
 review state. So the rerun downloads and checks the files that are in the folder now. The entry
 keeps the capture identity of the source record, and it takes the fields of a new approval. It
 copies no field of the old entry, such as a count, a recovery strategy, or a memory setting.
-`workspace_mode` takes the default of a new approval, `node_local` for a multispectral set.
+`workspace_mode` takes the default of a new approval, `node_local` for a multispectral set. A
+multispectral set takes the four-band selection with the count of its band TIFFs in the
+report's file rows, so each RGB JPG stays at the source
+([capture eligibility](ODM_QUALITY.md#capture-eligibility)).
 
 The rerun also needs one published ODM map of the set in the catalog: a `derived-odm-` record
 with `derived_from` equal to the source and no `odm_run`. Its COG must answer. The entry keeps

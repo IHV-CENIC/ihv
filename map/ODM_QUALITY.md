@@ -70,6 +70,17 @@ files. It rejects image exclusions. The shared transfer owner applies this polic
 preflight, local processing, and grouped sources. The source files stay in place. The
 orientation and source-byte gates still apply.
 
+Each capture of the M3M multispectral camera has four band TIFFs and one RGB JPG, and the
+metadata step holds a `drone_multispectral` set with any RGB photo. So a new approval and a
+rerun of a single-folder multispectral set take `source_image_selection: m3m_four_band` and
+`source_image_scope: root_native_only`. The transfer then includes only the root `*_MS_*.TIF`
+files, and each RGB JPG stays at the source. `processing_file_count` is the count of those band
+TIFFs in the file rows of the sorted-media metadata report, such as 428 for the 107 captures of
+H2 2025-08-28 `_003`. The download checks that count. The rows must list each file of the set,
+as its `file_count` says. Otherwise a new approval skips the set as
+`report_file_rows_incomplete`, and a rerun refuses it. A set record or joint set with its own
+selection keeps it.
+
 New joint ODM approval requires a complete native-header review for every source member. The
 approval builder loads the review artifact and checks its SHA-256 digest against the proposed
 `native_header_review.evidence_sha256`. Each member's review must match its source inventory
