@@ -1209,6 +1209,23 @@ done.
         `api` pipelines, and runs Git there.
         [Record](tmp/tasks/dev/pipeline-mcp-1224/README.md)
 
+- [/] Move the Kubernetes and NRP layers of our tools into `nrp-kit` in the joe-skills
+  repository, so that other projects on NRP can use them. IHV, `coder`, and `mcp` then keep
+  only their own values in an `nrp.toml` at their root. Decision record 0005 in joe-skills
+  gives the layers, and its `TODO.md` holds the joe-skills slices.
+  - [x] Slice 1, in joe-skills: `packages/nrp-kit` holds the kubectl boundary, redaction, Job
+        evidence, and process helpers, and reads project values from `nrp.toml`. Done:
+        joe-skills `42d5ee1`, with 92 tests.
+  - [WAIT] Slice 2: pin nrp-kit, and move the importers of `common.io.kubectl` (34),
+    `common.io.redaction` (12), and `k8s.jobs.job_evidence` (11) to it. Then remove our copies,
+    and put our values in an `nrp.toml`. CI needs read access to joe-skills, from the job token
+    allowlist or a deploy token, and nrp-kit in the `ihv-ci-check` image. Wait: our approval to
+    push joe-skills `42d5ee1`.
+  - [ ] Slice 4: use the Job follower, the reader Pod, and the bundle reader of nrp-kit.
+  - [ ] Slices 5 and 6: use the Prometheus reads, the health snapshot, and the rollout tools of
+        nrp-kit.
+  - [ ] Add an `nrp.toml` to `coder` and to `mcp`.
+
 ### Maintenance
 
 - [x] Review [REORG.md](REORG.md) and recommend changes to the migration plan.
