@@ -493,7 +493,8 @@ def fake_reader(
         """Give the manifest at commit ``c0ffee``, as the shared reader gives it."""
 
         calls.append((path, ref, repo))
-        return Committed(path, derived_job.REPOSITORY_ROOT, "c0ffee", text, differs)
+        top = derived_job.REPOSITORY_ROOT if repo is None else Path(repo)
+        return Committed(path, top, "c0ffee", text, differs)
 
     monkeypatch.setattr(derived_job, "read_committed", read)
     return calls
@@ -549,6 +550,37 @@ def test_a_manifest_without_exactly_one_match_is_refused(
         derived_job.read_source("k8s/x.yaml", "HEAD", "CronJob", "work")
 
 
+def test_a_repo_reads_the_source_from_that_checkout_and_params_name_it(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """``--repo ../mcp`` reads the manifest in the mcp checkout, and params.json names it."""
+
+    calls = fake_reader(monkeypatch, yaml.safe_dump(workload("CronJob")))
+
+    status = derived_job.main(
+        [
+            "render",
+            "--repo",
+            "../mcp",
+            "--manifest",
+            "k8s/x.yaml",
+            "--kind",
+            "CronJob",
+            "--name",
+            "work",
+            "--job-name",
+            "one",
+            "--out",
+            str(tmp_path / "out"),
+        ]
+    )
+
+    assert status == 0
+    assert calls == [("k8s/x.yaml", "HEAD", Path("../mcp"))]
+    params = json.loads((tmp_path / "out/params.json").read_text())
+    assert params["source"]["repo"] == "../mcp"
+
+
 def test_a_check_that_refuses_stops_the_render_before_any_write(tmp_path: Path) -> None:
     """The check reads the Job first, so a refused Job leaves no file."""
 
@@ -588,6 +620,7 @@ def test_render_writes_the_exact_job_and_its_parameters(tmp_path: Path) -> None:
         "commit": "c0ffee",
         "kind": "CronJob",
         "name": "work",
+        "repo": None,
     }
     assert params["job_name"] == "one"
     assert params["changes"]["commands"] == {"main": ["x"]}

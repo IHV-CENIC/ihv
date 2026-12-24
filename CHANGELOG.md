@@ -2,6 +2,9 @@
 
 ## 2026-12-23
 
+- `k8s.jobs.derived_job` copies a workload of `mcp` or `coder` with `--repo ../mcp` or
+  `--repo ../coder`. It reads the manifest at a commit of that checkout, and `params.json`
+  names the checkout. [Record](tmp/tasks/dev/derived-job-repo-1224/README.md)
 - `dev.tools.pipeline` waits for, traces, and reads the digests of mcp pipelines with
   `--repo ../mcp`. The project comes from the origin of the checkout. A wait for mcp follows
   its `web` and `api` pipelines, because a push there starts none, and needs `--image`. The

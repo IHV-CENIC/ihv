@@ -3,14 +3,16 @@
 Run it from the repository root::
 
     python -m k8s.jobs.derived_job render|run --manifest PATH --kind KIND --name NAME
-        --job-name JOB --out FOLDER [--ref HEAD] [--command CONTAINER=JSON]
+        --job-name JOB --out FOLDER [--repo PATH] [--ref HEAD] [--command CONTAINER=JSON]
         [--append-arg CONTAINER=ARG] [--env CONTAINER=NAME=VALUE] [--image CONTAINER=REF]
         [--image-repo REF] [--node NODE] [--resources CONTAINER=CPU,MEMORY] [--quiet]
         [--deadline SECONDS] [--dry-run] [--timeout SECONDS]
 
 The source is one ``CronJob``, ``Job``, or ``Deployment`` of a manifest at a commit, which the
-command reads with ``git show``, never from the working tree. The Job keeps the Pod template
-of the source: image, placement, volumes, secrets, and resources. Only named containers change:
+command reads with ``git show``, never from the working tree. The manifest is in IHV, or in the
+checkout that ``--repo`` names, such as ``../mcp`` or ``../coder``. The Job keeps the Pod
+template of the source: image, placement, volumes, secrets, and resources. Only named
+containers change:
 
 - ``--command C=JSON`` sets the command of container ``C`` from a JSON list and removes its
   arguments. ``--append-arg C=ARG`` adds one argument. ``--env C=NAME=VALUE`` sets one
@@ -116,6 +118,7 @@ class Source:
         kind: ``CronJob``, ``Job``, or ``Deployment``.
         name: Name of the workload.
         workload: The workload object.
+        repo: The checkout of another repository as given, else ``None`` for IHV.
     """
 
     path: str
@@ -124,6 +127,7 @@ class Source:
     kind: str
     name: str
     workload: dict[str, Any]
+    repo: str | None = None
 
 
 @dataclass
@@ -158,8 +162,12 @@ class Changes:
         return {*self.commands, *self.appended, *self.env, *self.images, *self.resources}
 
 
-def read_source(path: str, ref: str, kind: str, name: str) -> Source:
+def read_source(
+    path: str, ref: str, kind: str, name: str, *, repo: str | Path | None = None
+) -> Source:
     """Return the one workload of a kind and name in a manifest at a revision.
+
+    The manifest is in IHV, or in the checkout ``repo``.
 
     A working file that differs from the commit gets a warning on standard error.
 
@@ -168,7 +176,7 @@ def read_source(path: str, ref: str, kind: str, name: str) -> Source:
         NotCommitted: If git cannot read the revision or the path.
     """
 
-    committed = read_committed(path, ref, repo=REPOSITORY_ROOT)
+    committed = read_committed(path, ref, repo=REPOSITORY_ROOT if repo is None else repo)
     committed.warn()
     documents = yaml.safe_load_all(committed.text)
     found = [
@@ -180,7 +188,8 @@ def read_source(path: str, ref: str, kind: str, name: str) -> Source:
     ]
     if len(found) != 1:
         raise LookupError(f"{path} at {ref} holds {len(found)} {kind} named {name}.")
-    return Source(committed.path, ref, committed.commit, kind, name, found[0])
+    given = None if repo is None else str(repo)
+    return Source(committed.path, ref, committed.commit, kind, name, found[0], given)
 
 
 def job_spec(source: Source, job_name: str) -> tuple[dict[str, Any], dict[str, str]]:
@@ -373,6 +382,7 @@ def render(
             "commit": source.commit,
             "kind": source.kind,
             "name": source.name,
+            "repo": source.repo,
         },
         "job_name": job_name,
         "changes": {
@@ -552,6 +562,9 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
     )
     parser.add_argument("action", choices=("render", "run"))
     parser.add_argument("--manifest", required=True, help="manifest path in the repository")
+    parser.add_argument(
+        "--repo", type=Path, help="checkout of mcp or coder, such as ../mcp (default: IHV)"
+    )
     parser.add_argument("--ref", default="HEAD", help="Git revision (default: HEAD)")
     parser.add_argument("--kind", choices=KINDS, required=True)
     parser.add_argument("--name", required=True, help="name of the workload")
@@ -585,7 +598,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     args = parse_args(sys.argv[1:] if argv is None else argv)
     try:
-        source = read_source(args.manifest, args.ref, args.kind, args.name)
+        source = read_source(args.manifest, args.ref, args.kind, args.name, repo=args.repo)
         text = render(source, args.job_name, changes_of(args), args.out)
     except (LookupError, ValueError, subprocess.CalledProcessError) as error:
         print(redact(str(error)), file=sys.stderr)

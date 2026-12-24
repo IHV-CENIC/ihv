@@ -1197,7 +1197,9 @@ done.
   - [ ] `dev.tools.check_commit --repo`: set `IHV_DIR` for `mcp`, and the Prettier,
         markdownlint, and Python paths for `coder`, so a check runs in a worktree of their
         commit. Until then, `land` checks them in place.
-  - [ ] `k8s.jobs.derived_job`: read the manifest of a workload of `mcp` or `coder`.
+  - [x] `k8s.jobs.derived_job`: read the manifest of a workload of `mcp` or `coder`. Done:
+        `--repo ../mcp` reads the manifest at a commit of that checkout, and `params.json`
+        names the checkout. [Record](tmp/tasks/dev/derived-job-repo-1224/README.md)
   - [x] `k8s.dev.health_snapshot`: add `ihv-cenic-coder` to the default namespaces. Done: the
         stopped Coder gives no finding, and a live run at 06:44 UTC on December 24 read the
         namespace. [Record](tmp/tasks/dev/alert-audit-1224/README.md#coder-namespace)

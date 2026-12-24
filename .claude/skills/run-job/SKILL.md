@@ -66,8 +66,8 @@ a workload of any of the three. IHV runs in `ihv-cenic` and `nrp-thingsboard`, `
   utilization is too low". Wait for runs to end, or read through `kubectl exec` in a workload
   that runs. Never route around the webhook with a wrapper Job.
 - `derived_job` and `restore_drill` read the source with `git show REV:PATH`. Commit an edit of
-  the source first, or give `--ref`. `derived_job` reads the IHV repository only, so it cannot
-  copy a workload of `mcp` or `coder` yet.
+  the source first, or give `--ref`. To copy a workload of `mcp` or `coder`, give `derived_job`
+  the option `--repo ../mcp` or `--repo ../coder`.
 - Only `follow_job --delete-on-success` deletes a Job, after a success with no failed read and
   no failed Pod. Keep each other Job: the failed-Job archive saves the bundle of a failed Job
   below `s3://ihv-cenic/_logs/job/`, and `python3 -m k8s.failure_logging.read_bundles` reads
