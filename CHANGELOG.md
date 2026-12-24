@@ -2,6 +2,11 @@
 
 ## 2026-12-24
 
+- Rolled out Dagster `eda8a953` with the four-band fix and the alternate-map fix at 04:32 PT.
+  At 04:33 PT the rerun run added all 15 requests under new tokens: the 12 sets that stopped at
+  the metadata step, and E 2025-12-13 `_001` and `_002` and Ce 2025-12-16 `_005`. The
+  workspaces of the 12 failed entries stay on the scratch claim.
+  [Relaunch](tmp/tasks/map/reruns-1224/README.md#relaunch-of-1233-utc)
 - A multispectral set of the M3M now downloads only its four band TIFFs, in a new approval and
   in a rerun. The 12 production reruns stopped at the metadata step: each capture also has one
   RGB JPG, and the family check holds a multispectral set with any RGB photo, such as the 107
