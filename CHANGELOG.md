@@ -4,13 +4,13 @@
 
 - The home-shot rule leaves the survey of a home block in ODM. In H4 2025-12-16 `_008` each
   capture lies in or near H4, so the walk from the first capture covered the whole flight and
-  took 75 of 341 captures out: hovers at the ends of lines, and a line flown under 0.5 m outside
-  the drawn boundary of H4. Now each walk ends at the first run of three survey captures, the
-  walk from the end stops where the walk from the start ended, and a capture within 2 m of the
-  mapped area counts as in it. On the real photo lists H4 `_008` loses 2 captures and H2
-  2025-08-28 `_003` loses 6, its launch and landing shots. The review records `survey_run` and
-  `mapped_area_margin_m`. The earlier cases still pass. Outside a survey of I, H2, or H4 the
-  new rule leaves out no capture that the old one kept.
+  took 75 of 341 captures out: hovers at the ends of lines, and a line flown under 0.5 m
+  outside the drawn boundary of H4. Now each walk ends at the first run of three survey
+  captures, the walk from the end stops where the walk from the start ended, and a capture
+  within 2 m of the mapped area counts as in it. On the real photo lists H4 `_008` loses 2
+  captures and H2 2025-08-28 `_003` loses 6, its launch and landing shots. The review records
+  `survey_run` and `mapped_area_margin_m`. The earlier cases still pass. Outside a survey of I,
+  H2, or H4 the new rule leaves out no capture that the old one kept.
   [Quality](map/ODM_QUALITY.md#home-shots)
 - The reflectance factor module of the ODM layer image stamps its factor file once in each
   process. The staged trial of H4 2026-01-07 `_001` stopped in undistort: OpenSfM undistorts in
