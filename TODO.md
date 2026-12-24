@@ -892,7 +892,7 @@ done.
     replication slot, a weekly remote `wal-g backup-push`, and a check CronJob. It restarts no
     database. Since December 22 it archives all six databases, and none uses barman.
     [Record](tmp/tasks/dev/walg-archiver-1222/README.md) Wait: the first purge reads of
-    February 2 to 7, the next alert-audit-backup image build, and January 21, 2027.
+    February 2 to 7, and January 21, 2027.
     - [x] Build an `ihv-wal-g` image with WAL-G v3.0.10 pinned by SHA-256. Pipeline 99346
           published
           `ihv-wal-g@sha256:4e27f2fd432495acd2dc0f33072342f6f9a35fbb10753e48b893dc71e29de060`.
@@ -1177,10 +1177,11 @@ done.
         accepted a dry run for a retained 1 GiB claim.
         [Record](tmp/tasks/storage/claim-archive-1224/README.md)
   - [WAIT] Storage: roll the pin of `ihv-alert-audit-backup` with `claim_archive.py` with the
-    skill `rollout`. Pipeline 99835 published
-    `ihv-alert-audit-backup@sha256:d40c8cd2c1aa2ebd7af85899adf2beefbce933a95d0e4f76e9caeaa76468496b`
-    on December 24 at 05:00 UTC. Until the rollout, `claim_archive_job --image` takes this
-    digest. Wait: our approval, because the CronJobs of the image write backups.
+    skill `rollout`. Pipeline 99842 published
+    `ihv-alert-audit-backup@sha256:1f47b77059b39bd88423d4613dcb6fb6b0bb70e1afacd7918a9b2026b0a43bc0`
+    on December 24 at 06:05 UTC, without the retired WAL archive receipt check. Until the
+    rollout, `claim_archive_job --image` takes this digest. Wait: our approval, because the
+    CronJobs of the image write backups.
   - [x] Write the project skill `s3-read`. Done: `.claude/skills/s3-read/SKILL.md` reads with
         `read_bundles`, or with an rclone reader of `reader_pod` and the read-only keys. On
         December 24 a live reader ran each of its rclone commands.
