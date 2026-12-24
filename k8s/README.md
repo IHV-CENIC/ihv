@@ -108,6 +108,17 @@ outside this directory.
   it every five minutes. See the
   [sweeper notes](monitoring/README.md#failed-job-evidence-sweeper).
 
+- `qualify_runtime.py`: qualifies a new failure runtime image before its rollout. Run
+  `python3 -m k8s.failure_logging.qualify_runtime run --image REF --out FOLDER`. For each
+  sender, `python` and `rclone`, it makes one probe Pod. The init container copies the scripts
+  of REF, and the main container runs the wrapper of the sender around `probe_command.sh`. That
+  script prints whether the command sees the S3 keys, then waits for TERM. The command deletes
+  each probe with a grace period, as a Job deadline does. Then one reader Pod reads each
+  failure bundle back from S3. The sender path is on, and each email and Slack channel is off.
+  `FOLDER/summary.json` lists each check, and the command exits 0 when each sender passes. A
+  probe or a reader that the NRP webhook refuses gives status 2. The runtime build copies only
+  listed files, so `images/failure-runtime-sources.list` lists `probe_command.sh`.
+
 - `failure_logging_asset_paths.sh`: owns the exact shared failure-logging package inventory
   used by the failure runtime and other service-image build contexts that execute those Python
   modules. `failure_alert_asset_paths` is the smaller list for the Mac external monitor and the

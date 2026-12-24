@@ -1057,12 +1057,18 @@ done.
         `native_probe.pinned_job` on `derived_job`, with `--image-repo` and `--node`. A probe
         keeps the deadlines of the live template, and a refused create is now a `Refused`
         result, not a traceback. [Record](tmp/tasks/k8s/native-probe-image-1224/README.md)
-  - [ ] Rollouts: add `k8s/failure_logging/qualify_runtime.py` with probe templates in the
-        repo. With `native_probe --image` and `RUNTIME_IMAGE`, it replaces 112 files in 21
-        failure-runtime kits. The probe code ships in the runtime image first, because a
-        template holds parameters only. Its first live run also qualifies
-        `native_probe --image`, which the NRP webhook refused on December 24.
-        [Proposal B](tmp/tasks/dev/tmp-audit-1222/evidence/report-ops-scripts.md)
+  - [/] Rollouts: add `k8s/failure_logging/qualify_runtime.py` with probe templates in the
+    repo. With `native_probe --image` and `RUNTIME_IMAGE`, it replaces 112 files in 21
+    failure-runtime kits. The probe code ships in the runtime image first, because a template
+    holds parameters only. Its first live run also qualifies `native_probe --image`, which the
+    NRP webhook refused on December 24. The command and `k8s/failure_logging/probe_command.sh`
+    are in the repository, and the sources list of the runtime image has the probe command.
+    Next: publish a runtime image, then run the command and `native_probe --image` with it.
+    [Record](tmp/tasks/k8s/qualify-runtime-1224/README.md)
+    [Proposal B](tmp/tasks/dev/tmp-audit-1222/evidence/report-ops-scripts.md)
+  - [ ] Rollouts: add probes of the Bash wrapper and of the failed-Job archive to
+        `qualify_runtime`, and a `--validate-delivery` step. The guide still qualifies the Bash
+        sender with a manual probe.
   - [ ] Write the project skill `rollout`. Give a standard `verify_image` check for each kind
         of image, because no file keeps one.
   - [ ] Alerts: fix the guide of `k8s/diagnostics/prometheus_query.py` and add `--via-pod`. It

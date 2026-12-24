@@ -236,8 +236,19 @@ Failure-log wrappers map the `s3-credentials` Secret's `S3_ENDPOINT_URL` key dir
 
 2. Update every shared runtime image reference with the published image reference. Every
    managed consumer, including each failure-alert sender, uses one digest. Before the update,
-   qualify the Bash, Python, and rclone sender paths on the new digest with failing probes that
-   send no message. Then set `QUALIFIED_RUNTIME_IMAGE` in
+   qualify the new digest with probe Pods that send no message:
+
+   ```bash
+   python3 -m k8s.failure_logging.qualify_runtime run --image "$FAILURE_RUNTIME_IMAGE" \
+     --out tmp/tasks/<task>/qualify-runtime
+   ```
+
+   The command runs the Python and rclone wrappers of the new image around a probe that waits
+   for TERM. It deletes each probe as a Job deadline does, and reads each failure bundle back
+   from S3. It exits 0 when each sender passes, and `summary.json` lists each failed check.
+   Only an image built since December 24 holds the probe command. The command has no probe of
+   the Bash wrapper yet, so also qualify the Bash sender path with a failing probe that sends
+   no message, as before. Then set `QUALIFIED_RUNTIME_IMAGE` in
    `tests/k8s/images/test_failure_runtime_images.py` to the new digest. The MCP repository pins
    its two restart senders and its test digest separately.
 

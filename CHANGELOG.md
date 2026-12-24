@@ -2,6 +2,16 @@
 
 ## 2026-12-23
 
+- `python3 -m k8s.failure_logging.qualify_runtime run --image REF --out FOLDER` qualifies a new
+  failure runtime. It starts one probe Pod for each sender, `python` and `rclone`, with REF and
+  no message. Each probe runs `k8s/failure_logging/probe_command.sh` from the image, and the
+  tool deletes the Pod after a hold of 10 s. The wrapper then gets TERM, and must save a bundle
+  with exit code 143. A reader Pod reads each bundle back from S3. The tool checks the probe
+  log, the skipped alert, the age of the bundle, and its files. It keeps the manifests, logs,
+  bundles, and `summary.json` in FOLDER. A refused probe or reader gives exit status 2.
+  `render` writes the Pods without a run. The sources list of the runtime image now has the
+  probe command, so only a new image can pass. Before, each new runtime had its own probe kit
+  in `tmp/`. [Record](tmp/tasks/k8s/qualify-runtime-1224/README.md)
 - `notebooks/k8s/check-sensor-jupyterhub-env.pod.yaml` checks a new Sensor Data image before
   the Hub upgrade. It runs the home step of the start script, the export notebook for one day
   of public readings in CSV, JSON, and Excel, and the analysis notebook. A test keeps the Pod
