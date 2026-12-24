@@ -2,6 +2,12 @@
 
 ## 2026-12-24
 
+- The IHV skills now pin checks and rollouts to a commit, verify push destinations and classify
+  write effects. The pipeline tool follows the remote of main. Job reports separate active
+  investigations from log history limits. They preserve read failures before cleanup. Health
+  summaries name skipped sections and incomplete reads. The bundle reader checks the original
+  Pod UID on cleanup, including after an interrupted start.
+
 - The Splat scene configs now run `colmap-runner-caspar@sha256:1d3c70e0…`, which API pipeline
   99939 built from `4ad19fee6`. The GPU mapper keeps its exit status when bash reaps its
   process substitution. The pin also ships pyyaml 6.0.5 from `308d4e7a9`. No scene run used the

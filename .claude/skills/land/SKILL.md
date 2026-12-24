@@ -11,7 +11,8 @@ description:
 
 Other sessions edit, stage, commit, and push in these checkouts at the same time. Each step
 keeps their work out of our commit. Treat a local commit as published: the next push of any
-session carries it to `origin/main`.
+session can carry it to the upstream of `main`. A commit request alone stops after checks. Only
+push or update another host within the authorized scope.
 
 Our repositories IHV, `coder`, and `mcp` sit side by side, and the IHV checkout holds the
 tools. The steps are for IHV. The section coder and mcp gives each difference for the other
@@ -32,16 +33,23 @@ two.
    `python3 -m dev.tools.shared_commit -F MESSAGE --path PATH --hunks 'TODO.md=TEXT' --dry-run`
    with one `--path` for each path and one `--hunks` for each record. Read the hunks that it
    takes and leaves, then run it without `--dry-run`. Exit status 2 means that another session
-   moved `main`: run it again. Done when it prints `committed <hash> on main`.
-4. **Check.** Run `python3 -m dev.tools.check_commit lint test`. Add the targets that the
-   section Which checks to run of `TESTING.md` names for the change, such as `test-dagster`.
-   Done when each target prints `rc=0`. Fix a failure in a new commit, and check that commit.
-5. **Push.** Run `git fetch -q origin` and `git log --oneline origin/main..HEAD` to see what
-   the push carries. Commits of other sessions can ride along. Push with
-   `git push origin HEAD:refs/heads/main`. To publish an image, add
+   moved `main`. Inspect the new base and ownership. Repeat scope, hunk selection and the dry
+   run before retrying. Save the full commit SHA as `REV` from the reported hash. Keep it for
+   every later step.
+4. **Check.** Run `python3 -m dev.tools.check_commit --commit "$REV" lint test`. Add the
+   targets that the section Which checks to run of `TESTING.md` names for the change, such as
+   `test-dagster`. Done when each target prints `rc=0`. Fix a failure in a new commit, and
+   check that commit.
+5. **Push.** Read `REMOTE=$(git config --get branch.main.remote)` in the target checkout.
+   Verify the NRP project and every push URL as `GIT.md` requires. For each approved URL, use
+   the temporary ref in `GIT.md` to read its `main` tip. Review
+   `git log --oneline "$TIP..$REV"` for that destination. Stop if its tip moves or any commit
+   lacks approval. Push the checked revision with `git push "$REMOTE" "$REV:refs/heads/main"`.
+   Use a verified single URL if only one destination has approval. Stop on divergence and
+   recheck any new revision. To publish an image, add
    `-o ci.variable="REVIEW_IMAGE_FILTER=<name>"` with the matrix name from `.gitlab-ci.yml`,
-   such as `dagster`. Done when Git prints `<old>..<new>  HEAD -> main`.
-6. **Pipeline.** Run `python3 -m dev.tools.pipeline wait --commit <hash> --save-dir DIR` in the
+   such as `dagster`. Verify that each destination contains `REV`.
+6. **Pipeline.** Run `python3 -m dev.tools.pipeline wait --commit "$REV" --save-dir DIR` in the
    background, with `--image <name>` when the push publishes an image. The check jobs follow
    the newest pipeline on `main` that holds our commit, because a newer push cancels the check
    jobs of an older pipeline. A publish job stays in the pipeline of our push. Done when it
@@ -50,13 +58,12 @@ two.
    - 1: a job still runs at the timeout, or no pipeline holds the commit yet. Run it again.
    - 2: it prints the end of the failed trace and keeps the whole trace in DIR. Fix the failure
      with a new commit, from step 2.
-   - 3: a job was canceled or waits for a manual start. Retry it with `glab ci retry <job id>`,
-     or push again.
+   - 3: a job was canceled or waits for a manual start. Check for a newer pipeline and confirm
+     the retry and any publication are authorized before acting.
    - 4: GitLab cannot be read. Read the error line, and run it again when `glab` can read.
-7. **Mac Studio.** Run
-   `ssh ihv-mac-studio 'cd ~/ihv && GIT_TERMINAL_PROMPT=0 git fetch -q origin && git merge --ff-only origin/main'`.
-   Done when the clone holds our commit. When it cannot fast-forward, stop and report it. The
-   clone stays on `main`.
+7. **Mac Studio.** With approval, use the remote of the Mac Studio clone and the fast-forward
+   command in `GIT.md`. Done when the clone holds our commit. When it cannot fast-forward, stop
+   and report it. The clone stays on `main`.
 
 ## coder and mcp
 
@@ -86,4 +93,5 @@ condition:
 - The shared index can hold the staged entries of another session. `shared_commit` commits from
   a private index and keeps them. Keep their work in place: use `shared_commit` where a plain
   `git commit`, `git stash`, `git reset`, or `git restore` would take or drop it.
-- Each push runs the checks on NRP. Push with them, without `-o ci.skip` or `--no-verify`.
+- Each IHV push to main runs the checks on NRP. Push with them, without `-o ci.skip` or
+  `--no-verify`.

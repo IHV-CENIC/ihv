@@ -9,7 +9,7 @@ Run it from the repository root, ``wait`` in the background::
     python3 -m dev.tools.pipeline digest --pipeline ID | --job ID
 
 Each command takes ``--repo PATH``, a checkout of another project, such as ``../mcp``. The
-project comes from the remote ``origin`` of that checkout, and Git runs there. Without
+project comes from the upstream of main, or origin when no upstream is set. Without
 ``--repo`` the project is IHV. The mcp pipeline starts only from its Run pipeline form or the
 API, and it runs only publish jobs, so a wait for mcp follows its ``web`` and ``api`` pipelines
 and needs ``--image`` or ``--job``. When two runs hold the commit, the publish job is read
@@ -135,8 +135,24 @@ def git_args(repo: str | None, *args: str) -> list[str]:
     return ["git", *(["-C", repo] if repo is not None else []), *args]
 
 
+def main_remote(repo: str | None, *, run: Runner) -> str:
+    """Return the remote of main, or origin for a clone without a tracking branch.
+
+    Raises:
+        ValueError: Git cannot read the configuration or main tracks a local branch.
+    """
+
+    result = run(git_args(repo, "config", "--get", "branch.main.remote"))
+    if result.returncode == 1:
+        return "origin"
+    remote = result.stdout.strip()
+    if result.returncode or remote in ("", ".") or remote.startswith("-"):
+        raise ValueError("Cannot identify the upstream remote of main.")
+    return remote
+
+
 def project_of(repo: str | None, *, run: Runner) -> Project:
-    """Return the project of a checkout from its remote ``origin``, IHV with no checkout.
+    """Return the project of a checkout from the upstream of main, IHV with no checkout.
 
     Raises:
         ValueError: If the remote names no project of ``PROJECTS``.
@@ -144,12 +160,15 @@ def project_of(repo: str | None, *, run: Runner) -> Project:
 
     if repo is None:
         return IHV
-    result = run(git_args(repo, "remote", "get-url", "origin"))
+    remote = main_remote(repo, run=run)
+    result = run(git_args(repo, "remote", "get-url", remote))
     match = REMOTE_PROJECT.search(result.stdout.strip()) if result.returncode == 0 else None
     found = match.group(1) if match else None
     if found not in PROJECTS:
         named = found or "no project"
-        raise ValueError(f"The origin of {repo} names {named}, not one of {sorted(PROJECTS)}.")
+        raise ValueError(
+            f"The upstream of {repo} names {named}, not one of {sorted(PROJECTS)}."
+        )
     return PROJECTS[found]
 
 
@@ -169,7 +188,7 @@ def api_text(path: str, *, run: Runner = run_command) -> str:
     """
 
     try:
-        result = run(["glab", "api", path])
+        result = run(["glab", "api", path, "--hostname", "gitlab.nrp-nautilus.io"])
     except (OSError, subprocess.TimeoutExpired) as error:
         raise GitLabError(f"glab api {path}: {error}") from None
     if result.returncode != 0:
@@ -277,7 +296,8 @@ class Ancestry:
         if result.returncode == 128 and sha not in self.fetched_for:
             # A pipeline of another session's push can name a commit that we have not fetched.
             self.fetched_for.add(sha)
-            self.run(git_args(self.repo, "fetch", "-q", "origin"))
+            remote = main_remote(self.repo, run=self.run)
+            self.run(git_args(self.repo, "fetch", "-q", remote))
             result = self.run(
                 git_args(self.repo, "merge-base", "--is-ancestor", self.commit, sha)
             )
@@ -602,7 +622,7 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
     )
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument(
-        "--repo", help="checkout of mcp, such as ../mcp; the project comes from its origin"
+        "--repo", help="checkout of mcp, such as ../mcp; use the upstream of main"
     )
     commands = parser.add_subparsers(dest="command", required=True)
     wait_parser = commands.add_parser(

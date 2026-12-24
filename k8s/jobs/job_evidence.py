@@ -40,7 +40,7 @@ secret option in ``args`` or ``command``, such as ``--password x``.
 from __future__ import annotations
 
 import argparse
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from datetime import datetime
 import json
@@ -207,6 +207,33 @@ def containers(pod: Mapping[str, Any]) -> list[Container]:
             )
         )
     return found
+
+
+def inventory_gaps(job: Mapping[str, Any], pods: Collection[Mapping[str, Any]]) -> list[str]:
+    """Return missing Pod attempts and container statuses for a Job.
+
+    The terminal counts can outlive the Pods. Check both init and work containers.
+    A Pod without a status cannot establish coverage, even with an empty spec.
+    """
+
+    gaps: list[str] = []
+    status = job.get("status") or {}
+    expected = max(1, int(status.get("succeeded") or 0) + int(status.get("failed") or 0))
+    if len(pods) < expected:
+        gaps.append(f"Pod evidence: saw {len(pods)}, expected {expected}")
+    for pod in pods:
+        name = pod["metadata"]["name"]
+        observed = {row.name for row in containers(pod)}
+        declared = {
+            item["name"]
+            for key in ("initContainers", "containers")
+            for item in _items(pod.get("spec"), key)
+        }
+        if not observed and not declared:
+            gaps.append(f"{name}: no container status")
+        for missing in sorted(declared - observed):
+            gaps.append(f"{name}/{missing}: no container status")
+    return gaps
 
 
 def pod_summary(pod: Mapping[str, Any]) -> dict[str, str]:

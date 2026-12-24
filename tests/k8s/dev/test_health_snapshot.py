@@ -511,6 +511,7 @@ def test_run_section_turns_a_failed_read_into_a_redacted_finding(
 
     assert len(section.findings) == 1
     assert section.findings[0].startswith("read failed: ")
+    assert "Incomplete reads: pods" in hs.summary_text([section], options(tmp_path))
     assert "glpat-abcdefghijklmnopqrst" not in section.findings[0]
 
 
@@ -619,7 +620,7 @@ def test_read_alerts_fills_the_set_with_our_namespaces_and_the_pod(
         """Record the set and the options, and return no alerts."""
 
         seen.update(queries=query_set.queries, **kwargs)
-        return {"results": {"firing": {"result": []}}}
+        return {"results": {name: {"result": []} for name in query_set.queries}}
 
     monkeypatch.setattr(hs.prometheus_query, "query_set_report", report)
     via = hs.prometheus_query.PodTarget("ihv-cenic", "deploy/x", "api")
@@ -713,6 +714,7 @@ def test_main_writes_each_section_and_the_summary_and_exits_one_on_findings(
         "data": {"ns": {"pods": 1}},
     }
     summary = (out / "summary.md").read_text()
+    assert "Skipped sections: endpoints, kafka" in summary
     assert "## pods: 1 findings\n\n- ns/p is Failed\n" in summary
     assert "## alerts: 0 findings\n\nNone.\n" in summary
     assert capsys.readouterr().out == summary
@@ -755,3 +757,86 @@ def test_main_refuses_a_folder_that_holds_files(tmp_path: Path) -> None:
         hs.main(["--out", str(tmp_path)], now=NOW)
 
     assert stopped.value.code == 2
+
+
+@pytest.mark.parametrize("failure", ["pods", "log", "absent"])
+def test_partial_job_capture_is_visible_and_redacted(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, failure: str
+) -> None:
+    """Keep the Job even when a nested read fails or the Pods already disappeared."""
+
+    job = {"metadata": {"name": "j", "uid": "uid"}, "status": {}}
+    monkeypatch.setattr(hs, "get_list", lambda ns, kind: [job])
+    monkeypatch.setattr(hs, "failed_since", lambda jobs, since: jobs)
+
+    def refuse(*args: Any) -> None:
+        raise ValueError("password=privatevalue")
+
+    rows = [] if failure == "absent" else [pod("p", containerStatuses=[{"name": "c"}])]
+    monkeypatch.setattr(
+        hs.job_evidence, "read_pods", refuse if failure == "pods" else lambda ns, uid: rows
+    )
+    monkeypatch.setattr(hs.job_evidence, "read_log", refuse)
+    section = hs.run_section("jobs", options(tmp_path, namespaces=("ns",)))
+    assert section.incomplete
+    assert len(section.findings) == 2
+    assert "privatevalue" not in str(section.findings)
+    assert (tmp_path / "jobs/ns/j/job.json").exists()
+    for path in tmp_path.rglob("*"):
+        if path.is_file():
+            assert "privatevalue" not in path.read_text()
+
+
+def test_missing_alert_queries_are_unknown_even_with_an_empty_firing_result(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A valid empty vector and a missing query have different meanings."""
+
+    report = {"results": {"firing": {"result": []}, "ihv_elsewhere": {"result": None}}}
+    monkeypatch.setattr(
+        hs.prometheus_query, "query_set_report", lambda *args, **kwargs: report
+    )
+    section = hs.run_section("alerts", options(tmp_path))
+    assert section.incomplete
+    assert "pending" in str(section.findings)
+    assert "ihv_elsewhere" in str(section.findings)
+    assert "firing" not in str(section.findings)
+
+
+def test_unreachable_endpoint_is_incomplete_and_redacted(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A server error has an HTTP status, while a failed read has none."""
+
+    monkeypatch.setattr(hs, "ingress_hosts", lambda *args: ["example.test"])
+    monkeypatch.setattr(hs, "http_status", lambda url: (None, 1.0, "password=privatevalue"))
+    section = hs.run_section("endpoints", options(tmp_path))
+    assert section.incomplete
+    assert "privatevalue" not in str(section)
+
+
+@pytest.mark.parametrize("missing", ["attempt", "sidecar", "init"])
+def test_partial_job_inventory_marks_the_snapshot_incomplete(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, missing: str
+) -> None:
+    """Check all reported attempts and all declared containers, even with a good log."""
+
+    job = {
+        "metadata": {"name": "j", "uid": "u"},
+        "status": {"failed": 2 if missing == "attempt" else 1},
+    }
+    row = pod("p", "Failed", containerStatuses=[{"name": "main"}])
+    row["spec"] = {"containers": [{"name": "main"}]}
+    if missing != "attempt":
+        key = "initContainers" if missing == "init" else "containers"
+        row["spec"].setdefault(key, []).append({"name": missing})
+    monkeypatch.setattr(hs, "get_list", lambda ns, kind: [job])
+    monkeypatch.setattr(hs, "failed_since", lambda jobs, since: jobs)
+    monkeypatch.setattr(hs.job_evidence, "read_pods", lambda ns, uid: [row])
+    monkeypatch.setattr(hs.job_evidence, "read_log", lambda ns, container: "main log")
+    settings = options(tmp_path, namespaces=("ns",))
+    section = hs.run_section("jobs", settings)
+    summary = hs.summary_text([section], settings)
+    assert "Incomplete reads: jobs" in summary
+    assert ("expected 2" if missing == "attempt" else f"p/{missing}") in summary
+    assert (tmp_path / "jobs/ns/j/p--main.log").read_text() == "main log"

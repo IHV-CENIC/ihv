@@ -41,7 +41,9 @@ part file that it made. This replaces ``kubectl cp``, which cut files short on D
 2026.
 
 ``stop`` saves the last state of the Pod in ``FOLDER/final.json`` and its log in
-``FOLDER/reader.log``, then deletes the Pod with its UID as a precondition. ``exec``,
+``FOLDER/reader.log``, then deletes the Pod with its UID as a precondition. Use the original
+start folder. Deletion requires its ``created.json`` and the original UID. A rendered Pod
+alone cannot prove the create succeeded. ``exec``,
 ``fetch``, and ``stop`` act only on a Pod with the label ``app.kubernetes.io/managed-by`` set
 to ``k8s.jobs.reader_pod``. The command deletes only its reader Pods and its own temporary
 files. It never deletes a claim, an S3 object, or a file in the Pod.
@@ -523,7 +525,15 @@ def stop(namespace: str, name: str, out: Path) -> int:
     except LookupError as error:
         print(error, file=sys.stderr)
         return 1
-    out.mkdir(parents=True, exist_ok=True)
+    receipt = out / "created.json"
+    try:
+        uid = json.loads(receipt.read_text())["metadata"]["uid"]
+    except (OSError, ValueError, TypeError, KeyError):
+        print(f"{target}: cannot verify the original UID in {receipt}.", file=sys.stderr)
+        return 1
+    if not uid or uid != pod["metadata"]["uid"]:
+        print(f"{target}: the UID differs from {receipt}. Keeping the Pod.", file=sys.stderr)
+        return 1
     write_json(out / "final.json", pod)
     try:
         log = kubectl.run(

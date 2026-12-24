@@ -70,6 +70,9 @@ done.
 
 ### Priority
 
+- [x] Implement the approved IHV and NRP skill improvements. Check Job cleanup, reader
+      ownership, alert coverage and pipeline selection.
+
 - [x] Fix the CI flake of
       `tests/splat/images/test_colmap_reconstruction_helpers.py::test_mapping_can_resume_without_repeating_features_or_matches[1]`.
       Bash 5.2 can reap the process substitution of `_run_colmap_gpu_mapper` before `wait` asks

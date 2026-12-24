@@ -306,17 +306,18 @@ def main(argv: Sequence[str] | None = None, *, now: datetime | None = None) -> i
     )
     args.out.mkdir(parents=True, exist_ok=True)
     folder = args.out / "reader"
-    started = reader_pod.start(request, folder)
-    if started == 2:
-        return 2
+    cleanup = 0
     try:
-        if started != 0:
+        status = reader_pod.start(request, folder)
+        if status == 0:
+            status = read(args, reader)
+        elif status != 2:
             print(f"The reader {reader} did not start. See {folder}.", file=sys.stderr)
-            return 1
-        return read(args, reader)
     finally:
-        # A reader that does not run stays until something deletes it.
-        reader_pod.stop(READER_NAMESPACE, reader, folder)
+        # A timeout can precede the create reply. Never delete a namesake.
+        if (folder / "created.json").is_file():
+            cleanup = reader_pod.stop(READER_NAMESPACE, reader, folder)
+    return status or cleanup
 
 
 if __name__ == "__main__":

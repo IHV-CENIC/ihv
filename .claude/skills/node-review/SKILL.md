@@ -47,9 +47,10 @@ nothing under `tmp/`.
    `PYTHONPATH=. .venv/bin/python ../mcp/scripts/check_node_policy.py --write`, and update each
    `mcp` test that names a released host. Done when the check and the tests pass, and the
    script without `--write` exits 0.
-5. **Land.** Land the registry, the synced manifests, the tests, and our `TODO.md` and
-   `CHANGELOG.md` hunks with the `land` skill. Land the `mcp` manifests and tests that changed
-   in `mcp` the same way. Done when each commit is on `origin/main`.
+5. **Land.** Call the Skill tool with "land" for the registry, synced manifests, tests and our
+   record hunks. Repeat for any MCP changes. Verify both checked commits on their respective
+   upstream branches. Use a clean detached worktree at the checked IHV SHA for publish and
+   sync.
 6. **Publish.** Confirm that `git diff HEAD -- k8s/config/cluster-node-exclusions.json` is
    empty, then run `k8s/nodes/publish_node_exclusions.sh`. It writes the ConfigMap in
    `ihv-cenic` and `nrp-thingsboard`. Done when it exits 0 and the record keeps its output.
@@ -63,7 +64,9 @@ nothing under `tmp/`.
 
 ## Approvals
 
-- Steps 1 to 7 are routine for CronJobs and stateless Deployments: do them and report.
+- A review alone stops at the recommendations. Within an authorized registry update, steps 1 to
+  7 are routine for CronJobs and stateless Deployments. Confirm the push destinations,
+  publication and live sync are in scope first.
 - A patch of a StatefulSet or a database cluster restarts a database. Ask us before a run with
   `--allow-stateful`. Without it, the object takes the lists at its next coordinated restart.
 - Publish with `k8s/nodes/publish_node_exclusions.sh`. `make cluster-nodes-deploy` also applies
@@ -72,8 +75,8 @@ nothing under `tmp/`.
 ## Gotchas
 
 - The NRP admission webhooks refuse a Deployment or StatefulSet patch, also a server dry run,
-  while too many of our Pods use a small part of their memory request. The sync names such an
-  object `failed`. Run the sync again later.
+  when too many Pods violate CPU, memory or GPU policy. The sync names such an object `failed`.
+  Run the sync again later.
 - The restart CronJobs of `proxy`, `hub`, `ihv-purpleair-sync`, and the Dagster webserver and
   daemon set their lists to the published registry at each restart, at most two days later. The
   sync can find them `current`.

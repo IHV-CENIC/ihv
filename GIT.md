@@ -6,8 +6,29 @@ Their CI differs, as [Push](#push) shows.
 
 ## Branch and remote
 
-We commit and push straight to `main`. The remote `origin` is
-`https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv.git`.
+We commit and push straight to `main`. Read `REMOTE=$(git config --get branch.main.remote)` in
+each checkout. Check its fetch URL against the expected NRP project, such as
+`https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv.git`. Check every destination with
+`git remote get-url --push --all "$REMOTE"`. Redact credentials before display. Stop if the
+remote is missing or local, or a destination lacks authorization. A single remote can push to
+both GitLab and GitHub. Use a verified single URL when only one destination has approval.
+Mirrors can have different tips. A local commit does not authorize a push.
+
+Check each approved URL separately. Another session can replace `FETCH_HEAD`. Fetch the tip
+into a new ref for this check. Stop on any error.
+
+```bash
+set -eu
+CHECK_REF=refs/ihv-review/$(uuidgen)
+git fetch -q --no-tags --no-write-fetch-head "$URL" "refs/heads/main:$CHECK_REF"
+TIP=$(git rev-parse --verify "$CHECK_REF")
+git update-ref -d "$CHECK_REF" "$TIP"
+git merge-base --is-ancestor "$TIP" "$REV"
+git log --oneline "$TIP..$REV"
+```
+
+Review every outgoing commit for that URL. Stop for a missing branch, divergence or an
+unapproved commit. Check the tip again before pushing. If it moved, repeat the review.
 
 ## What Git tracks
 
@@ -39,12 +60,12 @@ We commit and push straight to `main`. The remote `origin` is
 Several sessions work in the main checkout at the same time. They commit, push, and stage files
 while we work. Keep their work safe:
 
-- Do the work in a separate worktree, made with `git worktree add --detach <path> origin/main`.
-  Or commit from a private index with `python3 -m dev.tools.shared_commit`. It stages our whole
-  paths, and only our hunks of `TODO.md` and `CHANGELOG.md`, in a private index. It runs the
-  pre-commit hook, commits, and moves `main` with a compare-and-swap. It updates only the
-  entries of the shared index that no other session staged, and moves a stale entry of an
-  earlier commit forward. For example:
+- Do the work in a separate worktree, made with
+  `git worktree add --detach <path> "$REMOTE/main"`. Or commit from a private index with
+  `python3 -m dev.tools.shared_commit`. It stages our whole paths, and only our hunks of
+  `TODO.md` and `CHANGELOG.md`, in a private index. It runs the pre-commit hook, commits, and
+  moves `main` with a compare-and-swap. It updates only the entries of the shared index that no
+  other session staged, and moves a stale entry of an earlier commit forward. For example:
 
   ```sh
   python3 -m dev.tools.shared_commit -F message.txt --path dev/tools/x.py \
@@ -84,47 +105,47 @@ already gone, the same command removes only the record of that worktree. Our
 2. Run `make lint`. It includes the Mypy type gate, which the tests do not run.
 3. Run the tests that [TESTING.md](TESTING.md#which-checks-to-run) names for the change.
 
-Run steps 2 and 3 on the commit itself with `python3 -m dev.tools.check_commit lint test`. Add
-the other targets that the change needs, such as `test-dagster`. The command checks a clean
-worktree of the commit, so an untracked file or an edit of another session cannot make a check
-pass. It links our environment folders into the worktree, writes each log below
-`tmp/check-commit/`, and removes the worktree.
+Run steps 2 and 3 on the commit itself with
+`python3 -m dev.tools.check_commit --commit "$REV" lint test`. Add the other targets that the
+change needs, such as `test-dagster`. The command checks a clean worktree of the commit, so an
+untracked file or an edit of another session cannot make a check pass. It links our environment
+folders into the worktree, writes each log below `tmp/check-commit/`, and removes the worktree.
 
 ## Push
 
-- Push with `git push origin main`. Each push to `main` starts a pipeline in `.gitlab-ci.yml`
-  on the project runner. Its `lint`, `build`, `test`, and `titiler-cases` jobs run the gate of
-  [TESTING.md](TESTING.md) on Linux. GitLab emails the pusher when a job fails. The pipeline
-  starts after the push, so it does not stop a bad commit from reaching `main`. Fix a failure
-  with a new commit.
+- Push with `git push "$REMOTE" "$REV:refs/heads/main"` with the checked commit SHA in `REV`.
+  Each push to `main` starts a pipeline in `.gitlab-ci.yml` on the project runner. Its `lint`,
+  `build`, `test`, and `titiler-cases` jobs run the gate of [TESTING.md](TESTING.md) on Linux.
+  GitLab emails the pusher when a job fails. The pipeline starts after the push, so it does not
+  stop a bad commit from reaching `main`. Fix a failure with a new commit.
 - Follow the pipeline with `python3 -m dev.tools.pipeline wait --commit <hash>` in the
   background. Give the commit that we pushed, because `HEAD` can be a local commit of another
   session. Add `--save-dir DIR` to keep the trace of a failed job, and `--image <name>` to wait
   for a publish job and print its digest. The docstring of `dev/tools/pipeline.py` lists the
   exit statuses.
 - A push publishes no image unless it names one. To publish one image, push with
-  `git push -o ci.variable="REVIEW_IMAGE_FILTER=<name>" origin main`. The name is the
-  `REVIEW_IMAGE` matrix name in `.gitlab-ci.yml`, such as `dagster`. A name that is not in the
-  matrix publishes nothing. To publish each catalog image, start a pipeline on `main` from the
-  Run pipeline form. Content tags decide which images need a build. After the publish job,
-  `python3 -m dev.tools.pipeline digest --pipeline ID` prints the image with its digest.
-  [k8s/README.md](k8s/README.md) explains the pipeline.
+  `git push -o ci.variable="REVIEW_IMAGE_FILTER=<name>" "$REMOTE" "$REV:refs/heads/main"`. The
+  name is the `REVIEW_IMAGE` matrix name in `.gitlab-ci.yml`, such as `dagster`. A name that is
+  not in the matrix publishes nothing. To publish each catalog image, start a pipeline on
+  `main` from the Run pipeline form. Content tags decide which images need a build. After the
+  publish job, `python3 -m dev.tools.pipeline digest --pipeline ID` prints the image with its
+  digest. [k8s/README.md](k8s/README.md) explains the pipeline.
 - A newer pipeline on `main` cancels only the check jobs of an older one. A requested image
   publish runs to the end, also while it waits for the `review-image-builds` resource group, so
   the push route above is enough when other sessions push after us.
 - Do not push with `-o ci.skip`. It skips the checks too.
 - A push can carry the committed work of other sessions on `main`. That is expected.
-- When the push fails because `origin/main` moved, fetch it, rebase our commit onto it, run the
-  checks again, and push.
+- When the push fails because `$REMOTE/main` moved, fetch it, rebase our commit onto it, run
+  the checks again, and push.
 - An `mcp` pipeline starts only from the Run pipeline form or the pipeline API, so an `mcp`
   push builds nothing. `coder` has no CI.
 
 ## After a push
 
-1. Fast-forward the main checkout with `git merge --ff-only origin/main`, when it has no
+1. Fast-forward the main checkout with `git merge --ff-only "$REMOTE/main"`, when it has no
    changes that conflict.
 2. Fast-forward the Mac Studio clone at `/Users/ihv/ihv`:
-   `ssh ihv-mac-studio 'cd ~/ihv && GIT_TERMINAL_PROMPT=0 git fetch -q origin && git merge --ff-only origin/main'`.
+   `ssh ihv-mac-studio 'cd ~/ihv && r=$(git config --get branch.main.remote) && GIT_TERMINAL_PROMPT=0 git fetch -q "$r" && git merge --ff-only "$r/main"'`.
    That clone stays on `main`. If it has local changes or cannot fast-forward, stop and report.
    Never reset it. No LaunchAgent or CI runner reads that clone, so the update changes no
    running code.

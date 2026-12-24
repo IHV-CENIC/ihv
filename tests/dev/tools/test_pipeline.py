@@ -47,7 +47,8 @@ class FakeRunner:
         unknown: Commits that Git knows only after a fetch.
         lost: Commits that Git does not know, also after a fetch.
         revisions: Commit of each revision that ``git rev-parse`` knows.
-        remote: The URL of the remote ``origin``.
+        remote: The URL of the selected remote.
+        upstream: Configured remote of main, if any.
     """
 
     def __init__(self) -> None:
@@ -58,6 +59,7 @@ class FakeRunner:
         self.unknown: set[str] = set()
         self.lost: set[str] = set()
         self.revisions: dict[str, str] = {"HEAD": COMMIT}
+        self.upstream = ""
         self.remote = "https://gitlab.test/ihv-cenic1/ihv.git"
 
     def __call__(self, args: Sequence[str]) -> subprocess.CompletedProcess[str]:
@@ -76,6 +78,10 @@ class FakeRunner:
             return subprocess.CompletedProcess(words, 0, text, "")
         if words[:2] == ["git", "-C"]:
             words = ["git", *words[3:]]
+        if words[1:] == ["config", "--get", "branch.main.remote"]:
+            return subprocess.CompletedProcess(
+                words, 0 if self.upstream else 1, self.upstream, ""
+            )
         if words[1:3] == ["remote", "get-url"]:
             return subprocess.CompletedProcess(words, 0, self.remote + "\n", "")
         if words[1] == "rev-parse":
@@ -791,7 +797,7 @@ def test_wait_for_mcp_needs_a_judged_job(capsys: pytest.CaptureFixture[str]) -> 
 def test_repo_of_an_unknown_project_is_a_usage_error(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """A checkout whose origin is not a project of the table gives 2 and reads no GitLab."""
+    """A checkout whose upstream is outside the project table gives 2 and reads no GitLab."""
 
     runner = FakeRunner()
     runner.remote = "git@gitlab.test:someone/else.git"
@@ -820,3 +826,27 @@ def test_digest_and_trace_with_repo_read_that_project(
 
     assert (digest_status, trace_status) == (0, 0)
     assert capsys.readouterr().out == f"mcp reused {IMAGE}\nbuilt mcp\n"
+
+
+def test_mcp_uses_configured_upstream_for_identity_and_fetch() -> None:
+    """A checkout with no origin follows the configured GitLab upstream."""
+
+    runner = mcp_runner()
+    runner.upstream = "gitlab"
+    runner.unknown.add(NEWER)
+    assert pipeline.project_of("../mcp", run=runner) == pipeline.MCP
+    pipeline.Ancestry(COMMIT, run=runner, repo="../mcp").holds(NEWER)
+    assert ["git", "-C", "../mcp", "remote", "get-url", "gitlab"] in runner.calls
+    assert ["git", "-C", "../mcp", "fetch", "-q", "gitlab"] in runner.calls
+    assert all("origin" not in call for call in runner.calls)
+
+
+def test_api_uses_nrp_with_more_than_one_git_host() -> None:
+    """A second Git host in the checkout cannot change the GitLab API destination."""
+
+    runner = FakeRunner()
+    runner.answers["projects"] = [[]]
+    pipeline.api_text("projects", run=runner)
+    assert runner.calls == [
+        ["glab", "api", "projects", "--hostname", "gitlab.nrp-nautilus.io"]
+    ]

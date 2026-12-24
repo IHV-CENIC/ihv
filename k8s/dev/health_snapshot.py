@@ -34,8 +34,9 @@ The default namespaces are those of IHV, mcp, and coder. Coder is off on purpose
 0-replica StatefulSet and 0-instance database give no finding.
 
 A read that fails is a finding of its section. Each section writes ``FOLDER/<section>.json``,
-and ``FOLDER/summary.md`` lists the findings. Saved logs and exec output are redacted. The exit
-status is 1 when a section has a finding, and 2 for a usage error.
+and ``FOLDER/summary.md`` lists skipped sections, failed reads and findings.
+Saved logs and exec output are redacted. The exit status is 1 when a section has a finding,
+and 2 for a usage error.
 """
 
 from __future__ import annotations
@@ -161,11 +162,13 @@ class Section:
         name: Section name, one of ``SECTIONS``.
         findings: One line for each thing that needs us.
         data: What the section read, for the record.
+        incomplete: The section could not finish its reads.
     """
 
     name: str
     findings: list[str] = field(default_factory=list)
     data: dict[str, Any] = field(default_factory=dict)
+    incomplete: bool = False
 
 
 def parse_time(text: str) -> datetime:
@@ -518,8 +521,11 @@ def exec_text(
     return redact(output)
 
 
-def save_job(folder: Path, namespace: str, job: Mapping[str, Any]) -> None:
+def save_job(folder: Path, namespace: str, job: Mapping[str, Any]) -> list[str]:
     """Save a failed Job, its Pods, and the redacted logs of their containers.
+
+    Returns:
+        Capture gaps for the summary, including unavailable Pods and failed reads.
 
     Raises:
         OSError: If a file cannot be written.
@@ -531,16 +537,21 @@ def save_job(folder: Path, namespace: str, job: Mapping[str, Any]) -> None:
     try:
         pods = job_evidence.read_pods(namespace, job["metadata"]["uid"])
     except READ_ERRORS as error:
-        (target / "pods-error.txt").write_text(f"{error}\n")
-        return
+        message = f"Pod read failed: {redact(str(error))}"
+        (target / "pods-error.txt").write_text(message + "\n")
+        return [message]
     (target / "pods.json").write_text(json.dumps(job_evidence.scrub(pods), indent=2) + "\n")
+    gaps = job_evidence.inventory_gaps(job, pods)
     for pod in pods:
         for container in job_evidence.containers(pod):
             path = target / f"{container.pod}--{container.name}.log"
             try:
                 path.write_text(redact(job_evidence.read_log(namespace, container)))
             except READ_ERRORS as error:
-                path.write_text(f"log read failed: {error}\n")
+                message = f"log read failed: {redact(str(error))}"
+                path.write_text(message + "\n")
+                gaps.append(f"{path.name}: {message}")
+    return gaps
 
 
 @dataclass(frozen=True)
@@ -576,7 +587,15 @@ def read_alerts(options: Options, section: Section) -> None:
         query_set, url=options.url, window={}, timeout=60, via=options.via
     )
     section.data["results"] = report["results"]
-    section.findings += alert_findings(report)
+    valid = {}
+    for name in query_set.queries:
+        result = report["results"].get(name)
+        if isinstance(result, dict) and isinstance(result.get("result"), list):
+            valid[name] = result
+        else:
+            section.incomplete = True
+            section.findings.append(f"{name}: missing alert result")
+    section.findings += alert_findings({"results": valid})
 
 
 def read_pods(options: Options, section: Section) -> None:
@@ -613,10 +632,11 @@ def read_jobs(options: Options, section: Section) -> None:
         failed = failed_since(get_list(namespace, "jobs"), options.since)
         section.data[namespace] = [job["metadata"]["name"] for job in failed]
         for job in failed:
-            save_job(options.folder, namespace, job)
-            section.findings.append(
-                f"{namespace}/{job['metadata']['name']} failed: {failure_reason(job)}"
-            )
+            label = f"{namespace}/{job['metadata']['name']}"
+            section.findings.append(f"{label} failed: {failure_reason(job)}")
+            for gap in save_job(options.folder, namespace, job):
+                section.incomplete = True
+                section.findings.append(f"{label}: {gap}")
 
 
 def read_endpoints(options: Options, section: Section) -> None:
@@ -625,6 +645,9 @@ def read_endpoints(options: Options, section: Section) -> None:
     urls = [f"https://{host}/" for host in ingress_hosts(run_command, ".", "HEAD")]
     for url in [*urls, *EXTRA_URLS]:
         status, seconds, error = http_status(url)
+        if status is None:
+            section.incomplete = True
+            error = redact(error)
         section.data[url] = {"status": status, "seconds": seconds, "error": error}
         if finding := endpoint_finding(url, status, error):
             section.findings.append(finding)
@@ -693,6 +716,7 @@ def run_section(name: str, options: Options) -> Section:
     try:
         READERS[name](options, section)
     except READ_ERRORS as error:
+        section.incomplete = True
         section.findings.append(f"read failed: {redact(str(error))}")
     return section
 
@@ -707,6 +731,12 @@ def summary_text(sections: Sequence[Section], options: Options) -> str:
         f"{options.since.strftime('%Y-%m-%dT%H:%M:%SZ')}.",
         "",
     ]
+    skipped = sorted(set(SECTIONS) - {section.name for section in sections})
+    incomplete = [section.name for section in sections if section.incomplete]
+    if skipped:
+        lines.extend([f"Skipped sections: {', '.join(skipped)}", ""])
+    if incomplete:
+        lines.extend([f"Incomplete reads: {', '.join(incomplete)}", ""])
     for section in sections:
         lines.append(f"## {section.name}: {len(section.findings)} findings")
         lines.append("")

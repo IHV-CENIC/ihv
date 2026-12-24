@@ -163,12 +163,16 @@ outside this directory.
   `--job JOB --from-cronjob CRONJOB` first makes the Job from the CronJob, as
   `kubectl create job --from` does, so the approvals of a manual run apply. `--cronjob CRONJOB`
   waits for a scheduled run made at or after `--since` (default: 5 seconds before now), and
-  follows it. `--delete-on-success` deletes the Job after a success with no failed read and no
-  failed Pod, after it saves the evidence. In `summary.json`, `gaps` lists the logs that can
-  miss lines. `mixed` lists the logs that can hold lines of the next run, because the Pod
-  status lagged a restart. For a Job that failed, or that succeeded with a failed Pod, `bundle`
-  names the S3 bundle folder that the failed-Job archive writes below `_logs/job/`, in the two
-  namespaces that the archive reads.
+  follows it. Use `--investigation-open` to retain the Job for diagnosis. `--delete-on-success`
+  requires a saved summary, a matching UID, no open investigation, no failed read or Pod, and
+  no unresolved evidence. A permanent restart history limit alone permits cleanup. See
+  `capture_limits` and `unresolved`. Read `launch.json` on launch failure. Exit 2 also covers
+  usage errors and failed Jobs. A manual Job found after a create timeout can belong to a peer.
+  Exit 4 leaves the observed UID for review in `launch.json` when available. In `summary.json`,
+  `gaps` lists the logs that can miss lines. `mixed` lists the logs that can hold lines of the
+  next run, because the Pod status lagged a restart. For a Job that failed, or that succeeded
+  with a failed Pod, `bundle` names the S3 bundle folder that the failed-Job archive writes
+  below `_logs/job/`, in the two namespaces that the archive reads.
 
 - `watch_first_runs.py`: follows the first scheduled run of the new image for each CronJob
   after a rollout, in one loop. Run
@@ -211,8 +215,9 @@ outside this directory.
   claim. A claim mounts read-only unless `--writable` is given. `exec` sends the script on
   standard input and prints redacted output. `fetch` reads 8 MiB pieces and checks the SHA-256
   before it writes the local file. `stop` saves the last Pod state and log, then deletes the
-  Pod with its UID as a precondition. Stop a Pod that did not start too: an unscheduled Pod
-  never reaches its deadline. `--dry-run` sends the Pod through the admission webhooks with
+  Pod with its UID as a precondition. Give `stop` the original start folder. It requires a
+  matching UID in `created.json`. Stop a Pod that did not start too: an unscheduled Pod never
+  reaches its deadline. `--dry-run` sends the Pod through the admission webhooks with
   `--dry-run=server`.
 
 - `retry_k8s_job.py`: recreates a Kubernetes Job from a previous manifest/spec. Run it as

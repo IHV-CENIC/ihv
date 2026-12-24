@@ -971,16 +971,34 @@ def test_an_unclear_create_failure_without_our_job_does_not_exit_2(
     assert "kubectl create job" in capsys.readouterr().err
 
 
-def test_a_create_that_times_out_still_follows_the_job_it_made(
+def test_a_timed_out_create_cannot_identify_a_concurrent_manual_job(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """The server can make the Job after kubectl stops, so the follow reads the name again."""
+    """A peer can use the same name and CronJob. Never adopt its UID after a timeout."""
 
-    made = job(owner="cj-uid", manual=True)
-    fake = FakeKubectl([(None, []), (made, []), *done_job()], {MAIN: [line(1, "done")]})
+    peer = job(owner="cj-uid", manual=True)
+    fake = FakeKubectl([(None, []), (peer, []), *done_job()], {MAIN: [line(1, "done")]})
     fake.write_error = subprocess.TimeoutExpired(["kubectl"], 60)
 
-    assert launch(monkeypatch, tmp_path, fake, *FROM_CRONJOB) == 0
+    assert launch(monkeypatch, tmp_path, fake, *FROM_CRONJOB, "--delete-on-success") == 4
+    assert fake.writes == [CREATE]
+    assert not fake.log_reads
+    assert not (tmp_path / "out/summary.json").exists()
+    record = json.loads((tmp_path / "out/launch.json").read_text())
+    assert record["phase"] == "uncertain"
+    assert "uid-1" in record["errors"][0]
+    assert "timed out" in record["errors"][0]
+
+
+def test_a_name_taken_during_creation_is_a_conflict(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A race with a second creator is different from an admission failure."""
+
+    fake = FakeKubectl([(None, [])])
+    fake.write_error = KubectlError(1, ["kubectl"], stderr="(AlreadyExists) work")
+    assert launch(monkeypatch, tmp_path, fake, *FROM_CRONJOB) == 2
+    assert json.loads((tmp_path / "out/launch.json").read_text())["phase"] == "conflict"
     assert fake.writes == [CREATE]
 
 
@@ -1388,3 +1406,124 @@ def test_a_last_line_just_after_the_end_of_a_run_is_no_lag(
     assert (logs / "main.log").read_text() == line(1, "first") + line(6, "flushed")
     assert (logs / "main.2.log").read_text() == line(16, "next")
     assert summary["mixed"] == []
+
+
+@pytest.mark.parametrize("investigating", [False, True])
+def test_lost_restarts_are_a_capture_limit_not_an_investigation(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, investigating: bool
+) -> None:
+    """Only the last two runs remain. An open investigation still needs the Job."""
+
+    last = ended("main", 0, run="r4", restarts=3, last_run="r3")
+    fake = FakeKubectl(
+        [(job("Complete"), [pod("work-a", last)])],
+        {MAIN: [line(4, "done")], MAIN_BEFORE: [line(3, "restart")]},
+    )
+    flags = ["--investigation-open"] if investigating else []
+    status, summary = follow_fake(monkeypatch, tmp_path, fake, "--delete-on-success", *flags)
+    assert status == 0
+    assert summary["capture"] == "limited"
+    assert summary["capture_limits"] == ["work-a/main: 2 earlier runs unavailable"]
+    assert summary["investigation_open"] is investigating
+    assert fake.writes == ([] if investigating else [DELETE])
+
+
+def test_missing_pods_require_review_before_cleanup(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """An empty Pod list alone cannot explain missing evidence."""
+
+    complete = job("Complete")
+    complete["status"]["succeeded"] = 1
+    fake = FakeKubectl([(complete, [])])
+    status, summary = follow_fake(monkeypatch, tmp_path, fake, "--delete-on-success")
+    assert status == 0
+    assert summary["capture"] == "unverified"
+    assert "Pod" in summary["unresolved"][0]
+    assert fake.writes == []
+
+
+def test_cronjob_wait_errors_reach_cleanup(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A recovered API failure must survive the handoff from wait to follow."""
+
+    fake = FakeKubectl(
+        done_job(owner="cj-uid", created="2026-12-23T10:00:00Z"),
+        {MAIN: [line(1, "done")]},
+    )
+    fake.cronjobs = [KubectlError(1, ["kubectl"], stderr="retry"), cronjob(active=("work",))]
+    assert (
+        launch(
+            monkeypatch,
+            tmp_path,
+            fake,
+            "--cronjob",
+            "nightly",
+            "--since",
+            "2026-12-23T09:59:00Z",
+            "--delete-on-success",
+        )
+        == 0
+    )
+    summary = json.loads((tmp_path / "out/summary.json").read_text())
+    assert "retry" in summary["errors"][0]
+    assert fake.writes == []
+
+
+@pytest.mark.parametrize("phase", ["wait", "refused", "uncertain"])
+def test_early_failures_leave_a_redacted_launch_record(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    phase: str,
+) -> None:
+    """A launch failure has a reason and a phase even if no Job was followed."""
+
+    fake = FakeKubectl([(None, [])])
+    reason = "timeout" if phase == "uncertain" else "(Forbidden)"
+    error = KubectlError(1, ["kubectl"], stderr=f"{reason} password=privatevalue")
+    if phase == "wait":
+        fake.cronjobs = [error]
+        options = ("--cronjob", "nightly")
+    else:
+        fake.write_error = error
+        options = FROM_CRONJOB
+    assert launch(monkeypatch, tmp_path, fake, *options) == (2 if phase == "refused" else 4)
+    streams = capsys.readouterr()
+    record = (tmp_path / "out/launch.json").read_text()
+    assert "privatevalue" not in streams.out + streams.err + record
+    assert json.loads(record)["phase"] == phase
+    assert reason in record
+
+
+def test_summary_is_durable_before_delete(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A failed summary write leaves the Job unchanged."""
+
+    fake = FakeKubectl(done_job(), {MAIN: [line(1, "done")]})
+    original = job_evidence.Evidence.write_json
+
+    def no_space(evidence: job_evidence.Evidence, name: str, value: object) -> Path:
+        if name == "summary.json":
+            raise OSError("out of space")
+        return original(evidence, name, value)
+
+    monkeypatch.setattr(job_evidence.Evidence, "write_json", no_space)
+    with pytest.raises(OSError, match="out of space"):
+        follow_fake(monkeypatch, tmp_path, fake, "--delete-on-success")
+    assert fake.writes == []
+
+
+def test_unseen_sidecar_still_needs_review(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A complete primary log alone cannot establish a complete Pod capture."""
+
+    partly_seen = pod("work-a", ended("main", 0))
+    partly_seen["spec"]["containers"] = [{"name": "main"}, {"name": "helper"}]
+    fake = FakeKubectl([(job("Complete"), [partly_seen])], {MAIN: [line(1, "done")]})
+    _, summary = follow_fake(monkeypatch, tmp_path, fake, "--delete-on-success")
+    assert "work-a/helper: no container status" in summary["unresolved"]
+    assert not fake.writes

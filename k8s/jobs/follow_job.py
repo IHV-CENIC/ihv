@@ -10,17 +10,24 @@ These options start, find, or delete the Job:
   ``kubectl create job --from`` does. This starts a run, so the approvals of a manual run of
   that CronJob apply. A Job with that name must not exist. A clear refusal of the create, such
   as ``Forbidden``, exits 2. After another failure, such as a timeout, the follow reads the
-  name again and follows the manual run there. With no Job there, it exits 4, because the Job
-  can still appear.
+  name again. A matching manual Job can belong to a concurrent request. Without the
+  accepted UID, exit 4 and check the launch record before any retry or follow.
 - ``--cronjob CRONJOB [--since TIME]`` waits for a scheduled run of the CronJob whose Job was
   made at or after ``TIME``, in whole seconds, and follows it. ``TIME`` is ISO 8601, and the
   default is 5 seconds before now. Each read gets the CronJob only: its running Jobs, and the
   Job that the controller names after the last scheduled time. So with a ``TIME`` in the past,
   the follow takes one of these runs, not an older one. A run must have the CronJob as its
   owner, and a manual run does not count. The wait and the follow each get ``--timeout``.
-- ``--delete-on-success`` deletes the Job after a full success: no failed read and no failed
-  Pod. It deletes the Job after it saves the evidence, and only while the Job has the UID of
-  the follow. ``deletion`` in ``summary.json`` says what happened.
+- ``--delete-on-success`` requests cleanup after a successful Job. The summary must be
+  saved first. The Job UID must match. Failed Pods, failed reads and unresolved evidence
+  block cleanup. Use ``--investigation-open`` to keep the Job even with complete logs.
+  A known capture limit alone does not block cleanup.
+
+The summary separates the Job outcome, investigation flag and capture status. A capture is
+``limited`` when the restart count proves that older runs are beyond the previous log.
+It is ``unverified`` when evidence still needs review. Check ``unresolved``, ``capture_limits``
+and the archive before closing a review. A failed launch writes ``launch.json`` with its phase
+and a redacted reason. Exit 2 can also mean a usage error or a failed Job.
 
 Each poll reads the Job and its Pods, and saves both. The follow saves the new lines of a
 container log when it first sees the container. It saves them again each ``--log-every``
@@ -50,11 +57,11 @@ The exit status has the classes of ``k8s/jobs/check_job.sh``, and one more:
 
 - 0: the Job succeeded.
 - 1: the Job still runs at ``--timeout``, or no run of the CronJob started.
-- 2: the Job failed.
+- 2: the Job failed, the launch was refused, a name conflicted or the usage was invalid.
 - 3: the Job or the CronJob does not exist, or it disappears or gets a new UID during the
   follow.
-- 4: the follow cannot read the Job. Kubectl is not authorized, or each read fails for
-  30 minutes.
+- 4: the create is uncertain or the Job is unreadable. Kubectl lacks access or each read
+  fails for 30 minutes.
 
 A usage error, such as an ``--out`` folder that holds files, exits 2, as in ``check_job.sh``.
 """
@@ -75,6 +82,7 @@ from typing import Any, Literal
 
 from common.io import kubectl
 from common.io.kubectl import KubectlError
+from common.io.redaction import redact
 from k8s.failure_logging.archive_failed_jobs import failure_state
 from k8s.failure_logging.failure_log_upload_settings import slugify_path_component
 from k8s.jobs.job_evidence import (
@@ -91,6 +99,7 @@ from k8s.jobs.job_evidence import (
     containers,
     event_time,
     first_line_time,
+    inventory_gaps,
     job_state,
     pod_summary,
     read_cronjob,
@@ -215,6 +224,7 @@ class Follower:
             or at a late start.
         delete_on_success: Whether the follow deletes the Job after a full success: no
             failed read and no failed Pod. It deletes the Job after it saves the evidence.
+        investigation_open: Keep the Job for active diagnosis, even after success.
         began: Time at which the follow began.
         job: Last Job object, else ``None``.
         mixed: Log files that can hold lines of the next run, because the Pod status lagged
@@ -239,6 +249,7 @@ class Follower:
     began: datetime = field(default_factory=lambda: datetime.now(UTC))
     job: dict[str, Any] | None = None
     mixed: list[str] = field(default_factory=list)
+    investigation_open: bool = False
 
     def poll(self) -> Outcome:
         """Save the Job, its Pods, and the due logs and events, and return the Job state."""
@@ -403,6 +414,35 @@ class Follower:
         self.events_at = self.clock()
         self.evidence.write_json("events.json", sorted(self.events.values(), key=event_time))
 
+    def capture_status(self) -> tuple[list[str], list[str]]:
+        """Separate known log history limits from evidence that still needs review.
+
+        Return the capture limits and unresolved findings. A restart count includes
+        earlier runs. A waiting container has no current run to count.
+        """
+
+        limits: list[str] = []
+        unresolved = inventory_gaps(self.job or {}, self.pods.values())
+        if self.errors:
+            unresolved.append("Read failures need review")
+        if self.gaps or self.mixed:
+            unresolved.append("Check the gaps and mixed logs")
+        for name, pod in self.pods.items():
+            for row in containers(pod):
+                label = f"{name}/{row.name}"
+                runs = self.runs.get(row.key, {})
+                if row.state == "waiting" or not row.run_id:
+                    unresolved.append(f"{label}: missing container ID")
+                missing = row.restarts + bool(row.run_id) - len(runs)
+                if missing > 0:
+                    if row.last_run_id and row.last_run_id in runs:
+                        limits.append(f"{label}: {missing} earlier runs unavailable")
+                    else:
+                        unresolved.append(f"{label}: previous run unknown")
+                if any(not cursor.done for cursor in runs.values()):
+                    unresolved.append(f"{label}: final log read missing")
+        return limits, unresolved
+
     def finish(self, outcome: Outcome) -> dict[str, Any]:
         """Read the open logs and the events once more, save the summary, and return it.
 
@@ -420,8 +460,12 @@ class Follower:
                     self.evidence.append_log(cursor.path, cursor.pending)
         final = outcome in ("succeeded", "failed")
         bundle = bundle_folder(self.namespace, self.job) if final else None
-        deletion = self.delete(outcome, bundle) if self.delete_on_success else None
+        limits, unresolved = self.capture_status()
         summary = {
+            "capture": "unverified" if unresolved else "limited" if limits else "complete",
+            "capture_limits": limits,
+            "unresolved": unresolved,
+            "investigation_open": self.investigation_open,
             "namespace": self.namespace,
             "job": self.name,
             "uid": self.uid,
@@ -435,12 +479,15 @@ class Follower:
             "gaps": self.gaps,
             "mixed": self.mixed,
             "bundle": bundle,
-            "deletion": deletion,
+            "deletion": "pending" if self.delete_on_success else None,
         }
-        self.evidence.write_json("summary.json", summary)
+        saved = self.evidence.write_json("summary.json", summary)
+        if self.delete_on_success:
+            summary["deletion"] = self.delete(outcome, bundle, unresolved)
+            self.evidence.write_json("summary.next", summary).replace(saved)
         return summary
 
-    def delete(self, outcome: Outcome, bundle: str | None) -> str:
+    def delete(self, outcome: Outcome, bundle: str | None, unresolved: list[str]) -> str:
         """Delete the Job after a full success, and return what happened.
 
         A full success has no failed read and no failed Pod. A Job with a failed Pod stays, so
@@ -455,6 +502,14 @@ class Follower:
             return f"not deleted: {len(self.errors)} reads failed"
         if bundle is not None:
             return "not deleted: a Pod failed, so the archive must read the Job first"
+        if ((self.job or {}).get("status") or {}).get("failed") or any(
+            pod_summary(pod)["phase"] == "Failed" for pod in self.pods.values()
+        ):
+            return "not deleted: a Pod failed"
+        if self.investigation_open:
+            return "not deleted: investigation open"
+        if unresolved or not self.uid:
+            return "not deleted: review the evidence and Job UID"
         options = {
             "kind": "DeleteOptions",
             "apiVersion": "v1",
@@ -657,37 +712,70 @@ def create_job(namespace: str, name: str, cronjob: str) -> dict[str, Any]:
     return job
 
 
-def start_run(namespace: str, name: str, cronjob: str) -> tuple[Outcome, str]:
+LaunchPhase = Literal["preflight", "conflict", "refused", "uncertain", "created", "wait"]
+
+
+@dataclass(frozen=True)
+class Launch:
+    """The launch phase and outcome, with the Job UID and any error that preceded it."""
+
+    phase: LaunchPhase
+    outcome: Outcome
+    uid: str | None = None
+    error: str = ""
+
+
+def start_run(namespace: str, name: str, cronjob: str) -> Launch:
     """Make Job ``name`` from a CronJob, and return ``running`` with the UID of the Job.
 
     A clear refusal of the create gives ``failed``. Another failure, such as a timeout, can
-    still make the Job. So the function reads the name again, and takes a manual run of the
-    CronJob there. With no Job there, it gives ``unread``, because the Job can still appear.
+    still make the Job. A new manual run could also belong to a peer. Report the observed
+    UID for investigation. Only the create response confirms ownership.
 
     Returns:
-        ``running`` and the UID. Else ``failed`` or ``unread``, and the reason.
+        The launch result, with the original error on failure.
     """
 
     try:
         if read_job(namespace, name) is not None:
-            return "failed", "the Job exists already. Give a new name."
+            return Launch(
+                "conflict", "failed", error="the Job exists already. Give a new name."
+            )
     except READ_ERRORS as error:
-        return "unread", f"the read of the Job failed: {error}"
+        return Launch("preflight", "unread", error=f"the read of the Job failed: {error}")
     try:
-        return "running", str(uid_of(create_job(namespace, name, cronjob)))
+        return Launch("created", "running", uid=uid_of(create_job(namespace, name, cronjob)))
     except READ_ERRORS as error:
         failure = f"kubectl create job --from=cronjob/{cronjob} failed: {error}"
+        if "(AlreadyExists)" in str(error):
+            return Launch("conflict", "failed", error=failure)
         if REFUSED.search(str(error)):
-            return "failed", failure
+            return Launch("refused", "failed", error=failure)
     try:
         job = read_job(namespace, name)
     except READ_ERRORS as error:
-        return "unread", f"{failure}. The Job can exist, and its read failed: {error}"
-    if job is None:
-        return "unread", f"{failure}. The Job can still appear: read it before a new run."
+        return Launch(
+            "uncertain",
+            "unread",
+            error=f"{failure}. The Job can exist, and its read failed: {error}",
+        )
+    if job is None or uid_of(job) is None:
+        return Launch(
+            "uncertain",
+            "unread",
+            error=f"{failure}. The Job can still appear: read it before a new run.",
+        )
     if is_manual_run(job) and is_owned_by(job, name=cronjob):
-        return "running", str(uid_of(job))
-    return "failed", f"{failure}. Job {name} now exists, but it is no manual run of {cronjob}."
+        return Launch(
+            "uncertain",
+            "unread",
+            error=f"{failure}. Check ownership of Job {name}, UID {uid_of(job)}.",
+        )
+    return Launch(
+        "conflict",
+        "failed",
+        error=f"{failure}. Job {name} now exists, but it is no manual run of {cronjob}.",
+    )
 
 
 def follow(
@@ -707,6 +795,26 @@ def follow(
         sleep(poll_seconds)
     follower.finish(outcome)
     return outcome
+
+
+def launch_failure(
+    folder: Path, phase: LaunchPhase, outcome: Outcome, target: str, errors: list[str]
+) -> int:
+    """Record an unsuccessful launch without reporting it as a failed workload."""
+
+    Evidence(folder).write_json(
+        "launch.json",
+        {
+            "phase": phase,
+            "target": target,
+            "outcome": outcome,
+            "errors": errors,
+        },
+    )
+    print(
+        redact(f"{target}: {errors[-1]}"), file=sys.stdout if phase == "wait" else sys.stderr
+    )
+    return EXIT_STATUS[outcome]
 
 
 def main(
@@ -739,6 +847,11 @@ def main(
         action="store_true",
         help="delete the Job after a success with no failed read, after it saves the evidence",
     )
+    parser.add_argument(
+        "--investigation-open",
+        action="store_true",
+        help="keep the Job while diagnosis is open, even after success",
+    )
     parser.add_argument("-n", "--namespace", default="ihv-cenic", help="namespace of the Job")
     parser.add_argument("--out", type=Path, required=True, help="evidence folder")
     parser.add_argument(
@@ -760,6 +873,7 @@ def main(
         parser.error(f"--out {args.out} is a file or holds files already. Give a new folder.")
     namespace = args.namespace
     name, uid = args.job, None
+    errors: list[str] = []
     if args.cronjob:
         default_since = datetime.now(UTC) - timedelta(seconds=SKEW_SECONDS)
         since = (args.since or default_since).replace(microsecond=0)
@@ -769,16 +883,27 @@ def main(
             watch, deadline=deadline, poll_seconds=args.poll, clock=clock, sleep=sleep
         )
         if isinstance(run, str):
-            print(f"CronJob {namespace}/{args.cronjob}: {WAIT_TEXT[run]}", *watch.errors[-1:])
-            return EXIT_STATUS[run]
+            return launch_failure(
+                args.out,
+                "wait",
+                run,
+                f"CronJob {namespace}/{args.cronjob}",
+                [WAIT_TEXT[run], *watch.errors],
+            )
+        errors = watch.errors
         name, uid = run["metadata"]["name"], uid_of(run)
         print(f"CronJob {namespace}/{args.cronjob}: following its run {name}.")
     elif args.from_cronjob:
-        state, detail = start_run(namespace, name, args.from_cronjob)
-        if state != "running":
-            print(f"Job {namespace}/{name}: {detail}", file=sys.stderr)
-            return EXIT_STATUS[state]
-        uid = detail
+        launch = start_run(namespace, name, args.from_cronjob)
+        if launch.outcome != "running":
+            return launch_failure(
+                args.out,
+                launch.phase,
+                launch.outcome,
+                f"Job {namespace}/{name}",
+                [launch.error],
+            )
+        uid = launch.uid
         print(f"Job {namespace}/{name}: made from CronJob {args.from_cronjob}.")
     follower = Follower(
         namespace=namespace,
@@ -788,6 +913,8 @@ def main(
         clock=clock,
         uid=uid,
         delete_on_success=args.delete_on_success,
+        investigation_open=args.investigation_open,
+        errors=errors,
     )
     outcome = follow(follower, timeout=args.timeout, poll_seconds=args.poll, sleep=sleep)
     logs = sum(len(runs) for runs in follower.runs.values())

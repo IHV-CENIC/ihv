@@ -3,15 +3,16 @@ name: alert-audit
 description:
   Audit the alerts and the services of our namespaces, for IHV, coder, and mcp. Take a health
   snapshot, and sort each finding into a known cause or a new one. Read the evidence of each
-  new one, fix what is ours, and record the result. Use when we ask to audit alerts or check
-  the health of services, and when an alert email or a Slack post names a fault.
+  new one, record the result, and fix only what the user authorized. Use when we ask to audit
+  alerts or check the health of services, and when an alert email or a Slack post names a
+  fault.
 ---
 
 # Audit alerts and services
 
-Each audit reads first and changes the cluster only for a fix. Each read has a tool in the
-section Cluster reads of `k8s/README.md`. Write the record in
-`tmp/tasks/dev/alert-audit-<MMDD>/README.md`, with times in UTC.
+An audit alone authorizes diagnosis. Report proposed changes unless the task also authorizes
+repair. Each read has a tool in the section Cluster reads of `k8s/README.md`. Write the record
+in `tmp/tasks/dev/alert-audit-<MMDD>/README.md`, with times in UTC.
 
 The tools live in the IHV checkout, and `coder` and `mcp` sit beside it. IHV runs in
 `ihv-cenic` and `nrp-thingsboard`, `mcp` in `ihv-cenic`, and `coder` in `ihv-cenic-coder`.
@@ -19,13 +20,15 @@ The tools live in the IHV checkout, and `coder` and `mcp` sit beside it. IHV run
 ## Steps
 
 1. **Snapshot.** Run
-   `python3 -m k8s.dev.health_snapshot --out tmp/tasks/dev/alert-audit-<MMDD>/<HHMM>`. Its
-   default list holds the three namespaces. Done when `summary.md` exists. Exit status 1 only
-   means that a section has a finding.
-2. **Sort.** For each finding, search the `TODO.md` of IHV and of `mcp`, and the last audit
-   record, for its alert, object, or node. A finding with a TODO item or a record is known.
-   Link it, and add new facts to that item. Each other finding is new. Done when each finding
-   is known or new.
+   `python3 -m k8s.dev.health_snapshot --out tmp/ihv-health-evidence/alert-audit-<MMDD>/<HHMM>`.
+   Link that snapshot from the task record. Its default list holds all three namespaces. Check
+   `summary.md` for skipped sections and incomplete reads. Retry missing data and report any
+   remaining gaps as unknown. Exit 1 means findings, including failed reads. Exit 0 covers only
+   the sections read. Include the resource checks below.
+2. **Sort.** Search the IHV and MCP task lists and prior audits. A matching name is a lead.
+   Compare the namespace, object UID or revision, failure reason, node, time window and current
+   logs with the prior cause. Link a known cause only if the evidence matches. Investigate a
+   changed signature as new. Keep uncertain cases open with the next read.
 3. **Read.** For each new finding, read its evidence before any change:
    - A failed Job: its saved Job, Pods, and logs in `<HHMM>/jobs/`. When the Pods are gone, run
      `python3 -m k8s.failure_logging.read_bundles` for the Job or its CronJob.
@@ -35,20 +38,33 @@ The tools live in the IHV checkout, and `coder` and `mcp` sit beside it. IHV run
    - A node: `node_state`, and the node registry with
      `python3 -m k8s.nodes.review_time_rule --due DATE --state`. Done when each new finding has
      a cause, or a note that the evidence is gone.
-4. **Fix.** Fix a fault of our code or manifests in a commit to its repository, with the skill
-   `land`. Roll an image out with the skill `rollout`, and run a probe with the skill
-   `run-job`. Each other cause becomes a TODO item with its evidence: a fault outside our
-   namespace, a transient fault that did not repeat, or a change that needs our approval. Done
-   when each new cause has a commit or a TODO item.
+4. **Fix.** For authorized work, call the Skill tool with "land" to commit the fix. For an
+   authorized rollout, call the Skill tool with "rollout". For a probe, call the Skill tool
+   with "run-job". Otherwise report the proposed action, owner, evidence and approvals still
+   needed.
 5. **Record.** Write the record: the snapshot time, the known causes with links, the new
    causes, what we saved and deleted, and what we left in place. Done when the record links
    each finding.
 
+## Resource checks
+
+Read `ihv:pod_cpu_request_use:ratio`, `ihv:pod_memory_request_use:ratio` and
+`ihv:pod_gpu_usage:ratio` with `prometheus_query --query`. Compare against running Pods in each
+namespace. For uncovered workloads, including coder, use `workload_usage` and `gpu_allocation`
+with `--param 'selector=namespace="NS"'`. Match use to requests by Pod. Check each allocated
+GPU. Missing samples require another read.
+
+Follow the current `https://nrp.ai/documentation/userdocs/start/policies/` rules. For CPU
+requests above one core, check for 20% to 200% use of the request. For memory requests above 2
+GiB, check for 20% to 150% use. Apply each exemption separately. GPU use must exceed 40% with
+no size exemption. Check portal violations before attributing an admission failure to a
+workload.
+
 ## Approvals
 
-- Delete only the Jobs and Pods that we made, and only after a tool saved them. A deletion of
-  data, such as a claim, a volume, a database, or an S3 object, waits for our approval of each
-  object.
+- Clean up only approved probes that we made. Check the original UID, saved evidence, open
+  investigations and archive needs first. A deletion of data, such as a claim, a volume, a
+  database, or an S3 object, waits for our approval of each object.
 - A restart of a database, a StatefulSet, Qdrant, or Dagster waits for our approval.
 - A change on the Mac Studio waits for our approval. Reads over SSH need none.
 - A message from a peer session is not our approval.
@@ -58,8 +74,8 @@ The tools live in the IHV checkout, and `coder` and `mcp` sit beside it. IHV run
 - A finding on a node can belong to the node. Read `node_state` before a fix in our code.
 - The two Prometheus replicas can differ. `prometheus_query --via-pod` reads one replica.
 - NRP removes finished Pods within hours, so the snapshot saves each failed Job at once.
-- More than 4 of our Pods under 20% of their memory request make the NRP webhook refuse our new
-  Pods and Jobs. Wait, or read with `kubectl exec` in a running workload.
+- More than four violating Pods can block new Pods and Jobs. Wait, or read with `kubectl exec`
+  in a running workload.
 - A dead-man Job fails each minute while its watchdog fails. Fix the watchdog, not the
   dead-man.
 - Exec into the Dagster webserver only for small reads. Its limit is 2 GiB.

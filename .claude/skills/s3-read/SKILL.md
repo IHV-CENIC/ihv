@@ -43,14 +43,17 @@ The docstring of each module gives its options and its exit status.
    then run `python3 -m k8s.jobs.reader_pod fetch NAME /tmp/NAME FOLDER/NAME`. Done when it
    prints `Fetched` with the size and the SHA-256, which it prints only when both agree.
 4. **Stop.** Run `python3 -m k8s.jobs.reader_pod stop NAME --out FOLDER/reader`. Done when it
-   prints that it deleted the Pod.
+   prints that it deleted the Pod. Run cleanup even after a timeout or interrupted transfer.
+   Check ownership and the UID from `created.json` first. Leave a replacement Pod untouched.
+   Preserve existing local files. Retry into a fresh path after checking the reader.
 
 For bundles, run `read_bundles` with `--job` or with `--cronjob` and `--since`, in place of
 steps 1 to 4. It starts and stops its own reader.
 
 ## Rules
 
-- This skill reads only. Give `--s3 write` only to a task that must write.
+- This skill reads only. Route an approved write to a separate task. Never give this reader
+  write keys.
 - A delete or an overwrite in S3 follows the section Deleting data of `storage/README.md`, with
   our approval of each object. Never delete a named version.
 - Keep the keys in the Pod. Never copy a Secret value to our computer or into a script.
@@ -64,6 +67,5 @@ steps 1 to 4. It starts and stops its own reader.
 - Without `--s3-versions`, rclone shows only the current version of each key. The bucket keeps
   each older version.
 - `rclone lsf` exits 3 when the folder does not exist.
-- Keep the default size of the reader, 500m and 1Gi. NRP does not check the use of a Pod of at
-  most 1 CPU and 2 GiB, so a reader that waits does not count toward its limit of 4 under-used
-  Pods.
+- The default reader requests 500m and 1Gi. These fit the separate CPU and memory exemptions.
+  The reader requests no GPU. Check actual use when changing its size.

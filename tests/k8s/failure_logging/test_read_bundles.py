@@ -244,6 +244,9 @@ class FakeReader:
         """Record the request."""
 
         self.calls.append(("start", request))
+        if self.start_status != 2:
+            folder.mkdir()
+            (folder / "created.json").write_text('{"metadata":{"uid":"reader-1"}}')
         self.namespaces.add(request.namespace)
         return self.start_status
 
@@ -425,3 +428,32 @@ def test_redact_file_keeps_binary_files(tmp_path: Path) -> None:
 
     assert binary.read_bytes() == data
     assert clean.stat().st_ino == before
+
+
+@pytest.mark.parametrize("accepted", [False, True])
+def test_reader_start_interruption_cleans_up_only_after_acceptance(
+    monkeypatch: pytest.MonkeyPatch, reader: FakeReader, tmp_path: Path, accepted: bool
+) -> None:
+    """An interrupted wait can leave a reader. An uncertain create can have a namesake."""
+
+    def interrupt(request: Any, folder: Path) -> int:
+        if accepted:
+            reader.start(request, folder)
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(rb.reader_pod, "start", interrupt)
+    with pytest.raises(KeyboardInterrupt):
+        rb.main(["-n", "ns", "--job", "j1", "--out", str(tmp_path)], now=NOW)
+    assert [call[0] for call in reader.calls] == (["start", "stop"] if accepted else [])
+
+
+def test_bundle_read_reports_a_failed_reader_cleanup(
+    monkeypatch: pytest.MonkeyPatch, reader: FakeReader, tmp_path: Path
+) -> None:
+    """A successful listing cannot mask a reader left behind."""
+
+    monkeypatch.setattr(rb.reader_pod, "stop", lambda *args: 1)
+    assert (
+        rb.main(["-n", "ns", "--job", "j1", "--list-only", "--out", str(tmp_path)], now=NOW)
+        == 1
+    )

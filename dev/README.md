@@ -141,7 +141,9 @@ Use `python3 -m dev.tools.pipeline wait --commit REV` to wait for the pipeline o
 `main`. A later push cancels the checks, and the wait then follows the newer pipeline. When a
 job fails, the wait prints the end of its trace. `trace --job ID` prints a job trace without
 terminal codes. `digest --pipeline ID` prints each published image with its digest. Each read
-is a `glab api` call. [GIT.md](../GIT.md#push) shows when.
+uses `glab api` on NRP. Git reads the remote of `main`, with `origin` as the default for a new
+clone without a tracking branch. For MCP, pass `--repo ../mcp --image NAME` to `wait`.
+[GIT.md](../GIT.md#push) shows when.
 
 ## Project skills
 
@@ -155,10 +157,12 @@ We keep these skills out of `~/.claude/skills`. A personal skill takes precedenc
 project skill with the same name, so a personal copy would hide each edit here.
 
 The `skills/ihv/` folder of our skills repository, `gitlab.nrp-nautilus.io/ordingj/joe-skills`,
-keeps a copy of each one. Change a skill here first. Then copy its folder there, and run
-`npm run check` in that repository. In a skill, name a file of this repository as a path in a
-code span, such as `TESTING.md`. That check fails on a relative link, because the link does not
-resolve in that repository.
+keeps a copy of each one. Change a skill here first. Then run
+`npm run sync-ihv -- /path/to/ihv` in the skills repository. Review the copy and run
+`npm run check` there. Use `npm run check-ihv -- /path/to/ihv` to compare the files without
+changing them. Run `npm run test-ihv-scenarios -- /path/to/ihv` for the failure cases. In a
+skill, name a file of this repository as a path in a code span, such as `TESTING.md`. That
+check fails on a relative link, because the link does not resolve in that repository.
 
 ## Code index and orphan report
 

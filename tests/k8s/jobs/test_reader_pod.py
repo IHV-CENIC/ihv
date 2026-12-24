@@ -497,6 +497,7 @@ def test_stop_saves_the_state_and_log_then_deletes_with_the_uid(
 ) -> None:
     """The final Pod and its redacted log are saved before a delete with a UID precondition."""
 
+    (tmp_path / "created.json").write_text(json.dumps(pod()))
     assert reader_pod.stop("ihv-cenic", "rdr", tmp_path) == 0
     assert json.loads((tmp_path / "final.json").read_text())["metadata"]["uid"] == "uid-1"
     assert (tmp_path / "reader.log").read_text() == "AWS_SECRET_ACCESS_KEY=[REDACTED]\n"
@@ -517,6 +518,7 @@ def test_stop_deletes_a_pod_whose_container_never_started(
 
     fake.pods = [pod("Pending")]
     fake.log = error('container "reader" is waiting to start: ContainerCreating (BadRequest)')
+    (tmp_path / "created.json").write_text(json.dumps(pod()))
     assert reader_pod.stop("ihv-cenic", "rdr", tmp_path) == 0
     assert (tmp_path / "reader.log").read_text().startswith("[reader_pod: no log:")
     assert len(fake.named("delete")) == 1
@@ -532,6 +534,7 @@ def test_a_delete_of_a_new_pod_is_refused_and_another_failure_fails(
     """A UID conflict means the reader is gone. Another delete failure exits 1."""
 
     fake.delete_error = failure
+    (tmp_path / "created.json").write_text(json.dumps(pod()))
     assert reader_pod.main(["stop", "rdr", "--out", str(tmp_path)]) == status
 
 
@@ -577,3 +580,20 @@ def test_usage_errors_exit_2(tmp_path: Path, argv: list[str]) -> None:
     with pytest.raises(SystemExit) as stop:
         reader_pod.main(paths)
     assert stop.value.code == 2
+
+
+@pytest.mark.parametrize("receipt", ["wrong", "missing", "render", "invalid"])
+def test_stop_requires_proof_of_the_original_reader(
+    fake: FakeKubectl, tmp_path: Path, receipt: str
+) -> None:
+    """An empty folder, a render or a different Pod cannot identify the task's reader."""
+
+    if receipt == "wrong":
+        (tmp_path / "created.json").write_text(json.dumps(pod(uid="original")))
+    elif receipt == "render":
+        (tmp_path / "pod.json").write_text(json.dumps(pod()))
+    elif receipt == "invalid":
+        (tmp_path / "created.json").write_text("null")
+    assert reader_pod.stop("ihv-cenic", "rdr", tmp_path) == 1
+    assert not fake.named("delete")
+    assert not fake.named("logs")
