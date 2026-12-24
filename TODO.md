@@ -1104,9 +1104,14 @@ done.
         readback passed at 03:48 UTC on December 24, and `native_probe --image` passed at 03:51
         UTC. [Record](tmp/tasks/k8s/qualify-runtime-1224/README.md)
         [Proposal B](tmp/tasks/dev/tmp-audit-1222/evidence/report-ops-scripts.md)
-  - [ ] Rollouts: add probes of the Bash wrapper and of the failed-Job archive to
-        `qualify_runtime`, and a `--validate-delivery` step. The guide still qualifies the Bash
-        sender with a manual probe.
+  - [x] Rollouts: add probes of the Bash wrapper and of the failed-Job archive to
+        `qualify_runtime`, and a `--validate-delivery` step. Done: `run` also runs a quiet copy
+        of the Bash wrapper Job `failure-log-validation-restart` and a copy of
+        `ihv-failed-job-archive`, and checks the outcome, the log, and the Bash bundle. It
+        deletes the Bash copy after its checks, before `KubeJobFailed` fires.
+        `--validate-delivery` keeps the channels of the Bash Job. On December 24 at 05:23 and
+        05:28 UTC live runs of runtime `22c97e97` passed each probe and copy.
+        [Record](tmp/tasks/k8s/qualify-consumers-1224/README.md)
   - [x] Write the project skill `rollout`. Give a standard `verify_image` check for each kind
         of image, because no file keeps one. Done: `.claude/skills/rollout/SKILL.md` gives the
         check of each kind as a rule that reads the Dockerfile and the consumers. The NRP

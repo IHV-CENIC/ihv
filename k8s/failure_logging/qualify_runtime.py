@@ -3,7 +3,8 @@
 Run it from the repository root, after CI publishes the image::
 
     python3 -m k8s.failure_logging.qualify_runtime render|run --image REF --out FOLDER
-        [-n NAMESPACE] [--senders python,rclone] [--hold SECONDS] [--dry-run]
+        [-n NAMESPACE] [--senders python,rclone] [--consumers bash,archive|none]
+        [--hold SECONDS] [--validate-delivery] [--dry-run]
 
 REF is the new image, ``NAME/ihv-failure-runtime@sha256:<64 hex>``. For each sender, the
 command makes one probe Pod. Its init container copies the scripts of REF, as each CronJob of
@@ -18,8 +19,19 @@ The sender path is on and each channel is off: ``SEND_FAILURE_ALERTS=1`` with th
 ``derived_job.QUIET_ENV`` for the rest. So the sender runs and sends no email or Slack message.
 The probe writes its failure bundle to S3 with the keys of ``s3-credentials``.
 
-``render`` writes each probe Pod to ``FOLDER/SENDER/pod.json``. ``run`` also does these steps
-for each sender, one after the other:
+Each consumer is a copy of a committed workload, made with ``k8s.jobs.derived_job``. Each
+container whose image has the repository of REF gets REF, and the copy keeps the service
+account and the deadline of 900 seconds. ``bash`` copies the Job
+``failure-log-validation-restart``, whose command fails with 29 under the Bash wrapper of
+``alpine/k8s``. Its sender runs with each channel off, as in the probe Pods. With
+``--validate-delivery`` it keeps the channels of the manifest, so its failure sends a real
+email and Slack message. ``archive`` copies the CronJob ``ihv-failed-job-archive`` with
+``derived_job.QUIET_ENV``. It archives the failed Jobs of the look-back window, as each
+scheduled run does.
+
+``render`` writes each probe Pod to ``FOLDER/SENDER/pod.json``, and each consumer Job to
+``FOLDER/CONSUMER/job.json``. ``run`` also does these steps for each sender, one after the
+other:
 
 1. Create the Pod and wait until it runs. A refused create gives the result ``Refused``. A
    Pod that does not run keeps its state and container logs in ``FOLDER/SENDER``.
@@ -28,12 +40,20 @@ for each sender, one after the other:
 3. Read its newest bundle back from S3 in one reader Pod of ``k8s.jobs.reader_pod``. A bundle
    from more than 5 minutes before the create belongs to an older probe of the same name.
 
+Then ``run`` creates each consumer Job and follows it to its end in ``FOLDER/CONSUMER``. The
+Bash copy passes when it fails, its log shows the persisted bundle and the alert line, and the
+listing of ``k8s.failure_logging.read_bundles`` shows the files of that bundle. The archive
+copy passes when it succeeds and reads both namespaces.
+
 The build of the runtime image copies only listed files, so
 ``k8s/images/failure-runtime-sources.list`` lists the probe command. Only an image built with
 that list can pass. ``run`` writes ``FOLDER/summary.json`` with each failed check of each
-sender, and deletes only its own Pods. ``--dry-run`` sends each probe with ``--dry-run=server``
-only. Exit status: 0 when each sender passes, 1 when a check fails, and 2 for a usage error or
-when the server refuses a probe or the reader.
+sender and consumer, and deletes only its own Pods. The consumer Jobs stay, so their TTL or the
+failed-Job archive takes them. The Bash copy fails on purpose, so ``run`` deletes it after its
+checks, before ``KubeJobFailed`` fires. Its Job, Pods, events, and logs stay in the folder.
+``--dry-run`` sends each probe and consumer with
+``--dry-run=server`` only. Exit status: 0 when each sender and consumer passes, 1 when a check
+fails, and 2 for a usage error or when the server refuses a probe, a consumer, or the reader.
 """
 
 from __future__ import annotations
@@ -56,8 +76,10 @@ from typing import Any, Protocol
 from common.io import kubectl
 from common.io.kubectl import KubectlError
 from common.io.redaction import redact
-from k8s.jobs import reader_pod
+from k8s.failure_logging import read_bundles
+from k8s.jobs import derived_job, reader_pod
 from k8s.jobs.derived_job import QUIET_ENV
+from k8s.jobs.follow_job import EXIT_STATUS
 from k8s.jobs.job_evidence import PROCESS_SECONDS, REFUSED, REQUEST_SECONDS, new_folder, scrub
 from k8s.nodes.cluster_node_exclusions import constrain_job_nodes
 
@@ -176,6 +198,66 @@ SENDERS = {
         alert_line="WARNING: Python runtime not found; skipping SMTP failure alert",
     ),
 }
+
+
+@dataclass(frozen=True)
+class Consumer:
+    """A committed workload whose copy runs with the new runtime.
+
+    Attributes:
+        manifest: Path of the committed manifest.
+        kind: ``Job`` or ``CronJob``.
+        workload: Name of the workload in the manifest.
+        container: Container whose log the checks read.
+        outcome: Follow outcome of a copy that passes. The Bash command fails on purpose.
+        log_lines: Lines that the log of the container shows.
+        bundle_files: Files of the bundle that the log names. Empty for a copy without one.
+        alerts: Whether the copy runs the failure-alert sender.
+        delete: Whether the command deletes the copy after its checks. A copy that fails on
+            purpose would else fire ``KubeJobFailed`` until its TTL ends.
+    """
+
+    manifest: str
+    kind: str
+    workload: str
+    container: str
+    outcome: str
+    log_lines: tuple[str, ...]
+    bundle_files: tuple[str, ...] = ()
+    alerts: bool = False
+    delete: bool = False
+
+
+CONSUMERS = {
+    "bash": Consumer(
+        "notebooks/k8s/failure-log-validation-restart.job.yaml",
+        "Job",
+        "failure-log-validation-restart",
+        "validation",
+        "failed",
+        ("Wrapped command failed with exit code 29", "Persisted failure logs to s3://"),
+        ("metadata.txt", "job-logs.txt", "pods.txt"),
+        alerts=True,
+        delete=True,
+    ),
+    "archive": Consumer(
+        "k8s/monitoring/failed-job-archive.yaml",
+        "CronJob",
+        "ihv-failed-job-archive",
+        "archive",
+        "succeeded",
+        (
+            "ihv-cenic: ",
+            "nrp-thingsboard: ",
+            "Job failure states within the look-back window.",
+        ),
+    ),
+}
+CONSUMER_DEADLINE_SECONDS = 900
+CONSUMER_FOLLOW_SECONDS = 1800
+OUTCOMES = {status: outcome for outcome, status in EXIT_STATUS.items()}
+# A sender that delivers prints neither line.
+NO_DELIVERY_LINES = ("SMTP alerting suppressed", "SMTP alerting skipped")
 
 
 def probe_pod(
@@ -388,6 +470,15 @@ class Cluster(Protocol):
     def readback(self, namespace: str, names: Sequence[str], out: Path) -> str:
         """Return the files of the newest bundle of each probe, as one text."""
 
+    def run_job(self, text: str, folder: Path, *, dry_run: bool) -> int:
+        """Create the rendered Job, follow it to its end, and return the follow status."""
+
+    def bundle_listing(self, namespace: str, job: str, folder: Path) -> str:
+        """Return the ``listing.tsv`` text of the bundles of a Job."""
+
+    def delete_job(self, namespace: str, name: str) -> None:
+        """Delete the Job and its Pods, and wait until they are gone."""
+
 
 class ReaderRefused(RuntimeError):
     """The server or an admission webhook refused the reader Pod."""
@@ -539,6 +630,41 @@ class Kubectl:
             raise RuntimeError(f"The readback script exited with {status}.")
         return printed.getvalue()
 
+    def run_job(self, text: str, folder: Path, *, dry_run: bool) -> int:
+        """Create the rendered Job with ``derived_job``, follow it, and return the status."""
+
+        return derived_job.run(text, folder, dry_run=dry_run, timeout=CONSUMER_FOLLOW_SECONDS)
+
+    def bundle_listing(self, namespace: str, job: str, folder: Path) -> str:
+        """List the bundles of a Job with ``read_bundles``, and return ``listing.tsv``.
+
+        Raises:
+            ReaderRefused: If the server or a webhook refuses the reader.
+            RuntimeError: If the reader or its script fails.
+        """
+
+        argv = ["--namespace", namespace, "--job", job, "--out", str(folder), "--list-only"]
+        status = read_bundles.main(argv)
+        if status == 2:
+            raise ReaderRefused(f"The server refused the bundle reader. See {folder}.")
+        if status != 0:
+            raise RuntimeError(f"read_bundles exited with {status}. See {folder}.")
+        return (folder / "listing.tsv").read_text()
+
+    def delete_job(self, namespace: str, name: str) -> None:
+        """Delete the Job and its Pods, and wait until they are gone."""
+
+        kubectl.run(
+            "delete",
+            "job",
+            name,
+            "--ignore-not-found",
+            "--wait=true",
+            f"--timeout={DELETE_SECONDS}s",
+            namespace=namespace,
+            timeout=DELETE_SECONDS + PROCESS_SECONDS,
+        )
+
 
 def runtime_reference(text: str) -> str:
     """Return the failure runtime image with its digest.
@@ -588,6 +714,24 @@ def sender_list(text: str) -> list[str]:
     return names
 
 
+def consumer_list(text: str) -> list[str]:
+    """Return the consumers of a comma list, such as ``bash,archive``, or none for ``none``.
+
+    Raises:
+        argparse.ArgumentTypeError: If a consumer is unknown or appears twice.
+    """
+
+    if text == "none":
+        return []
+    names = text.split(",")
+    unknown = [name for name in names if name not in CONSUMERS]
+    if unknown or len(set(names)) != len(names):
+        raise argparse.ArgumentTypeError(
+            f"Consumers are none, or a list of {', '.join(CONSUMERS)}, once each."
+        )
+    return names
+
+
 def parse_args(argv: Sequence[str]) -> argparse.Namespace:
     """Return the options of the command line.
 
@@ -604,13 +748,21 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
     parser.add_argument("--out", type=new_folder, required=True, help="new evidence folder")
     parser.add_argument("-n", "--namespace", default="ihv-cenic")
     parser.add_argument("--senders", type=sender_list, default=list(SENDERS))
+    parser.add_argument("--consumers", type=consumer_list, default=list(CONSUMERS))
     parser.add_argument(
         "--hold", type=hold_seconds, default=HOLD_SECONDS, help="seconds before the delete"
+    )
+    parser.add_argument(
+        "--validate-delivery",
+        action="store_true",
+        help="the bash consumer sends a real failure alert",
     )
     parser.add_argument("--dry-run", action="store_true", help="with run: server dry run only")
     args = parser.parse_args(list(argv))
     if args.dry_run and args.action != "run":
         parser.error("--dry-run needs run.")
+    if args.validate_delivery and "bash" not in args.consumers:
+        parser.error("--validate-delivery needs the bash consumer.")
     return args
 
 
@@ -642,6 +794,177 @@ def render(
         (folder / "pod.json").write_text(json.dumps(pod, indent=1, sort_keys=True) + "\n")
         pods[name] = pod
     return pods
+
+
+def consumer_changes(
+    name: str, image: str, job_name: str, *, deliver: bool
+) -> derived_job.Changes:
+    """Return the changes of the copy of a consumer: the new runtime and the alert values.
+
+    A copy without the sender gets ``QUIET_ENV``. The copy with the sender keeps it on. Without
+    ``deliver`` each channel is off, as in the probe Pods. With ``deliver`` the copy keeps the
+    channels of its manifest, so its failure sends a real alert.
+
+    Args:
+        name: Key of ``CONSUMERS``.
+        image: New failure runtime image.
+        job_name: Name of the copy, which also names its alert and its bundle.
+        deliver: Whether the sender sends a real alert.
+    """
+
+    consumer = CONSUMERS[name]
+    if not consumer.alerts:
+        return derived_job.Changes(
+            repo_image=image, quiet=True, deadline=CONSUMER_DEADLINE_SECONDS
+        )
+    env = {"SEND_FAILURE_ALERTS": "1", "FAILURE_ALERT_STATE_BACKEND": "file"}
+    if not deliver:
+        env = dict(SENDER_PROBE_ENV)
+    env["RESOURCE_NAME"] = job_name
+    return derived_job.Changes(
+        env={consumer.container: env}, repo_image=image, deadline=CONSUMER_DEADLINE_SECONDS
+    )
+
+
+def read_consumer(consumer: Consumer) -> derived_job.Source:
+    """Return the workload of a consumer in its manifest at ``HEAD``."""
+
+    return derived_job.read_source(consumer.manifest, "HEAD", consumer.kind, consumer.workload)
+
+
+def render_consumers(
+    args: argparse.Namespace,
+    now: datetime,
+    source_of: Callable[[Consumer], derived_job.Source],
+) -> dict[str, str]:
+    """Write the Job of each consumer, and return the text of each Job by consumer.
+
+    Args:
+        args: Options of the command line.
+        now: Time of the run, which names each copy.
+        source_of: Call that returns the committed workload of a consumer.
+
+    Raises:
+        LookupError: If Git cannot read a manifest, or it does not hold its workload once.
+    """
+
+    stamp = now.strftime(STAMP)
+    texts = {}
+    for name in args.consumers:
+        job_name = f"runtime-{name}-{stamp}"
+        folder = args.out / name
+        folder.mkdir(parents=True)
+        changes = consumer_changes(name, args.image, job_name, deliver=args.validate_delivery)
+        texts[name] = derived_job.render(source_of(CONSUMERS[name]), job_name, changes, folder)
+    return texts
+
+
+def consumer_log(folder: Path, container: str) -> str:
+    """Return the saved log of the container of each Pod of a followed copy."""
+
+    paths = sorted((folder / "follow" / "logs").glob(f"*/{container}.log"))
+    return "".join(redact(path.read_text()) for path in paths)
+
+
+def check_consumer(
+    cluster: Cluster, result: Result, log: str, folder: Path, *, deliver: bool
+) -> None:
+    """Record each log line and bundle file of a consumer that is missing.
+
+    Args:
+        cluster: Cluster calls.
+        result: Result to update.
+        log: Log of the checked container.
+        folder: Evidence folder of the copy.
+        deliver: Whether the sender sent a real alert.
+    """
+
+    consumer = CONSUMERS[result.sender]
+    for line in consumer.log_lines:
+        if line not in log:
+            result.fail(f"log: {line}")
+    if consumer.alerts:
+        alert_line = SENDERS["python"].alert_line
+        if deliver:
+            for line in NO_DELIVERY_LINES:
+                if line in log:
+                    result.fail(f"log has: {line}")
+        elif alert_line and alert_line not in log:
+            result.fail(f"log: {alert_line}")
+    if not consumer.bundle_files:
+        return
+    persisted = re.search(
+        rf"Persisted failure logs to s3://{LOG_BUCKET}/{LOG_PREFIX}/job/"
+        rf"{re.escape(result.namespace)}/{re.escape(result.name)}/([0-9]{{8}}T[0-9]{{6}}Z)/",
+        log,
+    )
+    if persisted is None:
+        result.fail("bundle: the log names none")
+        return
+    try:
+        listing = cluster.bundle_listing(result.namespace, result.name, folder / "bundles")
+    except (ReaderRefused, RuntimeError, KubectlError, OSError) as error:
+        result.fail("bundle: listing")
+        result.error = error_text(error)
+        return
+    files = {
+        fields[2]
+        for fields in (line.split("\t") for line in listing.splitlines())
+        if len(fields) > 2 and fields[0] == result.name and fields[1] == persisted[1]
+    }
+    for file in consumer.bundle_files:
+        if file not in files:
+            result.fail(f"bundle {persisted[1]}: {file}")
+
+
+def run_consumer(
+    cluster: Cluster,
+    name: str,
+    text: str,
+    folder: Path,
+    now: Callable[[], datetime],
+    *,
+    deliver: bool,
+) -> Result:
+    """Create and follow the copy of a consumer, and return its checked result.
+
+    Args:
+        cluster: Cluster calls.
+        name: Key of ``CONSUMERS``.
+        text: Rendered Job.
+        folder: Evidence folder of the copy.
+        now: Call that returns the time.
+        deliver: Whether the sender sends a real alert.
+    """
+
+    job = json.loads(text)
+    namespace, job_name = job["metadata"]["namespace"], job["metadata"]["name"]
+    result = Result(name, job_name, namespace, now().strftime(BUNDLE_STAMP))
+    status = cluster.run_job(text, folder, dry_run=False)
+    outcome = OUTCOMES.get(status, "unread")
+    if not (folder / "created.json").exists():
+        # derived_job gives the status of a failed Job to a create that the server refused.
+        if outcome == "failed":
+            result.result = "Refused"
+        else:
+            result.fail("create")
+        return result
+    if outcome != CONSUMERS[name].outcome:
+        result.fail(f"outcome: {outcome}")
+    check_consumer(
+        cluster,
+        result,
+        consumer_log(folder, CONSUMERS[name].container),
+        folder,
+        deliver=deliver,
+    )
+    if CONSUMERS[name].delete:
+        try:
+            cluster.delete_job(namespace, job_name)
+        except (KubectlError, subprocess.TimeoutExpired) as error:
+            result.fail("delete")
+            result.error = error_text(error)
+    return result
 
 
 def run_probe(
@@ -733,6 +1056,7 @@ def main(
     cluster: Cluster | None = None,
     now: Callable[[], datetime] = lambda: datetime.now(UTC),
     text_of: Callable[[str], str] = reader_pod.head_text,
+    source_of: Callable[[Consumer], derived_job.Source] = read_consumer,
     sleep: Callable[[float], None] = time.sleep,
 ) -> int:
     """Run the command, and return its exit status.
@@ -742,17 +1066,24 @@ def main(
         cluster: Cluster calls, else the real ones.
         now: Call that returns the time.
         text_of: Call that returns the committed text of a file.
+        source_of: Call that returns the committed workload of a consumer.
         sleep: Call that waits.
     """
 
     args = parse_args(sys.argv[1:] if argv is None else argv)
+    started = now()
     try:
-        pods = render(args, now(), text_of)
-    except (ValueError, subprocess.CalledProcessError) as error:
+        pods = render(args, started, text_of)
+        jobs = render_consumers(args, started, source_of)
+    except (ValueError, LookupError, subprocess.CalledProcessError) as error:
         print(redact(str(error)), file=sys.stderr)
         return 2
     for name, pod in pods.items():
         print(f"{name}: {args.out / name / 'pod.json'}")
+    for name in jobs:
+        print(f"{name}: {args.out / name / 'job.json'}")
+    if args.validate_delivery:
+        print("bash: its failure sends a real email and Slack message.")
     if args.action == "render":
         return 0
     cluster = cluster or Kubectl(sleep)
@@ -764,6 +1095,9 @@ def main(
                 print(f"{name}: the server accepts the probe. Nothing was made.")
             except (KubectlError, subprocess.TimeoutExpired) as error:
                 print(f"{name}: {redact(str(error))}", file=sys.stderr)
+                status = 2
+        for name, job_text in jobs.items():
+            if cluster.run_job(job_text, args.out / name, dry_run=True) != 0:
                 status = 2
         return status
     results, logs = [], {}
@@ -792,6 +1126,12 @@ def main(
             print(f"readback: {redact(str(error))}", file=sys.stderr)
     for result in checked:
         check_probe(result, logs[result.name], bundles.get(result.name))
+    for name, job_text in jobs.items():
+        results.append(
+            run_consumer(
+                cluster, name, job_text, args.out / name, now, deliver=args.validate_delivery
+            )
+        )
     summary = {
         "image": args.image,
         "readback": readback,

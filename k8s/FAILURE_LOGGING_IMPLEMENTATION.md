@@ -245,12 +245,16 @@ Failure-log wrappers map the `s3-credentials` Secret's `S3_ENDPOINT_URL` key dir
 
    The command runs the Python and rclone wrappers of the new image around a probe that waits
    for TERM. It deletes each probe as a Job deadline does, and reads each failure bundle back
-   from S3. It exits 0 when each sender passes, and `summary.json` lists each failed check.
-   Only an image built since December 24 holds the probe command. The command has no probe of
-   the Bash wrapper yet, so also qualify the Bash sender path with a failing probe that sends
-   no message, as before. Then set `QUALIFIED_RUNTIME_IMAGE` in
-   `tests/k8s/images/test_failure_runtime_images.py` to the new digest. The MCP repository pins
-   its two restart senders and its test digest separately.
+   from S3. Then it runs two copies of committed consumers with the new image: the Bash wrapper
+   Job `failure-log-validation-restart`, whose command fails with 29, and the CronJob
+   `ihv-failed-job-archive`. The Bash copy keeps its sender on with each channel off, and its
+   bundle must hold `metadata.txt`, `job-logs.txt`, and `pods.txt`. The command deletes the
+   Bash copy after its checks, before `KubeJobFailed` fires. It exits 0 when each sender and
+   consumer passes, and `summary.json` lists each failed check. Only an image built since
+   December 24 holds the probe command. `--validate-delivery` keeps the channels of the Bash
+   Job, so its failure sends a real email and Slack message. Use it only on request. Then set
+   `QUALIFIED_RUNTIME_IMAGE` in `tests/k8s/images/test_failure_runtime_images.py` to the new
+   digest. The MCP repository pins its two restart senders and its test digest separately.
 
    ```bash
    python3 -m dev.tools.image_pins update "$FAILURE_RUNTIME_IMAGE"

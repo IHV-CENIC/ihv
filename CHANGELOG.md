@@ -2,6 +2,14 @@
 
 ## 2026-12-23
 
+- `qualify_runtime run` also runs two copies of committed consumers with the new runtime: the
+  Bash wrapper Job `failure-log-validation-restart`, whose command fails with 29, and the
+  CronJob `ihv-failed-job-archive`. The Bash copy keeps its sender on with each channel off,
+  and its bundle must hold `metadata.txt`, `job-logs.txt`, and `pods.txt`. The command deletes
+  the Bash copy after its checks, before `KubeJobFailed` fires. `--validate-delivery` keeps the
+  channels, so the failure sends a real alert. The manual Bash step leaves the guide, and the
+  skill `rollout` names the copies in place of `native_probe`.
+  [Record](tmp/tasks/k8s/qualify-consumers-1224/README.md)
 - Failure runtime `22c97e97` gives a DNS failure of the failed-Job archive one more attempt. It
   passed `qualify_runtime`, a copy of `ihv-failed-job-archive`, and a quiet copy of the Bash
   wrapper Job `failure-log-validation-restart`. 16 routine IHV objects and the 2 mcp restart

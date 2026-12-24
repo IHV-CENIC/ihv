@@ -16,6 +16,7 @@ import pytest
 from common.io.kubectl import KubectlError
 from k8s.failure_logging import qualify_runtime
 from k8s.failure_logging.qualify_runtime import (
+    CONSUMERS,
     PROBE_COMMAND,
     SENDER_PROBE_ENV,
     SENDERS,
@@ -23,6 +24,7 @@ from k8s.failure_logging.qualify_runtime import (
 )
 from k8s.jobs import reader_pod
 from k8s.jobs.derived_job import QUIET_ENV
+from k8s.jobs.follow_job import EXIT_STATUS
 
 ROOT = Path(__file__).resolve().parents[3]
 RUNTIME = (
@@ -57,6 +59,32 @@ BUNDLES = {
 }
 
 
+JOBS = {name: f"runtime-{name}-1224030500" for name in CONSUMERS}
+STATUS = {str(outcome): status for outcome, status in EXIT_STATUS.items()}
+# The folder of the bundle of the Bash wrapper, and of the later bundle of the archive.
+BASH_FOLDER = "20261224T030530Z"
+CONSUMER_LOGS = {
+    "bash": (
+        "restart validation stdout\nWrapped command failed with exit code 29\n"
+        f"Persisted failure logs to s3://ihv-cenic/_logs/job/ihv-cenic/{JOBS['bash']}/"
+        f"{BASH_FOLDER}/\n{SENDERS['python'].alert_line}\n"
+    ),
+    "archive": (
+        "ihv-cenic: 2 Job failure states within the look-back window.\n"
+        "nrp-thingsboard: 0 Job failure states within the look-back window.\n"
+    ),
+}
+LISTING = "".join(
+    f"{JOBS['bash']}\t{folder}\t{file}\t10\t2026-12-24T03:05:40Z\n"
+    for folder, file in (
+        (BASH_FOLDER, "metadata.txt"),
+        (BASH_FOLDER, "job-logs.txt"),
+        (BASH_FOLDER, "pods.txt"),
+        ("20261224T030540Z", "job.json"),
+    )
+)
+
+
 def readback_text(bundles: dict[str, dict[str, str]], folder: str = FOLDER) -> str:
     """Return the readback output of bundles by probe name, as the reader prints it."""
 
@@ -81,11 +109,15 @@ class FakeCluster:
         stuck: Sequence[str] = (),
         broken: Sequence[str] = (),
         folder: str = FOLDER,
+        consumer_logs: dict[str, str] | None = None,
+        outcomes: dict[str, str] | None = None,
+        listing: str = LISTING,
     ) -> None:
-        """Keep the answers. Logs and bundles are by sender.
+        """Keep the answers. Logs and bundles are by sender, and consumer logs by consumer.
 
         ``broken`` names the calls that fail: ``follow``, ``delete``, ``timeout`` for the
-        create, ``readback``, and ``reader-refused``.
+        create, ``readback``, ``reader-refused``, and ``listing``. ``refuse`` can also name a
+        consumer. ``outcomes`` gives the follow outcome of a consumer, else the passing one.
         """
 
         self.logs = LOGS | (logs or {})
@@ -94,6 +126,11 @@ class FakeCluster:
         self.stuck = stuck
         self.broken = broken
         self.folder = folder
+        self.consumer_logs = CONSUMER_LOGS | (consumer_logs or {})
+        self.outcomes = {name: CONSUMERS[name].outcome for name in CONSUMERS} | (
+            outcomes or {}
+        )
+        self.listing = listing
         self.calls: list[tuple[Any, ...]] = []
 
     @staticmethod
@@ -169,6 +206,42 @@ class FakeCluster:
             {name: self.bundles.get(self.sender(name), {}) for name in names}, self.folder
         )
 
+    def run_job(self, text: str, folder: Path, *, dry_run: bool) -> int:
+        """Record the Job, and save the set log of its consumer as ``derived_job`` does."""
+
+        name = json.loads(text)["metadata"]["name"]
+        consumer = name.split("-")[1]
+        self.calls.append(("job", name, dry_run))
+        if consumer in self.refuse:
+            # derived_job gives a refused create the status of a failed Job.
+            return STATUS["failed"]
+        if dry_run:
+            return 0
+        (folder / "created.json").write_text("{}\n")
+        logs = folder / "follow" / "logs" / f"{name}-abcde"
+        logs.mkdir(parents=True)
+        (logs / f"{CONSUMERS[consumer].container}.log").write_text(
+            self.consumer_logs[consumer]
+        )
+        return STATUS[self.outcomes[consumer]]
+
+    def bundle_listing(self, namespace: str, job: str, folder: Path) -> str:
+        """Record the listing, and return the set one or fail as set."""
+
+        self.calls.append(("listing", job))
+        if "listing" in self.broken:
+            raise RuntimeError("read_bundles exited with 1.")
+        return self.listing
+
+    def delete_job(self, namespace: str, name: str) -> None:
+        """Record the delete of a Job, and fail it as set."""
+
+        self.calls.append(("delete-job", name))
+        if "delete-job" in self.broken:
+            raise KubectlError(
+                1, ["kubectl"], "", "error: timed out waiting for the condition"
+            )
+
 
 def launch(
     tmp_path: Path,
@@ -176,10 +249,14 @@ def launch(
     *argv: str,
     sleep: Callable[[float], None] = lambda seconds: None,
 ) -> int:
-    """Run the command with fake committed files, a fixed time, and no sleep."""
+    """Run the command with fake committed files, a fixed time, and no sleep.
 
+    A test of the probe Pods runs no consumer, unless it names consumers.
+    """
+
+    consumers = () if "--consumers" in argv else ("--consumers", "none")
     return qualify_runtime.main(
-        ["run", "--image", RUNTIME, "--out", str(tmp_path / "out"), *argv],
+        ["run", "--image", RUNTIME, "--out", str(tmp_path / "out"), *consumers, *argv],
         cluster=cluster,
         now=lambda: NOW,
         text_of=TEXTS.__getitem__,
@@ -611,3 +688,290 @@ def test_probe_command_exits_143_on_term(keys: dict[str, str], line: str) -> Non
     assert process.returncode == 143
     assert f"command {line} the access key ID\n" in seen
     assert "command got TERM" in output
+
+
+def render_consumers(tmp_path: Path, *argv: str) -> tuple[int, dict[str, dict[str, Any]]]:
+    """Render with the committed consumer manifests, and return the status and Jobs."""
+
+    status = qualify_runtime.main(
+        ["render", "--image", RUNTIME, "--out", str(tmp_path / "out"), *argv],
+        now=lambda: NOW,
+        text_of=TEXTS.__getitem__,
+    )
+    jobs = {
+        name: json.loads(path.read_text())
+        for name in CONSUMERS
+        if (path := tmp_path / f"out/{name}/job.json").exists()
+    }
+    return status, jobs
+
+
+def containers(job: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    """Return each container and init container of a Job by name."""
+
+    spec = job["spec"]["template"]["spec"]
+    return {row["name"]: row for row in [*spec.get("initContainers", []), *spec["containers"]]}
+
+
+def env_of(container: dict[str, Any]) -> dict[str, str]:
+    """Return the plain values of the env of a container."""
+
+    return {row["name"]: row.get("value", "") for row in container.get("env", [])}
+
+
+def test_render_writes_a_copy_of_each_committed_consumer(tmp_path: Path) -> None:
+    """Each copy takes the new runtime where the manifest names it, and keeps the rest."""
+
+    status, jobs = render_consumers(tmp_path)
+
+    assert status == 0
+    assert set(jobs) == set(CONSUMERS)
+    for name, job in jobs.items():
+        assert job["metadata"]["name"] == JOBS[name]
+        assert (
+            job["spec"]["activeDeadlineSeconds"] == qualify_runtime.CONSUMER_DEADLINE_SECONDS
+        )
+        assert (
+            containers(job)["install-runtime-scripts" if name == "bash" else "archive"][
+                "image"
+            ]
+            == RUNTIME
+        )
+    bash = containers(jobs["bash"])["validation"]
+    assert bash["image"].startswith("alpine/k8s:")
+    assert bash["command"][0].endswith("/wrap_k8s_job_with_logging.sh")
+    assert env_of(bash) | SENDER_PROBE_ENV == env_of(bash)
+    assert env_of(bash)["RESOURCE_NAME"] == JOBS["bash"]
+    assert jobs["bash"]["spec"]["template"]["spec"]["serviceAccountName"] == (
+        "failure-log-validation"
+    )
+    archive = containers(jobs["archive"])["archive"]
+    assert env_of(archive) | QUIET_ENV == env_of(archive)
+
+
+def test_validate_delivery_keeps_the_channels_of_the_manifest(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """With delivery, the Bash copy turns no channel off, and the command says so."""
+
+    status, jobs = render_consumers(tmp_path, "--consumers", "bash", "--validate-delivery")
+
+    assert status == 0
+    assert set(jobs) == {"bash"}
+    env = env_of(containers(jobs["bash"])["validation"])
+    assert env["SEND_FAILURE_ALERTS"] == "1"
+    assert env["RESOURCE_NAME"] == JOBS["bash"]
+    for key in ("FAILURE_ALERT_NOTIFICATIONS_ENABLED", "SLACK_WEBHOOK_URL"):
+        assert key not in env
+    assert "sends a real email and Slack message" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    "argv",
+    [
+        ("--consumers", "archive", "--validate-delivery"),
+        ("--consumers", "bash,bash"),
+        ("--consumers", "cron"),
+    ],
+)
+def test_a_wrong_consumer_option_is_a_usage_error(
+    tmp_path: Path, argv: tuple[str, ...]
+) -> None:
+    """Delivery needs the Bash copy, and each consumer is known and named once."""
+
+    with pytest.raises(SystemExit) as stopped:
+        launch(tmp_path, FakeCluster(), *argv)
+    assert stopped.value.code == 2
+
+
+def test_run_passes_when_each_consumer_has_its_outcome_lines_and_bundle(
+    tmp_path: Path,
+) -> None:
+    """The Bash copy fails on purpose, and only it gets a bundle listing."""
+
+    cluster = FakeCluster()
+
+    assert launch(tmp_path, cluster, "--consumers", "bash,archive") == 0
+    rows = results(tmp_path)
+    assert {name: rows[name]["result"] for name in CONSUMERS} == dict.fromkeys(
+        CONSUMERS, "Pass"
+    )
+    assert [call for call in cluster.calls if call[0] in ("job", "listing", "delete-job")] == [
+        ("job", JOBS["bash"], False),
+        ("listing", JOBS["bash"]),
+        ("delete-job", JOBS["bash"]),
+        ("job", JOBS["archive"], False),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("changes", "consumer", "failed"),
+    [
+        ({"outcomes": {"bash": "succeeded"}}, "bash", ["outcome: succeeded"]),
+        ({"outcomes": {"archive": "failed"}}, "archive", ["outcome: failed"]),
+        ({"outcomes": {"archive": "running"}}, "archive", ["outcome: running"]),
+        (
+            {"consumer_logs": {"bash": CONSUMER_LOGS["bash"].replace("Persisted", "Kept")}},
+            "bash",
+            ["log: Persisted failure logs to s3://", "bundle: the log names none"],
+        ),
+        (
+            {"consumer_logs": {"bash": CONSUMER_LOGS["bash"].replace("SMTP", "Mail")}},
+            "bash",
+            [f"log: {SENDERS['python'].alert_line}"],
+        ),
+        (
+            {"listing": LISTING.replace("pods.txt", "pods.json")},
+            "bash",
+            [f"bundle {BASH_FOLDER}: pods.txt"],
+        ),
+        (
+            {"listing": LISTING.replace(BASH_FOLDER, "20261224T030540Z")},
+            "bash",
+            [f"bundle {BASH_FOLDER}: {file}" for file in CONSUMERS["bash"].bundle_files],
+        ),
+        ({"broken": ["listing"]}, "bash", ["bundle: listing"]),
+        ({"broken": ["delete-job"]}, "bash", ["delete"]),
+        (
+            {"consumer_logs": {"archive": CONSUMER_LOGS["archive"].split("\n")[0]}},
+            "archive",
+            ["log: nrp-thingsboard: "],
+        ),
+    ],
+)
+def test_a_missing_outcome_line_or_file_fails_its_consumer(
+    tmp_path: Path, changes: dict[str, Any], consumer: str, failed: list[str]
+) -> None:
+    """A copy fails on a wrong outcome, a missing log line, or a missing bundle file."""
+
+    assert launch(tmp_path, FakeCluster(**changes), "--consumers", "bash,archive") == 1
+    rows = results(tmp_path)
+    assert rows[consumer]["result"] == "Fail"
+    assert rows[consumer]["failed"] == failed
+    other = next(name for name in CONSUMERS if name != consumer)
+    assert rows[other]["result"] == "Pass"
+
+
+def test_a_refused_consumer_is_refused_and_the_other_still_runs(tmp_path: Path) -> None:
+    """A copy without a created Job, with the status of a failed Job, was refused."""
+
+    cluster = FakeCluster(refuse=["bash"])
+
+    assert launch(tmp_path, cluster, "--consumers", "bash,archive") == 2
+    rows = results(tmp_path)
+    assert rows["bash"]["result"] == "Refused"
+    assert rows["archive"]["result"] == "Pass"
+    assert ("listing", JOBS["bash"]) not in cluster.calls
+    assert ("delete-job", JOBS["bash"]) not in cluster.calls
+
+
+def test_delivery_fails_a_bash_copy_whose_sender_suppressed_the_alert(tmp_path: Path) -> None:
+    """With delivery, the suppressed line means that the sender sent nothing."""
+
+    sent = CONSUMER_LOGS["bash"].replace(f"{SENDERS['python'].alert_line}\n", "")
+    argv = ("--consumers", "bash", "--validate-delivery")
+
+    assert launch(tmp_path / "quiet", FakeCluster(), *argv) == 1
+    assert results(tmp_path / "quiet")["bash"]["failed"] == [
+        "log has: SMTP alerting suppressed"
+    ]
+    assert launch(tmp_path / "sent", FakeCluster(consumer_logs={"bash": sent}), *argv) == 0
+
+
+def test_dry_run_sends_each_consumer_to_the_server_only(tmp_path: Path) -> None:
+    """A dry run makes no Job, and a refused copy gives exit status 2."""
+
+    cluster = FakeCluster()
+    argv = ("--dry-run", "--senders", "rclone", "--consumers", "bash,archive")
+
+    assert launch(tmp_path / "accepted", cluster, *argv) == 0
+    assert cluster.calls[1:] == [("job", JOBS["bash"], True), ("job", JOBS["archive"], True)]
+    assert launch(tmp_path / "refused", FakeCluster(refuse=["archive"]), *argv) == 2
+
+
+@pytest.mark.parametrize(
+    ("status", "error"), [(2, qualify_runtime.ReaderRefused), (1, RuntimeError)]
+)
+def test_bundle_listing_maps_the_status_of_read_bundles(
+    tmp_path: Path, monkeypatch, status: int, error: type[Exception]
+) -> None:
+    """A refused reader stays refused, and another failure is an error."""
+
+    calls: list[list[str]] = []
+
+    def listed(argv: list[str]) -> int:
+        """Record the arguments, and return the set status."""
+
+        calls.append(argv)
+        return status
+
+    monkeypatch.setattr(qualify_runtime.read_bundles, "main", listed)
+
+    with pytest.raises(error):
+        qualify_runtime.Kubectl().bundle_listing("ihv-cenic", JOBS["bash"], tmp_path)
+    assert calls == [
+        [
+            "--namespace",
+            "ihv-cenic",
+            "--job",
+            JOBS["bash"],
+            "--out",
+            str(tmp_path),
+            "--list-only",
+        ]
+    ]
+
+
+def test_bundle_listing_returns_the_listing_of_read_bundles(
+    tmp_path: Path, monkeypatch
+) -> None:
+    """After a listing, the call returns the text of ``listing.tsv``."""
+
+    def listed(argv: list[str]) -> int:
+        """Write the listing as read_bundles does."""
+
+        (Path(argv[argv.index("--out") + 1]) / "listing.tsv").write_text(LISTING)
+        return 0
+
+    monkeypatch.setattr(qualify_runtime.read_bundles, "main", listed)
+
+    assert qualify_runtime.Kubectl().bundle_listing("ihv-cenic", JOBS["bash"], tmp_path) == (
+        LISTING
+    )
+
+
+def test_run_job_follows_the_copy_with_derived_job(tmp_path: Path, monkeypatch) -> None:
+    """The real call passes the dry run and the follow limit to ``derived_job.run``."""
+
+    calls: list[tuple[Any, ...]] = []
+
+    def followed(text: str, out: Path, *, dry_run: bool, timeout: float) -> int:
+        """Record the call, and return the status of a failed Job."""
+
+        calls.append((text, out, dry_run, timeout))
+        return 2
+
+    monkeypatch.setattr(qualify_runtime.derived_job, "run", followed)
+
+    assert qualify_runtime.Kubectl().run_job("{}", tmp_path, dry_run=True) == 2
+    assert calls == [("{}", tmp_path, True, qualify_runtime.CONSUMER_FOLLOW_SECONDS)]
+
+
+def test_delete_job_waits_for_the_job_and_its_pods(monkeypatch) -> None:
+    """The real call deletes the Job with a wait and a time limit."""
+
+    calls: list[tuple[tuple[str, ...], dict[str, Any]]] = []
+
+    def run(*args: str, **options: Any) -> str:
+        """Record the kubectl call."""
+
+        calls.append((args, options))
+        return ""
+
+    monkeypatch.setattr(qualify_runtime.kubectl, "run", run)
+
+    qualify_runtime.Kubectl().delete_job("ihv-cenic", JOBS["bash"])
+    ((args, options),) = calls
+    assert args[:3] == ("delete", "job", JOBS["bash"])
+    assert "--wait=true" in args
+    assert options["namespace"] == "ihv-cenic"
