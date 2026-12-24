@@ -1,9 +1,13 @@
 """Run pinned copies of a live CronJob's Job template on held nodes and keep their evidence.
 
-Each copy keeps the live template, image, deadline, service account, and Pod labels. Only the
-node affinity changes, plus an optional command for one named container. Every container also
-gets QUIET_ENV, so a copy sends no email or Slack message. It keeps alert state in a file in
-its own Pod, not on the live CronJob. The failure wrapper still saves a failed command's log.
+``k8s.jobs.derived_job`` makes each copy from the live CronJob. A copy keeps the live template,
+image, deadline, service account, and Pod labels. ``--node`` replaces the node affinity, and a
+copy without ``--node`` keeps it. ``--image REF`` sets REF in each container and init container
+whose image has the repository of REF, to try a new image in the live template. A command can
+change for one named container. Every container also gets ``derived_job.QUIET_ENV``, so a copy
+sends no email or Slack message. It keeps alert state in a file in its own Pod, not on the live
+CronJob. A copy keeps the Job and Pod deadlines of the live template, so it runs with the
+timing of a scheduled run. The failure wrapper still saves a failed command's log.
 The runner never deletes a probe Job, so the failed-Job sweeper can archive a failure. It
 saves each Job's Pods and their events on every poll, because the Job controller deletes a Pod
 at its deadline.
@@ -16,13 +20,16 @@ Example:
     python -m k8s.nodes.native_probe --namespace nrp-thingsboard \
         --cronjob ihv-chirpstack-archive-deadman --prefix deadman-probe-ab12cd \
         --node patternlab.calit2.optiputer.net --out tmp/tasks/dev/<task>/probes
+    python -m k8s.nodes.native_probe --namespace ihv-cenic \
+        --cronjob ihv-cephfs-free-space-health --prefix runtime-probe-ab12cd \
+        --image REGISTRY/ihv-failure-runtime@sha256:<64 hex> \
+        --out tmp/tasks/dev/<task>/probes
 """
 
 from __future__ import annotations
 
 import argparse
 from collections.abc import Callable, Sequence
-from copy import deepcopy
 from dataclasses import dataclass
 from datetime import UTC, datetime
 import json
@@ -31,16 +38,14 @@ import time
 from typing import Any
 
 from common.io import kubectl as kubectl_cli
+from common.io.redaction import redact
+from k8s.jobs.derived_job import Changes, Source, derive_job, json_command
 
 Kubectl = Callable[[Sequence[str], str | None], str]
 MAX_NAME = 63
-# Env takes precedence over envFrom, so these values also blank the ihv-failure-slack Secret.
-QUIET_ENV = {
-    "SLACK_WEBHOOK_URL": "",
-    "FAILURE_ALERT_WEBHOOK_URL": "",
-    "FAILURE_ALERT_NOTIFICATIONS_ENABLED": "0",
-    "SEND_FAILURE_ALERTS": "0",
-    "FAILURE_ALERT_STATE_BACKEND": "file",
+PROBE_LABELS = {
+    "app.kubernetes.io/name": "node-review-probe",
+    "app.kubernetes.io/part-of": "ihv-observability",
 }
 
 
@@ -62,55 +67,57 @@ def run_kubectl(args: Sequence[str], stdin: str | None = None) -> str:
 
 def pinned_job(
     cronjob: dict[str, Any],
-    node: str,
+    node: str | None,
     name: str,
     *,
     container: str | None = None,
     command: list[str] | None = None,
+    image: str | None = None,
 ) -> dict[str, Any]:
-    """Return a standalone Job from the CronJob template, required to run on one node."""
-    spec = deepcopy(cronjob["spec"]["jobTemplate"]["spec"])
-    pod = spec["template"]["spec"]
-    pod.setdefault("affinity", {})["nodeAffinity"] = {
-        "requiredDuringSchedulingIgnoredDuringExecution": {
-            "nodeSelectorTerms": [
-                {
-                    "matchExpressions": [
-                        {"key": "kubernetes.io/hostname", "operator": "In", "values": [node]}
-                    ]
-                }
-            ]
-        }
-    }
-    for each in pod.get("initContainers", []) + pod["containers"]:
-        kept = [entry for entry in each.get("env", []) if entry["name"] not in QUIET_ENV]
-        each["env"] = kept + [
-            {"name": name, "value": value} for name, value in QUIET_ENV.items()
-        ]
-    if command is not None:
-        matches = [c for c in pod["containers"] if c["name"] == container]
-        if len(matches) != 1:
-            raise ValueError(f"No single container named {container!r}")
-        matches[0]["command"] = command
-        matches[0].pop("args", None)
-    source = cronjob["metadata"]["name"]
-    return {
-        "apiVersion": "batch/v1",
-        "kind": "Job",
-        "metadata": {
-            "name": name,
-            "namespace": cronjob["metadata"]["namespace"],
-            "labels": {
-                "app.kubernetes.io/name": "node-review-probe",
-                "app.kubernetes.io/part-of": "ihv-observability",
-            },
-            "annotations": {
-                "ihv-cenic.org/probe-node": node,
-                "ihv-cenic.org/probe-source": f"cronjob/{source}",
-            },
-        },
-        "spec": spec,
-    }
+    """Return a standalone Job from the live CronJob template, made by ``derive_job``.
+
+    Args:
+        cronjob: The live CronJob.
+        node: Node that the copy requires, else ``None`` to keep the node affinity.
+        name: Name of the Job.
+        container: Container whose command ``command`` replaces.
+        command: New command of ``container``.
+        image: Image for each container whose image has its repository.
+
+    Returns:
+        The Job, with our probe labels and the node and source in its annotations.
+
+    Raises:
+        ValueError: If the Pod has no container of that name, no container has the
+            repository of ``image``, or ``derive_job`` refuses the command.
+    """
+    metadata = cronjob["metadata"]
+    # A live source has no manifest or commit: its resourceVersion stands for the commit.
+    source = Source(
+        path="live",
+        ref="live",
+        commit=str(metadata.get("resourceVersion", "")),
+        kind="CronJob",
+        name=metadata["name"],
+        workload=cronjob,
+    )
+    commands = {container: command} if command is not None and container is not None else {}
+    changes = Changes(commands=commands, repo_image=image, node=node, quiet=True)
+    job = derive_job(source, name, changes)
+    # A probe keeps the deadlines of the live template, so it runs with the timing of a
+    # scheduled run. derive_job keeps a Pod deadline of the source, and adds one where the
+    # source has none, so the copy drops that one.
+    live_pod = cronjob["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+    if "activeDeadlineSeconds" not in live_pod:
+        job["spec"]["template"]["spec"].pop("activeDeadlineSeconds", None)
+    annotations = {"ihv-cenic.org/probe-source": f"cronjob/{metadata['name']}"}
+    if node is not None:
+        annotations["ihv-cenic.org/probe-node"] = node
+    if image is not None:
+        annotations["ihv-cenic.org/probe-image"] = image
+    job["metadata"]["labels"] = dict(PROBE_LABELS)
+    job["metadata"]["annotations"] = annotations
+    return job
 
 
 def creation_delay(now: datetime) -> float:
@@ -134,15 +141,19 @@ def outcome(job: dict[str, Any]) -> str:
 
 @dataclass(frozen=True)
 class Probe:
-    """One probe batch: the source CronJob, its held nodes, and the evidence folder."""
+    """One probe batch: the source CronJob, its held nodes, and the evidence folder.
+
+    ``nodes`` holds ``None`` for one copy that keeps the node affinity of the CronJob.
+    """
 
     namespace: str
     cronjob: str
     prefix: str
-    nodes: tuple[str, ...]
+    nodes: tuple[str | None, ...]
     out: Path
     container: str | None = None
     command: list[str] | None = None
+    image: str | None = None
     timeout: float = 900
     poll: float = 15
     settle: float = 120
@@ -190,7 +201,7 @@ def _capture(kubectl: Kubectl, probe: Probe, name: str) -> dict[str, Any]:
     return job
 
 
-def _row(probe: Probe, name: str, node: str, job: dict[str, Any]) -> dict[str, Any]:
+def _row(probe: Probe, name: str, node: str | None, job: dict[str, Any]) -> dict[str, Any]:
     """Summarize one probe from its Job and the last Pod list that the runner saved."""
     pods_file = probe.out / f"{name}-pods.json"
     pods = json.loads(pods_file.read_text())["items"] if pods_file.exists() else []
@@ -222,7 +233,11 @@ def run(
     sleep: Callable[[float], None] = time.sleep,
     monotonic: Callable[[], float] = time.monotonic,
 ) -> dict[str, Any]:
-    """Create one pinned copy per node, wait for each, and write ``results.json``."""
+    """Create one pinned copy per node, wait for each, and write ``results.json``.
+
+    A refused create gives the row of that copy the result ``Refused`` and the redacted error,
+    and the run still follows each copy that exists.
+    """
     names = [f"{probe.prefix}-{index}" for index in range(len(probe.nodes))]
     if any(len(name) > MAX_NAME for name in names):
         raise ValueError(f"Probe Job names must have at most {MAX_NAME} characters")
@@ -233,12 +248,33 @@ def run(
 
     sleep(creation_delay(now()))
     created_at = monotonic()
+    refused: dict[str, str] = {}
     for name, node in zip(names, probe.nodes, strict=True):
-        job = pinned_job(source, node, name, container=probe.container, command=probe.command)
-        kubectl(["create", "-f", "-"], json.dumps(job))
+        job = pinned_job(
+            source,
+            node,
+            name,
+            container=probe.container,
+            command=probe.command,
+            image=probe.image,
+        )
+        try:
+            kubectl(["create", "-f", "-"], json.dumps(job))
+        except kubectl_cli.KubectlError as error:
+            # A refused create, such as one of the NRP utilization webhook, must not stop
+            # the follow of the copies that exist.
+            refused[name] = redact((error.stderr or "").strip() or str(error))
 
-    pending = dict(zip(names, probe.nodes, strict=True))
+    pending = {
+        name: node
+        for name, node in zip(names, probe.nodes, strict=True)
+        if name not in refused
+    }
     finished: dict[str, dict[str, Any]] = {}
+    for name, node in zip(names, probe.nodes, strict=True):
+        if name in refused:
+            finished[name] = {**_row(probe, name, node, {}), "result": "Refused"}
+            finished[name]["error"] = refused[name]
     deadline = created_at + probe.timeout
     while pending and monotonic() < deadline:
         sleep(probe.poll)
@@ -275,11 +311,21 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--namespace", required=True)
     parser.add_argument("--cronjob", required=True)
     parser.add_argument("--prefix", required=True, help="Job name prefix, unique per batch")
-    parser.add_argument("--node", action="append", required=True, dest="nodes")
+    parser.add_argument(
+        "--node",
+        action="append",
+        dest="nodes",
+        help="held node, else one copy with the node affinity of the CronJob",
+    )
     parser.add_argument("--out", type=Path, required=True, help="Evidence folder")
     parser.add_argument("--container", help="Container whose command --command-json replaces")
     parser.add_argument(
-        "--command-json", help='Replacement command, such as ["python3", "-c", "..."]'
+        "--command-json",
+        type=json_command,
+        help='Replacement command, such as ["python3", "-c", "..."]',
+    )
+    parser.add_argument(
+        "--image", help="REF for each container whose image has the repository of REF"
     )
     parser.add_argument("--timeout", type=float, default=900)
     options = parser.parse_args(argv)
@@ -290,10 +336,11 @@ def main(argv: list[str] | None = None) -> int:
             namespace=options.namespace,
             cronjob=options.cronjob,
             prefix=options.prefix,
-            nodes=tuple(options.nodes),
+            nodes=tuple(options.nodes or [None]),
             out=options.out,
             container=options.container,
-            command=json.loads(options.command_json) if options.command_json else None,
+            command=options.command_json,
+            image=options.image,
             timeout=options.timeout,
         )
     )

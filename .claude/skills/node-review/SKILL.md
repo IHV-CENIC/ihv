@@ -74,3 +74,6 @@ nothing under `tmp/`.
   sync names it `manual`. Its manifest or a Helm upgrade carries the change.
 - `native_probe` turns off email, Slack, and webhook alerts in each copy, and keeps each probe
   Job, so the failed-Job sweeper archives a failure.
+- The same webhook can refuse the create of a probe Job. `native_probe` then gives that copy
+  the result `Refused` with the error, follows the other copies, and exits 1. A refused copy is
+  no evidence about the node. Probe it again later, and keep its hold until a probe runs.

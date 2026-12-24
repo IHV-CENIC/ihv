@@ -1048,9 +1048,16 @@ done.
   - [ ] Rollouts: let `derived_job` set the CPU and memory of a container, and let
         `verify_image` use it for a short check. A copy keeps the requests of its consumer, and
         NRP blocks our Pod creates when more than 4 Pods use under 20% of their memory request.
-  - [ ] Rollouts: add `native_probe --image`, `qualify_runtime.py`, and `RUNTIME_IMAGE` in the
-        validation. They replace 112 files in 21 failure-runtime kits. Build
-        `native_probe.pinned_job` on `derived_job`, with `--image-repo` and `--node`.
+  - [x] Rollouts: add `native_probe --image` and `RUNTIME_IMAGE` in the validation. Build
+        `native_probe.pinned_job` on `derived_job`, with `--image-repo` and `--node`. A probe
+        keeps the deadlines of the live template, and a refused create is now a `Refused`
+        result, not a traceback. [Record](tmp/tasks/k8s/native-probe-image-1224/README.md)
+  - [ ] Rollouts: add `k8s/failure_logging/qualify_runtime.py` with probe templates in the
+        repo. With `native_probe --image` and `RUNTIME_IMAGE`, it replaces 112 files in 21
+        failure-runtime kits. The probe code ships in the runtime image first, because a
+        template holds parameters only. Its first live run also qualifies
+        `native_probe --image`, which the NRP webhook refused on December 24.
+        [Proposal B](tmp/tasks/dev/tmp-audit-1222/evidence/report-ops-scripts.md)
   - [ ] Write the project skill `rollout`. Give a standard `verify_image` check for each kind
         of image, because no file keeps one.
   - [ ] Alerts: fix the guide of `k8s/diagnostics/prometheus_query.py` and add `--via-pod`. It

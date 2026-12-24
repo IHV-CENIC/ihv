@@ -18,7 +18,7 @@ import yaml
 
 from k8s.images import verify_image
 from k8s.jobs import derived_job
-from k8s.nodes.native_probe import QUIET_ENV
+from k8s.jobs.derived_job import QUIET_ENV
 
 REPOSITORY = "registry.test/ihv/ihv-failure-runtime"
 NEW = f"{REPOSITORY}@sha256:{'b' * 64}"

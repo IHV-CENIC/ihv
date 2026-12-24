@@ -16,8 +16,8 @@ from common.io import kubectl
 from common.io.kubectl import KubectlError
 from k8s.dev.apply_committed import Committed
 from k8s.jobs import derived_job
-from k8s.jobs.derived_job import Changes, Source
-from k8s.nodes.native_probe import QUIET_ENV
+from k8s.jobs.derived_job import QUIET_ENV, Changes, Source
+from tests.support.k8s_manifest_support import pod_spec_of
 
 RUN = inspect.signature(kubectl.run)
 WEBHOOK = (
@@ -239,7 +239,7 @@ def test_quiet_blanks_a_sender_that_the_source_sets_from_a_secret() -> None:
     """A sender with a value from a Secret becomes blank, so the copy sends no message."""
 
     body = workload("CronJob")
-    main = body["spec"]["jobTemplate"]["spec"]["template"]["spec"]["containers"][0]
+    main = pod_spec_of(body)["containers"][0]
     secret = {"secretKeyRef": {"name": "alerts", "key": "slack"}}
     main["env"].append({"name": "SLACK_WEBHOOK_URL", "valueFrom": secret})
     work = Source("k8s/x.yaml", "HEAD", "c0ffee", "CronJob", "work", body)
@@ -250,6 +250,69 @@ def test_quiet_blanks_a_sender_that_the_source_sets_from_a_secret() -> None:
         row for row in containers(job)["main"]["env"] if row["name"] == "SLACK_WEBHOOK_URL"
     ]
     assert rows == [{"name": "SLACK_WEBHOOK_URL", "value": ""}]
+
+
+def test_a_repo_image_replaces_each_image_of_its_repository() -> None:
+    """Init containers and containers of the repository get the image, others keep theirs."""
+
+    body = workload("CronJob")
+    pod = pod_spec_of(body)
+    pod["initContainers"][0]["image"] = "registry.test:5000/ihv/runtime@sha256:" + "a" * 64
+    pod["containers"][1]["image"] = "registry.test:5000/ihv/runtime:old"
+    work = Source("k8s/x.yaml", "HEAD", "c0ffee", "CronJob", "work", body)
+    new = "registry.test:5000/ihv/runtime@sha256:" + "b" * 64
+
+    job = derived_job.derive_job(work, "one", Changes(repo_image=new))
+
+    images = {name: c["image"] for name, c in containers(job).items()}
+    assert images == {"prep": new, "main": "main:1", "side": new}
+
+
+def test_a_repo_image_that_no_container_has_is_refused() -> None:
+    """A wrong repository must fail, not give a Job of the old image."""
+
+    with pytest.raises(ValueError, match="No container of the Pod has an image of other/x"):
+        derived_job.derive_job(source(), "one", Changes(repo_image="other/x:1"))
+
+
+@pytest.mark.parametrize(
+    ("image", "name"),
+    [
+        ("main:1", "main"),
+        ("registry.test:5000/ihv/runtime", "registry.test:5000/ihv/runtime"),
+        (
+            "registry.test:5000/ihv/runtime:2@sha256:" + "c" * 64,
+            "registry.test:5000/ihv/runtime",
+        ),
+    ],
+)
+def test_the_repository_drops_the_tag_and_digest_but_not_a_port(image: str, name: str) -> None:
+    """A registry port has a colon too, so only a colon after the last slash starts a tag."""
+
+    assert derived_job.repository(image) == name
+
+
+def test_a_node_replaces_the_node_affinity_and_keeps_the_rest() -> None:
+    """The Job requires the node, so a source rule that excludes it no longer applies."""
+
+    body = workload("CronJob")
+    pod = pod_spec_of(body)
+    pod["affinity"] = {"nodeAffinity": {"excluded": True}, "podAntiAffinity": {"kept": True}}
+    work = Source("k8s/x.yaml", "HEAD", "c0ffee", "CronJob", "work", body)
+
+    job = derived_job.derive_job(work, "one", Changes(node="held.example"))
+
+    affinity = job["spec"]["template"]["spec"]["affinity"]
+    assert affinity["podAntiAffinity"] == {"kept": True}
+    assert affinity["nodeAffinity"] == derived_job.node_affinity("held.example")
+    (term,) = affinity["nodeAffinity"]["requiredDuringSchedulingIgnoredDuringExecution"][
+        "nodeSelectorTerms"
+    ]
+    assert term == {
+        "matchExpressions": [
+            {"key": "kubernetes.io/hostname", "operator": "In", "values": ["held.example"]}
+        ]
+    }
 
 
 def test_a_change_to_a_container_that_is_not_there_is_refused() -> None:
@@ -300,6 +363,19 @@ def test_a_source_job_deadline_without_a_pod_deadline_gets_one() -> None:
 
     assert job["spec"]["activeDeadlineSeconds"] == 900
     assert job["spec"]["template"]["spec"]["activeDeadlineSeconds"] == 840
+
+
+@pytest.mark.parametrize("seconds", [60, 120])
+def test_a_short_source_deadline_stays_without_a_pod_deadline(seconds: int) -> None:
+    """A source deadline of 120 s or less is the choice of the source, so the Job keeps it."""
+
+    short = source()
+    short.workload["spec"]["jobTemplate"]["spec"]["activeDeadlineSeconds"] = seconds
+
+    job = derived_job.derive_job(short, "one", Changes())
+
+    assert job["spec"]["activeDeadlineSeconds"] == seconds
+    assert "activeDeadlineSeconds" not in job["spec"]["template"]["spec"]
 
 
 def test_a_source_pod_deadline_stays_and_no_deadline_stays_none() -> None:
@@ -439,7 +515,12 @@ def test_a_check_that_refuses_stops_the_render_before_any_write(tmp_path: Path) 
 def test_render_writes_the_exact_job_and_its_parameters(tmp_path: Path) -> None:
     """job.json holds the bytes that run sends, and params.json names the source."""
 
-    changes = Changes(commands={"main": ["x"]}, env={"main": {"SLACK_WEBHOOK_URL": ""}})
+    changes = Changes(
+        commands={"main": ["x"]},
+        env={"main": {"SLACK_WEBHOOK_URL": ""}},
+        repo_image="main:2",
+        node="held.example",
+    )
 
     text = derived_job.render(source(), "one", changes, tmp_path / "out")
 
@@ -455,6 +536,10 @@ def test_render_writes_the_exact_job_and_its_parameters(tmp_path: Path) -> None:
     }
     assert params["job_name"] == "one"
     assert params["changes"]["commands"] == {"main": ["x"]}
+    assert (params["changes"]["repo_image"], params["changes"]["node"]) == (
+        "main:2",
+        "held.example",
+    )
 
 
 class FakeKubectl:
@@ -643,6 +728,8 @@ def test_main_renders_from_the_command_line(
         "--append-arg=prep=--y",
         "--env=main=A=b=c",
         "--image=side=side:2",
+        "--image-repo=main:2",
+        "--node=held.example",
         "--quiet",
         "--deadline=600",
     ]
@@ -653,7 +740,10 @@ def test_main_renders_from_the_command_line(
     assert found["prep"]["command"] == ["prep", "--x=1", "--y"]
     assert {"name": "A", "value": "b=c"} in found["main"]["env"]
     assert found["side"]["image"] == "side:2"
+    assert found["main"]["image"] == "main:2"
     assert {"name": "SEND_FAILURE_ALERTS", "value": "0"} in found["side"]["env"]
+    pod = json.loads((tmp_path / "out/job.json").read_text())["spec"]["template"]["spec"]
+    assert pod["affinity"]["nodeAffinity"] == derived_job.node_affinity("held.example")
 
 
 def test_main_exits_2_for_a_source_that_is_not_there(

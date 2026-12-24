@@ -634,6 +634,18 @@ local archive watchdog. It temporarily uses file-backed transition state and ena
 intentional failure and recovery messages, then restores the command environment. The test does
 not modify production CronJob annotations or steady-state notification policy.
 
+To qualify a new failure runtime in the bridge before its rollout, give the runtime with its
+digest:
+
+```bash
+RUNTIME_IMAGE=REGISTRY/ihv-failure-runtime@sha256:<64 hex> make thingsboard-influxdb-monitoring-email-test
+```
+
+The validation Job then copies the scripts of that runtime in its init container.
+`k8s/monitoring/email_validation_job.jq` makes the Job, and it fails when no init container
+uses the runtime. The script refuses a reference without a digest before it calls kubectl. The
+test sends a real pair to our addresses, so we run it only when we choose to.
+
 ## Independent external cluster monitor
 
 `com.ihv.external-cluster-monitor` runs every minute on the Mac Studio, outside the Kubernetes

@@ -15,7 +15,7 @@ import yaml
 from common.io import kubectl
 from common.io.kubectl import KubectlError
 from k8s.jobs import derived_job
-from k8s.nodes.native_probe import QUIET_ENV
+from k8s.jobs.derived_job import QUIET_ENV
 from storage.recovery.walg import restore_drill
 
 ROOT = Path(__file__).resolve().parents[4]

@@ -170,14 +170,17 @@ python -m k8s.nodes.review_time_rule --due 2026-12-25 --state \
 ```
 
 For step 2, `python -m k8s.nodes.native_probe` copies a live CronJob's Job template to one
-standalone Job per held node. Only the node affinity changes, and every container gets env
-values that turn off email, Slack, and webhook alerts. Alert state stays in a file in the probe
-Pod, not on the live CronJob. A failed command still saves its log. `--container` with
-`--command-json` replaces one container's command, for example to import a module without
-sending a message. Use it only for a CronJob whose run is read-only or safe to repeat. The
-runner saves each Job, its Pods, their events, and logs below `--out`, and writes
-`results.json`. It never deletes a probe Job, so the failed-Job sweeper can archive a failure.
-It exits with status 1 when a probe fails or a minute-level source CronJob stops scheduling.
+standalone Job per held node, with `k8s.jobs.derived_job`. The node affinity changes, and every
+container gets env values that turn off email, Slack, and webhook alerts. A copy keeps the Job
+and Pod deadlines of the live template. Alert state stays in a file in the probe Pod, not on
+the live CronJob. A failed command still saves its log. `--container` with `--command-json`
+replaces one container's command, for example to import a module without sending a message. Use
+it only for a CronJob whose run is read-only or safe to repeat. `--image REF` sets REF in each
+container of its repository, to try a new image in the live template. Without `--node`, one
+copy keeps the node affinity of the CronJob. The runner saves each Job, its Pods, their events,
+and logs below `--out`, and writes `results.json`. It never deletes a probe Job, so the
+failed-Job sweeper can archive a failure. It exits with status 1 when a probe fails or a
+minute-level source CronJob stops scheduling.
 
 ```sh
 python -m k8s.nodes.native_probe --namespace ihv-cenic --cronjob map-postgis-tls-health \

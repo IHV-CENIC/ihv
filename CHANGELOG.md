@@ -2,6 +2,18 @@
 
 ## 2026-12-23
 
+- `python -m k8s.nodes.native_probe --image REF` tries a new image in a live CronJob. Each
+  container and init container of the repository of REF gets REF. The option `--node` is now
+  optional, and a copy without it keeps the node affinity of the CronJob.
+  `k8s.jobs.derived_job` now makes each copy, and a copy keeps the deadlines of the live
+  template. A create that the NRP webhook refuses now gives that copy the result `Refused`, and
+  the run still follows the other copies. Before, the run stopped with a traceback. A copy made
+  before the refusal then lost its evidence. Also, `derived_job` gets `--image-repo REF` and
+  `--node NODE`, and keeps a source deadline of 120 s or less. The command
+  `RUNTIME_IMAGE=REF make thingsboard-influxdb-monitoring-email-test` sends the validation pair
+  through the bridge with a new failure runtime.
+  [Record](tmp/tasks/k8s/native-probe-image-1224/README.md)
+
 - `python3 -m k8s.images.verify_image run REF --check JSON --out FOLDER` checks a new image in
   the cluster. It copies a committed CronJob, Job, or Deployment that uses REF with
   `derived_job`. The copy runs the check in each container with REF, as a quiet Job with a 900

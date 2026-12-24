@@ -5,7 +5,8 @@ Run it from the repository root::
     python -m k8s.jobs.derived_job render|run --manifest PATH --kind KIND --name NAME
         --job-name JOB --out FOLDER [--ref HEAD] [--command CONTAINER=JSON]
         [--append-arg CONTAINER=ARG] [--env CONTAINER=NAME=VALUE] [--image CONTAINER=REF]
-        [--quiet] [--deadline SECONDS] [--dry-run] [--timeout SECONDS]
+        [--image-repo REF] [--node NODE] [--quiet] [--deadline SECONDS] [--dry-run]
+        [--timeout SECONDS]
 
 The source is one ``CronJob``, ``Job``, or ``Deployment`` of a manifest at a commit, which the
 command reads with ``git show``, never from the working tree. The Job keeps the Pod template
@@ -17,12 +18,15 @@ of the source: image, placement, volumes, secrets, and resources. Only named con
   empty value, and an option such as ``--token=x`` is refused, because ``job.json`` keeps each
   value. A secret comes from the source. Each new command word is at most 200 characters on
   one line: code ships in an image, not in the Job.
-- ``--image C=REF`` sets the image of container ``C``.
-- ``--quiet`` sets ``QUIET_ENV`` of ``k8s/nodes/native_probe.py`` in each container, so the
-  Job sends no email or Slack message.
+- ``--image C=REF`` sets the image of container ``C``. ``--image-repo REF`` sets REF in each
+  container and init container whose image has the repository of REF, and needs one or more.
+- ``--node NODE`` requires the node ``NODE``: it replaces the node affinity of the Pod, so the
+  Job can run on a node that the source excludes.
+- ``--quiet`` sets ``QUIET_ENV`` in each container, so the Job sends no email or Slack message.
 - ``--deadline S`` sets the Job deadline to ``S`` seconds and the Pod deadline to ``S - 60``,
   so a stalled Pod ends while the Job can still save its log. A source Job deadline without a
-  Pod deadline gets the same Pod deadline.
+  Pod deadline gets the same Pod deadline, if it is more than 120 s. A shorter one stays
+  without a Pod deadline.
 
 A ``CronJob`` gives its job template. A ``Job`` gives its spec. A ``Deployment`` gives its Pod
 template, with ``restartPolicy: Never``, ``backoffLimit: 0``, no probes, and a deadline of
@@ -69,7 +73,6 @@ from k8s.jobs.job_evidence import (
     dns_label,
     new_folder,
 )
-from k8s.nodes.native_probe import QUIET_ENV
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 MANAGER_LABEL = "app.kubernetes.io/managed-by"
@@ -86,6 +89,14 @@ POD_DEADLINE_MARGIN_SECONDS = 60
 MAX_WORD = 200
 # The longest follow of run: 48 hours.
 FOLLOW_SECONDS = 172800
+# Env takes precedence over envFrom, so these values also blank the ihv-failure-slack Secret.
+QUIET_ENV = {
+    "SLACK_WEBHOOK_URL": "",
+    "FAILURE_ALERT_WEBHOOK_URL": "",
+    "FAILURE_ALERT_NOTIFICATIONS_ENABLED": "0",
+    "SEND_FAILURE_ALERTS": "0",
+    "FAILURE_ALERT_STATE_BACKEND": "file",
+}
 
 
 @dataclass(frozen=True)
@@ -118,6 +129,8 @@ class Changes:
         appended: Arguments to add to each container, in order.
         env: Variables to set in each container.
         images: New image of each container.
+        repo_image: Image for each container whose image has its repository, else ``None``.
+        node: Node that the Job requires, else ``None`` to keep the node affinity.
         quiet: Whether each container gets ``QUIET_ENV``.
         deadline: Job deadline in seconds, else ``None`` to keep the source deadline.
     """
@@ -126,6 +139,8 @@ class Changes:
     appended: dict[str, list[str]] = field(default_factory=dict)
     env: dict[str, dict[str, str]] = field(default_factory=dict)
     images: dict[str, str] = field(default_factory=dict)
+    repo_image: str | None = None
+    node: str | None = None
     quiet: bool = False
     deadline: int | None = None
 
@@ -190,6 +205,25 @@ def all_containers(pod: dict[str, Any]) -> list[dict[str, Any]]:
     return [*pod.get("initContainers", []), *pod.get("containers", [])]
 
 
+def repository(image: str) -> str:
+    """Return the repository of an image reference, without its tag or digest."""
+
+    name = image.split("@", 1)[0]
+    colon, slash = name.rfind(":"), name.rfind("/")
+    return name[:colon] if colon > slash else name
+
+
+def node_affinity(node: str) -> dict[str, Any]:
+    """Return a node affinity that requires one node by its hostname label."""
+
+    term = {"key": "kubernetes.io/hostname", "operator": "In", "values": [node]}
+    return {
+        "requiredDuringSchedulingIgnoredDuringExecution": {
+            "nodeSelectorTerms": [{"matchExpressions": [term]}]
+        }
+    }
+
+
 def set_env(container: dict[str, Any], values: dict[str, str]) -> None:
     """Set variables of a container in place, and keep the order of the others."""
 
@@ -223,8 +257,8 @@ def derive_job(source: Source, job_name: str, changes: Changes) -> dict[str, Any
 
     Raises:
         ValueError: If the source kind cannot give a Job, a change names a container that the
-            Pod does not have, a change holds a secret or code, or the deadline is too short
-            for the Pod deadline.
+            Pod does not have, no container has the repository of ``repo_image``, a change
+            holds a secret or code, or ``deadline`` is too short for the Pod deadline.
     """
 
     if source.kind not in KINDS:
@@ -256,23 +290,33 @@ def derive_job(source: Source, job_name: str, changes: Changes) -> dict[str, Any
         container = containers[name]
         target = "args" if "args" in container or "command" not in container else "command"
         container[target] = [*container.get(target, []), *arguments]
+    if changes.repo_image is not None:
+        wanted = repository(changes.repo_image)
+        matched = [c for c in containers.values() if repository(c.get("image", "")) == wanted]
+        if not matched:
+            raise ValueError(f"No container of the Pod has an image of {wanted}.")
+        for container in matched:
+            container["image"] = changes.repo_image
     for name, image in changes.images.items():
         containers[name]["image"] = image
+    if changes.node is not None:
+        pod.setdefault("affinity", {})["nodeAffinity"] = node_affinity(changes.node)
     for name, values in changes.env.items():
         set_env(containers[name], values)
     if changes.quiet:
         for container in containers.values():
             set_env(container, QUIET_ENV)
     deadline = changes.deadline
+    too_short = 2 * POD_DEADLINE_MARGIN_SECONDS
+    if deadline is not None and deadline <= too_short:
+        raise ValueError(f"The deadline must be more than {too_short} s.")
     if deadline is None and source.kind == "Deployment":
         deadline = DEPLOYMENT_DEADLINE_SECONDS
     if deadline is None and "activeDeadlineSeconds" not in pod:
-        deadline = spec.get("activeDeadlineSeconds")
+        # A source deadline of 120 s or less stays as it is, without a Pod deadline.
+        kept = spec.get("activeDeadlineSeconds")
+        deadline = kept if kept is not None and kept > too_short else None
     if deadline is not None:
-        if deadline <= 2 * POD_DEADLINE_MARGIN_SECONDS:
-            raise ValueError(
-                f"The deadline must be more than {2 * POD_DEADLINE_MARGIN_SECONDS} s."
-            )
         spec["activeDeadlineSeconds"] = deadline
         pod["activeDeadlineSeconds"] = deadline - POD_DEADLINE_MARGIN_SECONDS
     return {
@@ -324,6 +368,8 @@ def render(
             "appended": changes.appended,
             "env": changes.env,
             "images": changes.images,
+            "repo_image": changes.repo_image,
+            "node": changes.node,
             "quiet": changes.quiet,
             "deadline": changes.deadline,
         },
@@ -443,7 +489,9 @@ def env_pair(text: str) -> tuple[str, tuple[str, str]]:
 def changes_of(args: argparse.Namespace) -> Changes:
     """Return the changes that the command line gives."""
 
-    changes = Changes(quiet=args.quiet, deadline=args.deadline)
+    changes = Changes(
+        repo_image=args.image_repo, node=args.node, quiet=args.quiet, deadline=args.deadline
+    )
     for container, command in args.command or []:
         changes.commands[container] = command
     for container, argument in args.append_arg or []:
@@ -473,6 +521,10 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
     parser.add_argument("--append-arg", type=pair, action="append", metavar="C=ARG")
     parser.add_argument("--env", type=env_pair, action="append", metavar="C=NAME=VALUE")
     parser.add_argument("--image", type=pair, action="append", metavar="C=REF")
+    parser.add_argument(
+        "--image-repo", metavar="REF", help="REF for each container of the repository of REF"
+    )
+    parser.add_argument("--node", help="node that the Job requires")
     parser.add_argument("--quiet", action="store_true", help="no email or Slack message")
     parser.add_argument("--deadline", type=int, help="Job deadline in seconds")
     parser.add_argument("--dry-run", action="store_true", help="with run: server dry run only")
