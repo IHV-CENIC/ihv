@@ -1143,7 +1143,10 @@ done.
   - [ ] Storage: publish `ihv-alert-audit-backup` with `claim_archive.py`, then roll its pin
         with the skill `rollout`. The rollout waits for our approval, because the CronJobs of
         the image write backups. Until then, `claim_archive_job --image` takes the new digest.
-  - [ ] Write the project skill `s3-read`.
+  - [x] Write the project skill `s3-read`. Done: `.claude/skills/s3-read/SKILL.md` reads with
+        `read_bundles`, or with an rclone reader of `reader_pod` and the read-only keys. On
+        December 24 a live reader ran each of its rclone commands.
+        [Record](tmp/tasks/storage/s3-read-skill-1224/README.md)
   - [ ] Write the project skills `splat-release` and `gpu-trial` after their area tools.
 
 ### Maintenance

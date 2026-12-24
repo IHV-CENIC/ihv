@@ -2,6 +2,9 @@
 
 ## 2026-12-23
 
+- The project skill `s3-read` reads the bucket from inside the cluster with the read-only keys.
+  It lists a prefix, reads the metadata or the versions of an object, and fetches a file with
+  `reader_pod`, or fetches failure bundles with `read_bundles`. It writes nothing.
 - `python3 -m storage.recovery.protection.claim_archive_job` archives retained claims to West
   S3 in one Job and keeps the receipt of each claim. In the Pod, `claim_archive.py` streams tar
   through age to the recovery key and to a readback key, and uploads the object. Then it reads
