@@ -93,13 +93,15 @@ def _xmp_prefix_patch_script() -> str:
 def oblique_allowed(entry: Mapping[str, Any]) -> bool:
     """Return whether a reviewed entry admits photos more than 10 degrees from nadir.
 
-    With ``allow_oblique: true`` the orientation review still lists each oblique photo, and
-    a photo with unknown pitch still holds the set.
+    An entry admits oblique photos unless it sets ``allow_oblique: false``, our decision of
+    December 24: the orthophoto review Job checks each published map instead. The
+    orientation review still lists each oblique photo, and a photo with unknown pitch still
+    holds the set.
 
     Raises:
         ValueError: If the field is not true or false.
     """
-    value = entry.get("allow_oblique", False)
+    value = entry.get("allow_oblique", True)
     if type(value) is not bool:
         raise ValueError(f"allow_oblique must be true or false: {value!r}")
     return value

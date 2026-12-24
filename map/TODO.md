@@ -54,6 +54,11 @@ done.
   - [ ] Remove the claim workspace of a failed entry once a later rerun of the same set has
         completed and been promoted, because that rerun supersedes it. Decided on December 24,
         not built yet. Until then a failed entry keeps its workspace.
+  - [ ] Give the full processor script the heading restore of the stage Jobs. In `claim` mode,
+        a retry of a set without home shots after its heading pass fails the source check,
+        because `images.json` then holds the turned headings. Node-local retries download
+        fresh, and stage Jobs restore both lists, so only the full script in `claim` mode has
+        this gap.
 
 - [SKIP] Regenerate the July 24, 2026 P + Q orthomosaic from multispectral survey
   `DJI_202607241228_015`. Keep the Big-route height hold and preserve the published product.

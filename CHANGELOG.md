@@ -2,6 +2,13 @@
 
 ## 2026-12-24
 
+- Production now takes every new oblique or mixed nadir/oblique set, our decision of
+  December 24. `oblique_allowed` reads a missing `allow_oblique` as true, so the metadata
+  review lists the oblique photos in `non_nadir` and the set goes on. An entry with
+  `allow_oblique: false` still stops at the nadir test, and a missing or invalid pitch still
+  holds a set. The orthophoto review Job checks each published map in place of the exclusion of
+  September 20. The native header check of a joint Big route group still requires nadir photos.
+  [Capture eligibility](map/ODM_QUALITY.md#capture-eligibility)
 - A live restore drill of the WAL-G archive `cvat-postgres-walg` passed at 01:06 PT. It
   restored the one base backup and replayed 8 WAL segments. `cvat` has 873 relations. Its purge
   step printed the plan and deleted nothing.

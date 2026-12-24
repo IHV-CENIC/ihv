@@ -5,23 +5,24 @@ secondary.
 
 ## Capture eligibility
 
-Exclude whole oblique or mixed nadir/oblique sets from orthomosaic processing, as directed on
-September 20. Preserve their sources for other uses. Do not retry them with a boundary crop or
-silently remove the oblique images. Review a grouped job's other members separately before
-processing them alone. On December 23 we chose to rerun the 14 held oblique maps with the pose
-recipe. Each of those reruns is an approved entry with `allow_oblique: true`, so the rule
-admits that one set after our review. The set still keeps all of its images. Unknown camera
-pitch does not establish nadir eligibility. This exclusion also applies to still frames
-extracted from oblique video and to private dense or orthophoto trials. Geotagging those
-frames, improving sparse geometry, or masking a warped raster does not make the capture
+Process oblique and mixed nadir/oblique sets like nadir sets, our decision of December 24. It
+replaces the exclusion of September 20. The orthophoto review Job checks each published map in
+place of that exclusion. It does not find a smear, such as the one in H2 2025-08-28 `_003`, a
+close flight at −45°. An entry with `allow_oblique: false` still holds its set at the nadir
+test. The pose recipe measures the heading offset of an oblique set on a first triangulation
+pass. Each set keeps all of its images. Do not retry a set with a boundary crop or silently
+remove its oblique images. Unknown camera pitch does not establish eligibility. The native
+header check of a joint Big route group still requires nadir photos. Still frames extracted
+from oblique video stay excluded, also from private dense or orthophoto trials. Geotagging
+those frames, improving sparse geometry, or masking a warped raster does not make the capture
 eligible. Keep the video available as context imagery.
 
 The low-resource ODM metadata Job requires every selected source image to appear exactly once
 in its parsed cache before a high-memory processor is submitted. It records
 `odm-orientation-review.json` and `odm-input-family-review.json` in the workspace. It fails the
-whole set when any pitch is absent, invalid, or more than 10 degrees from nadir. An entry with
-`allow_oblique: true` still lists each oblique photo in `non_nadir` and records `allow_oblique`
-in the review, but only a missing or invalid pitch fails it. A multispectral input also needs
+whole set when any pitch is absent or invalid. An entry admits photos more than 10 degrees from
+nadir unless it sets `allow_oblique: false`, which fails the set on them. The review lists each
+oblique photo in `non_nadir` and records `allow_oblique`. A multispectral input also needs
 complete Green, Red, RedEdge, and NIR families under each capture UUID. Paired RGB images,
 RGB-only captures, duplicate bands, and unknown family metadata hold the workspace and remain
 in the input-family report with separate processing status. Processor cache checks repeat these

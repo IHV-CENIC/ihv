@@ -450,7 +450,13 @@ def test_allow_oblique_must_be_true_or_false(value: object) -> None:
     """Only a JSON boolean admits oblique photos."""
     with pytest.raises(ValueError, match="allow_oblique must be true or false"):
         oblique_allowed({"allow_oblique": value})
-    assert oblique_allowed({}) is False
+
+
+def test_an_entry_admits_oblique_photos_unless_it_says_false() -> None:
+    """Production takes oblique sets by default, and ``false`` still holds one."""
+    assert oblique_allowed({}) is True
+    assert oblique_allowed({"allow_oblique": True}) is True
+    assert oblique_allowed({"allow_oblique": False}) is False
 
 
 def test_metadata_preflight_rejects_an_unparsed_source_image(tmp_path: Path) -> None:
