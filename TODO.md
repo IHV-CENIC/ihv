@@ -989,21 +989,23 @@ done.
         rotation does not mark the missing start of the log.
         [Review](tmp/tasks/k8s/follow-job-1223/README.md#review-of-december-23)
         [Gaps](tmp/tasks/k8s/follow-job-1223/README.md#gaps-of-december-23)
-  - [WAIT] Jobs: add `k8s/jobs/reader_pod.py`. It replaces 70 sleeping-Pod manifests. The tool
-    starts a reader Pod with a claim or S3 keys. It runs a script from standard input, fetches
-    files in 8 MiB pieces with a SHA-256 check, and stops the Pod. Each profile takes the pin
-    of a committed file. `constrain_job_nodes` now places a bare Pod. We left out `push`,
-    because the survey found one push. We left out the `colmap` and `trainer` profiles, because
-    no committed file pins their images. [Record](tmp/tasks/k8s/reader-pod-1223/README.md)
-    Wait: the NRP webhook that checks Pod use refuses our Pod creates. One live start, exec,
-    fetch, and stop is still to run.
+  - [x] Jobs: add `k8s/jobs/reader_pod.py`. It replaces 70 sleeping-Pod manifests. The tool
+        starts a reader Pod with a claim or S3 keys. It runs a script from standard input,
+        fetches files in 8 MiB pieces with a SHA-256 check, and stops the Pod. Each profile
+        takes the pin of a committed file. `constrain_job_nodes` now places a bare Pod. We left
+        out `push`, because the survey found one push. We left out the `colmap` and `trainer`
+        profiles, because no committed file pins their images.
+        [Record](tmp/tasks/k8s/reader-pod-1223/README.md) A live start, exec, fetch, and stop
+        passed on December 24: a fetch of 9 MiB in two pieces matched its SHA-256, and the
+        claim mounted read-only.
+        [Live run](tmp/tasks/k8s/reader-pod-1223/README.md#live-run-of-december-24)
   - [WAIT] Jobs: add `k8s/jobs/derived_job.py` and the WAL-G drill renderer in
     `storage/recovery/walg`, for restore drills and health probes. `derived_job.py` makes a Job
     from a committed CronJob, Job, or Deployment, and follows it. `restore_drill.py` runs the
     plan and restore steps of a retention CronJob and prints the result in place of the purge.
     It does not start while the scratch claim is in use or near the monthly run.
-    [Record](tmp/tasks/k8s/derived-job-1223/README.md) Wait: the NRP webhook that checks Pod
-    use refuses our Job creates. Then one live CVAT drill runs, with our approval.
+    [Record](tmp/tasks/k8s/derived-job-1223/README.md) On December 24 the NRP webhook admitted
+    a `derived_job` Job that `verify_image` made. Wait: our approval of one live CVAT drill.
   - [x] Write the project skill `run-job`. Name `follow/summary.json` as the result of a run,
         and make our approval a step before a live `restore_drill run`.
         [Record](tmp/tasks/dev/run-job-skill-1223/README.md)
@@ -1034,11 +1036,23 @@ done.
         newest pipeline that holds the commit and ends at the first failed job. `digest` counts
         only a published or reused report with a digest. Retries stay in GitLab.
         [Record](tmp/tasks/dev/pipeline-tool-1223/README.md)
-  - [ ] Rollouts: add `k8s/images/verify_image.py`. It replaces 96 new-image smoke Jobs.
+  - [x] Rollouts: add `k8s/images/verify_image.py`. It replaces 96 new-image smoke Jobs. `run`
+        copies a committed CronJob, Job, or Deployment that uses the image with `derived_job`
+        and runs the check as a quiet Job. A consumer with other containers needs a command for
+        each. No such workload uses the JupyterHub profile images, so their 23 listed smoke
+        Jobs stay with the check Pods in `notebooks/k8s/`.
+        [Record](tmp/tasks/k8s/verify-image-1223/README.md)
+  - [ ] Rollouts: add a check Pod for the `ihv-sensor-jupyterhub` profile image in
+        `notebooks/k8s/`, as the yolo, sam3, and nerfstudio images have. `verify_image` cannot
+        check it, and the survey found 4 `sensor-nb-smoke` Jobs.
+  - [ ] Rollouts: let `derived_job` set the CPU and memory of a container, and let
+        `verify_image` use it for a short check. A copy keeps the requests of its consumer, and
+        NRP blocks our Pod creates when more than 4 Pods use under 20% of their memory request.
   - [ ] Rollouts: add `native_probe --image`, `qualify_runtime.py`, and `RUNTIME_IMAGE` in the
         validation. They replace 112 files in 21 failure-runtime kits. Build
         `native_probe.pinned_job` on `derived_job`, with `--image-repo` and `--node`.
-  - [ ] Write the project skill `rollout`.
+  - [ ] Write the project skill `rollout`. Give a standard `verify_image` check for each kind
+        of image, because no file keeps one.
   - [ ] Alerts: fix the guide of `k8s/diagnostics/prometheus_query.py` and add `--via-pod`. It
         replaces 750 query files and 301 raw `curl` calls.
   - [ ] Alerts: add `k8s/dev/health_snapshot.py`. It replaces 5 `health.sh` and 6 identical

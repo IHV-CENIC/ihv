@@ -2,6 +2,21 @@
 
 ## 2026-12-23
 
+- `python3 -m k8s.images.verify_image run REF --check JSON --out FOLDER` checks a new image in
+  the cluster. It copies a committed CronJob, Job, or Deployment that uses REF with
+  `derived_job`. The copy runs the check in each container with REF, as a quiet Job with a 900
+  s deadline. By default the tool takes the first consumer whose Pod runs only REF, else the
+  first one. `--consumer NAMESPACE/NAME` chooses another one. Each other container of that
+  consumer then needs `--command CONTAINER=JSON`. `list REF` prints the consumers, and `render`
+  writes the Job without a run. Before, each new image had its own smoke Job in `tmp/`.
+  `derived_job` now refuses an empty command, because it keeps the entrypoint of the image,
+  which does the work of the source. [Record](tmp/tasks/k8s/verify-image-1223/README.md)
+
+- `reader_pod` passed its first live run on December 24. A `python` reader with a read-only
+  claim ran a script with two arguments, and a fetch of 9 MiB in two pieces matched the SHA-256
+  in the Pod. `stop` saved the last Pod state and deleted the Pod.
+  [Live run](tmp/tasks/k8s/reader-pod-1223/README.md#live-run-of-december-24)
+
 - `python3 -m dev.tools.pipeline wait --commit REV` waits for the pipeline of a push on `main`.
   It moves to the newer pipeline when a later push cancels the checks, ends at the first failed
   job with the end of its trace, and exits with the classes of `k8s.jobs.follow_job`. A publish

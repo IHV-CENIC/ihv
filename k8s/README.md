@@ -69,6 +69,19 @@ outside this directory.
   `__S3_SECRET_NAME__`, `__S3_CONTEXT_BUCKET__`, `__S3_CONTEXT_KEY__`, and
   `__BUILD_CONTEXT_SHA256__`.
 
+- `images/verify_image.py`: runs a smoke check of a new image in the Pod of a workload that
+  uses it, before the rollout. After the commit of `dev.tools.image_pins update`, run
+  `python3 -m k8s.images.verify_image run REF --check JSON --out FOLDER`. `list REF` prints
+  each committed CronJob, Job, and Deployment whose Pod names REF. The command copies one with
+  `jobs/derived_job.py`: the one that `--consumer NAMESPACE/NAME` names, else the first that
+  runs only REF, else the first. Each container with REF runs the check, such as
+  `["python3", "-c", "import boto3"]`. Each other container needs `--command CONTAINER=JSON`,
+  such as `["true"]`, because it would do the work of the workload. The command refuses an
+  empty command, because it keeps the entrypoint of the image. The Job keeps the env, secrets,
+  volumes, resources, and placement of the workload. It sends no message, and its deadline is
+  900 seconds. `render` writes the Job only. No such workload names the JupyterHub profile
+  images. Three of them have check Pods in `notebooks/k8s/`.
+
 - `k8s_image_build_resources.sh`: owns CPU and memory defaults for the shared COLMAP and
   trainer build templates. The manifest renderer loads the defaults locally when a selected
   template uses resource variables. Existing exports and Splat profile values take precedence.

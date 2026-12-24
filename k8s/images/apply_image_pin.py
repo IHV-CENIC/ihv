@@ -53,7 +53,7 @@ _DEFAULT_ALLOWED = (
     re.compile(r"generation:"),
     re.compile(r"nrp\.ai/username:"),
 )
-_DIGEST_REFERENCE = re.compile(r"[^@\s]+@sha256:[0-9a-f]{64}")
+DIGEST_REFERENCE = re.compile(r"[^@\s]+@sha256:[0-9a-f]{64}")
 _SHOWN_LINES = 12
 _ERROR_CHARACTERS = 300
 
@@ -112,7 +112,7 @@ def other_lines(diff: str, *, reference: str, allowed: Sequence[re.Pattern[str]]
     ]
 
 
-def _paths(run: Runner, repo: str, commit: str, reference: str) -> list[str]:
+def reference_paths(run: Runner, repo: str, commit: str, reference: str) -> list[str]:
     """Return each YAML path of the commit that names the reference."""
 
     result = run(
@@ -137,7 +137,7 @@ def _paths(run: Runner, repo: str, commit: str, reference: str) -> list[str]:
     return [line.split(":", 1)[1] for line in result.stdout.splitlines() if ":" in line]
 
 
-def _documents(run: Runner, repo: str, commit: str, path: str) -> list[Any]:
+def committed_documents(run: Runner, repo: str, commit: str, path: str) -> list[Any]:
     """Return the YAML documents of one file in the commit."""
 
     try:
@@ -235,7 +235,7 @@ def _parse_args(argv: Sequence[str]) -> argparse.Namespace:
         "--applied", type=Path, help="New JSON file of the applied objects, with --apply."
     )
     args = parser.parse_args(list(argv))
-    if not _DIGEST_REFERENCE.fullmatch(args.reference):
+    if not DIGEST_REFERENCE.fullmatch(args.reference):
         parser.error("the reference needs a full sha256 digest, such as NAME@sha256:<64 hex>")
     if args.applied is not None and not args.apply:
         parser.error("--applied needs --apply.")
@@ -259,7 +259,7 @@ def main(argv: Sequence[str] | None = None, *, run: Runner = run_command) -> int
 
     args = _parse_args(sys.argv[1:] if argv is None else argv)
     reference: str = args.reference
-    paths = args.paths or _paths(run, args.repo, args.commit, reference)
+    paths = args.paths or reference_paths(run, args.repo, args.commit, reference)
     tally = _Tally()
     staged: set[tuple[str, str]] = set(args.only)
     found: set[tuple[str, str]] = set()
@@ -303,7 +303,7 @@ def _apply_paths(
     reference: str = args.reference
     found: set[tuple[str, str]] = set()
     for path in paths:
-        for doc in _documents(run, args.repo, args.commit, path):
+        for doc in committed_documents(run, args.repo, args.commit, path):
             if not isinstance(doc, dict) or reference not in yaml.safe_dump(doc):
                 continue
             kind = doc.get("kind")

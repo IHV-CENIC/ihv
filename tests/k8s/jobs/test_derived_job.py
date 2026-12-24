@@ -235,6 +235,23 @@ def test_quiet_blanks_each_sender_in_each_container() -> None:
     ]
 
 
+def test_quiet_blanks_a_sender_that_the_source_sets_from_a_secret() -> None:
+    """A sender with a value from a Secret becomes blank, so the copy sends no message."""
+
+    body = workload("CronJob")
+    main = body["spec"]["jobTemplate"]["spec"]["template"]["spec"]["containers"][0]
+    secret = {"secretKeyRef": {"name": "alerts", "key": "slack"}}
+    main["env"].append({"name": "SLACK_WEBHOOK_URL", "valueFrom": secret})
+    work = Source("k8s/x.yaml", "HEAD", "c0ffee", "CronJob", "work", body)
+
+    job = derived_job.derive_job(work, "one", Changes(quiet=True))
+
+    rows = [
+        row for row in containers(job)["main"]["env"] if row["name"] == "SLACK_WEBHOOK_URL"
+    ]
+    assert rows == [{"name": "SLACK_WEBHOOK_URL", "value": ""}]
+
+
 def test_a_change_to_a_container_that_is_not_there_is_refused() -> None:
     """A wrong name must fail, not make a Job without the change."""
 
@@ -691,6 +708,14 @@ def test_a_pair_splits_at_its_first_equals_sign(parse: Any, text: str, value: An
     """A value can hold an equals sign, and an empty value is a value."""
 
     assert parse(text) == value
+
+
+@pytest.mark.parametrize("text", ["c=[]", "c=true", 'c=["a", 1]', 'c={"a": "b"}'])
+def test_a_command_must_be_a_list_of_one_or_more_strings(text: str) -> None:
+    """An empty command would run the entrypoint of the image, the work of the source."""
+
+    with pytest.raises(argparse.ArgumentTypeError):
+        derived_job.command_pair(text)
 
 
 @pytest.mark.parametrize("text", ["c", "=v"])

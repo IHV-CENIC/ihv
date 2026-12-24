@@ -398,17 +398,36 @@ def pair(text: str) -> tuple[str, str]:
     return container, value
 
 
-def command_pair(text: str) -> tuple[str, list[str]]:
-    """Split ``CONTAINER=JSON``, where the JSON is a list of strings."""
+def json_command(text: str) -> list[str]:
+    """Return a command from a JSON list of one or more strings.
 
-    container, value = pair(text)
+    An empty command would keep the entrypoint of the image, which does the work of the source,
+    so it is refused.
+
+    Raises:
+        argparse.ArgumentTypeError: If the text is not JSON, not a list of strings, or empty.
+    """
+
     try:
-        command = json.loads(value)
+        command = json.loads(text)
     except json.JSONDecodeError as error:
         raise argparse.ArgumentTypeError(f"{text}: {error}") from error
-    if not isinstance(command, list) or not all(isinstance(item, str) for item in command):
+    if not isinstance(command, list) or not command:
         raise argparse.ArgumentTypeError(f"{text} must give a JSON list of strings.")
-    return container, command
+    if not all(isinstance(word, str) for word in command):
+        raise argparse.ArgumentTypeError(f"{text} must give a JSON list of strings.")
+    return command
+
+
+def command_pair(text: str) -> tuple[str, list[str]]:
+    """Split ``CONTAINER=JSON``, where the JSON is a list of one or more strings.
+
+    Raises:
+        argparse.ArgumentTypeError: If the text has no container, or its command is refused.
+    """
+
+    container, value = pair(text)
+    return container, json_command(value)
 
 
 def env_pair(text: str) -> tuple[str, tuple[str, str]]:
