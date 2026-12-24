@@ -2,6 +2,10 @@
 
 ## 2026-12-23
 
+- `test_probe_command_exits_143_on_term` stops its script after a time-out. In pipeline 99835
+  the script missed TERM for 10 s, and the test left it running with an open pipe. The
+  `gc.collect()` of the next wrapper test found them and failed that test too. Now a time-out
+  fails only the probe test. [Record](tmp/tasks/dev/probe-test-leak-1224/README.md)
 - The project skill `s3-read` reads the bucket from inside the cluster with the read-only keys.
   It lists a prefix, reads the metadata or the versions of an object, and fetches a file with
   `reader_pod`, or fetches failure bundles with `read_bundles`. It writes nothing.

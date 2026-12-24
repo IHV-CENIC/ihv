@@ -1121,6 +1121,11 @@ done.
     time-outs, lost links, and busy servers get one. The code now retries `EAI_AGAIN`, and a
     name that does not resolve still fails at once. Next: build the failure runtime, qualify
     it, and roll it out with the skill `rollout`.
+  - [x] Tests: make `test_probe_command_exits_143_on_term` stop its script after a time-out. On
+        December 24 its time-out in job 214225 left the script and its pipe, and the
+        `gc.collect()` of the next wrapper test failed that test too. Done: a `with` block and
+        a kill in `finally`. With a forced time-out, the wrapper test now passes.
+        [Record](tmp/tasks/dev/probe-test-leak-1224/README.md)
   - [x] Rollouts: make `verify_image` copy a CronJob or a Deployment by default. On December 24
         it copied the one-off Job `chirpstack-archive-backup-east-readback`, whose ConfigMap a
         run makes, so the check Pod never started. Done: the default takes a CronJob or a

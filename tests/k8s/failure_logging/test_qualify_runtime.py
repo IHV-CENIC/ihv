@@ -586,20 +586,27 @@ def test_probe_command_exits_143_on_term(keys: dict[str, str], line: str) -> Non
     """The probe script tells whether it sees a key, and exits 143 when it gets TERM."""
 
     env = {"PATH": os.environ["PATH"], "PROBE_SECONDS": "30", **keys}
-    process = subprocess.Popen(
+    # The block closes the pipe and reaps the script, and the kill stops a script that a
+    # time-out left. Else a later gc.collect() reports them and fails another test.
+    with subprocess.Popen(
         ["sh", str(ROOT / "k8s/failure_logging/probe_command.sh")],
         stdout=subprocess.PIPE,
         text=True,
         env=env,
-    )
-    assert process.stdout is not None
-    seen = [process.stdout.readline()]
-    # The script prints this line after it sets its trap. An empty line is the end of output.
-    while seen[-1] not in ("probe waits for TERM\n", ""):
-        seen.append(process.stdout.readline())
-    assert seen[-1] == "probe waits for TERM\n"
-    process.send_signal(signal.SIGTERM)
-    output, _ = process.communicate(timeout=10)
+    ) as process:
+        try:
+            assert process.stdout is not None
+            seen = [process.stdout.readline()]
+            # The script prints this line after it sets its trap. An empty line is the end of
+            # output.
+            while seen[-1] not in ("probe waits for TERM\n", ""):
+                seen.append(process.stdout.readline())
+            assert seen[-1] == "probe waits for TERM\n"
+            process.send_signal(signal.SIGTERM)
+            output, _ = process.communicate(timeout=10)
+        finally:
+            if process.poll() is None:
+                process.kill()
 
     assert process.returncode == 143
     assert f"command {line} the access key ID\n" in seen
