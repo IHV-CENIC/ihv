@@ -2,6 +2,13 @@
 
 ## 2026-12-23
 
+- Multispectral direct-ODM processors take their memory from the processed band-file count: 16
+  CPUs with 96 GiB up to 1,600 files, 112 GiB up to 2,600, 144 GiB up to 5,600, and 240 GiB
+  above, or 8 CPUs and 48 GiB for sets of up to 512 files and 8 GiB. Each class sits about 20%
+  above the highest peak that NRP Prometheus measured on the reruns of December 23. Before,
+  each set over 1,200 files asked for 32 CPUs and 320 GiB. Other asset classes keep their
+  profiles.
+  [Peaks](tmp/tasks/map/catalog-quality-1222/rerun-35/claim/rerun-memory-1223-2215.txt)
 - Each direct-ODM processor on the metadata preflight path leaves the home shots out of ODM,
   for single and joint sets. After its source checks, it moves every band of each home shot to
   `images/home-shots/` in the scratch workspace and writes `images.json` again without them.

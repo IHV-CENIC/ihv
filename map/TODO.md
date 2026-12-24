@@ -6,21 +6,29 @@ done.
 
 ## Priority
 
-- [ ] Fit the direct ODM resource profiles to the NRP utilization rule. NRP refuses new Pods of
-      a user who has more than 4 Pods outside the limits. A Pod must use 20% to 150% of its
-      memory request and 20% to 200% of its CPU request. On December 23 at 03:50 PT the NRP
-      webhook refused each Pod that we sent. 7 rerun Jobs on the balanced profile (192 GiB)
-      used 1 to 37 GiB each. Pods of CronJobs and Dagster runs still started. ODM memory peaks
-      at 5 to 30 times its median.
+- [/] Fit the direct ODM resource profiles to the NRP utilization rule. NRP refuses new Pods of
+  a user who has more than 4 Pods outside the limits. A Pod must use 20% to 150% of its memory
+  request and 20% to 200% of its CPU request. On December 23 at 03:50 PT the NRP webhook
+  refused each Pod that we sent. 7 rerun Jobs on the balanced profile (192 GiB) used 1 to 37
+  GiB each. Pods of CronJobs and Dagster runs still started. ODM memory peaks at 5 to 30 times
+  its median.
 
-  No fixed request meets the rule for a whole run. The compact, balanced, and full profiles
-  request 96, 192, and 320 GiB. The trials peaked at 7 to 181 GiB. On December 23 we chose to
-  set the memory from the measured peaks per processed file count, with no cap on Jobs at a
-  time: 64 GiB up to 1,600 files, 112 GiB up to 2,600, 128 GiB up to 5,600, and 208 GiB above.
-  The 128 GiB class has no measured peak yet. Next: read the peaks of reruns rr14, rr21, rr23,
-  and rr26 (3,068 to 5,536 files), then set the memory of `direct_odm_resource_profile` in
-  `ingestion/odm/direct/batch_profiles.py` by these classes.
-  [Rule and peaks](../tmp/tasks/map/catalog-quality-1222/rerun-35/README.md#nrp-utilization-rule)
+  No fixed request meets the rule for a whole run. On December 23 we chose to set the memory
+  from the measured peaks per processed file count, with no cap on Jobs at a time. The peaks of
+  20 reruns broke three of the first classes. They reached 80 GiB at 1,468 files, 85 GiB at
+  2,012, and 204 GiB at 6,604. A run of 5,536 files reached 109 GiB before meshing. Each
+  multispectral entry now gets 16 CPUs. It gets 96 GiB up to 1,600 processed files, 112 GiB up
+  to 2,600, 144 GiB up to 5,600, and 240 GiB above. A set of up to 512 files and 8 GiB gets 8
+  CPUs and 48 GiB. Other asset classes keep the compact, balanced, and full profiles, because
+  we have no peaks for them.
+
+  Peaks differ by a factor of 2 at the same file count, for example 36 and 80 GiB at about
+  1,500 files. So a request for a whole run still idles for hours. Next: run each ODM stage as
+  its own Job with a continuous request
+  ([stage split](../tmp/tasks/map/odm-stage-split-1223/README.md)). That request replaces these
+  classes.
+  [Rule and peaks](../tmp/tasks/map/catalog-quality-1222/rerun-35/README.md#nrp-utilization-rule),
+  [peaks of December 23](../tmp/tasks/map/catalog-quality-1222/rerun-35/claim/rerun-memory-1223-2215.txt)
 
 - [SKIP] Regenerate the July 24, 2026 P + Q orthomosaic from multispectral survey
   `DJI_202607241228_015`. Keep the Big-route height hold and preserve the published product.

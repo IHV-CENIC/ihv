@@ -50,9 +50,9 @@ def test_batch_jobs_preserve_direct_odm_resources_and_paths() -> None:
     downloader = pod_spec_of(download)["containers"][0]
     upload = pod_spec_of(workspace_upload)["containers"][0]
     assert process["resources"]["requests"] == {
-        "cpu": "32",
-        "memory": "320Gi",
-        "ephemeral-storage": "100Gi",
+        "cpu": "16",
+        "memory": "240Gi",
+        "ephemeral-storage": "75Gi",
     }
     assert "nvidia.com/gpu" not in process["resources"]["limits"]
     assert "nvidia.com/gpu" not in process["resources"]["requests"]
@@ -64,13 +64,13 @@ def test_batch_jobs_preserve_direct_odm_resources_and_paths() -> None:
     assert pod_spec["nodeSelector"] == {"kubernetes.io/os": "linux"}
     assert pod_spec.get("initContainers") is None
     assert "tolerations" not in pod_spec
-    assert direct["metadata"]["labels"]["ihv.cenic/resource-profile"] == "full"
+    assert direct["metadata"]["labels"]["ihv.cenic/resource-profile"] == "files-above-5600"
     assert process["env"] == [
         {"name": "MAP_SCALEODM_ORTHOPHOTO_RESOLUTION", "value": "0.1"},
-        {"name": "MAP_ODM_GDAL_CACHE_MAX_MIB", "value": "16384"},
+        {"name": "MAP_ODM_GDAL_CACHE_MAX_MIB", "value": "8192"},
     ]
     assert "--radiometric-calibration camera" in process["args"][0]
-    assert "--max-concurrency 32" in process["args"][0]
+    assert "--max-concurrency 16" in process["args"][0]
     assert "for tool in gdalbuildvrt gdal_translate gdalinfo" in process["args"][0]
     assert 'test -n "$(find' in process["args"][0]
     assert all(container["name"] != "upload" for container in pod_spec["containers"])
@@ -148,17 +148,23 @@ def test_direct_odm_job_renderers_expose_only_direct_stage_surfaces() -> None:
     ]
 
 
-def test_direct_odm_resources_scale_only_for_complete_small_source_inventories() -> None:
-    """Both count and bytes must fit a tier before the processor reservation shrinks."""
+def test_direct_odm_memory_follows_the_processed_file_count_class() -> None:
+    """Memory follows the class of the processed file count, from the December 23 reruns."""
 
     cases = (
-        (512, 8 * 1024**3, "compact", "8", "96Gi", "4096"),
-        (1200, 16 * 1024**3, "balanced", "16", "192Gi", "8192"),
-        (1201, 16 * 1024**3, "full", "32", "320Gi", "16384"),
-        (512, 16 * 1024**3 + 1, "full", "32", "320Gi", "16384"),
+        (512, 8 * 1024**3, None, "compact-multispectral", "8", "48Gi", "4096"),
+        (512, 8 * 1024**3 + 1, None, "files-1600", "16", "96Gi", "8192"),
+        (1600, 40 * 1024**3, None, "files-1600", "16", "96Gi", "8192"),
+        (1601, 40 * 1024**3, None, "files-2600", "16", "112Gi", "8192"),
+        (2600, 60 * 1024**3, None, "files-2600", "16", "112Gi", "8192"),
+        (5600, 90 * 1024**3, None, "files-5600", "16", "144Gi", "8192"),
+        (5601, 90 * 1024**3, None, "files-above-5600", "16", "240Gi", "8192"),
+        (5012, 50 * 1024**3, 1892, "files-2600", "16", "112Gi", "8192"),
     )
-    for file_count, total_size, profile, cpu, memory, cache_max_mib in cases:
+    for file_count, total_size, processed, profile, cpu, memory, cache_max_mib in cases:
         entry = direct_odm_entry() | {"file_count": file_count, "total_size": total_size}
+        if processed is not None:
+            entry["processing_file_count"] = processed
         direct = build_direct_odm_job(entry, batch_id="capacity-test")
         download = build_direct_odm_transfer_job(
             entry,
