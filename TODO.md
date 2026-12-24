@@ -1209,18 +1209,20 @@ done.
         `api` pipelines, and runs Git there.
         [Record](tmp/tasks/dev/pipeline-mcp-1224/README.md)
 
-- [/] Move the Kubernetes and NRP layers of our tools into `nrp-kit` in the joe-skills
-  repository, so that other projects on NRP can use them. IHV, `coder`, and `mcp` then keep
-  only their own values in an `nrp.toml` at their root. Decision record 0005 in joe-skills
-  gives the layers, and its `TODO.md` holds the joe-skills slices.
+- [/] Move the Kubernetes and NRP layers of our tools into `nrp-kit`, so that our tools hold no
+  literal project values, and other projects on NRP can use the code. IHV, `coder`, and `mcp`
+  then keep only their own values in an `nrp.toml` at their root. Decision record 0005 in
+  joe-skills gives the layers.
   - [x] Slice 1, in joe-skills: `packages/nrp-kit` holds the kubectl boundary, redaction, Job
         evidence, and process helpers, and reads project values from `nrp.toml`. Done:
         joe-skills `42d5ee1`, with 92 tests.
+  - [x] Write the NRP skills in joe-skills as platform facts and outcomes. They name no tool,
+        so they need none of this code. Done: joe-skills `d5afac2`, `892b19a`, and `354b8b3`.
   - [WAIT] Slice 2: pin nrp-kit, and move the importers of `common.io.kubectl` (34),
     `common.io.redaction` (12), and `k8s.jobs.job_evidence` (11) to it. Then remove our copies,
-    and put our values in an `nrp.toml`. CI needs read access to joe-skills, from the job token
-    allowlist or a deploy token, and nrp-kit in the `ihv-ci-check` image. Wait: our approval to
-    push joe-skills `42d5ee1`.
+    and put our values in an `nrp.toml`. The sorter uses the process helpers in the sorter and
+    Dagster images, so those images need nrp-kit too. Wait: our choice of the home of nrp-kit,
+    its own repository or joe-skills.
   - [ ] Slice 4: use the Job follower, the reader Pod, and the bundle reader of nrp-kit.
   - [ ] Slices 5 and 6: use the Prometheus reads, the health snapshot, and the rollout tools of
         nrp-kit.
