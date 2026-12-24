@@ -137,6 +137,12 @@ scratchpads, and to plan and apply its deletion.
 Use `python3 -m dev.tools.check_commit lint test` to run make targets on a clean worktree of a
 commit. [GIT.md](../GIT.md#before-a-push) shows when.
 
+Use `python3 -m dev.tools.pipeline wait --commit REV` to wait for the pipeline of a push on
+`main`. A later push cancels the checks, and the wait then follows the newer pipeline. When a
+job fails, the wait prints the end of its trace. `trace --job ID` prints a job trace without
+terminal codes. `digest --pipeline ID` prints each published image with its digest. Each read
+is a `glab api` call. [GIT.md](../GIT.md#push) shows when.
+
 ## Project skills
 
 Claude Code loads our project skills from `.claude/skills/<name>/SKILL.md` in each session in

@@ -2,6 +2,15 @@
 
 ## 2026-12-23
 
+- `python3 -m dev.tools.pipeline wait --commit REV` waits for the pipeline of a push on `main`.
+  It moves to the newer pipeline when a later push cancels the checks, ends at the first failed
+  job with the end of its trace, and exits with the classes of `k8s.jobs.follow_job`. A publish
+  job stays with the pipeline of our push, and the wait prints its image with the digest when
+  the jobs pass. `trace --job ID` prints a job trace without terminal codes and credentials.
+  `digest --pipeline ID` prints each published image with its digest. Before, each task wrote
+  its own watcher in `tmp/`. The land skill and `GIT.md` now use it.
+  [Record](tmp/tasks/dev/pipeline-tool-1223/README.md)
+
 - `watch_first_runs` now ends a CronJob as `unpinned` at its first read when its job template
   names the new image in no container, for example only in an environment variable. No run of
   such a CronJob can show the new image. Before, its watch waited until the 48-hour timeout. A

@@ -37,11 +37,18 @@ carries it to `origin/main`.
    `git push origin HEAD:refs/heads/main`. To publish an image, add
    `-o ci.variable="REVIEW_IMAGE_FILTER=<name>"` with the matrix name from `.gitlab-ci.yml`,
    such as `dagster`. Done when Git prints `<old>..<new>  HEAD -> main`.
-6. **Pipeline.** Find the pipelines with
-   `glab api "projects/ihv-cenic1%2Fihv/pipelines?ref=main&per_page=5"`, and read the jobs of
-   the newest one that contains our commit. A newer push cancels the check jobs of an older
-   pipeline. Done when its `lint`, `build`, `test`, and `titiler-cases` jobs pass. Fix a
-   failure with a new commit, from step 2.
+6. **Pipeline.** Run `python3 -m dev.tools.pipeline wait --commit <hash> --save-dir DIR` in the
+   background, with `--image <name>` when the push publishes an image. The check jobs follow
+   the newest pipeline on `main` that holds our commit, because a newer push cancels the check
+   jobs of an older pipeline. A publish job stays in the pipeline of our push. Done when it
+   exits 0: the `lint`, `build`, `test`, and `titiler-cases` jobs passed, and each image line
+   shows its digest. For the other exit statuses:
+   - 1: a job still runs at the timeout, or no pipeline holds the commit yet. Run it again.
+   - 2: it prints the end of the failed trace and keeps the whole trace in DIR. Fix the failure
+     with a new commit, from step 2.
+   - 3: a job was canceled or waits for a manual start. Retry it with `glab ci retry <job id>`,
+     or push again.
+   - 4: GitLab cannot be read. Read the error line, and run it again when `glab` can read.
 7. **Mac Studio.** Run
    `ssh ihv-mac-studio 'cd ~/ihv && GIT_TERMINAL_PROMPT=0 git fetch -q origin && git merge --ff-only origin/main'`.
    Done when the clone holds our commit. When it cannot fast-forward, stop and report it. The

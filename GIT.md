@@ -97,11 +97,17 @@ pass. It links our environment folders into the worktree, writes each log below
   [TESTING.md](TESTING.md) on Linux. GitLab emails the pusher when a job fails. The pipeline
   starts after the push, so it does not stop a bad commit from reaching `main`. Fix a failure
   with a new commit.
+- Follow the pipeline with `python3 -m dev.tools.pipeline wait --commit <hash>` in the
+  background. Give the commit that we pushed, because `HEAD` can be a local commit of another
+  session. Add `--save-dir DIR` to keep the trace of a failed job, and `--image <name>` to wait
+  for a publish job and print its digest. The docstring of `dev/tools/pipeline.py` lists the
+  exit statuses.
 - A push publishes no image unless it names one. To publish one image, push with
   `git push -o ci.variable="REVIEW_IMAGE_FILTER=<name>" origin main`. The name is the
   `REVIEW_IMAGE` matrix name in `.gitlab-ci.yml`, such as `dagster`. A name that is not in the
   matrix publishes nothing. To publish each catalog image, start a pipeline on `main` from the
-  Run pipeline form. Content tags decide which images need a build.
+  Run pipeline form. Content tags decide which images need a build. After the publish job,
+  `python3 -m dev.tools.pipeline digest --pipeline ID` prints the image with its digest.
   [k8s/README.md](k8s/README.md) explains the pipeline.
 - A newer pipeline on `main` cancels only the check jobs of an older one. A requested image
   publish runs to the end, also while it waits for the `review-image-builds` resource group, so

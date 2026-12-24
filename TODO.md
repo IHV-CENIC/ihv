@@ -1029,8 +1029,11 @@ done.
         names the new image in no container. Such a watch now ends as `unpinned`, with status 0
         like `suspended`.
         [Record](tmp/tasks/k8s/first-run-watch-1223/README.md#unpinned-cronjobs)
-  - [ ] Rollouts: add `dev/tools/pipeline.py` to wait for a pipeline, trace a failed job, and
-        print the image digests. It replaces 17 pipeline watchers.
+  - [x] Rollouts: add `dev/tools/pipeline.py` to wait for a pipeline, trace a failed job, and
+        print the image digests. It replaces 17 pipeline watchers. `wait --commit` follows the
+        newest pipeline that holds the commit and ends at the first failed job. `digest` counts
+        only a published or reused report with a digest. Retries stay in GitLab.
+        [Record](tmp/tasks/dev/pipeline-tool-1223/README.md)
   - [ ] Rollouts: add `k8s/images/verify_image.py`. It replaces 96 new-image smoke Jobs.
   - [ ] Rollouts: add `native_probe --image`, `qualify_runtime.py`, and `RUNTIME_IMAGE` in the
         validation. They replace 112 files in 21 failure-runtime kits. Build
