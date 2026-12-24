@@ -15,6 +15,12 @@
   `store_root`, which default to the batch report and the live catalog. `rerun_batch add` needs
   `--metadata-report` and takes `--workspace-mode`.
   [Rerun a published set](map/SCALEODM.md#rerun-a-published-set)
+- Rolled out Dagster `50811a6a` with this fix at 03:12 PT. Its first rerun run added 12
+  entries: Ca-Cc 2026-05-29 `_007` with the pose recipe, 10 held oblique sets, and a staged
+  trial of H4 2026-01-07 `_001`. It refused 4 sets. E 2025-12-13 `_001` and `_002` and Ce
+  2025-12-16 `_005` each have a second published map of the same source, and Ce 2025-12-16
+  `_006` is not ready in the metadata report. The 03:20 PT tick started the 12 downloads.
+  [Reruns](tmp/tasks/map/reruns-1224/README.md)
 - Rolled out three images. Dagster `d21b784b` went live at 01:13 PT with reflectance
   calibration in ODM (`ihv-odm` 05270f99) and the rerun path. The map frontend `53268292` went
   live at 01:15 PT and hides superseded catalog items. Dagster `2bce1738` went live at 02:13 PT
