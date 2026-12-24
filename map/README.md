@@ -1919,6 +1919,10 @@ The Dagster UI intentionally exposes a small operator surface:
   record the promotion on its entry. The batch job and both rerun jobs carry the run tag
   `map/direct-odm-manifest`, and the run coordinator admits one such run at a time.
   [Rerun a published set](SCALEODM.md#rerun-a-published-set)
+- `map_orthophoto_visual_review_job`: record our approval or rejection of published
+  orthophotos, with the blocks that an approval leaves out. An approved map can be the
+  reference of later orthophoto reviews, and a rejected map never is.
+  [Validation and limits](ODM_QUALITY.md#validation-and-limits)
 - `map_reflectance_scale_job`: scale published single-flight multispectral maps to reflectance
   with their panel factors, register each new COG beside the old one, and list each refused
   map. It reads only until `dry_run` is false. The method is in

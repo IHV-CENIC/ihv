@@ -87,6 +87,14 @@ STANDALONE_DAGSTER_SURFACES: tuple[dict[str, str], ...] = (
         "writes": "Approval, per-set plan/registration, and COG/STAC evidence reports.",
     },
     {
+        "group": "orthophoto_review",
+        "job": "map_orthophoto_visual_review_job",
+        "label": "Record visual reviews",
+        "purpose": "Record our approval or rejection of published orthophotos.",
+        "when": "Launch after we look at maps. Approved maps can be review references.",
+        "writes": "One visual review JSON beside the COG of each map.",
+    },
+    {
         "group": "direct_odm_batch",
         "job": "map_direct_odm_rerun_job",
         "label": "Rerun published direct ODM sets",

@@ -29,6 +29,7 @@ def test_dagster_definitions_are_available_when_dagster_is_installed() -> None:
     assert definitions.resolve_job_def("map_sorted_odm_pipeline_job") is not None
     assert definitions.resolve_job_def("map_sorted_extractor_job") is not None
     assert definitions.resolve_job_def("map_orthophoto_review_backfill_job") is not None
+    assert definitions.resolve_job_def("map_orthophoto_visual_review_job") is not None
     assert definitions.resolve_job_def("map_direct_odm_batch_job") is not None
     assert definitions.resolve_job_def("map_direct_odm_rerun_job") is not None
     assert definitions.resolve_job_def("map_direct_odm_promote_job") is not None
@@ -117,6 +118,11 @@ def test_dagster_schedules_default_to_running_when_available() -> None:
         ),
         (
             "map_orthophoto_review_backfill_job",
+            {"cpu": "1", "memory": "2Gi"},
+            {"cpu": "1200m", "memory": "2400Mi"},
+        ),
+        (
+            "map_orthophoto_visual_review_job",
             {"cpu": "1", "memory": "2Gi"},
             {"cpu": "1200m", "memory": "2400Mi"},
         ),

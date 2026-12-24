@@ -23,8 +23,9 @@ measures the holes and the row direction of each block that the map captured, as
 With the dataset, capture date, and modality of the map, the review looks up a reference map
 for each captured block in the catalog, as ``orthophoto_quality_catalog`` explains. It reads
 each block box of both maps at ``COREG_RES_M`` and co-registers them. The geometry of each
-block records the reference it used, or ``no_reference``. ``--reference`` names one map for
-every block instead, for a manual check.
+block records the reference it used and the review that qualified it, or ``no_reference``. It
+also lists each closer map that it passed over, with the reason. ``--reference`` names one map
+for every block instead, for a manual check.
 
 Exit status: 0 when the review ran, with or without flags. 1 when a map or the outlines could
 not be read. The result then holds ``status: error``.
@@ -71,7 +72,8 @@ from ingestion.spatial.spatial_kml import VINEYARD_BLOCK_BOUNDARY_TYPE
 from ingestion.storage.report_artifacts import write_json_report
 
 SCHEMA_VERSION = 1
-# Block name -> {"map": CatalogMap, "skipped_flagged": [dataset IDs]}, for captured blocks.
+# Block name -> {"map": CatalogMap | None, "qualified_by": str | None, "passed_over": [...]},
+# for the captured blocks with a candidate, as ``choose_references`` returns them.
 ReferenceLookup = Callable[[Sequence[str]], Mapping[str, Mapping[str, Any]]]
 RES_M = 0.1
 MAX_PIXELS = 150_000_000
@@ -293,13 +295,19 @@ def _geometries(
         for label, name in names.items():
             if name not in chosen:
                 continue
-            found: CatalogMap = chosen[name]["map"]
+            found: CatalogMap | None = chosen[name]["map"]
+            passed_over = list(chosen[name].get("passed_over", ()))
+            if found is None:
+                geometry[label] = {"status": "no_reference", "passed_over": passed_over}
+                continue
             if found.orthophoto not in opened:
                 opened[found.orthophoto] = _open_at(gdal_source(found.orthophoto), COREG_RES_M)
             fit = _geometry(candidate, opened[found.orthophoto], measured["boxes"][label])
             geometry[label] = {**fit, "reference": asdict(found)}
-            if chosen[name]["skipped_flagged"]:
-                geometry[label]["skipped_flagged"] = list(chosen[name]["skipped_flagged"])
+            if chosen[name].get("qualified_by"):
+                geometry[label]["qualified_by"] = chosen[name]["qualified_by"]
+            if passed_over:
+                geometry[label]["passed_over"] = passed_over
     finally:
         for dataset in opened.values():
             dataset.close()
@@ -375,7 +383,7 @@ def _lookup(args: argparse.Namespace) -> ReferenceLookup | None:
     """Return the reference lookup of the command line, or None without one."""
 
     if args.reference:
-        given = {"map": CatalogMap("", args.reference, "", ""), "skipped_flagged": []}
+        given = {"map": CatalogMap("", args.reference, "", ""), "qualified_by": "given"}
         return lambda names: dict.fromkeys(names, given)
     if args.dataset_id and args.capture_date and args.modality:
         reviewed = CatalogMap(
