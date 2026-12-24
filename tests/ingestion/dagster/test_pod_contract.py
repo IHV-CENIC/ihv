@@ -153,6 +153,7 @@ def test_dagster_runtime_image_includes_ps_and_sorted_set_pod_cap() -> None:
     )
     assert "MAP_SORTED_EXTRACTOR_RESOURCE_PROFILE=throughput" in launcher_config["env_vars"]
     assert "MAP_SORTED_MEDIA_SET_POD_CONCURRENCY=12" in launcher_config["env_vars"]
+    assert "MAP_DIRECT_ODM_MAX_ACTIVE_PROCESSORS=0" in launcher_config["env_vars"]
     assert "MAP_SORTED_MEDIA_STEP_BACKOFF_LIMIT=2" in launcher_config["env_vars"]
     assert (
         "MAP_SORTED_MEDIA_STEP_AVOID_NODES=" + _step_avoid_nodes()

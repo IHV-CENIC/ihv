@@ -1,4 +1,4 @@
-"""Bound scheduled processor reservations while leaving verified entries ready."""
+"""Admit processors with no limit by default, or under the optional processor limit."""
 
 from types import SimpleNamespace
 import pytest
@@ -12,7 +12,15 @@ from ingestion.odm.direct.metadata_job import (
 from ingestion.odm.direct.local_job import local_odm_job_name
 
 
-def test_processor_capacity_defers_then_advances_without_changing_inputs() -> None:
+@pytest.fixture
+def three_slots(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Set the optional processor limit to 3 Jobs."""
+    monkeypatch.setenv("MAP_DIRECT_ODM_MAX_ACTIVE_PROCESSORS", "3")
+
+
+def test_processor_capacity_defers_then_advances_without_changing_inputs(
+    three_slots: None,
+) -> None:
     """A ready entry waits for a free processor slot, then submits with its entry unchanged."""
     entry = {
         "dataset_id": "capacity-control",
@@ -120,7 +128,7 @@ def test_processor_reservations_include_every_page_and_fail_closed_on_api_error(
         transport.processor_reservations(SimpleNamespace(list_namespaced_job=denied))
 
 
-def test_existing_processor_is_adopted_while_all_slots_are_reserved() -> None:
+def test_existing_processor_is_adopted_while_all_slots_are_reserved(three_slots: None) -> None:
     """An interrupted journal write does not block adoption of its existing Job."""
     from tests.support.direct_odm_batch_runner_test_support import BatchApiError
 
@@ -159,7 +167,7 @@ def test_existing_processor_is_adopted_while_all_slots_are_reserved() -> None:
     assert not api.created
 
 
-def test_one_tick_cannot_submit_a_fourth_processor() -> None:
+def test_one_tick_cannot_submit_a_fourth_processor(three_slots: None) -> None:
     """Newly submitted pending Jobs consume slots before another entry advances."""
     api = BatchApiDouble()
     context = SimpleNamespace(batch_api=api, batch_id="wave", submit=True)
@@ -181,3 +189,58 @@ def test_one_tick_cannot_submit_a_fourth_processor() -> None:
         states.append(execution["state"])
     assert len(api.created) == 3
     assert states == ["odm_submitted"] * 3 + ["odm_metadata_submitted"]
+
+
+def test_with_no_limit_every_ready_processor_is_submitted(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The default sets no limit, so a tick submits each processor and reads no inventory."""
+    monkeypatch.delenv("MAP_DIRECT_ODM_MAX_ACTIVE_PROCESSORS", raising=False)
+    api = BatchApiDouble()
+
+    def no_inventory(**_kwargs: object) -> None:
+        raise AssertionError("no limit needs no processor inventory")
+
+    api.list_namespaced_job = no_inventory
+    context = SimpleNamespace(batch_api=api, batch_id="wave", submit=True)
+    states = []
+    for i in range(6):
+        entry = {
+            "dataset_id": "wave-" + str(i),
+            "set_prefix": "IHV/SORTED/control",
+            "asset_class": "drone_rgb_image",
+            "file_count": 2,
+            "total_size": 2048,
+        }
+        execution = {
+            "state": "odm_metadata_submitted",
+            "odm_metadata_orientation_version": ORIENTATION_PREFLIGHT_VERSION,
+        }
+        api.states[("ihv-cenic", odm_metadata_job_name(entry["dataset_id"]))] = "succeeded"
+        advance_execution_state(entry, execution, {}, {}, context=context)
+        states.append(execution["state"])
+    assert len(api.created) == 6
+    assert states == ["odm_submitted"] * 6
+
+
+def test_a_bad_processor_limit_stops_the_tick(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A negative or non-integer limit is refused, not read as no limit."""
+    api = BatchApiDouble()
+    context = SimpleNamespace(batch_api=api, batch_id="wave", submit=True)
+    entry = {
+        "dataset_id": "bad-limit",
+        "set_prefix": "IHV/SORTED/control",
+        "asset_class": "drone_rgb_image",
+        "file_count": 2,
+        "total_size": 2048,
+    }
+    api.states[("ihv-cenic", odm_metadata_job_name(entry["dataset_id"]))] = "succeeded"
+    for value in ("-1", "three"):
+        monkeypatch.setenv("MAP_DIRECT_ODM_MAX_ACTIVE_PROCESSORS", value)
+        execution = {
+            "state": "odm_metadata_submitted",
+            "odm_metadata_orientation_version": ORIENTATION_PREFLIGHT_VERSION,
+        }
+        with pytest.raises(ValueError, match="MAP_DIRECT_ODM_MAX_ACTIVE_PROCESSORS"):
+            advance_execution_state(entry, execution, {}, {}, context=context)
+    assert api.created == []

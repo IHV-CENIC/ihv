@@ -21,6 +21,7 @@ from tests.support.prepared_metadata_retry_test_support import (
 
 def test_approved_metadata_retry_gets_one_slot_before_ordinary_work(tmp_path, monkeypatch):
     """The scheduled survey tick admits an approved retry before an ordinary ready entry."""
+    monkeypatch.setenv("MAP_DIRECT_ODM_MAX_ACTIVE_PROCESSORS", "3")
     retry = failed_entry("z-retry")
     ordinary = failed_entry("a-ordinary")
     ordinary["execution"]["state"] = "odm_metadata_submitted"

@@ -15,6 +15,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from typing import Any
 
+from common.config.environment import bounded_int_env
 from ingestion.odm.direct.batch_context import DirectOdmTransition, ExecutionContext
 from ingestion.odm.direct import batch_kubernetes as _kubernetes
 from ingestion.odm.direct import batch_publication as _publication
@@ -60,7 +61,6 @@ from ingestion.odm.direct.prepared_metadata_retry import (
 
 
 _StateHandler = Callable[[DirectOdmTransition], dict[str, str]]
-_MAX_ACTIVE_PROCESSORS = 3
 
 
 def advance_execution_state(
@@ -329,9 +329,19 @@ def _advance_local_odm_submitted(transition: DirectOdmTransition) -> dict[str, s
 
 
 def _processor_slot_available(batch_api: Any, name: str) -> bool:
-    """Keep ordinary and approved retry admissions under the same processor policy."""
+    """Keep ordinary and approved retry admissions under the same processor policy.
+
+    ``MAP_DIRECT_ODM_MAX_ACTIVE_PROCESSORS`` sets the most processor Jobs that may hold their
+    resources at once. The default, 0, sets no limit, so every processor is admitted. A Job
+    that already exists is adopted under any limit.
+    """
+    limit = bounded_int_env(
+        "MAP_DIRECT_ODM_MAX_ACTIVE_PROCESSORS", default=0, minimum=0, maximum=10_000
+    )
+    if limit == 0:
+        return True
     reservations = _kubernetes.processor_reservations(batch_api)
-    return name in reservations or sum(reservations.values()) < _MAX_ACTIVE_PROCESSORS
+    return name in reservations or sum(reservations.values()) < limit
 
 
 def _advance_prepared_retry(transition: DirectOdmTransition) -> dict[str, str]:

@@ -26,6 +26,10 @@
 
 ## 2026-12-23
 
+- The direct-ODM batch sets no limit on processor Jobs, by our rule of December 23. The fixed
+  limit of 3 is gone. `MAP_DIRECT_ODM_MAX_ACTIVE_PROCESSORS` in the run launcher of
+  `ingestion/deploy/dagster/k8s/dagster.yaml` can set one, with 0, the default, for no limit. A
+  tick with no limit does not list the processor Jobs.
 - A stage Job of a staged direct-ODM processor that ends with an OOM kill gets more memory on
   its targeted retry. Its Pod failure policy keeps exit code 137 in the Failed condition of the
   Job after the Pod is gone, and a drained Pod counts as an ordinary failure first. The batch

@@ -98,10 +98,13 @@ writer.
 
 Standalone metadata preparation reserves one CPU, 2 GiB memory and 512 MiB ephemeral storage.
 Its dataset, source-byte, family, orientation and RTK checks remain unchanged. Callers compose
-raw metadata code before encoding it for Linux argument limits. Scheduled admission keeps at
-most three processor reservations. Pending and terminating Jobs consume slots. Verified entries
-wait in metadata state until a slot opens. An existing matching processor can still be adopted.
-The scheduler retains its single active worker rule. API failures stop new processor admission.
+raw metadata code before encoding it for Linux argument limits. Scheduled admission sets no
+limit on processor Jobs by default. `MAP_DIRECT_ODM_MAX_ACTIVE_PROCESSORS` in the run launcher
+of `ingestion/deploy/dagster/k8s/dagster.yaml` can set one, for example if NRP refuses our new
+Pods because too many of our Pods use under 20% of their memory request. Under a limit, pending
+and terminating Jobs consume slots, and verified entries wait in metadata state until a slot
+opens. An existing matching processor can still be adopted. The scheduler retains its single
+active worker rule. Under a limit, API failures stop new processor admission.
 
 A verified full-byte native preflight can supply per-image cache records for a complete-family
 subset. Match the original report hashes and source inventory before selecting those records.

@@ -19,8 +19,9 @@ from tests.support.prepared_metadata_retry_test_support import (
 )
 
 
-def test_approved_metadata_retry_waits_at_capacity_then_admits_once(tmp_path):
+def test_approved_metadata_retry_waits_at_capacity_then_admits_once(tmp_path, monkeypatch):
     """A prepared explicit retry waits without creating work and consumes one freed slot."""
+    monkeypatch.setenv("MAP_DIRECT_ODM_MAX_ACTIVE_PROCESSORS", "3")
     entry = failed_entry()
     original = deepcopy(entry)
     token = "node-one"
@@ -154,8 +155,9 @@ def test_submit_false_cannot_consume_a_queue_approval(tmp_path):
     assert not list(tmp_path.rglob("*.json"))
 
 
-def test_terminating_processor_still_reserves_capacity(tmp_path):
+def test_terminating_processor_still_reserves_capacity(tmp_path, monkeypatch):
     """A terminal condition cannot free a slot while its Job still reports terminating Pods."""
+    monkeypatch.setenv("MAP_DIRECT_ODM_MAX_ACTIVE_PROCESSORS", "3")
     q = prepared(tmp_path)
     q.api.reserve(3)
     q.api.jobs["busy-0"]["status"] = {
