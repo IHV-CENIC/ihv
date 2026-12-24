@@ -78,9 +78,10 @@ outside this directory.
   `["python3", "-c", "import boto3"]`. Each other container needs `--command CONTAINER=JSON`,
   such as `["true"]`, because it would do the work of the workload. The command refuses an
   empty command, because it keeps the entrypoint of the image. The Job keeps the env, secrets,
-  volumes, resources, and placement of the workload. It sends no message, and its deadline is
-  900 seconds. `render` writes the Job only. No such workload names the JupyterHub profile
-  images. Three of them have check Pods in `notebooks/k8s/`.
+  volumes, resources, and placement of the workload. The option `--resources CPU,MEMORY`, such
+  as `100m,256Mi`, replaces the CPU and memory of each container for a short check. It sends no
+  message, and its deadline is 900 seconds. `render` writes the Job only. No such workload
+  names the JupyterHub profile images. Three of them have check Pods in `notebooks/k8s/`.
 
 - `k8s_image_build_resources.sh`: owns CPU and memory defaults for the shared COLMAP and
   trainer build templates. The manifest renderer loads the defaults locally when a selected
@@ -177,13 +178,16 @@ outside this directory.
   a drill or a health probe. Run
   `python -m k8s.jobs.derived_job render|run --manifest PATH --kind KIND --name NAME --job-name JOB --out FOLDER`.
   It reads the source with `git show` at `--ref` (default: `HEAD`), never from the working
-  tree. `--command`, `--append-arg`, `--env`, and `--image` change one named container.
-  `--quiet` blanks the email and Slack senders. `--deadline` sets the Job deadline and a Pod
-  deadline 60 seconds earlier. A `Deployment` gives a Job with new Pod labels, so its Services
-  and network policies do not select the Job. `render` writes `job.json` and `params.json`.
-  `run` sends those bytes and follows the Job with `follow_job.py`. It never deletes the Job.
-  `--dry-run` sends the Job with `--dry-run=server`. The WAL-G restore drill,
-  `storage/recovery/walg/restore_drill.py`, uses it.
+  tree. `--command`, `--append-arg`, `--env`, `--image`, and `--resources C=CPU,MEMORY` change
+  one named container. The option `--resources` sets the CPU and memory requests and limits,
+  and keeps the other resources. `--image-repo REF` sets each container of the repository of
+  REF to REF, and `--node NODE` pins the Pod to a node. `--quiet` blanks the email and Slack
+  senders. `--deadline` sets the Job deadline and a Pod deadline 60 seconds earlier. A
+  `Deployment` gives a Job with new Pod labels, so its Services and network policies do not
+  select the Job. `render` writes `job.json` and `params.json`. `run` sends those bytes and
+  follows the Job with `follow_job.py`. It never deletes the Job. `--dry-run` sends the Job
+  with `--dry-run=server`. The WAL-G restore drill, `storage/recovery/walg/restore_drill.py`,
+  uses it.
 
 - `reader_pod.py`: starts a Pod that sleeps for `--ttl`, so we can read a claim or S3 from
   inside the cluster. Run

@@ -2,6 +2,11 @@
 
 ## 2026-12-23
 
+- `python -m k8s.jobs.derived_job --resources C=CPU,MEMORY` sets the CPU and memory requests
+  and limits of container C, such as `100m,256Mi`. It keeps the other resources of C. Also,
+  `python -m k8s.images.verify_image --resources CPU,MEMORY` gives each container of the check
+  Job those quantities. A short check of a large consumer then holds no large request. So it
+  adds no under-used Pod to the NRP count. [Record](tmp/tasks/k8s/job-resources-1224/README.md)
 - `python -m k8s.nodes.native_probe --image REF` tries a new image in a live CronJob. Each
   container and init container of the repository of REF gets REF. The option `--node` is now
   optional, and a copy without it keeps the node affinity of the CronJob.

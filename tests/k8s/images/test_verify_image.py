@@ -241,6 +241,39 @@ def test_render_takes_the_first_consumer_when_each_has_other_containers(
     assert pod_spec["containers"][0]["command"] == ["true"]
 
 
+@pytest.mark.parametrize(
+    ("argv", "expected"),
+    [
+        ([], None),
+        (
+            ["--resources", "100m,128Mi"],
+            {
+                "requests": {"cpu": "100m", "memory": "128Mi"},
+                "limits": {"cpu": "100m", "memory": "128Mi"},
+            },
+        ),
+    ],
+)
+def test_resources_option_sets_each_container_else_keeps_the_consumer(
+    argv: list[str], expected: dict[str, Any] | None, tmp_path: Path
+) -> None:
+    """The option sizes the checked init container and the other container alike."""
+
+    files = {
+        "a.yaml": [
+            workload(
+                "CronJob", "zeta-backup", pod(("backup", "rclone:1"), init=("install", NEW))
+            )
+        ]
+    }
+
+    assert render(GitRunner(files), tmp_path, "--command", 'backup=["true"]', *argv) == 0
+
+    pod_spec = rendered_job(tmp_path)["spec"]["template"]["spec"]
+    for container in pod_spec["initContainers"] + pod_spec["containers"]:
+        assert container.get("resources") == expected
+
+
 def test_a_consumer_with_another_container_and_no_command_is_refused(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -397,12 +430,14 @@ def test_run_creates_and_follows_the_rendered_job(
         ["render", NEW, "--check", "[]", "--out", "x"],
         ["render", NEW, "--check", '["sh", 1]', "--out", "x"],
         ["render", NEW, "--check", '["true"]', "--out", "x", "--command", "c=[]"],
+        ["render", NEW, "--check", '["true"]', "--out", "x", "--resources", "100m"],
+        ["render", NEW, "--check", '["true"]', "--out", "x", "--resources", "1x,2Gi"],
     ],
 )
 def test_usage_errors_exit_2(
     argv: list[str], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A tag, a missing check or folder, a dry render, or an empty or bad command stops."""
+    """A tag, a missing check or folder, a dry render, a bad command, or bad sizes stop."""
 
     monkeypatch.chdir(tmp_path)
     with pytest.raises(SystemExit) as stopped:

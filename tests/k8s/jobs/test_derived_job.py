@@ -315,6 +315,60 @@ def test_a_node_replaces_the_node_affinity_and_keeps_the_rest() -> None:
     }
 
 
+def test_resources_set_cpu_and_memory_and_keep_the_other_resources() -> None:
+    """A short check of a large source requests less, and keeps its other resources."""
+
+    body = workload("CronJob")
+    main = pod_spec_of(body)["containers"][0]
+    main["resources"] = {
+        "requests": {"cpu": "4", "memory": "16Gi", "ephemeral-storage": "1Gi"},
+        "limits": {"cpu": "4", "memory": "16Gi", "nvidia.com/gpu": "1"},
+    }
+    work = Source("k8s/x.yaml", "HEAD", "c0ffee", "CronJob", "work", body)
+
+    job = derived_job.derive_job(
+        work, "one", Changes(resources={"main": ("100m", "256Mi"), "side": ("50m", "64Mi")})
+    )
+
+    found = containers(job)
+    assert found["main"]["resources"] == {
+        "requests": {"cpu": "100m", "memory": "256Mi", "ephemeral-storage": "1Gi"},
+        "limits": {"cpu": "100m", "memory": "256Mi", "nvidia.com/gpu": "1"},
+    }
+    assert found["side"]["resources"] == {
+        "requests": {"cpu": "50m", "memory": "64Mi"},
+        "limits": {"cpu": "50m", "memory": "64Mi"},
+    }
+    assert "resources" not in found["prep"]
+
+
+def test_resources_for_a_container_that_is_not_there_are_refused() -> None:
+    """A wrong name must fail, not give a Job with the large requests."""
+
+    with pytest.raises(ValueError, match="no container named typo"):
+        derived_job.derive_job(source(), "one", Changes(resources={"typo": ("1", "1Gi")}))
+
+
+@pytest.mark.parametrize(
+    ("text", "value"),
+    [("c=100m,256Mi", ("c", ("100m", "256Mi"))), ("c=0.5,1G", ("c", ("0.5", "1G")))],
+)
+def test_a_resources_pair_gives_cpu_and_memory(text: str, value: Any) -> None:
+    """CPU takes cores or millicores, and memory takes bytes with or without a unit."""
+
+    assert derived_job.resources_pair(text) == value
+
+
+@pytest.mark.parametrize(
+    "text", ["c=100m", "c=100m,", "c=,256Mi", "c=1x,1Gi", "c=1,1Xi", "100m,1Gi"]
+)
+def test_a_bad_resources_pair_is_refused(text: str) -> None:
+    """Each quantity needs its form, so a typo fails before the Job exists."""
+
+    with pytest.raises(argparse.ArgumentTypeError):
+        derived_job.resources_pair(text)
+
+
 def test_a_change_to_a_container_that_is_not_there_is_refused() -> None:
     """A wrong name must fail, not make a Job without the change."""
 
@@ -520,6 +574,7 @@ def test_render_writes_the_exact_job_and_its_parameters(tmp_path: Path) -> None:
         env={"main": {"SLACK_WEBHOOK_URL": ""}},
         repo_image="main:2",
         node="held.example",
+        resources={"main": ("100m", "256Mi")},
     )
 
     text = derived_job.render(source(), "one", changes, tmp_path / "out")
@@ -540,6 +595,7 @@ def test_render_writes_the_exact_job_and_its_parameters(tmp_path: Path) -> None:
         "main:2",
         "held.example",
     )
+    assert params["changes"]["resources"] == {"main": ["100m", "256Mi"]}
 
 
 class FakeKubectl:
@@ -730,6 +786,7 @@ def test_main_renders_from_the_command_line(
         "--image=side=side:2",
         "--image-repo=main:2",
         "--node=held.example",
+        "--resources=main=100m,256Mi",
         "--quiet",
         "--deadline=600",
     ]
@@ -741,6 +798,7 @@ def test_main_renders_from_the_command_line(
     assert {"name": "A", "value": "b=c"} in found["main"]["env"]
     assert found["side"]["image"] == "side:2"
     assert found["main"]["image"] == "main:2"
+    assert found["main"]["resources"]["limits"] == {"cpu": "100m", "memory": "256Mi"}
     assert {"name": "SEND_FAILURE_ALERTS", "value": "0"} in found["side"]["env"]
     pod = json.loads((tmp_path / "out/job.json").read_text())["spec"]["template"]["spec"]
     assert pod["affinity"]["nodeAffinity"] == derived_job.node_affinity("held.example")

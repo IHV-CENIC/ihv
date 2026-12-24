@@ -5,8 +5,8 @@ Run it from the repository root::
     python -m k8s.jobs.derived_job render|run --manifest PATH --kind KIND --name NAME
         --job-name JOB --out FOLDER [--ref HEAD] [--command CONTAINER=JSON]
         [--append-arg CONTAINER=ARG] [--env CONTAINER=NAME=VALUE] [--image CONTAINER=REF]
-        [--image-repo REF] [--node NODE] [--quiet] [--deadline SECONDS] [--dry-run]
-        [--timeout SECONDS]
+        [--image-repo REF] [--node NODE] [--resources CONTAINER=CPU,MEMORY] [--quiet]
+        [--deadline SECONDS] [--dry-run] [--timeout SECONDS]
 
 The source is one ``CronJob``, ``Job``, or ``Deployment`` of a manifest at a commit, which the
 command reads with ``git show``, never from the working tree. The Job keeps the Pod template
@@ -22,6 +22,8 @@ of the source: image, placement, volumes, secrets, and resources. Only named con
   container and init container whose image has the repository of REF, and needs one or more.
 - ``--node NODE`` requires the node ``NODE``: it replaces the node affinity of the Pod, so the
   Job can run on a node that the source excludes.
+- ``--resources C=CPU,MEMORY`` sets the CPU and memory requests and limits of container ``C``,
+  such as ``100m,256Mi``, for a short check of a large source. Other resources stay.
 - ``--quiet`` sets ``QUIET_ENV`` in each container, so the Job sends no email or Slack message.
 - ``--deadline S`` sets the Job deadline to ``S`` seconds and the Pod deadline to ``S - 60``,
   so a stalled Pod ends while the Job can still save its log. A source Job deadline without a
@@ -53,6 +55,7 @@ from copy import deepcopy
 from dataclasses import dataclass, field
 import json
 from pathlib import Path
+import re
 import subprocess
 import sys
 from typing import Any
@@ -89,6 +92,9 @@ POD_DEADLINE_MARGIN_SECONDS = 60
 MAX_WORD = 200
 # The longest follow of run: 48 hours.
 FOLLOW_SECONDS = 172800
+# Quantities of --resources: CPU in cores or millicores, memory in bytes with a unit.
+CPU = re.compile(r"[0-9]+(\.[0-9]+)?m?")
+MEMORY = re.compile(r"[0-9]+(Ki|Mi|Gi|Ti|K|M|G|T)?")
 # Env takes precedence over envFrom, so these values also blank the ihv-failure-slack Secret.
 QUIET_ENV = {
     "SLACK_WEBHOOK_URL": "",
@@ -131,6 +137,7 @@ class Changes:
         images: New image of each container.
         repo_image: Image for each container whose image has its repository, else ``None``.
         node: Node that the Job requires, else ``None`` to keep the node affinity.
+        resources: CPU and memory of each container, set as its requests and limits.
         quiet: Whether each container gets ``QUIET_ENV``.
         deadline: Job deadline in seconds, else ``None`` to keep the source deadline.
     """
@@ -141,13 +148,14 @@ class Changes:
     images: dict[str, str] = field(default_factory=dict)
     repo_image: str | None = None
     node: str | None = None
+    resources: dict[str, tuple[str, str]] = field(default_factory=dict)
     quiet: bool = False
     deadline: int | None = None
 
     def containers(self) -> set[str]:
         """Return the names of the containers that a change names."""
 
-        return {*self.commands, *self.appended, *self.env, *self.images}
+        return {*self.commands, *self.appended, *self.env, *self.images, *self.resources}
 
 
 def read_source(path: str, ref: str, kind: str, name: str) -> Source:
@@ -301,6 +309,10 @@ def derive_job(source: Source, job_name: str, changes: Changes) -> dict[str, Any
         containers[name]["image"] = image
     if changes.node is not None:
         pod.setdefault("affinity", {})["nodeAffinity"] = node_affinity(changes.node)
+    for name, (cpu, memory) in changes.resources.items():
+        resources = containers[name].setdefault("resources", {})
+        for side in ("requests", "limits"):
+            resources[side] = {**resources.get(side, {}), "cpu": cpu, "memory": memory}
     for name, values in changes.env.items():
         set_env(containers[name], values)
     if changes.quiet:
@@ -370,6 +382,7 @@ def render(
             "images": changes.images,
             "repo_image": changes.repo_image,
             "node": changes.node,
+            "resources": {name: list(pair) for name, pair in changes.resources.items()},
             "quiet": changes.quiet,
             "deadline": changes.deadline,
         },
@@ -476,6 +489,31 @@ def command_pair(text: str) -> tuple[str, list[str]]:
     return container, json_command(value)
 
 
+def cpu_memory(text: str) -> tuple[str, str]:
+    """Return the CPU and memory of ``CPU,MEMORY``, such as ``100m,256Mi``.
+
+    Raises:
+        argparse.ArgumentTypeError: If a quantity has another form.
+    """
+
+    cpu, comma, memory = text.partition(",")
+    if not comma or not CPU.fullmatch(cpu) or not MEMORY.fullmatch(memory):
+        raise argparse.ArgumentTypeError(f"{text} must be CPU,MEMORY, such as 100m,256Mi.")
+    return cpu, memory
+
+
+def resources_pair(text: str) -> tuple[str, tuple[str, str]]:
+    """Split ``CONTAINER=CPU,MEMORY``.
+
+    Raises:
+        argparse.ArgumentTypeError: If the text has no container, or a quantity has another
+            form.
+    """
+
+    container, value = pair(text)
+    return container, cpu_memory(value)
+
+
 def env_pair(text: str) -> tuple[str, tuple[str, str]]:
     """Split ``CONTAINER=NAME=VALUE``."""
 
@@ -500,6 +538,8 @@ def changes_of(args: argparse.Namespace) -> Changes:
         changes.env.setdefault(container, {})[name] = value
     for container, image in args.image or []:
         changes.images[container] = image
+    for container, resources in args.resources or []:
+        changes.resources[container] = resources
     return changes
 
 
@@ -525,6 +565,9 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
         "--image-repo", metavar="REF", help="REF for each container of the repository of REF"
     )
     parser.add_argument("--node", help="node that the Job requires")
+    parser.add_argument(
+        "--resources", type=resources_pair, action="append", metavar="C=CPU,MEMORY"
+    )
     parser.add_argument("--quiet", action="store_true", help="no email or Slack message")
     parser.add_argument("--deadline", type=int, help="Job deadline in seconds")
     parser.add_argument("--dry-run", action="store_true", help="with run: server dry run only")

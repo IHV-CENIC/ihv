@@ -5,7 +5,8 @@ Run it from the repository root, after the commit of ``dev.tools.image_pins upda
     python3 -m k8s.images.verify_image list REFERENCE [--commit REV] [--repo DIR]
     python3 -m k8s.images.verify_image render|run REFERENCE --check JSON --out FOLDER
         [--commit REV] [--repo DIR] [--consumer NAMESPACE/NAME] [--command CONTAINER=JSON ...]
-        [--job-name NAME] [--deadline SECONDS] [--dry-run] [--timeout SECONDS]
+        [--job-name NAME] [--deadline SECONDS] [--resources CPU,MEMORY] [--dry-run]
+        [--timeout SECONDS]
 
 REFERENCE is an image with its digest, such as ``NAME@sha256:<64 hex>``. The command reads each
 YAML file of the commit that names it, never the working tree. A consumer is a CronJob, Job, or
@@ -22,6 +23,8 @@ container with the image runs the ``--check`` command, a JSON list such as
 so each needs ``--command CONTAINER=JSON``, such as ``["true"]``, else the command refuses the
 consumer. A command needs one or more words, because an empty one keeps the work of the image.
 The Job sends no email or Slack message, and its deadline is ``--deadline`` seconds.
+The option ``--resources``, such as ``100m,256Mi``, sets the CPU and memory requests and limits
+of each container, so a short check of a large consumer does not hold its large requests.
 
 ``render`` writes the Job to ``FOLDER/job.json`` and its source to ``FOLDER/params.json``.
 ``run`` also creates the Job and follows it into ``FOLDER/follow``, and ``--dry-run`` sends it
@@ -50,6 +53,7 @@ from k8s.jobs.derived_job import (
     Source,
     all_containers,
     command_pair,
+    cpu_memory,
     json_command,
 )
 from k8s.jobs.job_evidence import dns_label, new_folder, object_option
@@ -153,7 +157,11 @@ def choose(found: Sequence[Consumer], wanted: tuple[str, str] | None) -> Consume
 
 
 def changes_for(
-    consumer: Consumer, check: list[str], commands: dict[str, list[str]], deadline: int
+    consumer: Consumer,
+    check: list[str],
+    commands: dict[str, list[str]],
+    deadline: int,
+    resources: tuple[str, str] | None = None,
 ) -> Changes:
     """Return the changes of the smoke Job: the check, and a command for each other container.
 
@@ -162,6 +170,8 @@ def changes_for(
         check: Command of each container with the image.
         commands: Command of each other container, by name.
         deadline: Job deadline in seconds.
+        resources: CPU and memory of each container, else ``None`` to keep those of the
+            consumer.
 
     Raises:
         ValueError: If another container has no command, or a command names a checked one.
@@ -177,7 +187,8 @@ def changes_for(
             'CONTAINER=JSON, such as ["true"], or choose another consumer with --consumer.'
         )
     every = {name: list(check) for name in consumer.checked} | commands
-    return Changes(commands=every, quiet=True, deadline=deadline)
+    sizes = {} if resources is None else dict.fromkeys(every, resources)
+    return Changes(commands=every, resources=sizes, quiet=True, deadline=deadline)
 
 
 def job_name(consumer: Consumer, now: datetime) -> str:
@@ -221,6 +232,9 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
     parser.add_argument("--job-name", type=dns_label, help="default: verify-NAME-MMDDHHMM")
     parser.add_argument(
         "--deadline", type=int, default=DEADLINE_SECONDS, help="Job deadline in seconds"
+    )
+    parser.add_argument(
+        "--resources", type=cpu_memory, metavar="CPU,MEMORY", help="of each container"
     )
     parser.add_argument("--dry-run", action="store_true", help="with run: server dry run only")
     parser.add_argument(
@@ -269,7 +283,7 @@ def main(
     commands = dict(args.command or [])
     try:
         consumer = choose(found, args.consumer)
-        changes = changes_for(consumer, args.check, commands, args.deadline)
+        changes = changes_for(consumer, args.check, commands, args.deadline, args.resources)
         name = args.job_name or job_name(consumer, now())
         text = derived_job.render(consumer.source, name, changes, args.out)
     except (LookupError, ValueError) as error:

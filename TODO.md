@@ -1045,9 +1045,11 @@ done.
   - [ ] Rollouts: add a check Pod for the `ihv-sensor-jupyterhub` profile image in
         `notebooks/k8s/`, as the yolo, sam3, and nerfstudio images have. `verify_image` cannot
         check it, and the survey found 4 `sensor-nb-smoke` Jobs.
-  - [ ] Rollouts: let `derived_job` set the CPU and memory of a container, and let
+  - [x] Rollouts: let `derived_job` set the CPU and memory of a container, and let
         `verify_image` use it for a short check. A copy keeps the requests of its consumer, and
         NRP blocks our Pod creates when more than 4 Pods use under 20% of their memory request.
+        Done: `derived_job --resources C=CPU,MEMORY` and `verify_image --resources CPU,MEMORY`.
+        [Record](tmp/tasks/k8s/job-resources-1224/README.md)
   - [x] Rollouts: add `native_probe --image` and `RUNTIME_IMAGE` in the validation. Build
         `native_probe.pinned_job` on `derived_job`, with `--image-repo` and `--node`. A probe
         keeps the deadlines of the live template, and a refused create is now a `Refused`
