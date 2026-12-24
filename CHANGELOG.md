@@ -15,6 +15,16 @@
   set. `dagster.yaml` sets it to the run image. Nothing runs live until a new Dagster image and
   that setting roll out. `python -m ingestion.odm.direct.orthophoto_quality_job` renders the
   same Job for a manual run.
+- The orthophoto review looks up a reference map for each block that it captured: the newest
+  published orthophoto of the same modality, from another UTC capture date, that covers half
+  the block or more. It passes over a map on hold and a map that its own review flagged. A map
+  without a review counts as unflagged. Each block records its reference, or `no_reference`.
+  Publication never waits for the review. A review Job that NRP refuses leaves
+  `quality_review: not_submitted` and the reason on the entry.
+  `python -m ingestion.odm.direct.orthophoto_quality_backfill` submits review Jobs for the
+  published maps that have no result, 4 at a time by default, and `--follow` repeats until each
+  map has one. A test map that claims 4.5 Gpx at 2.5 mm, with its pixels in one 8 cm overview,
+  was reviewed at 0.1 m with a peak of 127 MiB.
 - `dev.tools.check_commit --repo ../mcp` and `--repo ../coder` check a commit of those
   repositories in a worktree. Their make gets `IHV_DIR` and each IHV tool that the checkout
   lacks. The four tools that our project skills name now act on `coder` and `mcp` as on IHV.

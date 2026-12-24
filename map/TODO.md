@@ -832,12 +832,13 @@ done.
   and our decision. On December 23 we moved the hole and geometry checks into tracked code,
   `ingestion/odm/direct/orthophoto_quality_review.py`. It counts the enclosed holes of 1 m² or
   more inside each live vineyard block, and it reports holes outside the blocks apart. A hole
-  over 10 m² in a block flags the map. With a reference map of the same place it measures
-  shift, turn, and misfit, and it flags a turn over 1° or a misfit over 1 m. The row direction
-  is only a diagnostic field. The direct-ODM batch submits it as a Job after each new COG. Not
-  yet live: it needs a new Dagster image and the `MAP_ORTHOPHOTO_REVIEW_IMAGE` setting applied,
-  and the batch gives it no reference map yet. Next: choose a reference map for each block,
-  roll out, and backfill the public maps.
+  over 10 m² in a block flags the map. Each block gets a reference map from the catalog: the
+  newest published map of another capture date that its own review did not flag. Against it the
+  review flags a turn over 1° or a misfit over 1 m. A shift alone never flags. The row
+  direction is only a diagnostic field. The direct-ODM batch submits the review as a Job after
+  each new COG, and publication never waits for it. Not yet live: it needs a new Dagster image
+  and the `MAP_ORTHOPHOTO_REVIEW_IMAGE` setting applied. Next: roll out, then run
+  `orthophoto_quality_backfill --follow` over the published maps.
   [Sweep](../tmp/tasks/map/catalog-quality-1222/README.md#row-and-hole-sweep),
   [rerun plan](../tmp/tasks/map/catalog-quality-1222/rerun-35/README.md#rerun-plan),
   [review](../tmp/tasks/map/catalog-quality-1222/rerun-35/README.md#review-of-waves-1-and-2)

@@ -313,10 +313,21 @@ cross-band alignment. These checks remain open in `TODO.md`.
 After a COG Job succeeds, the batch submits an orthophoto review Job
 (`ingestion/odm/direct/orthophoto_quality_review.py`). It writes `*.quality-review.json` next
 to the COG. It counts enclosed holes inside each live vineyard block and reports holes outside
-the blocks apart. With a reference map of the same place it measures shift, turn, and misfit.
-It flags a hole over 10 m² in a block, a turn over 1°, or a misfit over 1 m. The row direction
-per block is a diagnostic field only. The review does not hold publication, and it is not live
-until the Dagster image and its `MAP_ORTHOPHOTO_REVIEW_IMAGE` setting roll out.
+the blocks apart. For each block it looks up a reference map in the catalog. That is the newest
+published orthophoto of the same modality, from another capture date, that covers half the
+block or more. A map on hold, or a map that its own review flagged, is passed over. The review
+co-registers the block with that map, measures shift, turn, and misfit, and records which map
+it used, or `no_reference`. It flags a hole over 10 m² in a block, a turn over 1°, or a misfit
+over 1 m. A shift alone never flags. The row direction per block is a diagnostic field only.
+
+Publication never waits for the review. If NRP refuses the Job, the entry records
+`quality_review: not_submitted` and the reason.
+`python -m ingestion.odm.direct.orthophoto_quality_backfill` submits review Jobs for the
+published maps that have no result, 4 at a time by default. Each Job requests 1 CPU and 2 GiB.
+The review reads at 0.1 m from the COG overviews, so its memory follows the ground area of the
+map. A test map that claims 4.5 Gpx at 2.5 mm, with its pixels in one 8 cm overview, peaked at
+127 MiB. The review is not live until the Dagster image and its `MAP_ORTHOPHOTO_REVIEW_IMAGE`
+setting roll out.
 
 On September 27, the live Dagster image matched the repository geometry-review, COG-review, and
 processor-option files byte for byte. The deployed profile and Job-builder files also match the
