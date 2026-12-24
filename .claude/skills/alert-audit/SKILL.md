@@ -9,8 +9,8 @@ description:
 
 # Audit alerts and services
 
-Each audit reads first and changes the cluster only for a fix. Each read has a tool in
-[Cluster reads](k8s/README.md#cluster-reads). Write the record in
+Each audit reads first and changes the cluster only for a fix. Each read has a tool in the
+section Cluster reads of `k8s/README.md`. Write the record in
 `tmp/tasks/dev/alert-audit-<MMDD>/README.md`, with times in UTC.
 
 ## Steps
