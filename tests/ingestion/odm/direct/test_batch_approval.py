@@ -58,6 +58,60 @@ def test_batch_approval_queues_still_images_and_excludes_video_only_m3m() -> Non
     assert manifest["skipped_sets"][0]["reason"] == "status_needs_review"
 
 
+@pytest.mark.parametrize(
+    "setting,record_mode,expected",
+    [
+        (None, None, {"drone_multispectral": "node_local", "drone_rgb_image": "node_local"}),
+        (
+            "cephfs_staged",
+            None,
+            {"drone_multispectral": "cephfs_staged", "drone_rgb_image": "node_local"},
+        ),
+        (
+            "cephfs_staged",
+            "cephfs",
+            {"drone_multispectral": "cephfs", "drone_rgb_image": "cephfs"},
+        ),
+    ],
+    ids=["default", "staged-multispectral", "record-mode-wins"],
+)
+def test_batch_approval_reads_the_multispectral_workspace_setting(
+    monkeypatch: pytest.MonkeyPatch,
+    setting: str | None,
+    record_mode: str | None,
+    expected: dict[str, str],
+) -> None:
+    """The run launcher setting picks the mode of multispectral sets that name none."""
+
+    if setting is None:
+        monkeypatch.delenv("MAP_DIRECT_ODM_MULTISPECTRAL_WORKSPACE_MODE", raising=False)
+    else:
+        monkeypatch.setenv("MAP_DIRECT_ODM_MULTISPECTRAL_WORKSPACE_MODE", setting)
+    report = _report()
+    if record_mode is not None:
+        for record in report["set_validation"]["sets"]:
+            record["workspace_mode"] = record_mode
+    manifest = build_direct_odm_batch_approval_manifest(
+        report, approved_by="operator", generated_at="2026-07-17T20:00:00+00:00"
+    )
+    assert {
+        item["asset_class"]: item["workspace_mode"] for item in manifest["candidates"]
+    } == (expected)
+
+
+@pytest.mark.parametrize("setting", ["cephfs", "local", "staged"])
+def test_batch_approval_refuses_another_multispectral_workspace_setting(
+    monkeypatch: pytest.MonkeyPatch, setting: str
+) -> None:
+    """Only node_local and cephfs_staged are valid defaults for multispectral sets."""
+
+    monkeypatch.setenv("MAP_DIRECT_ODM_MULTISPECTRAL_WORKSPACE_MODE", setting)
+    with pytest.raises(ValueError, match="must be node_local or cephfs_staged"):
+        build_direct_odm_batch_approval_manifest(
+            _report(), approved_by="operator", generated_at="2026-07-17T20:00:00+00:00"
+        )
+
+
 def _report() -> dict[str, object]:
     """Return compact M3M records spanning the direct-batch classification boundary."""
 

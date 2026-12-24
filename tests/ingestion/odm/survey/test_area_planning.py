@@ -31,6 +31,21 @@ def test_plan_accepts_qualified_families_and_keeps_physical_lineage(count: int) 
     assert inputs == before
 
 
+@pytest.mark.parametrize(
+    "setting,expected", [(None, "node_local"), ("cephfs_staged", "cephfs_staged")]
+)
+def test_plan_entry_takes_the_multispectral_workspace_setting(
+    monkeypatch: pytest.MonkeyPatch, setting: str | None, expected: str
+) -> None:
+    """A survey area plan approves its multispectral entry in the configured mode."""
+    if setting is None:
+        monkeypatch.delenv("MAP_DIRECT_ODM_MULTISPECTRAL_WORKSPACE_MODE", raising=False)
+    else:
+        monkeypatch.setenv("MAP_DIRECT_ODM_MULTISPECTRAL_WORKSPACE_MODE", setting)
+    result = build_survey_area_plan(**planning_inputs())
+    assert result["entry"]["workspace_mode"] == expected
+
+
 def test_route_group_plans_one_product_under_each_of_its_routes() -> None:
     """A reviewed route group gets one folder and an association for each route."""
     inputs = planning_inputs()

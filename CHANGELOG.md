@@ -26,6 +26,12 @@
 
 ## 2026-12-23
 
+- `MAP_DIRECT_ODM_MULTISPECTRAL_WORKSPACE_MODE` in the run launcher of
+  `ingestion/deploy/dagster/k8s/dagster.yaml` picks the workspace mode of each new
+  multispectral approval whose set record names none. The survey area plan leaves the mode to
+  the approval. Its value is `node_local`, the default, or `cephfs_staged`. Another value stops
+  the approval. RGB sets stay `node_local`, and approved entries keep their mode. We set
+  `cephfs_staged` after a staged trial passes through Dagster.
 - The direct-ODM batch sets no limit on processor Jobs, by our rule of December 23. The fixed
   limit of 3 is gone. `MAP_DIRECT_ODM_MAX_ACTIVE_PROCESSORS` in the run launcher of
   `ingestion/deploy/dagster/k8s/dagster.yaml` can set one, with 0, the default, for no limit. A

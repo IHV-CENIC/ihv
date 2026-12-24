@@ -100,7 +100,6 @@ def build_survey_area_plan(
         "file_count": selected.get("native_image_count"),
         "processing_file_count": selected.get("spectral_image_count"),
         "total_size": sum(obj["size"] for obj in selected["source_objects"]),
-        "workspace_mode": "node_local",
         "source_image_selection": "m3m_four_band",
         "source_image_scope": "root_native_only",
         "source_family_selection": selected,

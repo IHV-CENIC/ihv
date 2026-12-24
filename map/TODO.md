@@ -38,9 +38,11 @@ done.
   20%. Done: the `cephfs_staged` workspace mode runs `sparse`, `dense`, and `products` Jobs on
   the West claim, and a retry resumes at the failed stage. Each stage takes its memory from a
   continuous fit of its measured peaks, and an OOM retry asks for half more. Processor
-  admission sets no limit by default. No set uses the mode yet. Next: choose the default mode,
-  run one staged set of about 1,500 files on the claim, then split depth maps from fusion with
-  an `ihv-odm` edit and a trial.
+  admission sets no limit by default. `MAP_DIRECT_ODM_MULTISPECTRAL_WORKSPACE_MODE` in the run
+  launcher picks the mode of new multispectral approvals, `node_local` until a trial passes. No
+  set uses the staged mode yet. Next: run one staged set of about 1,500 files on the claim
+  through Dagster, then set the staged mode, then split depth maps from fusion with an
+  `ihv-odm` edit and a trial.
   [Design and measurements](../tmp/tasks/map/odm-stage-split-1223/README.md)
 
 - [SKIP] Regenerate the July 24, 2026 P + Q orthomosaic from multispectral survey

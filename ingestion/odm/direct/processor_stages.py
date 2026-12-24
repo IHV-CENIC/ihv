@@ -14,10 +14,12 @@ design are in ``tmp/tasks/map/odm-stage-split-1223/README.md``.
 
 from __future__ import annotations
 
+import os
 from collections.abc import Mapping
 from typing import Any
 
 STAGED_WORKSPACE_MODE = "cephfs_staged"
+MULTISPECTRAL_WORKSPACE_MODE_SETTING = "MAP_DIRECT_ODM_MULTISPECTRAL_WORKSPACE_MODE"
 PROCESSOR_STAGES = ("sparse", "dense", "products")
 
 
@@ -31,6 +33,34 @@ def staged_processor(entry: Mapping[str, Any]) -> bool:
         True when the entry's workspace mode is ``cephfs_staged``.
     """
     return entry.get("workspace_mode") == STAGED_WORKSPACE_MODE
+
+
+def default_workspace_mode(asset_class: object) -> str:
+    """Return the workspace mode of a newly approved entry whose set record names none.
+
+    ``MAP_DIRECT_ODM_MULTISPECTRAL_WORKSPACE_MODE`` in the run launcher of ``dagster.yaml``
+    picks the mode of multispectral entries: ``node_local``, the default, or
+    ``cephfs_staged``. Other asset classes stay ``node_local``. Entries that are already
+    approved keep their mode.
+
+    Args:
+        asset_class: Asset class of the set.
+
+    Returns:
+        ``node_local`` or ``cephfs_staged``.
+
+    Raises:
+        ValueError: If the setting names another mode.
+    """
+    if asset_class != "drone_multispectral":
+        return "node_local"
+    mode = os.environ.get(MULTISPECTRAL_WORKSPACE_MODE_SETTING, "").strip() or "node_local"
+    if mode not in {"node_local", STAGED_WORKSPACE_MODE}:
+        raise ValueError(
+            f"{MULTISPECTRAL_WORKSPACE_MODE_SETTING} must be node_local or "
+            f"{STAGED_WORKSPACE_MODE}, not {mode!r}"
+        )
+    return mode
 
 
 def next_stage(stage: str) -> str | None:
@@ -67,9 +97,11 @@ def checked_stage(stage: object) -> str:
 
 
 __all__ = [
+    "MULTISPECTRAL_WORKSPACE_MODE_SETTING",
     "PROCESSOR_STAGES",
     "STAGED_WORKSPACE_MODE",
     "checked_stage",
+    "default_workspace_mode",
     "next_stage",
     "staged_processor",
 ]

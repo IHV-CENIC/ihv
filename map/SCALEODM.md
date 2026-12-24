@@ -97,6 +97,12 @@ before the heading turn, so the Job first puts `images.tags.json` back as `image
 later Job keeps the turned list as `images.turned.json` meanwhile and gives it back to ODM
 after the home-shot step.
 
+`MAP_DIRECT_ODM_MULTISPECTRAL_WORKSPACE_MODE` in the run launcher of
+`ingestion/deploy/dagster/k8s/dagster.yaml` sets the mode of each new multispectral approval
+whose set record names none. Its value is `node_local`, the default, or `cephfs_staged`. RGB
+sets stay `node_local`. An entry that is already approved keeps its mode. We set
+`cephfs_staged` after a staged trial passes through Dagster.
+
 When the previous Pod and checkpoint are gone, run a private diagnostic only after its matching
 metadata preflight succeeds. The diagnostic owner keeps the approval entry failed and sends
 processor output to

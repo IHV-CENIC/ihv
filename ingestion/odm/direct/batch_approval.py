@@ -16,6 +16,7 @@ from ingestion.odm.sorted.contracts import (
 from ingestion.odm.sorted.contracts import source_dataset_id as _source_dataset_id
 from common.values.text_values import stripped_text as _stripped_text
 from common.values.time_helpers import utc_now_iso_offset as _utc_now_iso_offset
+from ingestion.odm.direct.processor_stages import default_workspace_mode
 from ingestion.odm.direct.source_selection import selected_source_inventory
 
 _VIDEO_ONLY_ASSET_CLASS = "drone_rgb_video"
@@ -71,7 +72,8 @@ def build_direct_odm_batch_approval_manifest(
             candidates.append(
                 {
                     **summary,
-                    "workspace_mode": set_record.get("workspace_mode", "node_local"),
+                    "workspace_mode": set_record.get("workspace_mode")
+                    or default_workspace_mode(asset_class),
                     "approval": {
                         "approved_at": timestamp,
                         "approved_by": approved_by,

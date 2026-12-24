@@ -115,6 +115,8 @@ data:
           - MAP_UNSORTED_I360_REFERENCE_REPORT_PATH=/var/lib/map-ingestion/reports/i360-gps-reference.json
           # The most direct-ODM processor Jobs that may hold resources at once. 0 sets no limit.
           - MAP_DIRECT_ODM_MAX_ACTIVE_PROCESSORS=0
+          # The workspace mode of newly approved multispectral entries: node_local or cephfs_staged.
+          - MAP_DIRECT_ODM_MULTISPECTRAL_WORKSPACE_MODE=node_local
           - POSTGRES_HOST=map-postgis
           - PGCONNECT_TIMEOUT=5
           # Job placement reads the node exclusion list that we publish to this ConfigMap.
