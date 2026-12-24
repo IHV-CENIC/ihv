@@ -2,6 +2,12 @@
 
 ## 2026-12-23
 
+- Found why the WAL-G receivers of alert-audit and Label Studio restarted 7 times each: all
+  came on December 22 between 21:00 and 21:20 UTC, while the approved node lists restarted each
+  single-instance database, and `wal-g` exits 1 on `connection refused`. `wal-verify` passes
+  across the window. `CPUThrottlingHigh` on 4 receivers comes from the 30-second `psql`
+  liveness probe, which uses 40 ms of CPU against a quota of 12 ms in each 100 ms period.
+  [Record](tmp/tasks/k8s/walg-receiver-restarts-1224/README.md)
 - `test_probe_command_exits_143_on_term` stops its script after a time-out. In pipeline 99835
   the script missed TERM for 10 s, and the test left it running with an open pipe. The
   `gc.collect()` of the next wrapper test found them and failed that test too. Now a time-out

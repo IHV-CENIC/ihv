@@ -908,11 +908,18 @@ done.
           December 22 at 02:20 UTC with no restart: a receiver, a weekly base backup, and a
           15-minute check. The first base backup took 10.5 min, and the check passed at 02:38.
           [Production](tmp/tasks/dev/walg-archiver-1222/README.md#production)
-    - [ ] Find why the receivers of alert-audit and Label Studio restarted 7 times each in 72
-          hours, with the reason `Error`. `CPUThrottlingHigh` fires on each `wal-receive`
-          container. Compare the liveness probe with the CPU limit, and read the 15-minute
-          checks for a WAL gap.
-          [Restarts](tmp/tasks/k8s/prometheus-via-pod-1224/evidence/container_restarts-72h.txt)
+    - [x] Find why the receivers of alert-audit and Label Studio restarted 7 times each in 72
+          hours. Done: all 14 restarts came on December 22 between 21:00 and 21:20 UTC, when
+          the approved node lists restarted each single-instance database. `wal-g` exits 1 on
+          `connection refused`. The 15-minute checks pass `wal-verify` across the window, so
+          the WAL has no gap. `CPUThrottlingHigh` comes from the liveness probe: one `psql` run
+          uses 40 ms of CPU against a quota of 12 ms in each 100 ms period.
+          [Record](tmp/tasks/k8s/walg-receiver-restarts-1224/README.md)
+    - [WAIT] Set the liveness `periodSeconds` of `wal-receive` from 30 to 300 in the 6 archive
+      manifests, so the probe bursts stop `CPUThrottlingHigh` on 4 receivers. A lost slot then
+      restarts the receiver after 15 min. Each receiver restarts once, and the slot keeps the
+      WAL. [Options](tmp/tasks/k8s/walg-receiver-restarts-1224/README.md#fix-options) Wait: our
+      approval, because the receivers write the WAL archive.
     - [WAIT] Keep each WAL-G archive by our December 22 policy: a weekly base backup, at least
       30 days of base backups and WAL, and a monthly check that restores the backups before it
       deletes older ones. The purge also covers the 0.31 GB that the evicted first TimescaleDB
@@ -1145,9 +1152,11 @@ done.
         recipient, and refuses a claim that a running Pod mounts. On December 24 the server
         accepted a dry run for a retained 1 GiB claim.
         [Record](tmp/tasks/storage/claim-archive-1224/README.md)
-  - [ ] Storage: publish `ihv-alert-audit-backup` with `claim_archive.py`, then roll its pin
-        with the skill `rollout`. The rollout waits for our approval, because the CronJobs of
-        the image write backups. Until then, `claim_archive_job --image` takes the new digest.
+  - [WAIT] Storage: roll the pin of `ihv-alert-audit-backup` with `claim_archive.py` with the
+    skill `rollout`. Pipeline 99835 published
+    `ihv-alert-audit-backup@sha256:d40c8cd2c1aa2ebd7af85899adf2beefbce933a95d0e4f76e9caeaa76468496b`
+    on December 24 at 05:00 UTC. Until the rollout, `claim_archive_job --image` takes this
+    digest. Wait: our approval, because the CronJobs of the image write backups.
   - [x] Write the project skill `s3-read`. Done: `.claude/skills/s3-read/SKILL.md` reads with
         `read_bundles`, or with an rclone reader of `reader_pod` and the read-only keys. On
         December 24 a live reader ran each of its rclone commands.
