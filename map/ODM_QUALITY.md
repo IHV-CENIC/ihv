@@ -471,14 +471,29 @@ After a COG Job succeeds, the batch submits an orthophoto review Job
 to the COG. It counts enclosed holes inside each live vineyard block and reports holes outside
 the blocks apart. For each block it looks up a reference map in the catalog. That is the
 published orthophoto of the same modality, closest in capture date but from another date, that
-covers half the block or more. A map of another season can break the co-registration. On
-December 24, 2026, the H5 2025-12-16 `_010` rerun measured a false 4.9° turn against the newest
-map, of September 2026, and 0.03° against maps of December and January. A map on hold, or a map
-that its own review flagged, is passed over. So is an unlisted map, and a rerun that we have
-not promoted. The review co-registers the block with that map, measures shift, turn, and
-misfit, and records which map it used, or `no_reference`. It flags a hole over 10 m² in a
-block, a turn over 1°, or a misfit over 1 m. A shift alone never flags. The row direction per
-block is a diagnostic field only.
+covers half the block or more, and that a review qualified for that block. A map of another
+season can break the co-registration. On December 24, 2026, the H5 2025-12-16 `_010` rerun
+measured a false 4.9° turn against the newest map, of September 2026, and 0.03° against maps of
+December and January.
+
+A map qualifies for a block when our visual review approved it and did not leave out that
+block. It also qualifies when its own review is clean and measured that block against a
+reference. A map that we rejected is passed over. So is a map with no review, a flagged map,
+and a map whose review failed. On December 24, 2026, E 2025-12-13 `_002` flagged a 5.6 m misfit
+against a map of October 2025 that no review had checked. So an early map is no baseline until
+a review qualifies it. A map on hold, an unlisted map, and a rerun that we have not promoted
+are never candidates. The review looks at the 25 closest candidates of each block. It
+co-registers the block with the first qualified map, and measures shift, turn, and misfit. It
+records which map it used and the review that qualified it (`qualified_by`), or `no_reference`.
+It also lists each closer map that it passed over, with the reason (`passed_over`). It flags a
+hole over 10 m² in a block, a turn over 1°, or a misfit over 1 m. A shift alone never flags.
+The row direction per block is a diagnostic field only.
+
+We record our visual reviews with the Dagster job `map_orthophoto_visual_review_job`. Its run
+config gives `reviewed_by`, and for each map its `dataset_id`, `status` `approved` or
+`rejected`, and optional `exclude_blocks`, `reviewed_on`, and `note`. The job writes
+`*.visual-review.json` next to the COG. The review Job never writes that file. A refused
+request does not stop the others, and the run then fails so that we see it.
 
 Publication never waits for the review. If NRP refuses the Job, the entry records
 `quality_review: not_submitted` and the reason. The Dagster job

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 import json
 import os
 from pathlib import Path
@@ -33,21 +33,31 @@ def _ground(bearing_deg: float = 20.0) -> np.ndarray:
 
 
 def _references(
-    maps: dict[str, Path], asked: list[list[str]] | None = None, skipped: Sequence[str] = ()
+    maps: dict[str, Path | None],
+    asked: list[list[str]] | None = None,
+    passed_over: Sequence[Mapping[str, str]] = (),
 ) -> review.ReferenceLookup:
-    """Return a lookup that gives each named block its map, and records the names it gets."""
+    """Return a lookup that gives each named block its map, and records the names it gets.
+
+    A block named with None has candidates but no qualified map.
+    """
 
     def lookup(names: Sequence[str]) -> dict[str, dict[str, object]]:
-        """Return the reference of each asked block that has one."""
+        """Return the reference of each asked block that has a candidate."""
 
         if asked is not None:
             asked.append(list(names))
         return {
             name: {
-                "map": CatalogMap(
-                    f"ref-{name}", str(maps[name]), "2026-06-01", "multispectral"
+                "map": (
+                    None
+                    if maps[name] is None
+                    else CatalogMap(
+                        f"ref-{name}", str(maps[name]), "2026-06-01", "multispectral"
+                    )
                 ),
-                "skipped_flagged": list(skipped),
+                "qualified_by": None if maps[name] is None else "quality_review",
+                "passed_over": list(passed_over),
             }
             for name in names
             if name in maps
@@ -144,7 +154,9 @@ def test_a_map_turned_two_degrees_against_its_reference_flags_its_block(
 
 
 def test_each_captured_block_records_its_own_reference_or_none(tmp_path: Path) -> None:
-    """The lookup gets only the captured blocks. Each block records the map it was fit to."""
+    """The lookup gets only the captured blocks. Each block records the map it was fit to,
+    the review that qualified that map, and each closer map that it passed over.
+    """
 
     ground = _ground()
     valid = np.ones(SHAPE, dtype=bool)
@@ -156,11 +168,12 @@ def test_each_captured_block_records_its_own_reference_or_none(tmp_path: Path) -
         block_outline("Far", 200, 200, 260, 260),
     ]
     asked: list[list[str]] = []
+    passed_over = [{"dataset_id": "ref-early", "reason": "unreviewed"}]
 
     result = review.review_orthophoto(
         str(candidate),
         outlines,
-        references=_references({"West": reference}, asked, skipped=["ref-flagged"]),
+        references=_references({"West": reference, "East": None}, asked, passed_over),
     )
 
     assert asked == [["East", "West"]]
@@ -172,9 +185,13 @@ def test_each_captured_block_records_its_own_reference_or_none(tmp_path: Path) -
         "capture_date": "2026-06-01",
         "modality": "multispectral",
     }
-    assert west["skipped_flagged"] == ["ref-flagged"]
+    assert west["qualified_by"] == "quality_review"
+    assert west["passed_over"] == passed_over
     assert abs(west["rotation_deg"]) < 0.1
-    assert result["blocks"]["East"]["geometry"] == {"status": "no_reference"}
+    assert result["blocks"]["East"]["geometry"] == {
+        "status": "no_reference",
+        "passed_over": passed_over,
+    }
     assert result["status"] == "clean"
 
 

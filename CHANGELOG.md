@@ -2,6 +2,21 @@
 
 ## 2026-12-24
 
+- The orthophoto review now takes only a qualified reference map for each block. Our visual
+  approval qualifies a map, and so does a clean review of the map that measured that block. The
+  review passes over a map with no review, a flagged map, a failed review, and a map that we
+  rejected. The geometry of each block lists these maps with the reason. E 2025-12-13 `_002`
+  flagged a 5.6 m misfit from 3 windows against P 2025-10-02 `_001`, which no review checked.
+  The new job `map_orthophoto_visual_review_job` writes our approval or rejection beside each
+  COG. An approval can leave out blocks.
+  [Validation and limits](map/ODM_QUALITY.md#validation-and-limits)
+- We promoted E 2025-12-13 `_002` at 10:24 PT with `accept_flagged`. Against P 2025-10-02
+  `_001` the rerun turns -0.06°, and the old map 2.84°. The rerun has no holes in E, and the
+  old map has 204 m². Cd 2025-12-17 `_014` promoted on its own between 09:00 and 09:20 PT. H4
+  2025-12-16 `_008` stopped with a heading offset of -5.16° that changes 6.67° over 15.9
+  minutes. Cd 2025-12-17 `_012` stopped with a heading RMS of 2.07°, over the 2.0° limit. Both
+  wait for our decision on heading drift.
+  [Reruns](tmp/tasks/map/reruns-1224/README.md#e-002-flag)
 - The Splat scene configs now run `colmap-runner-caspar@sha256:1d3c70e0…`, which API pipeline
   99939 built from `4ad19fee6`. The GPU mapper keeps its exit status when bash reaps its
   process substitution. The pin also ships pyyaml 6.0.5 from `308d4e7a9`. No scene run used the

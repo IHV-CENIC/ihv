@@ -129,30 +129,115 @@ def test_reference_candidates_leave_out_unlisted_maps_and_reruns_not_promoted() 
     assert "rerun_of" not in listed.executed[0][0]
 
 
-def test_the_first_map_that_its_review_did_not_flag_is_the_reference() -> None:
-    """A flagged map is passed over. A map with no review, or a failed one, counts as clean."""
+def _quality(status: str, **blocks: str) -> dict[str, Any]:
+    """Return a quality review with its status and the geometry status of each block."""
 
-    flagged, unreviewed, error = _map("2026-07-03"), _map("2026-06-20"), _map("2026-06-01")
-    reviews: dict[str, Mapping[str, Any] | None] = {
-        flagged.orthophoto: {"status": "flagged"},
+    return {
+        "status": status,
+        "blocks": {
+            name: {"geometry": {"status": state, "flagged": False}}
+            for name, state in blocks.items()
+        },
+    }
+
+
+def test_a_reference_needs_a_clean_review_that_measured_its_block() -> None:
+    """An unreviewed, flagged, or failed map is no baseline. Neither is a clean map that never
+    measured the block. On December 24, 2026, a false flag of E came from a reference of
+    October 2025 that no review had checked.
+    """
+
+    unreviewed, flagged, error = _map("2026-07-10"), _map("2026-07-09"), _map("2026-07-08")
+    unmeasured, measured = _map("2026-07-07"), _map("2026-06-01")
+    quality: dict[str, Mapping[str, Any] | None] = {
         unreviewed.orthophoto: None,
+        flagged.orthophoto: _quality("flagged", Cd="measured"),
         error.orthophoto: {"status": "error"},
+        unmeasured.orthophoto: _quality("clean", Cd="no_reference"),
+        measured.orthophoto: _quality("clean", Cd="measured"),
     }
 
     chosen = catalog.choose_references(
-        {"Cd": [flagged, unreviewed], "H4": [error], "Q": []}, reviews.__getitem__
+        {"Cd": [unreviewed, flagged, error, unmeasured, measured]},
+        quality.__getitem__,
+        lambda orthophoto: None,
     )
 
     assert chosen == {
-        "Cd": {"map": unreviewed, "skipped_flagged": [flagged.dataset_id]},
-        "H4": {"map": error, "skipped_flagged": []},
+        "Cd": {
+            "map": measured,
+            "qualified_by": "quality_review",
+            "passed_over": [
+                {"dataset_id": unreviewed.dataset_id, "reason": "unreviewed"},
+                {"dataset_id": flagged.dataset_id, "reason": "flagged"},
+                {"dataset_id": error.dataset_id, "reason": "review_error"},
+                {"dataset_id": unmeasured.dataset_id, "reason": "block_not_measured"},
+            ],
+        }
+    }
+
+
+def test_a_visual_review_decides_before_the_quality_review() -> None:
+    """Our approval qualifies a map, flagged or not, except in the blocks it leaves out.
+
+    We approved the Big map of July 27, 2026 as it is, but not its Q block. A rejection passes
+    over a map that its quality review found clean.
+    """
+
+    joint, rejected, clean = _map("2026-07-27"), _map("2026-07-26"), _map("2026-07-20")
+    quality: dict[str, Mapping[str, Any] | None] = {
+        joint.orthophoto: _quality("flagged", H4="measured", Q="measured"),
+        rejected.orthophoto: _quality("clean", H4="measured", Q="measured"),
+        clean.orthophoto: _quality("clean", H4="measured", Q="measured"),
+    }
+    visual: dict[str, Mapping[str, Any] | None] = {
+        joint.orthophoto: {"status": "approved", "exclude_blocks": ["Q"]},
+        rejected.orthophoto: {"status": "rejected"},
+        clean.orthophoto: None,
+    }
+
+    chosen = catalog.choose_references(
+        {"H4": [joint, rejected, clean], "Q": [joint, rejected, clean]},
+        quality.__getitem__,
+        visual.__getitem__,
+    )
+
+    assert chosen["H4"] == {"map": joint, "qualified_by": "visual_review", "passed_over": []}
+    assert chosen["Q"] == {
+        "map": clean,
+        "qualified_by": "quality_review",
+        "passed_over": [
+            {"dataset_id": joint.dataset_id, "reason": "block_excluded"},
+            {"dataset_id": rejected.dataset_id, "reason": "visual_rejected"},
+        ],
+    }
+
+
+def test_a_block_without_a_qualified_map_keeps_what_it_passed_over() -> None:
+    """The geometry of the block then says no_reference with the reason for each map."""
+
+    unreviewed = _map("2026-07-03")
+
+    chosen = catalog.choose_references(
+        {"G": [unreviewed], "Q": []}, lambda orthophoto: None, lambda orthophoto: None
+    )
+
+    assert chosen == {
+        "G": {
+            "map": None,
+            "qualified_by": None,
+            "passed_over": [{"dataset_id": unreviewed.dataset_id, "reason": "unreviewed"}],
+        }
     }
 
 
 def test_a_block_reads_a_bounded_number_of_candidate_reviews() -> None:
-    """A block whose first candidates are all flagged gets no reference."""
+    """Each block looks at no more than REFERENCE_CANDIDATES_MAX of its closest candidates."""
 
-    maps = [_map("2026-06-01", f"-{index}") for index in range(8)]
+    maps = [
+        _map("2026-06-01", f"-{index}")
+        for index in range(catalog.REFERENCE_CANDIDATES_MAX + 3)
+    ]
     read: list[str] = []
 
     def review_of(orthophoto: str) -> Mapping[str, Any]:
@@ -161,7 +246,10 @@ def test_a_block_reads_a_bounded_number_of_candidate_reviews() -> None:
         read.append(orthophoto)
         return {"status": "flagged"}
 
-    assert catalog.choose_references({"Cd": maps}, review_of) == {}
+    chosen = catalog.choose_references({"Cd": maps}, review_of, lambda orthophoto: None)
+
+    assert chosen["Cd"]["map"] is None
+    assert len(chosen["Cd"]["passed_over"]) == catalog.REFERENCE_CANDIDATES_MAX
     assert len(read) == catalog.REFERENCE_CANDIDATES_MAX
 
 
@@ -206,6 +294,23 @@ def test_a_review_is_read_beside_its_cog_and_a_missing_one_is_none() -> None:
         catalog.read_review(broken.orthophoto, client)
 
 
+def test_a_visual_review_is_read_beside_its_cog() -> None:
+    """The visual review has its own file, so the review Job never overwrites our decision."""
+
+    approved, missing = _map("2026-07-03"), _map("2026-06-20")
+    location = catalog.visual_review_location(approved.orthophoto)
+    client = _Client(
+        {
+            location: {"status": "approved"},
+            catalog.visual_review_location(missing.orthophoto): _MissingKey(),
+        }
+    )
+
+    assert location == f"{PREFIX}/2026-07-03.visual-review.json"
+    assert catalog.read_visual_review(approved.orthophoto, client) == {"status": "approved"}
+    assert catalog.read_visual_review(missing.orthophoto, client) is None
+
+
 def test_find_references_reads_the_catalog_once_and_each_review_once(monkeypatch) -> None:
     """The lookup closes its catalog connection and reads a shared candidate review once."""
 
@@ -239,14 +344,21 @@ def test_find_references_reads_the_catalog_once_and_each_review_once(monkeypatch
 
     reads: list[str] = []
 
-    def read_review(orthophoto: str, client: object) -> None:
-        """Record each read, and find no review."""
+    def read_review(orthophoto: str, client: object) -> dict[str, Any]:
+        """Record each read, and find a clean review that measured both blocks."""
 
-        reads.append(orthophoto)
+        reads.append(f"quality {orthophoto}")
+        return _quality("clean", Cd="measured", H4="measured")
+
+    def read_visual_review(orthophoto: str, client: object) -> None:
+        """Record each read, and find no visual review."""
+
+        reads.append(f"visual {orthophoto}")
 
     monkeypatch.setattr(catalog.LiveCatalogStore, "from_env", classmethod(lambda cls: Store()))
     monkeypatch.setattr(catalog, "s3_client", lambda profile: object())
     monkeypatch.setattr(catalog, "read_review", read_review)
+    monkeypatch.setattr(catalog, "read_visual_review", read_visual_review)
 
     chosen = catalog.find_references(["Cd", "H4"], REVIEWED)
 
@@ -254,5 +366,5 @@ def test_find_references_reads_the_catalog_once_and_each_review_once(monkeypatch
         "Cd": shared,
         "H4": shared,
     }
-    assert reads == [shared.orthophoto]
+    assert reads == [f"visual {shared.orthophoto}", f"quality {shared.orthophoto}"]
     assert events == ["rollback", "close"]

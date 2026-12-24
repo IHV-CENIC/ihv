@@ -5,14 +5,24 @@ A published orthophoto is a ``derived_raster`` COG of the live PostGIS catalog w
 ``needs_review``, so a held map is not published here.
 
 The reference of a block is the published orthophoto of the same modality, closest in capture
-date to the reviewed map, that covers at least half of the block, from another capture date.
-Of two equally close maps the newer comes first. A map of another season can break the
-co-registration: on December 24, 2026, a December map of H5 measured a false 4.9° turn against
-a September reference, and 0.03° against maps of December and January. A candidate whose
-own review flagged it is skipped. So is an unlisted map, such as a map that a promoted rerun
-replaced, and a rerun that we have not promoted. A map with no review counts as unflagged, as
-do the maps of before the review. Capture dates are the UTC dates of ``capture_start``. Each
-review result sits beside its COG, at ``quality_review_location``.
+date to the reviewed map, that covers at least half of the block, from another capture date,
+and that a review qualified for that block. Of two equally close maps the newer comes first. A
+map of another season can break the co-registration: on December 24, 2026, a December map of
+H5 measured a false 4.9° turn against a September reference, and 0.03° against maps of
+December and January. An unlisted map is never a candidate, such as a map that a promoted
+rerun replaced, and a rerun that we have not promoted.
+
+A candidate qualifies for a block in one of two ways:
+
+- Our visual review approved the map and did not leave out that block.
+- Its quality review is ``clean`` and measured the geometry of that block against its own
+  reference.
+
+A map that we rejected, a map with no review, a flagged map, and a map whose review failed are
+never references. On December 24, 2026, E flagged a 5.6 m misfit against a map of October
+2025 that no review had checked. So an early map is no baseline until a review qualifies it.
+Capture dates are the UTC dates of ``capture_start``. The quality review sits beside its COG
+at ``quality_review_location``, and our visual review at ``visual_review_location``.
 """
 
 from __future__ import annotations
@@ -29,7 +39,9 @@ from ingestion.spatial.spatial_kml import VINEYARD_BLOCK_BOUNDARY_TYPE
 from ingestion.storage.s3_clients import MEDIA_READ_PROFILE, s3_client
 
 REFERENCE_COVER_MIN = 0.5
-REFERENCE_CANDIDATES_MAX = 5
+# Most published maps near a capture date have no review yet, so a block looks past them.
+REFERENCE_CANDIDATES_MAX = 25
+VISUAL_REVIEW_STATUSES = ("approved", "rejected")
 
 _PUBLISHED = """
     d.asset_class = 'derived_raster'
@@ -64,6 +76,15 @@ class CatalogMap:
     modality: str
 
 
+def _beside(orthophoto: str, suffix: str) -> str:
+    """Return the S3 URI of a JSON file with ``suffix`` beside an orthophoto in S3."""
+
+    if not is_s3_uri(orthophoto):
+        raise ValueError(f"give an S3 output for a map outside S3: {orthophoto}")
+    folder, _, name = orthophoto.rpartition("/")
+    return f"{folder}/{name.removesuffix('.tif').removesuffix('.cog')}.{suffix}.json"
+
+
 def quality_review_location(orthophoto: str) -> str:
     """Return the S3 URI of the JSON result beside an orthophoto in S3.
 
@@ -73,10 +94,20 @@ def quality_review_location(orthophoto: str) -> str:
         ValueError: If the orthophoto is not an S3 URI.
     """
 
-    if not is_s3_uri(orthophoto):
-        raise ValueError(f"give an S3 output for a map outside S3: {orthophoto}")
-    folder, _, name = orthophoto.rpartition("/")
-    return f"{folder}/{name.removesuffix('.tif').removesuffix('.cog')}.quality-review.json"
+    return _beside(orthophoto, "quality-review")
+
+
+def visual_review_location(orthophoto: str) -> str:
+    """Return the S3 URI of our visual review beside an orthophoto in S3.
+
+    ``.../odm_orthophoto.cog.tif`` gives ``.../odm_orthophoto.visual-review.json``. The review
+    Job writes only the quality review, so it never overwrites our decision.
+
+    Raises:
+        ValueError: If the orthophoto is not an S3 URI.
+    """
+
+    return _beside(orthophoto, "visual-review")
 
 
 def published_orthophotos(cursor: Any, schema: str) -> list[CatalogMap]:
@@ -142,10 +173,10 @@ def reference_candidates(
     return candidates
 
 
-def read_review(orthophoto: str, client: Any = None) -> dict[str, Any] | None:
-    """Return the review result of a map in S3, or None when it has none."""
+def _read_json(location: str, client: Any) -> dict[str, Any] | None:
+    """Return the JSON object at an S3 URI, or None when the object is missing."""
 
-    bucket, key = parse_s3_uri(quality_review_location(orthophoto))
+    bucket, key = parse_s3_uri(location)
     client = client or s3_client(MEDIA_READ_PROFILE)
     try:
         body = client.get_object(Bucket=bucket, Key=key)["Body"].read()
@@ -153,35 +184,85 @@ def read_review(orthophoto: str, client: Any = None) -> dict[str, Any] | None:
         if is_missing_object_error(error):
             return None
         raise
-    review = json.loads(body)
-    return review if isinstance(review, dict) else None
+    found = json.loads(body)
+    return found if isinstance(found, dict) else None
+
+
+def read_review(orthophoto: str, client: Any = None) -> dict[str, Any] | None:
+    """Return the review result of a map in S3, or None when it has none."""
+
+    return _read_json(quality_review_location(orthophoto), client)
+
+
+def read_visual_review(orthophoto: str, client: Any = None) -> dict[str, Any] | None:
+    """Return our visual review of a map in S3, or None when it has none."""
+
+    return _read_json(visual_review_location(orthophoto), client)
+
+
+def _standing(
+    block: str,
+    found: CatalogMap,
+    review_of: Callable[[str], Mapping[str, Any] | None],
+    visual_of: Callable[[str], Mapping[str, Any] | None],
+) -> tuple[bool, str]:
+    """Return whether a map qualifies as the reference of a block, with its basis or reason.
+
+    The quality review is read only when no visual review decides.
+    """
+
+    visual = visual_of(found.orthophoto)
+    status = (visual or {}).get("status")
+    if status == "rejected":
+        return False, "visual_rejected"
+    if status == "approved":
+        if block in (visual or {}).get("exclude_blocks", ()):
+            return False, "block_excluded"
+        return True, "visual_review"
+    review = review_of(found.orthophoto)
+    if review is None:
+        return False, "unreviewed"
+    if review.get("status") == "flagged":
+        return False, "flagged"
+    if review.get("status") != "clean":
+        return False, "review_error"
+    geometry = (review.get("blocks") or {}).get(block, {}).get("geometry") or {}
+    if geometry.get("status") != "measured" or geometry.get("flagged"):
+        return False, "block_not_measured"
+    return True, "quality_review"
 
 
 def choose_references(
     candidates: Mapping[str, Iterable[CatalogMap]],
     review_of: Callable[[str], Mapping[str, Any] | None],
+    visual_of: Callable[[str], Mapping[str, Any] | None],
 ) -> dict[str, dict[str, Any]]:
-    """Pick the reference of each block: the first candidate that its review did not flag.
+    """Pick the reference of each block: the first candidate that a review qualified.
 
     Args:
         candidates: Possible references of each block, closest in capture date first.
-        review_of: Reads the review result of a map, or None when it has none.
+        review_of: Reads the quality review of a map, or None when it has none.
+        visual_of: Reads our visual review of a map, or None when it has none.
 
     Returns:
-        For each block with a reference, the chosen map and the flagged maps it passed over.
-        A block looks at no more than ``REFERENCE_CANDIDATES_MAX`` candidates.
+        For each block with a candidate: ``map``, the chosen map or None, ``qualified_by``,
+        ``visual_review`` or ``quality_review`` or None, and ``passed_over``, the dataset ID
+        and reason of each candidate before it. A block looks at no more than
+        ``REFERENCE_CANDIDATES_MAX`` candidates.
     """
 
     chosen: dict[str, dict[str, Any]] = {}
     for block, maps in candidates.items():
-        flagged: list[str] = []
+        passed_over: list[dict[str, str]] = []
+        entry: dict[str, Any] = {"map": None, "qualified_by": None, "passed_over": passed_over}
         for found in list(maps)[:REFERENCE_CANDIDATES_MAX]:
-            review = review_of(found.orthophoto)
-            if review is not None and review.get("status") == "flagged":
-                flagged.append(found.dataset_id)
-                continue
-            chosen[block] = {"map": found, "skipped_flagged": flagged}
-            break
+            qualified, basis = _standing(block, found, review_of, visual_of)
+            if qualified:
+                entry.update(map=found, qualified_by=basis)
+                break
+            passed_over.append({"dataset_id": found.dataset_id, "reason": basis})
+        if passed_over or entry["map"] is not None:
+            chosen[block] = entry
     return chosen
 
 
@@ -198,24 +279,34 @@ def find_references(blocks: Sequence[str], reviewed: CatalogMap) -> dict[str, di
     finally:
         store.close()
     client = s3_client(MEDIA_READ_PROFILE)
-    reviews: dict[str, Mapping[str, Any] | None] = {}
+    reviews: dict[tuple[str, str], Mapping[str, Any] | None] = {}
 
-    def review_of(orthophoto: str) -> Mapping[str, Any] | None:
-        if orthophoto not in reviews:
-            reviews[orthophoto] = read_review(orthophoto, client)
-        return reviews[orthophoto]
+    def reader(kind: str) -> Callable[[str], Mapping[str, Any] | None]:
+        """Return a reader of one kind of review that reads each map once."""
 
-    return choose_references(candidates, review_of)
+        read = read_review if kind == "quality" else read_visual_review
+
+        def review_of(orthophoto: str) -> Mapping[str, Any] | None:
+            if (kind, orthophoto) not in reviews:
+                reviews[kind, orthophoto] = read(orthophoto, client)
+            return reviews[kind, orthophoto]
+
+        return review_of
+
+    return choose_references(candidates, reader("quality"), reader("visual"))
 
 
 __all__ = [
     "REFERENCE_CANDIDATES_MAX",
     "REFERENCE_COVER_MIN",
+    "VISUAL_REVIEW_STATUSES",
     "CatalogMap",
     "choose_references",
     "find_references",
     "published_orthophotos",
     "quality_review_location",
     "read_review",
+    "read_visual_review",
     "reference_candidates",
+    "visual_review_location",
 ]
