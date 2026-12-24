@@ -85,7 +85,7 @@ data:
       config:
         job_namespace: ihv-cenic
         service_account_name: map-dagster
-        job_image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:d21b784b65e212a3252a147c49475ebe14d7bb9e1a2acf2490755a6d5b256519
+        job_image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:2bce173871497f4ae04b722e9e1a3bd9be76045134d1a92c04201eef04bfe167
         image_pull_policy: IfNotPresent
         dagster_home: /dagster-home
         instance_config_map: map-dagster-instance-west-v2
@@ -127,10 +127,10 @@ data:
           # Job placement reads the node exclusion list that we publish to this ConfigMap.
           - IHV_NODE_EXCLUSIONS_PATH=/etc/ihv/node-exclusions/cluster-node-exclusions.json.gz
           # The batch tick promotes a clean rerun with auto_promote only when this is true. The
-          # map frontend must leave out superseded STAC items first.
-          - MAP_DIRECT_ODM_AUTO_PROMOTE_ENABLED=false
+          # map frontend leaves out superseded STAC items since December 24 (image 53268292).
+          - MAP_DIRECT_ODM_AUTO_PROMOTE_ENABLED=true
           # The orthophoto review Job of each new COG runs this image, the job_image above.
-          - MAP_ORTHOPHOTO_REVIEW_IMAGE=gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:d21b784b65e212a3252a147c49475ebe14d7bb9e1a2acf2490755a6d5b256519
+          - MAP_ORTHOPHOTO_REVIEW_IMAGE=gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:2bce173871497f4ae04b722e9e1a3bd9be76045134d1a92c04201eef04bfe167
           - PYTHONPATH=/workspace
           - PYTHONUNBUFFERED=1
         volume_mounts:
@@ -439,7 +439,7 @@ spec:
               mountPath: /queue-code
       containers:
         - name: webserver
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:d21b784b65e212a3252a147c49475ebe14d7bb9e1a2acf2490755a6d5b256519
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:2bce173871497f4ae04b722e9e1a3bd9be76045134d1a92c04201eef04bfe167
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -710,7 +710,7 @@ spec:
               mountPath: /queue-code
       containers:
         - name: daemon
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:d21b784b65e212a3252a147c49475ebe14d7bb9e1a2acf2490755a6d5b256519
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:2bce173871497f4ae04b722e9e1a3bd9be76045134d1a92c04201eef04bfe167
           imagePullPolicy: IfNotPresent
           env:
             - name: MAP_CAPTURE_GALLERY_URI
