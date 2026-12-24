@@ -67,6 +67,16 @@ done.
 
 ### Priority
 
+- [WAIT] Roll the new revisions of the StatefulSets `thingsboard-native-kafka` and
+  `thingsboard-timescaledb`, so `KubeStatefulSetUpdateNotRolledOut` clears. Both use
+  `OnDelete`, so a revision waits for a restart. The Kafka revision of December 22 adds the
+  node exclusions and the West preference. All 3 brokers already run on West nodes outside the
+  list. The TimescaleDB revision adds the slot `ihv_walg_archive` to the bootstrap settings,
+  and the running database already has the slot. The operator made the TimescaleDB StatefulSet
+  again at 04:08:44 UTC on December 24. Its Pod of December 20 stayed.
+  [Record](tmp/tasks/dev/health-snapshot-1224/README.md#statefulsets) Wait: our approval of a
+  restart of each broker and of the database, or their next restart.
+
 - [x] Redact the hyphen and camelCase forms of secret key names. `SECRET_NAME` in
       `common/io/redaction.py` matched `ACCESS_KEY`, `API_KEY`, and `PRIVATE_KEY` only with an
       underscore. So `--s3-access-key-id=x`, `--access-key x`, `api-key: x`, and
