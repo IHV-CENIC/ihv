@@ -2,6 +2,10 @@
 
 ## 2026-12-24
 
+- The Splat scene configs now run `colmap-runner-caspar@sha256:1d3c70e0…`, which API pipeline
+  99939 built from `4ad19fee6`. The GPU mapper keeps its exit status when bash reaps its
+  process substitution. The pin also ships pyyaml 6.0.5 from `308d4e7a9`. No scene run used the
+  image yet. [Rollout](tmp/tasks/splat/colmap-rollout-1224/README.md)
 - The GPU COLMAP mapper of `splat/images/colmap-runner/colmap_reconstruction_helpers.sh` keeps
   its exit status under load. Bash 5.2 can reap the process substitution that feeds the reader
   before `wait` asks for it, and `wait` then returns 255, as in pipeline 99930. The
