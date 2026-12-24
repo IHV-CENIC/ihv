@@ -1210,12 +1210,15 @@ done.
         [Record](tmp/tasks/dev/pipeline-mcp-1224/README.md)
 
 - [x] Make versions of our project skills for any project on NRP, so that other projects reuse
-      them and keep only their own values. Done: joe-skills `skills/nrp/` holds `nrp-run-job`,
-      `nrp-s3-read`, `nrp-alert-audit`, and `nrp-rollout`. They carry the Kubernetes and NRP
-      layers as text, need no particular tool, and give the exact commands that avoid common
-      mistakes. Decision record 0005 in joe-skills gives the layers.
-  - [x] Keep our tools and their modules in IHV. We dropped the shared package `nrp-kit`: the
-        skills need no code, and a second copy of our modules would drift from ours.
+      them and keep only their own values. Done: joe-skills `skills/nrp/` holds `nrp-setup`,
+      `nrp-run-job`, `nrp-s3-read`, `nrp-alert-audit`, and `nrp-rollout`. They carry the
+      Kubernetes and NRP layers as text, need no particular tool, and give the exact commands
+      that avoid common mistakes. `nrp-run-job` also bundles a standalone Job follower. On
+      December 24 it saved the same evidence as `k8s.jobs.follow_job`, byte for byte, on two
+      CronJob runs. Decision record 0005 in joe-skills gives the layers.
+  - [x] Keep our tools and their modules in IHV. We dropped the shared package `nrp-kit`,
+        because the skills need no code. Our tools are our variants, and each skill checks a
+        variant against its outcomes.
 
 ### Maintenance
 
