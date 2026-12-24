@@ -1299,7 +1299,10 @@ done.
   UTC found 2 failed Jobs. A West S3 version list timed out for one West alert-audit backup,
   and a planned database restart failed one Label Studio WAL-G check. Later runs of both
   passed. The failed-Job archive kept a full bundle of each, after their Pods were gone.
-  [Check](tmp/tasks/dev/data-protection-check-1223/README.md) Wait: the December 24 run.
+  [Check](tmp/tasks/dev/data-protection-check-1223/README.md) The December 24 check at 17:25
+  UTC found 1 failed Job. One central alert-audit backup lost cluster DNS on
+  `starlightdtn108.scidmz.northwestern.edu`, and its next two runs passed.
+  [Check](tmp/tasks/dev/data-protection-check-1224/README.md) Wait: the December 25 run.
 
 - [x] Deploy the bisync log change to the Mac Studio. From 12:15 to about 13:38 UTC on December
       20 one `IHV-UPLOAD` bisync run held the media-tree lock and changed no file. Media
