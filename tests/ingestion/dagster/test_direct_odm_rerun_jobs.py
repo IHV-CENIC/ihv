@@ -60,10 +60,10 @@ def test_the_instance_admits_one_manifest_run_at_a_time() -> None:
     assert not TagConcurrencyLimitsCounter(limits, []).is_blocked(rerun)
 
 
-def test_auto_promotion_is_off_in_the_run_pods() -> None:
-    """The batch tick does not promote until we turn the setting on."""
+def test_auto_promotion_is_on_in_the_run_pods() -> None:
+    """The batch tick promotes clean reruns, since the frontend hides superseded items."""
     env_vars = dagster_instance_config()["run_launcher"]["config"]["env_vars"]
-    assert f"{rerun_promotion.AUTO_PROMOTE_ENV}=false" in env_vars
+    assert f"{rerun_promotion.AUTO_PROMOTE_ENV}=true" in env_vars
 
 
 def _rerun_config(tmp_path: Path, manifest: Path, requests: list[dict[str, Any]]) -> dict:
