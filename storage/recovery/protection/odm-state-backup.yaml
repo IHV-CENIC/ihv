@@ -49,7 +49,7 @@ spec:
                           - us-west
           containers:
             - name: backup
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:64c15abd184fdb539e4670d9aa278bd81d408e49532d46de6c77ca2adc2220af
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:1f47b77059b39bd88423d4613dcb6fb6b0bb70e1afacd7918a9b2026b0a43bc0
               securityContext:
                 runAsUser: 0
                 runAsGroup: 0
@@ -138,7 +138,7 @@ spec:
                           - pacific
           containers:
             - name: backup
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:64c15abd184fdb539e4670d9aa278bd81d408e49532d46de6c77ca2adc2220af
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:1f47b77059b39bd88423d4613dcb6fb6b0bb70e1afacd7918a9b2026b0a43bc0
               securityContext:
                 runAsUser: 0
                 runAsGroup: 0
@@ -230,7 +230,7 @@ spec:
                           - us-east
           containers:
             - name: backup
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:64c15abd184fdb539e4670d9aa278bd81d408e49532d46de6c77ca2adc2220af
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:1f47b77059b39bd88423d4613dcb6fb6b0bb70e1afacd7918a9b2026b0a43bc0
               securityContext:
                 runAsUser: 0
                 runAsGroup: 0
