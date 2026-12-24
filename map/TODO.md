@@ -812,10 +812,12 @@ done.
   December 23 at 23:20 PT we chose to rerun and replace all 14 held oblique maps through the
   production batch, each with the heading correction. `rerun_batch add --allow-oblique` admits
   an oblique set, and the pose recipe of an oblique set measures its offset on a first
-  triangulation pass. `--heading-offset` sets the offset of a set that stops for review. 13 of
-  the 14 sets had a completed entry on December 12. H4 2025-12-16 `_007` failed, so its rerun
-  needs `--metadata-report`. Next: land the change, roll the Dagster image out, launch the 14
-  reruns through `map_direct_odm_rerun_job` with `auto_promote`, then review each held one.
+  triangulation pass. `--heading-offset` sets the offset of a set that stops for review. A
+  rerun reads its set from the current sorted folder and the metadata report, so entries with
+  the old `IHV_UPLOAD/_sorted_data/` prefix work. The first launch on December 24 refused all
+  requests on those old prefixes, and c00cf6bf3 fixes it. Next: launch the 14 reruns again
+  through `map_direct_odm_rerun_job` with `auto_promote`, then review each held one.
+  [Reruns](../tmp/tasks/map/reruns-1224/)
   [Catalog survey](../tmp/tasks/map/catalog-heading-survey-1221/README.md),
   [trials](../tmp/tasks/map/catalog-pose-trial-1221/README.md),
   [holds](../tmp/tasks/map/catalog-quality-1222/README.md#holds-on-the-oblique-maps)
