@@ -1019,9 +1019,16 @@ done.
         manifest and follows it, and `apply_committed apply` followed by `follow_job --job`
         keeps the name of the manifest and its other objects.
         [Record](tmp/tasks/k8s/apply-committed-1223/README.md)
-  - [ ] Rollouts: add the staged order and the first-run watch of an image rollout, on
+  - [x] Rollouts: add the staged order and the first-run watch of an image rollout, on
         `follow_job.py`. Since December 23, `k8s/images/apply_image_pin.py` applies the pins.
-        Together they replace 10 rollout kits.
+        Together they replace 10 rollout kits. `apply_image_pin --only NAMESPACE/NAME` applies
+        one stage, and `--applied FILE` lists each applied object with its time.
+        `k8s/jobs/watch_first_runs.py` follows the first scheduled run of each CronJob in that
+        file, in one loop. [Record](tmp/tasks/k8s/first-run-watch-1223/README.md)
+  - [ ] Rollouts: end a first-run watch at its first read when the job template of the CronJob
+        names the new image in no container. Today such a watch ends as `running` at the
+        timeout.
+        [Record](tmp/tasks/k8s/first-run-watch-1223/README.md#review-of-december-23-second-round)
   - [ ] Rollouts: add `dev/tools/pipeline.py` to wait for a pipeline, trace a failed job, and
         print the image digests. It replaces 17 pipeline watchers.
   - [ ] Rollouts: add `k8s/images/verify_image.py`. It replaces 96 new-image smoke Jobs.

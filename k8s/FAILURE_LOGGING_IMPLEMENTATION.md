@@ -266,6 +266,22 @@ Failure-log wrappers map the `s3-credentials` Secret's `S3_ENDPOINT_URL` key dir
    Jobs and templates are skipped. `--repo ../mcp` does the same for the MCP repository. The
    sorter CronJob comes from a template, so set its image with `kubectl set image`.
 
+   To stage the rollout, apply one CronJob first and watch its first scheduled run of the new
+   image. Then apply the rest. Pick a CronJob that runs within the 48-hour timeout of the
+   watch:
+
+   ```bash
+   python3 -m k8s.images.apply_image_pin "$FAILURE_RUNTIME_IMAGE" --apply \
+     --only ihv-cenic/NAME --applied stage-1.json &&
+     caffeinate -i python3 -m k8s.jobs.watch_first_runs --applied stage-1.json --out stage-1 &&
+     python3 -m k8s.images.apply_image_pin "$FAILURE_RUNTIME_IMAGE" --apply \
+       --applied stage-2.json
+   ```
+
+   `--only` skips each other object as `later`. The watch skips a run whose Pod template does
+   not name the new image. It saves the logs and events of each first run. It exits 0 only when
+   a run succeeded and none failed, so a failed first stage stops the chain.
+
    This init container copies the package to an `emptyDir` volume before other init containers
    and application containers start. Application mounts stay read-only. To migrate an existing
    source volume, remove its `configMap` field when we set `emptyDir`. The sorter patch

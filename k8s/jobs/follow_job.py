@@ -531,6 +531,9 @@ class RunWatch:
         owner: UID of the CronJob, from its first read.
         rejected: Names of Jobs that are not a run since ``since``.
         errors: Reads that failed, in order.
+        suspended: Whether the last read found the CronJob suspended.
+        schedule: Cron schedule of the CronJob, from the last read.
+        failing_since: Clock time of the first failed read of the CronJob in a row.
     """
 
     namespace: str
@@ -539,6 +542,27 @@ class RunWatch:
     owner: str | None = None
     rejected: set[str] = field(default_factory=set)
     errors: list[str] = field(default_factory=list)
+    suspended: bool = False
+    schedule: str = ""
+    failing_since: float | None = None
+
+    def poll(self, now: float) -> dict[str, Any] | Outcome | None:
+        """Read the CronJob once. Return its run, the outcome that ends the wait, or ``None``.
+
+        The outcome is ``gone`` without the CronJob, and ``unread`` when the reads give up.
+        ``None`` means no run yet, or a failed read that a later read can fix.
+        """
+
+        try:
+            run = self.find()
+        except LookupError:
+            return "gone"
+        except READ_ERRORS as error:
+            self.errors.append(f"read of the CronJob: {error}")
+            self.failing_since = now if self.failing_since is None else self.failing_since
+            return "unread" if gives_up(error, self.failing_since, now) else None
+        self.failing_since = None
+        return run
 
     def find(self) -> dict[str, Any] | None:
         """Read the CronJob, and return the earliest Job of a run since ``since``, if any.
@@ -551,7 +575,9 @@ class RunWatch:
         uid = uid_of(live)
         if live is None or uid is None or (self.owner is not None and uid != self.owner):
             raise LookupError(self.cronjob)
-        if self.owner is None and live.get("spec", {}).get("suspend"):
+        self.suspended = bool(live.get("spec", {}).get("suspend"))
+        self.schedule = str(live.get("spec", {}).get("schedule") or "")
+        if self.owner is None and self.suspended:
             print(f"CronJob {self.cronjob} is suspended, so no scheduled run starts.")
         self.owner = uid
         status = live.get("status") or {}
@@ -594,22 +620,10 @@ def wait_for_run(
     ``running`` when no run starts before ``deadline``.
     """
 
-    failing_since: float | None = None
     while True:
-        now = clock()
-        try:
-            run = watch.find()
-        except LookupError:
-            return "gone"
-        except READ_ERRORS as error:
-            watch.errors.append(f"read of the CronJob: {error}")
-            failing_since = now if failing_since is None else failing_since
-            if gives_up(error, failing_since, now):
-                return "unread"
-        else:
-            failing_since = None
-            if run is not None:
-                return run
+        found = watch.poll(clock())
+        if found is not None:
+            return found
         if clock() >= deadline:
             return "running"
         sleep(poll_seconds)

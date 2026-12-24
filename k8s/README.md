@@ -145,6 +145,20 @@ outside this directory.
   names the S3 bundle folder that the failed-Job archive writes below `_logs/job/`, in the two
   namespaces that the archive reads.
 
+- `watch_first_runs.py`: follows the first scheduled run of the new image for each CronJob
+  after a rollout, in one loop. Run
+  `python -m k8s.jobs.watch_first_runs --applied FILE --out FOLDER` in the background, under
+  `caffeinate -i` on a Mac. `python -m k8s.images.apply_image_pin REF --apply --applied FILE`
+  writes FILE, with the image and the time of each apply. A run counts when its Job was made at
+  most 5 seconds before that time and its Pod template names the image. Each run gets the
+  evidence of `follow_job.py` in `FOLDER/<namespace>/<cronjob>/`, and `FOLDER/summary.json`
+  gives each outcome. A suspended CronJob without a run since the apply ends as `suspended`.
+  `--timeout` (default: 48 hours) ends each open watch as `running`. The exit status is 0 only
+  when a run succeeded and none failed. A staged rollout has three steps. Apply the first stage
+  with `apply_image_pin --only NAMESPACE/NAME`. Watch it. Apply the rest only when the watch
+  exits 0. Pick a first stage that runs within `--timeout`.
+  `--cronjob NAMESPACE/NAME --since TIME [--image REF]` watches without a FILE.
+
 - `derived_job.py`: makes a one-off Job from a committed `CronJob`, `Job`, or `Deployment`, for
   a drill or a health probe. Run
   `python -m k8s.jobs.derived_job render|run --manifest PATH --kind KIND --name NAME --job-name JOB --out FOLDER`.

@@ -2,6 +2,16 @@
 
 ## 2026-12-23
 
+- A staged image rollout now has two tools. `apply_image_pin --only NAMESPACE/NAME` applies one
+  stage and skips each other object as `later`. An `--only` object that the pin does not name
+  holds the run. `--applied FILE` lists each applied object with the new image and the UTC time
+  before its apply. `python -m k8s.jobs.watch_first_runs --applied FILE --out FOLDER` follows
+  the first scheduled run of the new image for each CronJob in FILE, in one loop. It skips a
+  run whose Pod template has another image, and saves the evidence of `follow_job` for each
+  run. It exits 0 only when a run succeeded and none failed. A suspended CronJob without a run
+  since the apply ends as `suspended`. Before, each rollout had its own kit of watch scripts in
+  `tmp/`. [Record](tmp/tasks/k8s/first-run-watch-1223/README.md)
+
 - `python -m k8s.dev.apply_committed apply PATH...` applies each manifest as `HEAD` holds it,
   and `show PATH` prints the committed file. Both warn when the working file differs. Before,
   three scripts applied working files, so the uncommitted edit of another session could go live

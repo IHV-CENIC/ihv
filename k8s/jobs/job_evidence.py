@@ -98,6 +98,15 @@ def dns_label(text: str) -> str:
     return text
 
 
+def object_option(text: str) -> tuple[str, str]:
+    """Return the namespace and the name of a ``NAMESPACE/NAME`` option, each a DNS label."""
+
+    namespace, slash, name = text.partition("/")
+    if not slash:
+        raise argparse.ArgumentTypeError(f"give NAMESPACE/NAME, not {text}")
+    return dns_label(namespace), dns_label(name)
+
+
 def new_folder(text: str) -> Path:
     """Return an evidence folder that is new or empty, so two runs never mix files."""
 

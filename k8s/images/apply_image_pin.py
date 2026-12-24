@@ -3,7 +3,7 @@
 Usage::
 
     python3 -m k8s.images.apply_image_pin NEW_REFERENCE [--commit REV] [--repo DIR]
-        [--allow REGEX ...] [--apply] [PATH ...]
+        [--allow REGEX ...] [--only NAMESPACE/NAME ...] [--apply [--applied FILE]] [PATH ...]
 
 Run it after ``python3 -m dev.tools.image_pins update`` is committed. The command reads each
 manifest from the commit with ``git show``, never from the working tree. Without paths, it
@@ -19,6 +19,14 @@ A Job or a Pod runs once, so it takes the pin at its next submission and is skip
 document with a ``__PLACEHOLDER__`` name or without a namespace is a template, and is skipped.
 A StatefulSet or a DaemonSet is held without a diff, because its restart needs our approval.
 The exit status is 1 when an object is held or an apply fails.
+
+A staged rollout gives the objects of its first stage with ``--only``. Each other CronJob,
+Deployment, StatefulSet, or DaemonSet is skipped as ``later``. An ``--only`` object that the
+pin does not name is ``MISSING`` and counts as held.
+
+``--applied FILE`` writes a JSON list for ``python3 -m k8s.jobs.watch_first_runs``. Each row
+names an object that the command applied, the new image, and the UTC time before the apply.
+FILE must be new. The command writes it also when it stops early, so no apply time is lost.
 """
 
 from __future__ import annotations
@@ -26,6 +34,9 @@ from __future__ import annotations
 import argparse
 from collections.abc import Sequence
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
+import json
+from pathlib import Path
 import re
 import sys
 from typing import Any
@@ -33,6 +44,7 @@ from typing import Any
 import yaml
 
 from k8s.dev.apply_committed import NotCommitted, Runner, run_command, show
+from k8s.jobs.job_evidence import object_option
 
 ROLLING_KINDS = frozenset({"CronJob", "Deployment"})
 STATEFUL_KINDS = frozenset({"StatefulSet", "DaemonSet"})
@@ -57,6 +69,7 @@ class _Tally:
     skipped: int = 0
     failed: int = 0
     lines: list[str] = field(default_factory=list)
+    applied_objects: list[dict[str, str]] = field(default_factory=list)
 
     def summary(self) -> str:
         """Return the count line printed last."""
@@ -137,6 +150,7 @@ def _documents(run: Runner, repo: str, commit: str, path: str) -> list[Any]:
 def _apply_document(
     doc: dict[str, Any],
     label: str,
+    path: str,
     *,
     run: Runner,
     reference: str,
@@ -144,7 +158,11 @@ def _apply_document(
     apply: bool,
     tally: _Tally,
 ) -> None:
-    """Diff one rolling object, and apply it when its diff shows only allowed lines."""
+    """Diff one rolling object, and apply it when its diff shows only allowed lines.
+
+    Each applied object goes to ``tally.applied_objects``, with the new image and the time
+    before its apply.
+    """
 
     body = yaml.safe_dump(doc)
     diff = run(["kubectl", "diff", "-f", "-"], body)
@@ -168,11 +186,23 @@ def _apply_document(
         tally.ready += 1
         tally.lines.append(f"READY {label}")
         return
+    applied_at = datetime.now(UTC).isoformat(timespec="seconds")
     result = run(["kubectl", "apply", "-f", "-"], body)
     output = (result.stdout or result.stderr).strip()[:_ERROR_CHARACTERS]
     if result.returncode == 0:
         tally.applied += 1
         tally.lines.append(f"APPLIED {label}: {output}")
+        metadata = doc["metadata"]
+        tally.applied_objects.append(
+            {
+                "kind": str(doc["kind"]),
+                "namespace": str(metadata["namespace"]),
+                "name": str(metadata["name"]),
+                "path": path,
+                "image": reference,
+                "applied_at": applied_at,
+            }
+        )
     else:
         tally.failed += 1
         tally.lines.append(f"APPLY FAILED {label}: {output}")
@@ -193,10 +223,26 @@ def _parse_args(argv: Sequence[str]) -> argparse.Namespace:
         type=re.compile,
         help="Regular expression of a changed line that does not hold an object.",
     )
+    parser.add_argument(
+        "--only",
+        action="append",
+        default=[],
+        type=object_option,
+        help="NAMESPACE/NAME of an object of this stage. Each other object waits.",
+    )
     parser.add_argument("--apply", action="store_true", help="Apply each ready object.")
+    parser.add_argument(
+        "--applied", type=Path, help="New JSON file of the applied objects, with --apply."
+    )
     args = parser.parse_args(list(argv))
     if not _DIGEST_REFERENCE.fullmatch(args.reference):
         parser.error("the reference needs a full sha256 digest, such as NAME@sha256:<64 hex>")
+    if args.applied is not None and not args.apply:
+        parser.error("--applied needs --apply.")
+    if args.applied is not None and args.applied.exists():
+        parser.error(f"--applied {args.applied} exists. Give a new file.")
+    if args.applied is not None and not args.applied.parent.is_dir():
+        parser.error(f"--applied {args.applied}: its folder does not exist.")
     return args
 
 
@@ -215,6 +261,47 @@ def main(argv: Sequence[str] | None = None, *, run: Runner = run_command) -> int
     reference: str = args.reference
     paths = args.paths or _paths(run, args.repo, args.commit, reference)
     tally = _Tally()
+    staged: set[tuple[str, str]] = set(args.only)
+    found: set[tuple[str, str]] = set()
+    stopped = True
+    try:
+        found = _apply_paths(args, paths, staged, tally, run=run)
+        stopped = False
+    finally:
+        # An early stop, such as a failed git show, keeps the record of each earlier apply.
+        if args.applied is not None:
+            args.applied.write_text(json.dumps(tally.applied_objects, indent=1) + "\n")
+        if stopped:
+            for line in [*tally.lines, f"Stopped early: {tally.summary()}"]:
+                print(line)
+    for namespace, name in sorted(staged - found):
+        tally.held += 1
+        tally.lines.append(f"MISSING {namespace}/{name}: the pin names no such object")
+    if args.applied is not None:
+        tally.lines.append(f"Applied objects: {args.applied}")
+    for line in [*tally.lines, tally.summary()]:
+        print(line)
+    return 1 if tally.held or tally.failed else 0
+
+
+def _apply_paths(
+    args: argparse.Namespace,
+    paths: Sequence[str],
+    staged: set[tuple[str, str]],
+    tally: _Tally,
+    *,
+    run: Runner,
+) -> set[tuple[str, str]]:
+    """Sort each document of the paths that names the reference, and apply the ready ones.
+
+    With ``staged``, each other rolling or stateful object waits as ``later``.
+
+    Returns:
+        Each staged object that the paths hold.
+    """
+
+    reference: str = args.reference
+    found: set[tuple[str, str]] = set()
     for path in paths:
         for doc in _documents(run, args.repo, args.commit, path):
             if not isinstance(doc, dict) or reference not in yaml.safe_dump(doc):
@@ -224,6 +311,13 @@ def main(argv: Sequence[str] | None = None, *, run: Runner = run_command) -> int
             name = str(metadata.get("name", ""))
             namespace = metadata.get("namespace")
             label = f"{path}: {kind} {namespace}/{name}"
+            if staged and kind in ROLLING_KINDS | STATEFUL_KINDS:
+                key = (str(namespace), name)
+                if key not in staged:
+                    tally.skipped += 1
+                    tally.lines.append(f"SKIP later {label}")
+                    continue
+                found.add(key)
             if kind in ONE_OFF_KINDS:
                 tally.skipped += 1
                 tally.lines.append(f"SKIP one-off {label}")
@@ -237,6 +331,7 @@ def main(argv: Sequence[str] | None = None, *, run: Runner = run_command) -> int
                 _apply_document(
                     doc,
                     label,
+                    path,
                     run=run,
                     reference=reference,
                     allowed=args.allow,
@@ -246,9 +341,7 @@ def main(argv: Sequence[str] | None = None, *, run: Runner = run_command) -> int
             else:
                 tally.skipped += 1
                 tally.lines.append(f"SKIP kind {label}")
-    for line in [*tally.lines, tally.summary()]:
-        print(line)
-    return 1 if tally.held or tally.failed else 0
+    return found
 
 
 if __name__ == "__main__":

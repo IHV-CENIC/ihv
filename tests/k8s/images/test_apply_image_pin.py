@@ -7,6 +7,9 @@ answers each diff with the text that the test sets for that object name.
 from __future__ import annotations
 
 from collections.abc import Sequence
+from datetime import UTC, datetime
+import json
+from pathlib import Path
 import subprocess
 
 import pytest
@@ -245,3 +248,189 @@ def test_a_failed_git_show_names_the_reason() -> None:
 
     with pytest.raises(SystemExit, match="does not exist in 'abc123'"):
         apply_image_pin.main([NEW, "--commit", "abc123", "a.yaml"], run=fail_show)
+
+
+def test_only_applies_the_stage_and_skips_the_rest_as_later(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Apply the --only objects, skip each other rolling or stateful object without a diff."""
+
+    docs = [
+        _workload("one"),
+        _workload("two"),
+        _workload("web", kind="Deployment"),
+        _workload("db", kind="StatefulSet"),
+        _workload("once", kind="Job"),
+    ]
+    runner = Runner({"a.yaml": docs}, {})
+
+    assert _main(runner, "--apply", "--only", "ihv-cenic/two") == 0
+
+    assert runner.applied == ["two"]
+    assert [c for c in runner.calls if c[:2] == ["kubectl", "diff"]] == [
+        ["kubectl", "diff", "-f", "-"]
+    ]
+    out = capsys.readouterr().out
+    assert "SKIP later a.yaml: CronJob ihv-cenic/one" in out
+    assert "SKIP later a.yaml: Deployment ihv-cenic/web" in out
+    assert "SKIP later a.yaml: StatefulSet ihv-cenic/db" in out
+    assert "SKIP one-off a.yaml: Job ihv-cenic/once" in out
+    assert out.rstrip().endswith("1 applied, 0 ready, 0 same, 0 held, 4 skipped")
+
+
+def test_only_still_holds_a_staged_stateful_object(capsys: pytest.CaptureFixture[str]) -> None:
+    """A StatefulSet in the stage needs our approval, as without --only."""
+
+    runner = Runner({"a.yaml": [_workload("db", kind="StatefulSet")]}, {})
+
+    assert _main(runner, "--apply", "--only", "ihv-cenic/db") == 1
+    assert "HOLD stateful a.yaml: StatefulSet ihv-cenic/db" in capsys.readouterr().out
+
+
+def test_an_only_object_that_the_pin_does_not_name_is_missing(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """A wrong --only entry holds the run, so a typo does not pass as an empty stage."""
+
+    runner = Runner({"a.yaml": [_workload("one")]}, {})
+
+    assert _main(runner, "--apply", "--only", "ihv-cenic/one", "--only", "other/one") == 1
+
+    assert runner.applied == ["one"]
+    out = capsys.readouterr().out
+    assert "MISSING other/one: the pin names no such object" in out
+    assert out.rstrip().endswith("1 applied, 0 ready, 0 same, 1 held, 0 skipped")
+
+
+@pytest.mark.parametrize("text", ["one", "/one", "ihv-cenic/", "a/b/c", "ihv-cenic/Bad"])
+def test_an_only_option_without_one_namespace_and_name_is_refused(text: str) -> None:
+    """Accept --only as NAMESPACE/NAME, each a DNS label, as a Kubernetes name is."""
+
+    with pytest.raises(SystemExit) as exit_info:
+        _main(Runner({}, {}), "--only", text)
+    assert exit_info.value.code == 2
+
+
+def test_applied_lists_each_applied_object_with_the_time_before_its_apply(
+    tmp_path: Path,
+) -> None:
+    """Write applied objects only: not a held, same, or failed one."""
+
+    docs = [_workload("one"), _workload("web", kind="Deployment"), _workload("same")]
+    runner = Runner({"a.yaml": docs[:2], "b.yaml": docs[2:]}, {"same": (0, "")})
+    applied = tmp_path / "stage-1.json"
+    before = datetime.now(UTC).replace(microsecond=0)
+
+    assert _main(runner, "--apply", "--applied", str(applied)) == 0
+
+    after = datetime.now(UTC)
+    rows = json.loads(applied.read_text())
+    assert [(r["kind"], r["namespace"], r["name"], r["path"]) for r in rows] == [
+        ("CronJob", "ihv-cenic", "one", "a.yaml"),
+        ("Deployment", "ihv-cenic", "web", "a.yaml"),
+    ]
+    for row in rows:
+        assert before <= datetime.fromisoformat(row["applied_at"]) <= after
+        assert row["image"] == NEW
+
+
+def test_applied_takes_the_time_before_the_apply(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A run that the apply starts must not be older than the recorded apply time."""
+
+    class Ticks:
+        """A clock that moves one second at each read."""
+
+        reads = 0
+
+        @classmethod
+        def now(cls, tz: object = None) -> datetime:
+            """Return the next second."""
+
+            cls.reads += 1
+            return datetime(2026, 12, 23, 10, 0, cls.reads, tzinfo=UTC)
+
+    monkeypatch.setattr(apply_image_pin, "datetime", Ticks)
+    runner = Runner({"a.yaml": [_workload("one")]}, {})
+    seen: list[datetime] = []
+
+    def record(args: Sequence[str], stdin: str | None = None) -> subprocess.CompletedProcess:
+        """Note the time of the kubectl apply, then answer as the runner does."""
+
+        if list(args[:2]) == ["kubectl", "apply"]:
+            seen.append(Ticks.now())
+        return runner(args, stdin)
+
+    applied = tmp_path / "stage.json"
+    assert apply_image_pin.main([NEW, "--apply", "--applied", str(applied)], run=record) == 0
+
+    (row,) = json.loads(applied.read_text())
+    assert datetime.fromisoformat(row["applied_at"]) < seen[0]
+
+
+def test_applied_is_empty_after_a_failed_apply(tmp_path: Path) -> None:
+    """A refused apply is not in the file, so the watch does not wait for its run."""
+
+    runner = Runner({"a.yaml": [_workload("one")]}, {})
+    runner.apply_code = 1
+    applied = tmp_path / "stage.json"
+
+    assert _main(runner, "--apply", "--applied", str(applied)) == 1
+    assert json.loads(applied.read_text()) == []
+
+
+def test_applied_needs_apply_and_a_new_file(tmp_path: Path) -> None:
+    """Refuse --applied without --apply, and refuse a file that holds an earlier stage."""
+
+    with pytest.raises(SystemExit) as exit_info:
+        _main(Runner({}, {}), "--applied", str(tmp_path / "new.json"))
+    assert exit_info.value.code == 2
+
+    old = tmp_path / "old.json"
+    old.write_text("[]\n")
+    with pytest.raises(SystemExit) as exit_info:
+        _main(Runner({}, {}), "--apply", "--applied", str(old))
+    assert exit_info.value.code == 2
+    assert old.read_text() == "[]\n"
+
+
+def test_an_early_stop_keeps_the_record_of_each_earlier_apply(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A failed git show after an apply still writes the file, and prints the apply."""
+
+    runner = Runner({"a.yaml": [_workload("one")], "b.yaml": [_workload("two")]}, {})
+
+    def fail_second_show(
+        args: Sequence[str], stdin: str | None = None
+    ) -> subprocess.CompletedProcess:
+        """Fail the git show of b.yaml, and answer the other calls as the runner does."""
+
+        if args[0] == "git" and "show" in args and args[-1].endswith(":b.yaml"):
+            return _done(list(args), 128, "", "fatal: bad object")
+        return runner(args, stdin)
+
+    applied = tmp_path / "stage.json"
+    with pytest.raises(SystemExit):
+        apply_image_pin.main(
+            [NEW, "--apply", "--applied", str(applied), "a.yaml", "b.yaml"],
+            run=fail_second_show,
+        )
+
+    assert [row["name"] for row in json.loads(applied.read_text())] == ["one"]
+    out = capsys.readouterr().out
+    assert "APPLIED a.yaml: CronJob ihv-cenic/one" in out
+    assert "Stopped early: 1 applied, 0 ready, 0 same, 0 held, 0 skipped" in out
+
+
+def test_applied_needs_an_existing_folder(tmp_path: Path) -> None:
+    """Refuse a file in a missing folder before any apply, so no apply time is lost later."""
+
+    runner = Runner({"a.yaml": [_workload("one")]}, {})
+
+    with pytest.raises(SystemExit) as exit_info:
+        _main(runner, "--apply", "--applied", str(tmp_path / "missing" / "stage.json"))
+
+    assert exit_info.value.code == 2
+    assert runner.applied == []

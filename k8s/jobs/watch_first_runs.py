@@ -1,0 +1,320 @@
+"""Follow the first scheduled run of each CronJob after a rollout, and save its evidence.
+
+Run it in the background from the repository root::
+
+    python -m k8s.jobs.watch_first_runs --applied FILE --out FOLDER [--timeout S] [--poll S]
+    python -m k8s.jobs.watch_first_runs --cronjob NS/NAME [...] --since TIME [--image REF]
+        --out FOLDER
+
+``python -m k8s.images.apply_image_pin REF --apply --applied FILE`` writes FILE. It lists each
+object that the command applied, with the new image and the time of its apply. For each
+CronJob there, the watch waits for the first scheduled run of the new image. It takes the
+earliest Job that the CronJob made at or after the apply time. It skips a Job whose Pod
+template does not name the image. With an image, the watch starts ``SKEW_SECONDS`` before
+the apply time, so a small clock skew cannot hide a run. A manual run does not count. The
+watch then follows the run to its end, as ``follow_job --cronjob`` does.
+
+One loop reads each CronJob in turn, so one process watches all of them. A suspended CronJob
+starts no run, so without a run since the apply its watch ends as ``suspended``. A
+Deployment or a StatefulSet in FILE is not watched: check it with ``kubectl rollout status``.
+The clock of the watch stops while a Mac sleeps, so run the watch under ``caffeinate -i``
+there. Pick a first stage whose CronJobs run within ``--timeout``.
+
+The evidence of each run goes to ``FOLDER/<namespace>/<cronjob>/``, in the layout of
+``k8s/jobs/job_evidence.py``, with its own ``summary.json``. ``FOLDER/summary.json`` gives
+the outcome, the schedule, and the skipped Jobs of each CronJob. An outcome is one of these:
+
+- ``succeeded`` or ``failed``: the run ended so.
+- ``running``: no run started, or the run still runs, at ``--timeout``.
+- ``gone``: the CronJob does not exist, or the Job of its run was made again.
+- ``unread``: the watch cannot read the CronJob.
+- ``suspended``: the CronJob is suspended, and no run started since the apply.
+
+The exit status is the highest status of the outcomes, in the classes of ``follow_job``:
+
+- 0: each run succeeded, or its CronJob is suspended.
+- 1: a run did not start or end, or no run succeeded.
+- 2: a run failed, or a usage error.
+- 3: a CronJob does not exist.
+- 4: the watch cannot read a CronJob.
+
+So a watch without one succeeded run never gives 0. The ``--out`` folder must be new or
+empty. A staged rollout applies one stage, watches its first runs, and then applies the
+rest::
+
+    python -m k8s.images.apply_image_pin REF --apply --only NS/NAME --applied stage-1.json &&
+      python -m k8s.jobs.watch_first_runs --applied stage-1.json --out stage-1 &&
+      python -m k8s.images.apply_image_pin REF --apply --applied stage-2.json
+"""
+
+from __future__ import annotations
+
+import argparse
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+import json
+from pathlib import Path
+import sys
+import time
+from typing import Any, Literal
+
+from k8s.jobs.follow_job import (
+    EXIT_STATUS,
+    SKEW_SECONDS,
+    Follower,
+    Outcome,
+    RunWatch,
+    since_option,
+    uid_of,
+)
+from k8s.jobs.job_evidence import Evidence, dns_label, new_folder, object_option
+
+WatchOutcome = Outcome | Literal["suspended"]
+WATCH_STATUS: dict[WatchOutcome, int] = {
+    outcome: status for outcome, status in EXIT_STATUS.items()
+}
+WATCH_STATUS["suspended"] = 0
+
+
+def images_of(job: Mapping[str, Any]) -> list[str]:
+    """Return the image of each container and init container of the Pod template of a Job."""
+
+    spec = job.get("spec", {}).get("template", {}).get("spec", {})
+    rows = [*(spec.get("initContainers") or []), *(spec.get("containers") or [])]
+    return [str(row.get("image", "")) for row in rows]
+
+
+@dataclass
+class CronJobWatch:
+    """The watch of one CronJob: the wait for its first run, then the follow of that run.
+
+    Attributes:
+        run_watch: The wait for the first scheduled run since the apply.
+        evidence: Evidence folder of the run.
+        image: Image reference that the run must name, else ``None``.
+        follower: Follow of the run, after it starts.
+        outcome: Outcome of the watch, after it ends.
+    """
+
+    run_watch: RunWatch
+    evidence: Evidence
+    image: str | None = None
+    follower: Follower | None = None
+    outcome: WatchOutcome | None = None
+
+    def step(self, *, log_every: float, clock: Callable[[], float]) -> None:
+        """Read the CronJob until its run starts, and then poll the run once."""
+
+        if self.follower is None:
+            found = self.run_watch.poll(clock())
+            if isinstance(found, str):
+                self.outcome = found
+                return
+            if found is None:
+                if self.run_watch.suspended:
+                    self.outcome = "suspended"
+                return
+            name = str(found["metadata"]["name"])
+            if self.image is not None and self.image not in images_of(found):
+                self.run_watch.rejected.add(name)
+                print(f"{self.label}: Job {name} does not run the new image. We wait on.")
+                return
+            self.follower = Follower(
+                namespace=self.run_watch.namespace,
+                name=name,
+                evidence=self.evidence,
+                log_every=log_every,
+                clock=clock,
+                uid=uid_of(found),
+            )
+        outcome = self.follower.poll()
+        if outcome != "running":
+            self.follower.finish(outcome)
+            self.outcome = outcome
+
+    @property
+    def label(self) -> str:
+        """Return ``CronJob NAMESPACE/NAME``."""
+
+        return f"CronJob {self.run_watch.namespace}/{self.run_watch.cronjob}"
+
+    def end(self) -> dict[str, Any]:
+        """End the watch, and return its row of the summary.
+
+        A watch that still waits or follows at the timeout ends as ``running``. A run that
+        still runs gets its summary then.
+        """
+
+        if self.outcome is None:
+            self.outcome = "running"
+            if self.follower is not None:
+                self.follower.finish("running")
+        return {
+            "namespace": self.run_watch.namespace,
+            "cronjob": self.run_watch.cronjob,
+            "since": self.run_watch.since.isoformat(),
+            "image": self.image,
+            "schedule": self.run_watch.schedule,
+            "outcome": self.outcome,
+            "job": self.follower.name if self.follower is not None else None,
+            "skipped_jobs": sorted(self.run_watch.rejected),
+            "evidence": str(self.evidence.folder),
+            "errors": self.run_watch.errors,
+        }
+
+
+def new_watch(
+    namespace: str, cronjob: str, since: datetime, image: str | None, out: Path
+) -> CronJobWatch:
+    """Return the watch of one CronJob, with its evidence folder below ``out``.
+
+    The start time is in whole seconds, as the creation time of a Job is. With an image, the
+    watch starts ``SKEW_SECONDS`` earlier, because the image check keeps out an older run.
+    """
+
+    start = since.replace(microsecond=0)
+    if image is not None:
+        start -= timedelta(seconds=SKEW_SECONDS)
+    return CronJobWatch(
+        RunWatch(namespace, cronjob, start), Evidence(out / namespace / cronjob), image
+    )
+
+
+def watch_all(
+    watches: Sequence[CronJobWatch],
+    *,
+    timeout: float,
+    poll_seconds: float,
+    log_every: float,
+    clock: Callable[[], float],
+    sleep: Callable[[float], None],
+) -> list[dict[str, Any]]:
+    """Step each open watch on each poll until all end or ``timeout`` passes.
+
+    Returns:
+        The summary row of each watch, in order.
+    """
+
+    deadline = clock() + timeout
+    while True:
+        for watch in watches:
+            if watch.outcome is None:
+                watch.step(log_every=log_every, clock=clock)
+        if all(watch.outcome is not None for watch in watches) or clock() >= deadline:
+            break
+        sleep(poll_seconds)
+    return [watch.end() for watch in watches]
+
+
+def read_applied(path: Path, out: Path) -> tuple[list[CronJobWatch], list[str]]:
+    """Return the watch of each CronJob of an applied file, and the other objects.
+
+    Raises:
+        ValueError: If the file is not a list of objects with a kind, a namespace, a name,
+            and an apply time.
+        argparse.ArgumentTypeError: If a name is not a DNS label, or a time is not ISO 8601.
+    """
+
+    entries = json.loads(path.read_text())
+    if not isinstance(entries, list):
+        raise ValueError(f"{path} holds no list of applied objects.")
+    # Check each row before the first watch makes its evidence folder.
+    rows: list[tuple[str, str, datetime, str | None]] = []
+    others: list[str] = []
+    for entry in entries:
+        try:
+            kind, namespace, name = entry["kind"], entry["namespace"], entry["name"]
+            applied_at = entry["applied_at"]
+        except (KeyError, TypeError) as error:
+            raise ValueError(f"{path} has an entry without {error}: {entry!r}") from None
+        if kind == "CronJob":
+            image = entry.get("image")
+            when = since_option(applied_at)
+            rows.append((dns_label(namespace), dns_label(name), when, image))
+        else:
+            others.append(f"{kind} {namespace}/{name}")
+    return [new_watch(*row, out) for row in rows], others
+
+
+def parse_args(argv: Sequence[str]) -> argparse.Namespace:
+    """Parse the command line. ``--out`` must be a new or empty folder."""
+
+    parser = argparse.ArgumentParser(
+        prog="python -m k8s.jobs.watch_first_runs",
+        description="Follow the first scheduled run of each CronJob after a rollout.",
+    )
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--applied", type=Path, help="file of apply_image_pin --applied")
+    source.add_argument(
+        "--cronjob", type=object_option, action="append", help="NAMESPACE/NAME, repeatable"
+    )
+    parser.add_argument("--since", type=since_option, help="with --cronjob: time of the apply")
+    parser.add_argument("--image", help="with --cronjob: image reference that a run must name")
+    parser.add_argument("--out", type=new_folder, required=True, help="new or empty folder")
+    parser.add_argument(
+        "--timeout", type=float, default=172800, help="seconds to watch (default 48 h)"
+    )
+    parser.add_argument("--poll", type=float, default=60, help="seconds between two rounds")
+    parser.add_argument(
+        "--log-every",
+        type=float,
+        default=300,
+        help="seconds between two log and event reads of a running Job",
+    )
+    args = parser.parse_args(list(argv))
+    if args.cronjob and args.since is None:
+        parser.error("--cronjob needs --since, the time of the apply.")
+    if args.applied and (args.since is not None or args.image is not None):
+        parser.error("--since and --image go with --cronjob. The applied file holds both.")
+    return args
+
+
+def main(
+    argv: Sequence[str] | None = None,
+    *,
+    clock: Callable[[], float] = time.monotonic,
+    sleep: Callable[[float], None] = time.sleep,
+) -> int:
+    """Watch the CronJobs of the command line, print each outcome, and return the status."""
+
+    args = parse_args(sys.argv[1:] if argv is None else argv)
+    if args.applied:
+        try:
+            watches, others = read_applied(args.applied, args.out)
+        except (OSError, ValueError, argparse.ArgumentTypeError) as error:
+            print(f"--applied {args.applied}: {error}", file=sys.stderr)
+            return 2
+    else:
+        watches = [
+            new_watch(namespace, name, args.since, args.image, args.out)
+            for namespace, name in args.cronjob
+        ]
+        others = []
+    for label in others:
+        print(f"{label}: not watched. Check it with kubectl rollout status.")
+    for watch in watches:
+        if watch.image is None:
+            print(f"{watch.label}: no image given, so only the time decides which run counts.")
+    rows = watch_all(
+        watches,
+        timeout=args.timeout,
+        poll_seconds=args.poll,
+        log_every=args.log_every,
+        clock=clock,
+        sleep=sleep,
+    )
+    Evidence(args.out).write_json("summary.json", {"cronjobs": rows, "not_watched": others})
+    for row in rows:
+        job = f", run {row['job']}" if row["job"] else ""
+        print(f"CronJob {row['namespace']}/{row['cronjob']}: {row['outcome']}{job}.")
+    print(f"Evidence: {args.out}")
+    status = max((WATCH_STATUS[row["outcome"]] for row in rows), default=0)
+    if not any(row["outcome"] == "succeeded" for row in rows):
+        print("No run of the new image succeeded.")
+        status = max(status, EXIT_STATUS["running"])
+    return status
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
