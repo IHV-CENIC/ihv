@@ -1209,24 +1209,13 @@ done.
         `api` pipelines, and runs Git there.
         [Record](tmp/tasks/dev/pipeline-mcp-1224/README.md)
 
-- [/] Move the Kubernetes and NRP layers of our tools into `nrp-kit`, so that our tools hold no
-  literal project values, and other projects on NRP can use the code. IHV, `coder`, and `mcp`
-  then keep only their own values in an `nrp.toml` at their root. Decision record 0005 in
-  joe-skills gives the layers.
-  - [x] Slice 1, in joe-skills: `packages/nrp-kit` holds the kubectl boundary, redaction, Job
-        evidence, and process helpers, and reads project values from `nrp.toml`. Done:
-        joe-skills `42d5ee1`, with 92 tests.
-  - [x] Write the NRP skills in joe-skills as platform facts and outcomes. They name no tool,
-        so they need none of this code. Done: joe-skills `d5afac2`, `892b19a`, and `354b8b3`.
-  - [WAIT] Slice 2: pin nrp-kit, and move the importers of `common.io.kubectl` (34),
-    `common.io.redaction` (12), and `k8s.jobs.job_evidence` (11) to it. Then remove our copies,
-    and put our values in an `nrp.toml`. The sorter uses the process helpers in the sorter and
-    Dagster images, so those images need nrp-kit too. Wait: our choice of the home of nrp-kit,
-    its own repository or joe-skills.
-  - [ ] Slice 4: use the Job follower, the reader Pod, and the bundle reader of nrp-kit.
-  - [ ] Slices 5 and 6: use the Prometheus reads, the health snapshot, and the rollout tools of
-        nrp-kit.
-  - [ ] Add an `nrp.toml` to `coder` and to `mcp`.
+- [x] Make versions of our project skills for any project on NRP, so that other projects reuse
+      them and keep only their own values. Done: joe-skills `skills/nrp/` holds `nrp-run-job`,
+      `nrp-s3-read`, `nrp-alert-audit`, and `nrp-rollout`. They carry the Kubernetes and NRP
+      layers as text, need no particular tool, and give the exact commands that avoid common
+      mistakes. Decision record 0005 in joe-skills gives the layers.
+  - [x] Keep our tools and their modules in IHV. We dropped the shared package `nrp-kit`: the
+        skills need no code, and a second copy of our modules would drift from ours.
 
 ### Maintenance
 
