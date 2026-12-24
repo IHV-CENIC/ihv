@@ -77,3 +77,22 @@ def test_api_error_preserves_existing_report(tmp_path: Path, monkeypatch) -> Non
     with pytest.raises(ValueError, match="did not return success"):
         prometheus_rule_health.main(["--group", "resources", "--output", str(output)])
     assert output.read_text() == "previous report"
+
+
+def test_rule_health_reads_through_a_pod_to_standard_output(monkeypatch, capsys) -> None:
+    """The Pod sends the rules request, and standard output holds only the JSON report."""
+    calls: list = []
+
+    def run(*args: str, **options) -> str:
+        calls.append(args)
+        return json.dumps({"status": "success", "data": {"groups": GROUPS}})
+
+    monkeypatch.setattr(prometheus_query.kubectl, "run", run)
+    monkeypatch.setattr(prometheus_query, "urlopen", lambda *a, **k: pytest.fail("no request"))
+    arguments = ["--group", "resources", "--via-pod", "ns/web-0:api", "--output", "-"]
+    assert prometheus_rule_health.main(arguments) == 0
+    out, err = capsys.readouterr()
+    assert json.loads(out)["groups"][0]["group"] == "resources"
+    assert "1 groups, 0 missing, 0 failing rules" in err
+    assert calls[0][:5] == ("exec", "-i", "web-0", "-c", "api")
+    assert calls[0][8].endswith("/api/v1/rules?")

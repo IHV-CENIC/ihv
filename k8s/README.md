@@ -359,6 +359,25 @@ These modules own the Prometheus path:
 - `k8s.monitoring.prometheus_alert_digest` sends the other series in one digest every four
   hours. See [severity routing](monitoring/README.md#severity-routing-and-the-warning-digest).
 
+## Cluster reads
+
+Each read below has a tool. Use it before writing a read script in `tmp/`, and give it an
+output path in the task folder. Each module's docstring gives its options.
+
+| Read                                                           | Tool                                                                                                                                             |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A PromQL query, a query set, or one Prometheus replica         | `python3 -m k8s.diagnostics.prometheus_query`, [guide](diagnostics/README.md)                                                                    |
+| Our firing alerts, Job Pods, restarts, or one node             | `python3 -m k8s.diagnostics.prometheus_query --query-set NAME`, with NAME `ihv_firing_alerts`, `job_pods`, `container_restarts`, or `node_state` |
+| The health of named rule groups                                | `python3 -m k8s.diagnostics.prometheus_rule_health`                                                                                              |
+| Failed and late data-protection Jobs                           | `python3 -m storage.recovery.protection.data_protection_jobs`                                                                                    |
+| A Job or a CronJob run, with its logs                          | `python3 -m k8s.jobs.follow_job`                                                                                                                 |
+| A claim or S3 from inside the cluster                          | `python3 -m k8s.jobs.reader_pod`                                                                                                                 |
+| Our image digests in use                                       | `python3 -m dev.tools.image_pins report`                                                                                                         |
+| The consumers of an image in a commit                          | `python3 -m k8s.images.verify_image list REF`                                                                                                    |
+| The node exclusion records due by a date                       | `python3 -m k8s.nodes.review_time_rule --due DATE --state`                                                                                       |
+| The hostname lists of live consumers against the node registry | `python3 -m k8s.nodes.live_drift`                                                                                                                |
+| Old Pods, Jobs, and workloads                                  | `python3 -m k8s.dev.audit_cluster --namespace ihv-cenic`                                                                                         |
+
 ## Cluster diagnostics
 
 Use `python3 -m k8s.dev.audit_cluster --namespace ihv-cenic --threshold-days 3` to list pods,

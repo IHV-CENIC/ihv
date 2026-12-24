@@ -1,0 +1,14 @@
+description = "The readiness, taints, Pod counts, and image pull time of one node. A minute of not ready counts once."
+
+[parameters]
+namespaces = "ihv-cenic|nrp-thingsboard"
+window = "24h"
+
+[queries]
+ready = 'max(kube_node_status_condition{node="$node",condition="Ready",status="true"})'
+not_ready_minutes = 'count_over_time((max(kube_node_status_condition{node="$node",condition="Ready",status="true"}) == 0)[$window:1m])'
+unschedulable = 'max(kube_node_spec_unschedulable{node="$node"})'
+taints = 'max_over_time(kube_node_spec_taint{node="$node"}[$window])'
+pods = 'count(kube_pod_info{node="$node"})'
+our_pods = 'count by (namespace) (kube_pod_info{node="$node",namespace=~"$namespaces"})'
+pull_p90_seconds = 'histogram_quantile(0.9, sum by (le) (rate(kubelet_runtime_operations_duration_seconds_bucket{operation_type="pull_image",node="$node"}[$window])))'

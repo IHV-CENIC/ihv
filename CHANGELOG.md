@@ -2,6 +2,13 @@
 
 ## 2026-12-23
 
+- `python -m k8s.diagnostics.prometheus_query` prints its report with `--output -`, and
+  `--format table` gives one line for each series. `--via-pod NAMESPACE/POD[:CONTAINER]` sends
+  each request from a Pod with `kubectl exec`, so a read can name one Prometheus replica. The
+  Pod needs only `python3`. `prometheus_rule_health` takes the same options. Four new query
+  sets read our firing alerts, Job Pods, container restarts, and one node. The table Cluster
+  reads in `k8s/README.md` names the tool for each common read. Before, each task wrote its own
+  read scripts in `tmp/`. [Record](tmp/tasks/k8s/prometheus-via-pod-1224/README.md)
 - The project skill `rollout` rolls a new build of one of our images out. It covers the IHV and
   mcp workloads that pin the image. The skill publishes the image, and updates and commits the
   pins. It then checks the image in a copy of a consumer. It applies each object in stages and

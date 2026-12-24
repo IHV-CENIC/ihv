@@ -1,0 +1,9 @@
+description = "Containers that restarted in a window, with the reason of their last end."
+
+[parameters]
+namespaces = "ihv-cenic|nrp-thingsboard"
+window = "24h"
+
+[queries]
+restarts = 'increase(kube_pod_container_status_restarts_total{namespace=~"$namespaces"}[$window]) > 0'
+reasons = 'max by (namespace, pod, container, reason) (kube_pod_container_status_last_terminated_reason{namespace=~"$namespaces"}) * on (namespace, pod, container) group_left () max by (namespace, pod, container) (increase(kube_pod_container_status_restarts_total{namespace=~"$namespaces"}[$window]) > 0)'

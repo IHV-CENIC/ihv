@@ -2,16 +2,18 @@
 
 Use it after a PrometheusRule change. The report keeps each rule's health, last error, state,
 and active alerts. The command exits 1 when a named group is missing, or when one of its rules
-reports a health other than ``ok`` or a last error.
+reports a health other than ``ok`` or a last error. With ``--output -``, the report goes to
+standard output and the count line to standard error. ``--via-pod`` sends the request from a
+Pod, as in ``prometheus_query``.
 """
 
 from __future__ import annotations
 
 import argparse
+import sys
 from typing import Any
 
-from common.io.json_helpers import write_json
-from k8s.diagnostics.prometheus_query import add_common_options, request
+from k8s.diagnostics.prometheus_query import STDOUT, add_common_options, request, write_report
 
 
 def rule_health(groups: list[dict[str, Any]], names: list[str]) -> dict[str, Any]:
@@ -65,12 +67,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--group", action="append", required=True, help="Rule group name")
     add_common_options(parser)
     args = parser.parse_args(argv)
-    payload = request(args.url, "rules", {}, args.timeout)
+    payload = request(args.url, "rules", {}, args.timeout, args.via_pod)
     report = rule_health(payload["data"]["groups"], args.group)
-    write_json(args.output, report, create_parents=True)
+    write_report(args.output, report)
     print(
         f"{len(report['groups'])} groups, {len(report['missing'])} missing, "
-        f"{len(report['failing'])} failing rules. Report: {args.output}"
+        f"{len(report['failing'])} failing rules. Report: {args.output}",
+        file=sys.stderr if args.output == STDOUT else sys.stdout,
     )
     return 1 if report["missing"] or report["failing"] else 0
 

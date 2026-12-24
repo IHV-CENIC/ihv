@@ -1,0 +1,9 @@
+description = "Our firing and pending alerts, and IHV alerts that fire in other namespaces."
+
+[parameters]
+namespaces = "ihv-cenic|nrp-thingsboard"
+
+[queries]
+firing = 'ALERTS{alertstate="firing",alertname!="Watchdog",namespace=~"($namespaces)"}'
+pending = 'ALERTS{alertstate="pending",namespace=~"($namespaces)"}'
+ihv_elsewhere = 'ALERTS{alertstate="firing",alertname=~"IHV.+",namespace!~"($namespaces)"}'

@@ -57,6 +57,14 @@ done.
     [client trace](tmp/tasks/dev/pacific-client-trace-0354-20261130-CxjiJWFQ/README.md), and
     [lock and admission checks](tmp/tasks/dev/pacific-cross-node-lock-20261130-DTwlnlP4/README.md).
 
+- [WAIT] Clear the critical Mac watchdog alert of the check `nextcloud-push`. Since 03:37 UTC
+  on December 24, the daily Nextcloud sync of the run of 02:45 UTC has run past the 60-minute
+  success limit. So the cluster deadman `ihv-chirpstack-archive-deadman` also fails each
+  minute. It is the first such episode in 7 days.
+  [Record](tmp/tasks/sensors/chirpstack-deadman-1224/README.md) Wait: the end of the sync. Then
+  check that both alerts clear. If a later daily sync runs past the limit again, propose a rule
+  for a run in progress. A change on the Mac Studio needs our approval.
+
 ### Priority
 
 - [x] Redact the hyphen and camelCase forms of secret key names. `SECRET_NAME` in
@@ -801,7 +809,12 @@ done.
     East writer as pending, and the other two sources as firing. The two replicas saw the ratio
     pass 0.20 in different minutes. At 05:50 UTC on December 22, each firing alert was in all
     three sources. Only a pending alert on a short-lived CI runner Pod was missing from
-    replica 0. [Replica check](tmp/tasks/dev/prom-replica-check-1202-gAsQqn7b/README.md)
+    replica 0. At 03:42 UTC on December 24, replica 0 held 16 `KubeJobFailed` alerts of
+    `ihv-cenic` as pending, and the other two sources held them as firing. In the hour before,
+    replica 0 missed scrapes of the kube-state-metrics port 8443. Its lowest `up` was 0, and a
+    Job series had 56 of 60 samples. So each gap started the 15-minute timers again.
+    [December 24 check](tmp/tasks/k8s/prometheus-via-pod-1224/README.md#replica-check)
+    [Replica check](tmp/tasks/dev/prom-replica-check-1202-gAsQqn7b/README.md)
     [Proxy deployment and failure windows](k8s/monitoring/incidents/2026-11-26-kube-state-metrics-proxy-oom.md)
     and
     [public routing check](tmp/tasks/dev/central-prometheus-dedup-20261125-8NseRU/README.md).
@@ -882,6 +895,11 @@ done.
           December 22 at 02:20 UTC with no restart: a receiver, a weekly base backup, and a
           15-minute check. The first base backup took 10.5 min, and the check passed at 02:38.
           [Production](tmp/tasks/dev/walg-archiver-1222/README.md#production)
+    - [ ] Find why the receivers of alert-audit and Label Studio restarted 7 times each in 72
+          hours, with the reason `Error`. `CPUThrottlingHigh` fires on each `wal-receive`
+          container. Compare the liveness probe with the CPU limit, and read the 15-minute
+          checks for a WAL gap.
+          [Restarts](tmp/tasks/k8s/prometheus-via-pod-1224/evidence/container_restarts-72h.txt)
     - [WAIT] Keep each WAL-G archive by our December 22 policy: a weekly base backup, at least
       30 days of base backups and WAL, and a monthly check that restores the backups before it
       deletes older ones. The purge also covers the 0.31 GB that the evicted first TimescaleDB
@@ -1074,8 +1092,12 @@ done.
         check of each kind as a rule that reads the Dockerfile and the consumers. The NRP
         webhook refused the first live checks, so they run again with `qualify_runtime`.
         [Record](tmp/tasks/k8s/rollout-skill-1224/README.md)
-  - [ ] Alerts: fix the guide of `k8s/diagnostics/prometheus_query.py` and add `--via-pod`. It
-        replaces 750 query files and 301 raw `curl` calls.
+  - [x] Alerts: fix the guide of `k8s/diagnostics/prometheus_query.py` and add `--via-pod`. It
+        replaces 750 query files and 301 raw `curl` calls. Done: `--output -`,
+        `--format table`, `--via-pod NAMESPACE/POD[:CONTAINER]`, four read sets, and the table
+        Cluster reads in `k8s/README.md`. Its first reads of both replicas found a mismatch,
+        now in the item on consistent alert state.
+        [Record](tmp/tasks/k8s/prometheus-via-pod-1224/README.md)
   - [ ] Alerts: add `k8s/dev/health_snapshot.py`. It replaces 5 `health.sh` and 6 identical
         `failed_detail.sh` scripts.
   - [ ] Alerts: add `k8s/failure_logging/read_bundle.py` and a committed readback Pod. They

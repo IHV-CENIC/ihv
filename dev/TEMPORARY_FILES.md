@@ -23,7 +23,8 @@ Keep maintained setup, usage, architecture, and recovery guidance with its proje
 Promote reusable code to its direct owner with explicit inputs and existing validation. Keep
 incident-specific commands, resource identities, and captured manifests as historical data.
 When a second task needs a script that an earlier task wrote, move the script to its owner with
-parameters and a test. Do not copy it into the new task folder.
+parameters and a test. Do not copy it into the new task folder. Before we write a script that
+reads the cluster, we look for its tool in [Cluster reads](../k8s/README.md#cluster-reads).
 
 Tests must read required snapshots from `tests/fixtures/`, not from the local scratch tree.
 Runtime build inputs belong with their runtime owner. Preserve captured fixture bytes and

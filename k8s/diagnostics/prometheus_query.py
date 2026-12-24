@@ -9,6 +9,18 @@ command before it contacts Prometheus.
 Give ``--since`` or both ``--start`` and ``--end`` for a range query. Otherwise each query is
 an instant query, at ``--time`` when it is given. A query set with ``episodes_above`` also
 reports, for each range series, the runs of samples at or above that value.
+
+``--output`` names the report file, or ``-`` for standard output. ``--format table`` writes one
+line for each series in place of the JSON report: its name, labels, and value, or for a range
+series its sample count, last value, and largest number. A query set gives a heading line for
+each query. The table leaves out the runs of ``episodes_above``.
+
+``--via-pod NAMESPACE/POD[:CONTAINER]`` sends each request from that Pod with ``kubectl exec``.
+POD can also be a name that ``kubectl exec`` takes, such as ``deploy/NAME``. The Pod needs
+``python3``, and runs ``FETCH_PROGRAM``, which uses the standard library only. Use it with an
+in-cluster ``--url``, such as a single replica
+``http://prometheus-k8s-0.prometheus-operated.monitoring.svc:9090``. The public URL can answer
+from either replica.
 """
 
 from __future__ import annotations
@@ -21,12 +33,14 @@ import math
 from pathlib import Path
 import re
 from string import Template
+import sys
 import time
 import tomllib
 from typing import Any
 from urllib.parse import urlencode
 from urllib.request import urlopen
 
+from common.io import kubectl
 from common.io.json_helpers import write_json
 
 QUERY_SETS = Path(__file__).with_name("query_sets")
@@ -42,6 +56,16 @@ _UNIT_SECONDS = {
 }
 # Prometheus durations put the units in this order, each at most once, such as ``1h30m``.
 _DURATION = re.compile("".join(rf"(?:(?P<{unit}>\d+){unit})?" for unit in _UNIT_SECONDS))
+# The output name for standard output.
+STDOUT = Path("-")
+# A Pod runs this program with ``python3 - URL TIMEOUT`` and prints the response body.
+FETCH_PROGRAM = (
+    "import sys, urllib.request\n"
+    "with urllib.request.urlopen(sys.argv[1], timeout=float(sys.argv[2])) as response:\n"
+    "    sys.stdout.write(response.read().decode())\n"
+)
+# Seconds that ``kubectl exec`` gets beyond the HTTP timeout to start and end.
+EXEC_MARGIN_SECONDS = 30
 
 
 def seconds(text: str) -> float:
@@ -67,26 +91,106 @@ def seconds(text: str) -> float:
     return value
 
 
+@dataclass(frozen=True)
+class PodTarget:
+    """A Pod that sends each request from inside the cluster.
+
+    Attributes:
+        namespace: Namespace of the Pod.
+        pod: Name of the Pod, or a name that ``kubectl exec`` takes, such as ``deploy/web``.
+        container: Name of the container, or ``None`` for the default container.
+    """
+
+    namespace: str
+    pod: str
+    container: str | None
+
+
+def pod_target(text: str) -> PodTarget:
+    """Read a ``NAMESPACE/POD[:CONTAINER]`` option value.
+
+    Raises:
+        argparse.ArgumentTypeError: If the namespace or the Pod is empty, or the container name
+            is empty or has a colon.
+    """
+
+    # Without a slash, ``rest`` and so ``pod`` are empty.
+    namespace, _, rest = text.partition("/")
+    pod, colon, container = rest.partition(":")
+    if not (namespace and pod) or (colon and not container) or ":" in container:
+        raise argparse.ArgumentTypeError(f"needs NAMESPACE/POD[:CONTAINER]: {text}")
+    return PodTarget(namespace, pod, container or None)
+
+
+def fetch_in_pod(target: PodTarget, address: str, timeout: int) -> str:
+    """Return the body of ``address`` as the Pod reads it with ``FETCH_PROGRAM``.
+
+    Args:
+        target: Pod that runs the program.
+        address: Full URL of the request.
+        timeout: HTTP timeout in seconds. The exec gets ``EXEC_MARGIN_SECONDS`` more.
+
+    Raises:
+        kubectl.KubectlError: If the exec or the program fails.
+        subprocess.TimeoutExpired: If the exec runs past the timeout and its margin.
+    """
+
+    container = () if target.container is None else ("-c", target.container)
+    return kubectl.run(
+        "exec",
+        "-i",
+        target.pod,
+        *container,
+        "--",
+        "python3",
+        "-",
+        address,
+        str(timeout),
+        namespace=target.namespace,
+        timeout=timeout + EXEC_MARGIN_SECONDS,
+        input_text=FETCH_PROGRAM,
+    )
+
+
 def request(
-    url: str, endpoint: str, parameters: dict[str, str], timeout: int
+    url: str,
+    endpoint: str,
+    parameters: dict[str, str],
+    timeout: int,
+    via: PodTarget | None = None,
 ) -> dict[str, Any]:
     """Return one successful Prometheus API response.
 
+    Args:
+        url: Prometheus base URL.
+        endpoint: API path below ``/api/v1/``, such as ``query``.
+        parameters: Query string values.
+        timeout: HTTP timeout in seconds.
+        via: Pod that sends the request, or ``None`` to send it from this host.
+
     Raises:
         ValueError: If the response status is not ``success``.
+        kubectl.KubectlError: If ``via`` is given and the exec or its program fails.
+        subprocess.TimeoutExpired: If ``via`` is given and the exec runs too long.
     """
 
-    with urlopen(
-        f"{url.rstrip('/')}/api/v1/{endpoint}?{urlencode(parameters)}", timeout=timeout
-    ) as response:
-        payload = json.load(response)
+    address = f"{url.rstrip('/')}/api/v1/{endpoint}?{urlencode(parameters)}"
+    if via is None:
+        with urlopen(address, timeout=timeout) as response:
+            payload = json.load(response)
+    else:
+        payload = json.loads(fetch_in_pod(via, address, timeout))
     if not isinstance(payload, dict) or payload.get("status") != "success":
         raise ValueError("Prometheus API did not return success")
     return payload
 
 
 def run_query(
-    url: str, expression: str, window: dict[str, str], timeout: int
+    url: str,
+    expression: str,
+    window: dict[str, str],
+    timeout: int,
+    via: PodTarget | None = None,
 ) -> dict[str, Any]:
     """Return the Prometheus response for one expression.
 
@@ -94,7 +198,7 @@ def run_query(
     """
 
     endpoint = "query_range" if "step" in window else "query"
-    return request(url, endpoint, {"query": expression, **window}, timeout)
+    return request(url, endpoint, {"query": expression, **window}, timeout, via)
 
 
 def _positive_int(text: str) -> int:
@@ -105,13 +209,88 @@ def _positive_int(text: str) -> int:
 
 
 def add_common_options(parser: argparse.ArgumentParser) -> None:
-    """Add the ``--output``, ``--url``, and ``--timeout`` options of each Prometheus tool."""
+    """Add the output, URL, timeout, and Pod options of each Prometheus tool."""
 
-    parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument(
+        "--output", required=True, type=Path, help="report file, or - for standard output"
+    )
     parser.add_argument("--url", default=DEFAULT_URL)
     parser.add_argument(
         "--timeout", type=_positive_int, default=60, help="HTTP timeout in seconds"
     )
+    parser.add_argument(
+        "--via-pod",
+        type=pod_target,
+        metavar="NAMESPACE/POD[:CONTAINER]",
+        help="send each request from this Pod with kubectl exec",
+    )
+
+
+def write_report(output: Path, report: dict[str, Any], form: str = "json") -> None:
+    """Write a report to a file, or to standard output for ``-``.
+
+    Args:
+        output: Report file, or ``STDOUT``.
+        report: Prometheus response or query-set report.
+        form: ``json`` for the JSON report, or ``table`` for ``table_text``.
+
+    Raises:
+        OSError: If the file or its folder cannot be written.
+    """
+
+    if form == "json" and output != STDOUT:
+        write_json(output, report, create_parents=True)
+        return
+    # Standard output gets the JSON text in the format of ``write_json``.
+    text = table_text(report) if form == "table" else json.dumps(report, indent=2) + "\n"
+    if output == STDOUT:
+        sys.stdout.write(text)
+    else:
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(text, encoding="utf-8")
+
+
+def series_lines(data: dict[str, Any]) -> list[str]:
+    """Return one table line for each series of a Prometheus ``data`` object.
+
+    A line gives the metric name and the sorted labels, then the value. A range series gives
+    its sample count, its last value, and its largest number in place of the value.
+    """
+
+    kind, result = data["resultType"], data["result"]
+    if kind in {"scalar", "string"}:
+        return [str(result[1])]
+    lines = []
+    for series in result:
+        metric = dict(series["metric"])
+        labels = ",".join(
+            f"{key}={json.dumps(value, ensure_ascii=False)}"
+            for key, value in sorted(metric.items())
+            if key != "__name__"
+        )
+        head = f"{metric.get('__name__', '')}{{{labels}}}"
+        if kind == "matrix":
+            values = [value for _, value in series["values"]]
+            numbers = [value for value in values if not math.isnan(float(value))]
+            largest = max(numbers, key=float) if numbers else "NaN"
+            lines.append(f"{head} samples={len(values)} last={values[-1]} max={largest}")
+        else:
+            lines.append(f"{head} {series['value'][1]}")
+    return lines
+
+
+def table_text(report: dict[str, Any]) -> str:
+    """Return the table of a query response or of a query-set report."""
+
+    if "results" not in report:
+        lines = series_lines(report["data"])
+    else:
+        lines = [
+            line
+            for name, data in report["results"].items()
+            for line in [f"# {name}", *series_lines(data)]
+        ]
+    return "".join(f"{line}\n" for line in lines)
 
 
 def query_set_path(name: str) -> Path:
@@ -220,6 +399,9 @@ def _parser() -> argparse.ArgumentParser:
         "--param", action="append", default=[], help="Query-set value as NAME=VALUE"
     )
     add_common_options(parser)
+    parser.add_argument(
+        "--format", choices=("json", "table"), default="json", help="report format"
+    )
     parser.add_argument("--since", help="Range from this duration ago until now, such as 24h")
     parser.add_argument("--start", help="Range start: Unix timestamp or RFC 3339")
     parser.add_argument("--end", help="Range end: Unix timestamp or RFC 3339")
@@ -229,7 +411,12 @@ def _parser() -> argparse.ArgumentParser:
 
 
 def query_set_report(
-    query_set: QuerySet, *, url: str, window: dict[str, str], timeout: int
+    query_set: QuerySet,
+    *,
+    url: str,
+    window: dict[str, str],
+    timeout: int,
+    via: PodTarget | None = None,
 ) -> dict[str, Any]:
     """Run each expression of a query set and return one report.
 
@@ -239,13 +426,16 @@ def query_set_report(
         window: ``start``, ``end``, and ``step`` for a range, ``time`` for one instant, or
             nothing for the current instant.
         timeout: HTTP timeout in seconds for each request.
+        via: Pod that sends each request, or ``None`` to send them from this host.
 
     Raises:
         ValueError: If one response is not a success. No report is returned.
+        kubectl.KubectlError: If ``via`` is given and an exec or its program fails.
+        subprocess.TimeoutExpired: If ``via`` is given and an exec runs too long.
     """
 
     results = {
-        name: run_query(url, expression, window, timeout)["data"]
+        name: run_query(url, expression, window, timeout, via)["data"]
         for name, expression in query_set.queries.items()
     }
     report: dict[str, Any] = {
@@ -307,11 +497,14 @@ def main(argv: list[str] | None = None) -> int:
         parser.error(str(error))
 
     if query_set is None:
-        report = run_query(args.url, args.query, window, args.timeout)
+        report = run_query(args.url, args.query, window, args.timeout, args.via_pod)
     else:
-        report = query_set_report(query_set, url=args.url, window=window, timeout=args.timeout)
-    write_json(args.output, report, create_parents=True)
-    print(f"Saved Prometheus response to {args.output}")
+        report = query_set_report(
+            query_set, url=args.url, window=window, timeout=args.timeout, via=args.via_pod
+        )
+    write_report(args.output, report, args.format)
+    if args.output != STDOUT:
+        print(f"Saved Prometheus response to {args.output}")
     return 0
 
 
