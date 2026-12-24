@@ -993,10 +993,8 @@ done.
   skill can point at a tool only after it exists. We chose this order on December 23. The
   Splat, map, and Label Studio tools are in [splat/TODO.md](splat/TODO.md),
   [map/TODO.md](map/TODO.md), and [vision/TODO.md](vision/TODO.md).
-  [Survey](tmp/tasks/dev/tmp-audit-1222/README.md#code-to-promote) Wait: the four waiting
-  subtasks. Three need our approval: one live CVAT drill, the runtime rollout to the 16 objects
-  that write data, and the backup image rollout. The fourth needs the area tools of
-  `splat-release` and `gpu-trial`.
+  [Survey](tmp/tasks/dev/tmp-audit-1222/README.md#code-to-promote) Wait: the first runs of the
+  two rollouts of December 24, and the area tools of `splat-release` and `gpu-trial`.
   - [x] Node review: add `review_record` and `review_time_rule --state`. `review_record` writes
         the keep, trim, and release decisions of one review from a JSON file, in the layout
         that Prettier gives the registry, and fails on any other change. `--state` adds whether
@@ -1045,13 +1043,17 @@ done.
         passed on December 24: a fetch of 9 MiB in two pieces matched its SHA-256, and the
         claim mounted read-only.
         [Live run](tmp/tasks/k8s/reader-pod-1223/README.md#live-run-of-december-24)
-  - [WAIT] Jobs: add `k8s/jobs/derived_job.py` and the WAL-G drill renderer in
-    `storage/recovery/walg`, for restore drills and health probes. `derived_job.py` makes a Job
-    from a committed CronJob, Job, or Deployment, and follows it. `restore_drill.py` runs the
-    plan and restore steps of a retention CronJob and prints the result in place of the purge.
-    It does not start while the scratch claim is in use or near the monthly run.
-    [Record](tmp/tasks/k8s/derived-job-1223/README.md) On December 24 the NRP webhook admitted
-    a `derived_job` Job that `verify_image` made. Wait: our approval of one live CVAT drill.
+  - [x] Jobs: add `k8s/jobs/derived_job.py` and the WAL-G drill renderer in
+        `storage/recovery/walg`, for restore drills and health probes. `derived_job.py` makes a
+        Job from a committed CronJob, Job, or Deployment, and follows it. `restore_drill.py`
+        runs the plan and restore steps of a retention CronJob and prints the result in place
+        of the purge. It does not start while the scratch claim is in use or near the monthly
+        run. [Record](tmp/tasks/k8s/derived-job-1223/README.md) On December 24 the NRP webhook
+        admitted a `derived_job` Job that `verify_image` made. Done: we approved one live drill
+        of `cvat-postgres-walg`, and it passed at 09:06 UTC on December 24. It restored the one
+        base backup, replayed 8 WAL segments, found 873 relations in `cvat`, and deleted
+        nothing.
+        [Live drill](tmp/tasks/k8s/derived-job-1223/README.md#live-drill-of-december-24)
   - [x] Write the project skill `run-job`. Name `follow/summary.json` as the result of a run,
         and make our approval a step before a live `restore_drill run`.
         [Record](tmp/tasks/dev/run-job-skill-1223/README.md)
@@ -1145,8 +1147,11 @@ done.
   - [WAIT] Rollouts: roll runtime `22c97e97` to the 16 objects that write data, such as the
     backup CronJobs, the S3 mirrors, and the Deployment `ihv-purpleair-sync`. Their pins are in
     `main`, and they keep runtime `c5cc20e3` live.
-    [List](tmp/tasks/k8s/dns-runtime-1224/README.md#pins-and-diff) Wait: our approval, because
-    these objects write data.
+    [List](tmp/tasks/k8s/dns-runtime-1224/README.md#pins-and-diff) We approved the rollout on
+    December 24. Stage 3 applied 2 objects at 09:09 UTC, and both first runs passed. Stage 4
+    applied the other 14 CronJobs at 09:17 UTC.
+    [Stages](tmp/tasks/k8s/dns-runtime-1224/README.md#objects-that-write-data-december-24)
+    Wait: the first run of each stage 4 CronJob, by December 26.
   - [x] Tests: pause before the signal in the three tests that signal a `sleep & wait` shell
         right after its ready mark. On December 24 a wrapper test got 137 after the 10 s grace,
         because its TERM came before the shell blocked in `wait`. Done: a 0.5 s pause, as in
@@ -1180,8 +1185,12 @@ done.
     skill `rollout`. Pipeline 99842 published
     `ihv-alert-audit-backup@sha256:1f47b77059b39bd88423d4613dcb6fb6b0bb70e1afacd7918a9b2026b0a43bc0`
     on December 24 at 06:05 UTC, without the retired WAL archive receipt check. Until the
-    rollout, `claim_archive_job --image` takes this digest. Wait: our approval, because the
-    CronJobs of the image write backups.
+    rollout, `claim_archive_job --image` takes this digest. We approved the rollout on
+    December 24. Commit `952d2b4d9` pins it, and two `verify_image` checks passed. Stage 1
+    applied `ihv-alert-audit-backup-east` at 09:27 UTC, and its first run passed. Stage 2
+    applied the other 9 CronJobs at 09:32 UTC.
+    [Rollout](tmp/tasks/storage/claim-archive-1224/README.md#rollout-of-december-24) Wait: the
+    first run of each stage 2 CronJob, by December 26.
   - [x] Write the project skill `s3-read`. Done: `.claude/skills/s3-read/SKILL.md` reads with
         `read_bundles`, or with an rclone reader of `reader_pod` and the read-only keys. On
         December 24 a live reader ran each of its rclone commands.
@@ -1310,8 +1319,10 @@ done.
 - [WAIT] Weekly: run
   `python3 -m dev.tools.tmp_audit --include-scratchpads --plan tmp/cleanup-plan.json`. Move the
   code that a second task copied to its owner. Ask us to approve the plan, then apply it, as
-  [dev/TEMPORARY_FILES.md](dev/TEMPORARY_FILES.md#cleanup) says. Wait: the next run, about
-  December 29, 2026.
+  [dev/TEMPORARY_FILES.md](dev/TEMPORARY_FILES.md#cleanup) says. On December 24 we approved the
+  full plan, and apply deleted 2,045 entries and 3.59 GiB.
+  [Deletion](tmp/tasks/dev/tmp-audit-1222/README.md#deletion-of-december-24) Wait: the next
+  run, about December 31, 2026.
 
 - [WAIT] Recover the full SRT sidecars of B-North clip 0005 from July 23,
   `DJI_20260723141823_0005_{D,F}_point187.SRT`. Both copies in

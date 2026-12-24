@@ -2,6 +2,22 @@
 
 ## 2026-12-24
 
+- A live restore drill of the WAL-G archive `cvat-postgres-walg` passed at 01:06 PT. It
+  restored the one base backup and replayed 8 WAL segments. `cvat` has 873 relations. Its purge
+  step printed the plan and deleted nothing.
+  [Drill](tmp/tasks/k8s/derived-job-1223/README.md#live-drill-of-december-24)
+- Since 01:17 PT, the 16 objects that write data run failure runtime `22c97e97`. It retries a
+  DNS failure of the failed-Job archive. The Deployment `ihv-purpleair-sync` and
+  `ihv-weather-gov-observation-sync` went first, and both first runs passed.
+  [Stages](tmp/tasks/k8s/dns-runtime-1224/README.md#objects-that-write-data-december-24)
+- Since 01:32 PT, the 10 backup CronJobs of `ihv-alert-audit-backup` run `1f47b770`. The image
+  adds `claim_archive` and drops the retired WAL archive receipt check. The first run of
+  `ihv-alert-audit-backup-east` passed at 01:31 PT.
+  [Rollout](tmp/tasks/storage/claim-archive-1224/README.md#rollout-of-december-24)
+- The weekly cleanup of `tmp/` ran early. We approved the full plan. It deleted 2,045 entries
+  and 3.59 GiB, which include two map outputs of November. Now `tmp/` holds 40 GiB, down from
+  44 GiB. [Deletion](tmp/tasks/dev/tmp-audit-1222/README.md#deletion-of-december-24)
+
 - The Dagster job `map_orthophoto_review_backfill_job` runs the orthophoto review backfill at
   20 minutes past each hour. Each run submits review Jobs for the published maps without a
   review result, which include the `not_submitted` ones, until `limit` (default 4) Jobs are
