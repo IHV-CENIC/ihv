@@ -453,6 +453,8 @@ def http_status(url: str, timeout: int = HTTP_SECONDS) -> tuple[int | None, floa
             status: int | None = response.status
             error = ""
     except HTTPError as http_error:
+        # The error holds the open answer, so close it.
+        http_error.close()
         status, error = http_error.code, ""
     except (URLError, OSError) as failure:
         status, error = None, str(getattr(failure, "reason", failure))
