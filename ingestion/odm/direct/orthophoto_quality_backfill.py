@@ -31,7 +31,7 @@ from typing import Any
 from ingestion.catalog.live.catalog import LiveCatalogStore
 from ingestion.kubernetes.kubernetes_job_identity import kubernetes_slug
 from ingestion.odm.direct.batch_job_support import DIRECT_ODM_JOB_NAMESPACE
-from ingestion.odm.direct.batch_kubernetes import batch_api as _batch_api
+from ingestion.odm.direct.batch_kubernetes import batch_api as _batch_api, unfinished_jobs
 from ingestion.odm.direct.orthophoto_quality_catalog import (
     CatalogMap,
     published_orthophotos,
@@ -50,39 +50,10 @@ DEFAULT_LIMIT = 4
 _SELECTOR = f"app.kubernetes.io/name={REVIEW_APPLICATION},ihv.cenic/stage={REVIEW_STAGE}"
 
 
-def _field(value: Any, name: str, default: Any = None) -> Any:
-    """Read a field of a Kubernetes client object or of its dictionary form."""
-
-    if isinstance(value, Mapping):
-        return value.get(name, default)
-    return getattr(value, name, default)
-
-
 def active_review_datasets(batch_api: Any) -> set[str]:
     """Return the dataset labels of the review Jobs that have not finished."""
 
-    active: set[str] = set()
-    token = None
-    while True:
-        response = batch_api.list_namespaced_job(
-            namespace=DIRECT_ODM_JOB_NAMESPACE,
-            label_selector=_SELECTOR,
-            limit=100,
-            _continue=token,
-            _request_timeout=(3, 20),
-        )
-        for job in _field(response, "items", []) or []:
-            conditions = _field(_field(job, "status"), "conditions", []) or []
-            if not any(
-                _field(c, "type") in {"Complete", "Failed"} and _field(c, "status") == "True"
-                for c in conditions
-            ):
-                labels = _field(_field(job, "metadata"), "labels", {}) or {}
-                active.add(str(labels.get("ihv.cenic/dataset", "")))
-        metadata = _field(response, "metadata")
-        token = _field(metadata, "_continue") or _field(metadata, "continue") or None
-        if not token:
-            return active
+    return set(unfinished_jobs(batch_api, _SELECTOR))
 
 
 def run_pass(

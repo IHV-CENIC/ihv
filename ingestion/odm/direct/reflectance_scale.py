@@ -7,7 +7,10 @@ a per-photo factor of one flight scales the whole map. A map of several flights 
 so the module refuses it. The factors come from :mod:`ingestion.odm.direct.reflectance_table`:
 the survey flight of the map, else the survey medians.
 
-Run it in the map Dagster image, where S3 and the catalog are available::
+In production ``map_reflectance_scale_job`` runs these steps from Dagster, as
+:mod:`ingestion.odm.direct.reflectance_scale_batch` explains. Its scale Jobs run the ``scale``
+command. The commands stay as a recovery path, in the map Dagster image, where S3 and the
+catalog are available::
 
     python -m ingestion.odm.direct.reflectance_scale plan DATASET_ID [DATASET_ID ...]
     python -m ingestion.odm.direct.reflectance_scale scale DATASET_ID --workdir DIR
@@ -21,16 +24,8 @@ that exists, so it never overwrites an object, and it never deletes one. ``regis
 the catalog record and its STAC item at the new COG and records the factors under
 ``processing_metadata.reflectance_calibration``, with the old COG as ``unscaled_storage_uri``.
 
-The scale reads and writes 512-pixel windows, so 1 to 2 CPU and 2 GiB serve any map. Its
-disk holds the old COG and the new one. A Job copies the Dagster webserver Deployment, which
-has the S3 keys and the catalog settings::
-
-    python -m k8s.jobs.derived_job run \\
-        --manifest ingestion/deploy/dagster/k8s/dagster.yaml --kind Deployment \\
-        --name map-dagster-webserver --job-name reflectance-scale-NAME --out FOLDER \\
-        --command 'webserver=["python","-m","ingestion.odm.direct.reflectance_scale",
-        "scale","DATASET_ID","--workdir","/tmp/reflectance-scale"]' \\
-        --resources webserver=2,2Gi --quiet
+The scale reads and writes 512-pixel windows, so 2 CPU and 2 GiB serve any map. Its disk holds
+the old COG, an intermediate GTiff, and the new COG.
 """
 
 from __future__ import annotations
@@ -73,6 +68,18 @@ BAND_ALIASES = {
 }
 _BLOCK = 512
 _SAMPLE_SIDE = 1024
+
+
+class ScaleRefusal(ValueError):
+    """Why a published map cannot take the post-ODM scale.
+
+    Attributes:
+        code: ``not_multispectral``, ``calibrated``, ``no_photo_list``, or ``several_flights``.
+    """
+
+    def __init__(self, code: str, message: str) -> None:
+        super().__init__(message)
+        self.code = code
 
 
 def band_map(descriptions: Sequence[str | None], colorinterp: Sequence[Any]) -> dict[int, str]:
@@ -285,20 +292,25 @@ def plan_map(
         The dataset, the old and new keys and URLs, the factors, and the flight match.
 
     Raises:
-        ValueError: If the map is not a multispectral orthomosaic, has factors already, has no
-            photo list, or holds several flights.
+        ScaleRefusal: If the map is not a multispectral orthomosaic, has factors already, has
+            no photo list, or holds several flights.
     """
 
     dataset_id = str(record["dataset_id"])
     if record.get("modality") != MODALITY:
-        raise ValueError(f"{dataset_id} is not a {MODALITY}")
+        raise ScaleRefusal("not_multispectral", f"{dataset_id} is not a {MODALITY}")
     processing = record.get("processing_metadata") or {}
     if factor_file_exists or METADATA_KEY in processing:
-        raise ValueError(f"{dataset_id} has reflectance factors already")
+        raise ScaleRefusal("calibrated", f"{dataset_id} has reflectance factors already")
     if photos is None:
-        raise ValueError(f"{dataset_id} has no images.json in its ODM output")
+        raise ScaleRefusal(
+            "no_photo_list", f"{dataset_id} has no images.json in its ODM output"
+        )
     flights = reflectance_table.survey_flights(survey or reflectance_table.load_survey())
-    flight, match = reflectance_table.match_flight(photos, flights)
+    try:
+        flight, match = reflectance_table.match_flight(photos, flights)
+    except ValueError as error:
+        raise ScaleRefusal("several_flights", f"{dataset_id}: {error}") from error
     chosen = flight or reflectance_table.median_flight()
     storage = str(record["storage_uri"])
     public = str(record.get("public_asset_uri") or "")
@@ -373,7 +385,7 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-class _Runtime:
+class LiveRuntime:
     """The S3 client and the catalog store of the Dagster image."""
 
     def __init__(self) -> None:
@@ -401,6 +413,11 @@ class _Runtime:
             raise
         return True
 
+    def size(self, bucket: str, key: str) -> int:
+        """Return the byte count of an object."""
+
+        return int(self.s3.head_object(Bucket=bucket, Key=key)["ContentLength"])
+
     def read_json(self, bucket: str, key: str) -> Any:
         """Return a JSON object of S3, or None when it does not exist."""
 
@@ -417,6 +434,16 @@ class _Runtime:
         photos = self.read_json(bucket, odm_output_key(prefix, "images.json"))
         factor_file = self.exists(bucket, odm_output_key(prefix, panel_factors.FACTORS_NAME))
         return plan_map(record, photos, factor_file_exists=factor_file)
+
+    def register(self, dataset_id: str) -> dict[str, Any]:
+        """Point the catalog record of a scaled map at its new COG."""
+
+        return run_register(self, dataset_id)
+
+    def close(self) -> None:
+        """Close the catalog connection."""
+
+        self.store.close()
 
 
 def run_scale(runtime: Any, dataset_id: str, workdir: Path) -> dict[str, Any]:
@@ -482,7 +509,7 @@ def run_register(runtime: Any, dataset_id: str) -> dict[str, Any]:
 
 
 def main(
-    argv: Sequence[str] | None = None, runtime_factory: Callable[[], Any] = _Runtime
+    argv: Sequence[str] | None = None, runtime_factory: Callable[[], Any] = LiveRuntime
 ) -> int:
     """Run ``plan``, ``scale``, or ``register`` and print one JSON line per dataset."""
 

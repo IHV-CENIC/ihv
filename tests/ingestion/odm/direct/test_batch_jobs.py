@@ -133,6 +133,7 @@ def test_direct_odm_job_renderers_expose_only_direct_stage_surfaces() -> None:
     assert set(batch_job_support.__all__) == {
         "DIRECT_ODM_JOB_NAMESPACE",
         "DIRECT_ODM_SCRATCH_CLAIM",
+        "catalog_job_environment",
         "direct_odm_job_name",
         "direct_odm_retry_job_name",
         "direct_odm_scratch_workspace_volume",

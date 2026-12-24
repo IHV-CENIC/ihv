@@ -13,6 +13,7 @@ from rasterio.enums import ColorInterp
 from rasterio.warp import transform as transform_points
 
 from ingestion.odm.direct import reflectance_scale, reflectance_verify
+from ingestion.odm.direct.orthophoto_quality_review import BlockOutline
 
 BANDS = ("R", "G", "NIR", "RE")
 FACTORS_A = {"G": 5.0, "R": 5.0, "RE": 4.5, "NIR": 4.0}
@@ -70,15 +71,9 @@ def test_maps_without_overlap_are_refused(tmp_path: Path) -> None:
         )
 
 
-def test_rows_scale_by_their_factors_and_ndvi_moves_as_predicted(tmp_path: Path) -> None:
-    """Over the canopy each band scales by its factor; NDVI follows the NIR to red ratio."""
-    before = tmp_path / "before.tif"
-    _map(before, 500000, {"R": 0.01, "G": 0.012, "NIR": 0.05, "RE": 0.03})
-    after = tmp_path / "after.tif"
-    reflectance_scale.scale_cog(before, after, FACTORS_A)
-    lons, lats = transform_points(
-        "EPSG:32610", "EPSG:4326", [500002, 500018], [4256982, 4256998]
-    )
+def _square(x0: float, y0: float, x1: float, y1: float) -> dict:
+    """Return a WGS84 polygon of a UTM 10N box."""
+    lons, lats = transform_points("EPSG:32610", "EPSG:4326", [x0, x1], [y0, y1])
     ring = [
         [lons[0], lats[0]],
         [lons[1], lats[0]],
@@ -86,22 +81,136 @@ def test_rows_scale_by_their_factors_and_ndvi_moves_as_predicted(tmp_path: Path)
         [lons[0], lats[1]],
         [lons[0], lats[0]],
     ]
-    result = reflectance_verify.row_medians(
-        str(before), str(after), {"type": "Polygon", "coordinates": [ring]}, FACTORS_A
-    )
+    return {"type": "Polygon", "coordinates": [ring]}
+
+
+BLOCK = _square(500002, 4256982, 500018, 4256998)
+BASE = {"R": 0.01, "G": 0.012, "NIR": 0.05, "RE": 0.03}
+
+
+def test_rows_scale_by_their_factors_and_ndvi_moves_as_predicted(tmp_path: Path) -> None:
+    """Over the canopy each band scales by its factor; NDVI follows the NIR to red ratio."""
+    before = tmp_path / "before.tif"
+    _map(before, 500000, BASE)
+    after = tmp_path / "after.tif"
+    reflectance_scale.scale_cog(before, after, FACTORS_A)
+    result = reflectance_verify.row_medians(str(before), str(after), BLOCK, FACTORS_A)
     for band in BANDS:
         assert result["bands"][band]["ratio"] == pytest.approx(FACTORS_A[band], rel=1e-3)
     assert result["ndvi"]["before"] == pytest.approx(0.8181, abs=1e-3)
     predicted = result["ndvi"]["predicted_after"]
     assert result["ndvi"]["after"] == pytest.approx(predicted, abs=1e-4)
     assert result["ndvi"]["after"] == pytest.approx(0.7778, abs=1e-3)
+    assert reflectance_verify.row_problems(result, FACTORS_A) == []
+    assert reflectance_verify.row_problems(result, {**FACTORS_A, "NIR": 3.0}) == [
+        "NIR changed by 4.0, not 3.0"
+    ]
+    assert result["ndvi"]["correlation"] is None
+    mixed = {**result, "ndvi": {**result["ndvi"], "correlation": 0.5}}
+    assert reflectance_verify.row_problems(mixed, FACTORS_A) == ["NDVI correlation 0.5"]
 
 
-def test_a_block_comes_from_the_boundary_export() -> None:
-    """The rows check reads a block by its name from our export."""
-    assert reflectance_verify.block_polygon("P")["type"] in {"Polygon", "MultiPolygon"}
-    with pytest.raises(ValueError, match="no block"):
-        reflectance_verify.block_polygon("no such block")
+def test_seam_problems_flag_a_step_that_the_factors_make_larger() -> None:
+    """A step that shrinks or stays within the noise passes."""
+    steps = {
+        "band_steps": {
+            "G": {"before": 0.10, "after": -0.01},
+            "R": {"before": 0.01, "after": 0.02},
+            "NIR": {"before": 0.02, "after": 0.08},
+        }
+    }
+    assert reflectance_verify.seam_problems(steps) == ["NIR step 0.02 before, 0.08 after"]
+
+
+def test_a_block_comes_from_the_catalog_outlines() -> None:
+    """The rows check finds a block by its name among the PostGIS outlines."""
+    outlines = [BlockOutline("P", BLOCK)]
+    assert reflectance_verify.block_outline("P", outlines) == BLOCK
+    with pytest.raises(ValueError, match="no vineyard block"):
+        reflectance_verify.block_outline("Q", outlines)
+
+
+class _Runtime:
+    """A fake catalog of one scaled map and two maps without factors."""
+
+    def __init__(self, tmp_path: Path) -> None:
+        self.tmp_path = tmp_path
+
+    def record(self, dataset_id: str) -> dict:
+        if dataset_id == "scaled":
+            return {
+                "dataset_id": "scaled",
+                "storage_uri": str(self.tmp_path / "after.tif"),
+                "processing_metadata": {
+                    reflectance_scale.METADATA_KEY: {
+                        "method": "post_odm_band_scale",
+                        "unscaled_storage_uri": str(self.tmp_path / "before.tif"),
+                        "factors": FACTORS_A,
+                    }
+                },
+            }
+        return {
+            "dataset_id": dataset_id,
+            "storage_uri": str(self.tmp_path / f"{dataset_id}.tif"),
+            "processing_metadata": {},
+        }
+
+    def plan(self, dataset_id: str) -> dict:
+        return {"factors": FACTORS_A if dataset_id == "a" else FACTORS_B}
+
+
+def test_the_dagster_checks_read_scaled_maps_seams_and_the_survey(tmp_path: Path) -> None:
+    """Rows of each block under a scaled map, seams of two flights, and leave-one-out."""
+    _map(tmp_path / "before.tif", 500000, BASE)
+    reflectance_scale.scale_cog(tmp_path / "before.tif", tmp_path / "after.tif", FACTORS_A)
+    _map(tmp_path / "a.tif", 500000, BASE)
+    _map(tmp_path / "b.tif", 500010, {band: value * 1.1 for band, value in BASE.items()})
+    far = _square(510000, 4256982, 510016, 4256998)
+    outlines = [BlockOutline("P", BLOCK), BlockOutline("far", far)]
+    result = reflectance_verify.verify(
+        _Runtime(tmp_path),
+        dataset_ids=["scaled", "a"],
+        seam_pairs=[["a", "b"]],
+        outlines_loader=lambda: outlines,
+    )
+    rows, unscaled, seams = result["checks"]
+    assert rows["status"] == "pass" and list(rows["blocks"]) == ["P"]
+    assert unscaled["status"] == "not_scaled"
+    assert seams["status"] == "pass"
+    assert seams["band_steps"]["G"]["after"] == pytest.approx(-0.01, abs=1e-3)
+    assert result["counts"] == {"not_scaled": 1, "pass": 2}
+    assert result["leave_one_out"]["RE"]["max_abs"] < 0.2
+
+
+def test_the_rows_command_reads_outlines_from_a_feature_collection(
+    tmp_path: Path, capsys
+) -> None:
+    """``--blocks-geojson`` replaces the PostGIS outlines for a recovery run."""
+    before = tmp_path / "before.tif"
+    _map(before, 500000, BASE)
+    reflectance_scale.scale_cog(before, tmp_path / "after.tif", FACTORS_A)
+    blocks = tmp_path / "blocks.geojson"
+    feature = {
+        "type": "Feature",
+        "properties": {"boundary_type": "vineyard_block", "boundary_name": "P"},
+        "geometry": BLOCK,
+    }
+    blocks.write_text(json.dumps({"type": "FeatureCollection", "features": [feature]}))
+    status = reflectance_verify.main(
+        [
+            "rows",
+            str(before),
+            str(tmp_path / "after.tif"),
+            "--block",
+            "P",
+            "--blocks-geojson",
+            str(blocks),
+            "--factors",
+            json.dumps(FACTORS_A),
+        ]
+    )
+    assert status == 0
+    assert json.loads(capsys.readouterr().out)["bands"]["NIR"]["ratio"] == pytest.approx(4.0)
 
 
 def test_the_loo_command_prints_the_survey_check(capsys) -> None:

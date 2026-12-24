@@ -854,11 +854,15 @@ done.
   `panel_factors.py` gives the survey factors of 4 real home shots within 0.04%. A new Big 3 G
   value and rounding move the medians to G 5.31, R 5.24, RE 4.74, and NIR 4.06. Leave-one-out
   puts a flight without a panel within 15% of its true scale in each band, and within 0.04 in
-  NDVI. The cluster runs need the build and rollout of the `ihv-odm` image with the new
-  `DIRECT_ODM_PROCESS_IMAGE` pin and the Dagster image. Next: rerun one map of several flights
-  and compare its seams with `reflectance_verify seams`. Then run `reflectance_scale plan` on
-  the published single-flight maps, scale and register them, and check their vine rows with
-  `reflectance_verify rows`.
+  NDVI. The `ihv-odm` image with the factors is pinned. On December 24 we moved the scale of
+  published maps and the checks into Dagster, as production work runs there and not as commands
+  in a copied Pod. `map_reflectance_scale_job` scales and registers the maps, and
+  `map_reflectance_verify_job` runs the rows, seams, and leave-one-out checks with the block
+  outlines of PostGIS. The commands stay as a recovery path. Next: roll out the Dagster image.
+  Then run `map_reflectance_scale_job` with `all_single_flight: true` as a dry run, read its
+  list, and run it again with `dry_run: false`. Then run `map_reflectance_verify_job` with
+  `all_scaled: true`. Then rerun one map of several flights, and check the seams of two of its
+  neighbouring flights with `seam_pairs`.
 
 - [/] Check every public derived raster for bent rows and enclosed holes, and rerun the maps
   that fail with the pose recipe. `sweep.py` measures the row direction per block in 30 m tiles

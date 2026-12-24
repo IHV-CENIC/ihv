@@ -134,6 +134,7 @@ def test_direct_odm_submission_records_one_typed_durable_identity() -> None:
         "processor_reservations",
         "record_job_identity",
         "submit_job",
+        "unfinished_jobs",
     ]
     assert not hasattr(batch_kubernetes, "create_job")
 

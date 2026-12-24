@@ -394,6 +394,53 @@ def processor_reservations(batch_api: Any) -> dict[str, bool]:
             return reservations
 
 
+def _field(value: Any, name: str, default: Any = None) -> Any:
+    """Read a field of a Kubernetes client object or of its dictionary form."""
+
+    if isinstance(value, Mapping):
+        return value.get(name, default)
+    return getattr(value, name, default)
+
+
+def unfinished_jobs(batch_api: Any, label_selector: str) -> dict[str, str]:
+    """Return the name of each unfinished Job of a selector, by its dataset label.
+
+    Args:
+        batch_api: Kubernetes BatchV1 API-compatible client.
+        label_selector: Labels of the Jobs, such as an application and a stage.
+
+    Returns:
+        The ``ihv.cenic/dataset`` label of each Job that is neither complete nor failed,
+        mapped to the Job name.
+    """
+
+    unfinished: dict[str, str] = {}
+    token = None
+    while True:
+        response = batch_api.list_namespaced_job(
+            namespace=_DIRECT_ODM_JOB_NAMESPACE,
+            label_selector=label_selector,
+            limit=100,
+            _continue=token,
+            _request_timeout=(3, 20),
+        )
+        for job in _field(response, "items", []) or []:
+            conditions = _field(_field(job, "status"), "conditions", []) or []
+            if not any(
+                _field(c, "type") in {"Complete", "Failed"} and _field(c, "status") == "True"
+                for c in conditions
+            ):
+                metadata = _field(job, "metadata")
+                labels = _field(metadata, "labels", {}) or {}
+                unfinished[str(labels.get("ihv.cenic/dataset", ""))] = str(
+                    _field(metadata, "name", "")
+                )
+        page = _field(response, "metadata")
+        token = _field(page, "_continue") or _field(page, "continue") or None
+        if not token:
+            return unfinished
+
+
 def batch_api() -> Any:
     """Build a BatchV1 API client for in-cluster or local execution.
 
@@ -427,4 +474,5 @@ __all__ = [
     "processor_reservations",
     "record_job_identity",
     "submit_job",
+    "unfinished_jobs",
 ]

@@ -70,6 +70,33 @@ def direct_odm_scratch_workspace_volume() -> dict[str, Any]:
     }
 
 
+def catalog_job_environment(*extra: dict[str, str]) -> dict[str, list[dict[str, Any]]]:
+    """Return the ``envFrom`` and ``env`` of a Job container that reads S3 and the catalog.
+
+    The S3 keys and the runtime role of the live PostGIS catalog come from their secrets, as
+    in the Dagster runs.
+
+    Args:
+        extra: More environment variables of the container, after the shared ones.
+
+    Returns:
+        The ``envFrom`` and ``env`` fields of a container.
+    """
+
+    return {
+        "envFrom": [
+            {"secretRef": {"name": "s3-credentials"}},
+            {"secretRef": {"name": "map-dagster-runtime-credentials"}},
+        ],
+        "env": [
+            {"name": "AWS_DEFAULT_REGION", "value": "us-west-2"},
+            {"name": "POSTGRES_HOST", "value": "map-postgis"},
+            {"name": "PGCONNECT_TIMEOUT", "value": "5"},
+            *extra,
+        ],
+    }
+
+
 def place_direct_odm_job(job: dict[str, Any]) -> dict[str, Any]:
     """Keep a stage Job off the ``dagster-runs`` exclusion profile, and set its region rule.
 
@@ -141,6 +168,7 @@ def set_direct_odm_region(job: dict[str, Any]) -> dict[str, Any]:
 __all__ = [
     "DIRECT_ODM_JOB_NAMESPACE",
     "DIRECT_ODM_SCRATCH_CLAIM",
+    "catalog_job_environment",
     "direct_odm_job_name",
     "direct_odm_retry_job_name",
     "direct_odm_stage_job_name",

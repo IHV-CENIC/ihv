@@ -40,6 +40,9 @@ if _asset is not None:
     from ingestion.dagster.direct_odm.review_backfill import (
         ORTHOPHOTO_REVIEW_BACKFILL_ASSETS as _ORTHOPHOTO_REVIEW_BACKFILL_ASSETS,
     )
+    from ingestion.dagster.direct_odm.reflectance_assets import (
+        REFLECTANCE_ASSETS as _REFLECTANCE_ASSETS,
+    )
     from ingestion.dagster.jobs.asset_jobs import (
         build_dagster_asset_jobs as _build_dagster_asset_jobs,
     )
@@ -81,6 +84,7 @@ if _asset is not None:
         direct_odm_batch_assets=_DIRECT_ODM_BATCH_ASSETS,
         splat_workflow_assets=_SPLAT_WORKFLOW_ASSETS,
         orthophoto_review_backfill_assets=_ORTHOPHOTO_REVIEW_BACKFILL_ASSETS,
+        reflectance_assets=_REFLECTANCE_ASSETS,
     )
     _dagster_schedules = _build_dagster_schedules(_dagster_asset_jobs.by_name)
 
@@ -92,6 +96,7 @@ if _asset is not None:
             *_SORTED_EXTRACTOR_ASSETS,
             *_DIRECT_ODM_BATCH_ASSETS,
             *_ORTHOPHOTO_REVIEW_BACKFILL_ASSETS,
+            *_REFLECTANCE_ASSETS,
             *_SPLAT_WORKFLOW_ASSETS,
             _operator_review_actions,
             _operator_sorted_mismatch_corrections,

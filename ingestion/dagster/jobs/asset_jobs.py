@@ -26,6 +26,9 @@ from ingestion.dagster.direct_odm.review_backfill import (
     orthophoto_review_backfill_run_config as _orthophoto_review_backfill_run_config,
 )
 from ingestion.dagster.direct_odm.run_tags import DIRECT_ODM_RUN_TAGS as _DIRECT_ODM_RUN_TAGS
+from ingestion.dagster.direct_odm.reflectance_assets import (
+    REFLECTANCE_RUN_K8S_TAGS as _REFLECTANCE_RUN_K8S_TAGS,
+)
 from ingestion.dagster.production.config import (
     map_production_ingestion_run_config as _map_production_ingestion_run_config,
 )
@@ -119,6 +122,7 @@ def build_dagster_asset_jobs(
     direct_odm_batch_assets: Sequence[Any],
     splat_workflow_assets: Sequence[Any] = (),
     orthophoto_review_backfill_assets: Sequence[Any] = (),
+    reflectance_assets: Sequence[Any] = (),
 ) -> DagsterAssetJobs:
     """Build every named map-ingestion asset job in stable display order.
 
@@ -132,6 +136,7 @@ def build_dagster_asset_jobs(
         direct_odm_batch_assets: Approved direct-ODM backlog assets.
         splat_workflow_assets: Same-day video discovery and 3DGS worker contracts.
         orthophoto_review_backfill_assets: The hourly backfill of orthophoto reviews.
+        reflectance_assets: The reflectance scale asset, then the reflectance check asset.
 
     Returns:
         Ordered and name-addressable Dagster asset jobs.
@@ -183,6 +188,16 @@ def build_dagster_asset_jobs(
         _DagsterAssetJobSpec(
             "map_splat_workflow_job", splat_workflow_assets, tags=_SPLAT_WORKFLOW_K8S_TAGS
         ),
+        _DagsterAssetJobSpec(
+            "map_reflectance_scale_job",
+            tuple(reflectance_assets[:1]),
+            tags=_REFLECTANCE_RUN_K8S_TAGS,
+        ),
+        _DagsterAssetJobSpec(
+            "map_reflectance_verify_job",
+            tuple(reflectance_assets[1:2]),
+            tags=_REFLECTANCE_RUN_K8S_TAGS,
+        ),
     )
     by_name = {spec.name: _define_selected_asset_job(spec) for spec in job_specs}
     by_name["operator_review_table_job"] = _operator_review_table_job
@@ -203,6 +218,8 @@ def build_dagster_asset_jobs(
         "map_orthophoto_review_backfill_job",
         "map_direct_odm_rerun_job",
         "map_direct_odm_promote_job",
+        "map_reflectance_scale_job",
+        "map_reflectance_verify_job",
         "map_splat_workflow_job",
     )
     return DagsterAssetJobs(

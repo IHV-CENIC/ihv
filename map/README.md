@@ -1919,6 +1919,12 @@ The Dagster UI intentionally exposes a small operator surface:
   record the promotion on its entry. The batch job and both rerun jobs carry the run tag
   `map/direct-odm-manifest`, and the run coordinator admits one such run at a time.
   [Rerun a published set](SCALEODM.md#rerun-a-published-set)
+- `map_reflectance_scale_job`: scale published single-flight multispectral maps to reflectance
+  with their panel factors, register each new COG beside the old one, and list each refused
+  map. It reads only until `dry_run` is false. The method is in
+  [ODM_QUALITY.md](ODM_QUALITY.md#reflectance-calibration).
+- `map_reflectance_verify_job`: check the scaled maps over the vine rows of each block, the
+  seams of neighbouring flights, and the survey medians.
 - `standalone_sorted_media_metadata_report_job`: refresh only the sorted file-level metadata
   report by discovering sorted sets, extracting each set through the current unsorted intake
   set logic in its own Kubernetes step pod, and merging the partial reports into the standard

@@ -128,29 +128,38 @@ def test_a_map_without_a_survey_flight_takes_the_medians() -> None:
 
 
 @pytest.mark.parametrize(
-    ("record", "photos", "exists", "message"),
+    ("record", "photos", "exists", "code", "message"),
     [
-        (_record(modality="rgb_orthomosaic"), PHOTOS, False, "not a multispectral"),
-        (_record(), PHOTOS, True, "factors already"),
+        (
+            _record(modality="rgb_orthomosaic"),
+            PHOTOS,
+            False,
+            "not_multispectral",
+            "not a multispectral",
+        ),
+        (_record(), PHOTOS, True, "calibrated", "factors already"),
         (
             _record(processing_metadata={scale.METADATA_KEY: {}}),
             PHOTOS,
             False,
+            "calibrated",
             "factors already",
         ),
-        (_record(), None, False, "no images.json"),
+        (_record(), None, False, "no_photo_list", "no images.json"),
         (
             _record(),
             PHOTOS + [{"filename": "DJI_20260527150951_0001_MS_G.TIF"}],
             False,
+            "several_flights",
             "2 flights",
         ),
     ],
 )
-def test_a_plan_refuses_what_it_cannot_scale(record, photos, exists, message) -> None:
+def test_a_plan_refuses_what_it_cannot_scale(record, photos, exists, code, message) -> None:
     """Other maps, scaled maps, maps without a photo list, and multi-flight maps stop."""
-    with pytest.raises(ValueError, match=message):
+    with pytest.raises(scale.ScaleRefusal, match=message) as refusal:
         scale.plan_map(record, photos, factor_file_exists=exists)
+    assert refusal.value.code == code
 
 
 def test_the_record_points_at_the_new_cog_and_keeps_the_old_one() -> None:

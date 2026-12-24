@@ -45,6 +45,7 @@ from ingestion.kubernetes.kubernetes_job_manifest import (
 )
 from ingestion.odm.direct.batch_job_support import (
     DIRECT_ODM_JOB_NAMESPACE,
+    catalog_job_environment,
     direct_odm_scratch_workspace_volume,
     place_direct_odm_job,
 )
@@ -120,15 +121,7 @@ def build_orthophoto_quality_job(
         "image": image,
         "command": ["python", "-m", REVIEW_MODULE],
         "args": arguments,
-        "envFrom": [
-            {"secretRef": {"name": "s3-credentials"}},
-            {"secretRef": {"name": "map-dagster-runtime-credentials"}},
-        ],
-        "env": [
-            {"name": "AWS_DEFAULT_REGION", "value": "us-west-2"},
-            {"name": "POSTGRES_HOST", "value": "map-postgis"},
-            {"name": "PGCONNECT_TIMEOUT", "value": "5"},
-        ],
+        **catalog_job_environment(),
         "resources": kubernetes_job_resources(
             cpu="1", memory="2Gi", ephemeral_request="1Gi", ephemeral_limit="2Gi"
         ),

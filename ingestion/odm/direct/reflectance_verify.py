@@ -1,27 +1,32 @@
 """Check that the reflectance factors change our maps only as their scale predicts.
 
-Three checks, each printed as JSON:
+``map_reflectance_verify_job`` runs :func:`verify` in a Dagster run, and the command runs one
+check. Each result is JSON:
 
 - ``loo``: for each survey flight with a panel, the error of the medians of the other
   flights against its own factors, and the NDVI change that the error gives a pixel.
 - ``seams``: two maps of neighbouring flights of one block, before scaling. On their overlap,
   the step between the flights in each band and in NDVI, before and after the factors of each
-  flight. A map of both flights has this step at its seam, as ODM blends their photos.
+  flight. A map of both flights has this step at its seam, as ODM blends their photos. The
+  factors pass when no band step grows past :data:`SEAM_NOISE`.
 - ``rows``: one block in a map before and after scaling. Over the vine canopy, the pixels of
   the block whose NDVI before scaling is in the top 40%, the median of each band and of NDVI.
   A band should scale by its factor. NDVI changes by what the ratio of the NIR and red
   factors predicts, and the canopy keeps its NDVI pattern (correlation near 1).
 
-Usage::
+The block outlines come from the ``vineyard_block`` boundaries of the live PostGIS catalog, as
+in the orthophoto review. ``--blocks-geojson`` reads a FeatureCollection instead.
+
+Recovery commands, where the catalog and S3 are reachable::
 
     python -m ingestion.odm.direct.reflectance_verify loo
     python -m ingestion.odm.direct.reflectance_verify seams A.tif B.tif \\
         --factors-a '{"G": 5.3, ...}' --factors-b '{"G": 5.0, ...}'
     python -m ingestion.odm.direct.reflectance_verify rows BEFORE.tif AFTER.tif --block P \\
-        [--factors '{"G": 5.3, ...}']
+        [--factors '{"G": 5.3, ...}'] [--blocks-geojson PATH]
 
-A path can be a local file or a GDAL-readable HTTPS URL. Each read is decimated to at most
-2048 pixels on its longer side, so a check needs little memory.
+A path can be a local file, an HTTPS URL, or an ``s3://`` URI. Each read is decimated to at
+most 2048 pixels on its longer side, so a check needs little memory.
 """
 
 from __future__ import annotations
@@ -48,11 +53,25 @@ from rasterio.warp import transform_geom  # type: ignore[import-untyped]
 from rasterio.windows import from_bounds  # type: ignore[import-untyped]
 
 from ingestion.odm.direct import reflectance_table
-from ingestion.odm.direct.reflectance_scale import band_map
+from ingestion.odm.direct.orthophoto_quality_review import (
+    BlockOutline,
+    gdal_options,
+    gdal_source,
+    load_block_outlines,
+)
+from ingestion.odm.direct.reflectance_scale import METADATA_KEY, ScaleRefusal, band_map
 
-BOUNDARIES = Path(__file__).resolve().parents[3] / "map/frontend/public/boundaries.geojson"
 MAX_SIDE = 2048
 CANOPY_QUANTILE = 0.6
+# A band median over the canopy must change by its factor within 2%.
+RATIO_TOLERANCE = 0.02
+# NDVI after the scale must match the NDVI that the factors predict within 0.01.
+NDVI_TOLERANCE = 0.01
+MIN_CORRELATION = 0.98
+MIN_NDVI_SPREAD = 1e-4
+MIN_CANOPY_PIXELS = 200
+# A seam step of 3% or less is within the noise of the overlap.
+SEAM_NOISE = 0.03
 
 
 def _read(
@@ -164,14 +183,13 @@ def seam_steps(
     }
 
 
-def block_polygon(name: str, path: Path = BOUNDARIES) -> dict[str, Any]:
-    """Return the WGS84 geometry of a block or route of our boundary export."""
+def block_outline(name: str, outlines: Sequence[BlockOutline]) -> dict[str, Any]:
+    """Return the WGS84 geometry of a vineyard block by its name."""
 
-    export = json.loads(path.read_text(encoding="utf-8"))
-    for feature in export["features"]:
-        if feature["properties"].get("boundary_name") == name:
-            return dict(feature["geometry"])
-    raise ValueError(f"the boundary export has no block {name!r}")
+    for outline in outlines:
+        if outline.name == name:
+            return dict(outline.geometry)
+    raise ValueError(f"the catalog has no vineyard block {name!r}")
 
 
 def row_medians(
@@ -218,17 +236,182 @@ def row_medians(
             "ratio": round(median_after / median_before, 4),
             **({"factor": factors[band]} if factors else {}),
         }
+    # The correlation needs NDVI to vary over the canopy, else it is None.
+    varies = min(np.std(ndvi_before[canopy]), np.std(ndvi_after[canopy])) > MIN_NDVI_SPREAD
     result["ndvi"] = {
         "before": round(float(np.median(ndvi_before[canopy])), 4),
         "after": round(float(np.median(ndvi_after[canopy])), 4),
-        "correlation": round(
-            float(np.corrcoef(ndvi_before[canopy], ndvi_after[canopy])[0, 1]), 4
+        "correlation": (
+            round(float(np.corrcoef(ndvi_before[canopy], ndvi_after[canopy])[0, 1]), 4)
+            if varies
+            else None
         ),
     }
     if factors:
         result["ndvi"]["predicted_after"] = round(
             float(np.median(ndvi(bands_before, factors)[canopy])), 4
         )
+    return result
+
+
+def row_problems(result: Mapping[str, Any], factors: Mapping[str, float]) -> list[str]:
+    """Return what in one rows result the factors do not explain, or nothing."""
+
+    problems = []
+    for band, values in result["bands"].items():
+        if abs(values["ratio"] / factors[band] - 1.0) > RATIO_TOLERANCE:
+            problems.append(f"{band} changed by {values['ratio']}, not {factors[band]}")
+    ndvi_values = result["ndvi"]
+    if abs(ndvi_values["after"] - ndvi_values["predicted_after"]) > NDVI_TOLERANCE:
+        problems.append(
+            f"NDVI {ndvi_values['after']} after, {ndvi_values['predicted_after']} predicted"
+        )
+    if ndvi_values["correlation"] is not None and ndvi_values["correlation"] < MIN_CORRELATION:
+        problems.append(f"NDVI correlation {ndvi_values['correlation']}")
+    return problems
+
+
+def seam_problems(result: Mapping[str, Any]) -> list[str]:
+    """Return each band whose seam step grows past the noise with the factors."""
+
+    return [
+        f"{band} step {steps['before']} before, {steps['after']} after"
+        for band, steps in result["band_steps"].items()
+        if abs(steps["after"]) > max(abs(steps["before"]), SEAM_NOISE)
+    ]
+
+
+def _blocks_over(path: str, outlines: Sequence[BlockOutline]) -> list[BlockOutline]:
+    """Return the blocks whose bounds meet the bounds of a map."""
+
+    with rasterio.open(path) as src:
+        left, bottom, right, top = src.bounds
+        crs = src.crs
+    found = []
+    for outline in outlines:
+        x0, y0, x1, y1 = geometry_bounds(
+            transform_geom("EPSG:4326", crs, dict(outline.geometry))
+        )
+        if x0 < right and x1 > left and y0 < top and y1 > bottom:
+            found.append(outline)
+    return found
+
+
+def scaled_map_rows(
+    record: Mapping[str, Any], outlines: Sequence[BlockOutline]
+) -> dict[str, Any]:
+    """Run the rows check on each block of a map that the post-ODM scale calibrated.
+
+    Args:
+        record: Catalog record with ``processing_metadata.reflectance_calibration``.
+        outlines: Vineyard block outlines.
+
+    Returns:
+        ``pass``, ``flag`` with the problems of each block, or ``no_blocks`` when no block
+        has enough canopy in both maps.
+    """
+
+    calibration = (record.get("processing_metadata") or {}).get(METADATA_KEY) or {}
+    result: dict[str, Any] = {"dataset_id": record["dataset_id"], "check": "rows"}
+    if calibration.get("method") != "post_odm_band_scale":
+        return {**result, "status": "not_scaled"}
+    before = gdal_source(str(calibration["unscaled_storage_uri"]))
+    after = gdal_source(str(record["storage_uri"]))
+    factors = calibration["factors"]
+    blocks = {}
+    for outline in _blocks_over(before, outlines):
+        try:
+            rows = row_medians(before, after, outline.geometry, factors)
+        except ValueError:
+            continue
+        if rows["canopy_pixels"] < MIN_CANOPY_PIXELS:
+            continue
+        blocks[outline.name] = {**rows, "problems": row_problems(rows, factors)}
+    flagged = sorted(name for name, rows in blocks.items() if rows["problems"])
+    status = "flag" if flagged else ("pass" if blocks else "no_blocks")
+    return {**result, "status": status, "flagged_blocks": flagged, "blocks": blocks}
+
+
+def _seam_side(runtime: Any, dataset_id: str) -> tuple[str, dict[str, float]]:
+    """Return the map of a dataset before its factors, and its factors."""
+
+    record = runtime.record(dataset_id)
+    calibration = (record.get("processing_metadata") or {}).get(METADATA_KEY) or {}
+    if calibration.get("method") == "post_odm_band_scale":
+        return gdal_source(str(calibration["unscaled_storage_uri"])), dict(
+            calibration["factors"]
+        )
+    plan = runtime.plan(dataset_id)
+    return gdal_source(str(record["storage_uri"])), dict(plan["factors"])
+
+
+def seam_check(runtime: Any, dataset_a: str, dataset_b: str) -> dict[str, Any]:
+    """Run the seams check on two maps of neighbouring flights, by their datasets."""
+
+    result: dict[str, Any] = {"check": "seams", "dataset_ids": [dataset_a, dataset_b]}
+    try:
+        path_a, factors_a = _seam_side(runtime, dataset_a)
+        path_b, factors_b = _seam_side(runtime, dataset_b)
+        steps = seam_steps(path_a, path_b, factors_a, factors_b)
+    except (ScaleRefusal, ValueError, FileNotFoundError) as error:
+        return {**result, "status": "error", "detail": str(error)}
+    problems = seam_problems(steps)
+    return {**result, **steps, "status": "flag" if problems else "pass", "problems": problems}
+
+
+def verify(
+    runtime: Any,
+    *,
+    dataset_ids: Sequence[str],
+    seam_pairs: Sequence[Sequence[str]] = (),
+    loo: bool = True,
+    outlines_loader: Any = load_block_outlines,
+) -> dict[str, Any]:
+    """Run the checks of a Dagster run and return their results.
+
+    Args:
+        runtime: Catalog reads and scale plans, as ``reflectance_scale`` gives them.
+        dataset_ids: Scaled maps for the rows check.
+        seam_pairs: Datasets of two neighbouring flights for each seams check.
+        loo: Whether to add the leave-one-out check of the survey medians.
+        outlines_loader: Returns the vineyard block outlines.
+
+    Returns:
+        The ``status`` of each check, the count of each status, and the results.
+    """
+
+    checks: list[dict[str, Any]] = []
+    with rasterio.Env(**gdal_options()):
+        if dataset_ids:
+            outlines = outlines_loader()
+            for dataset_id in dict.fromkeys(dataset_ids):
+                try:
+                    record = runtime.record(dataset_id)
+                    checks.append(scaled_map_rows(record, outlines))
+                except (
+                    ValueError,
+                    FileNotFoundError,
+                    rasterio.errors.RasterioIOError,
+                ) as error:
+                    checks.append(
+                        {
+                            "check": "rows",
+                            "dataset_id": dataset_id,
+                            "status": "error",
+                            "detail": str(error),
+                        }
+                    )
+        for dataset_a, dataset_b in seam_pairs:
+            checks.append(seam_check(runtime, dataset_a, dataset_b))
+    result: dict[str, Any] = {"checks": checks}
+    if loo:
+        result["leave_one_out"] = reflectance_table.leave_one_out(
+            reflectance_table.load_survey()
+        )["summary"]
+    counts: dict[str, int] = {}
+    for check in checks:
+        counts[check["status"]] = counts.get(check["status"], 0) + 1
+    result["counts"] = dict(sorted(counts.items()))
     return result
 
 
@@ -248,13 +431,24 @@ def main(argv: Sequence[str] | None = None) -> int:
     rows.add_argument("after")
     rows.add_argument("--block", required=True)
     rows.add_argument("--factors", type=json.loads)
+    rows.add_argument("--blocks-geojson", type=Path)
     args = parser.parse_args(argv)
     if args.check == "loo":
         result = reflectance_table.leave_one_out(reflectance_table.load_survey())
-    elif args.check == "seams":
-        result = seam_steps(args.map_a, args.map_b, args.factors_a, args.factors_b)
     else:
-        result = row_medians(args.before, args.after, block_polygon(args.block), args.factors)
+        with rasterio.Env(**gdal_options()):
+            if args.check == "seams":
+                result = seam_steps(
+                    gdal_source(args.map_a),
+                    gdal_source(args.map_b),
+                    args.factors_a,
+                    args.factors_b,
+                )
+            else:
+                geometry = block_outline(args.block, load_block_outlines(args.blocks_geojson))
+                result = row_medians(
+                    gdal_source(args.before), gdal_source(args.after), geometry, args.factors
+                )
     print(json.dumps(result, indent=1, sort_keys=True))
     return 0
 

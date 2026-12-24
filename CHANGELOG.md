@@ -37,6 +37,19 @@
   `map/direct-odm-manifest`, and the run coordinator admits one such run at a time. The
   `rerun_batch` command stays as a fallback, with `--auto-promote`.
   [Rerun a published set](map/SCALEODM.md#rerun-a-published-set)
+- `map_reflectance_scale_job` in Dagster scales our published single-flight multispectral maps
+  to reflectance. Its config takes `dataset_ids`, or `all_single_flight: true`, a `limit` of
+  maps per run, and `dry_run`, true by default. The run refuses and lists each map of several
+  flights. It submits a Kubernetes Job of 2 CPU and 2 GiB for each map, at most 4 at once, and
+  sizes the Job disk from the old COG. Each Job writes a new COG beside the old one, with no
+  overwrite and no S3 delete. The run then registers the new COG and records the factors in the
+  catalog and the STAC item. The state of each map is run metadata, and a failed Job or
+  registration fails the run. `map_reflectance_verify_job` runs the rows, seams, and
+  leave-one-out checks of the scaled maps and fails on a flag. The rows check reads the block
+  outlines from the `vineyard_block` boundaries of PostGIS, not from the frontend export. The
+  commands stay as a recovery path. `batch_kubernetes.unfinished_jobs` lists the active Jobs of
+  a label selector for the scale run and the orthophoto review backfill.
+  [Method](map/ODM_QUALITY.md#reflectance-calibration)
 - `rerun_batch promote` no longer deletes the STAC item of a replaced map. It copies the item
   to the archive collection `<collection>-superseded`, such as
   `ihv-derived-rasters-superseded`, with `superseded_by` and `superseded_at` in its properties.

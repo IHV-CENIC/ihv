@@ -321,23 +321,38 @@ medians. The two H4 shots, 35 seconds apart, agree within 2.8%.
 | Big 3 route 2026-05-27 | 5.414 | 5.238 | 4.932 | 4.297 | panel  |
 | Big 4 route 2026-05-27 | 5.706 | 5.477 | 4.914 | 4.468 | panel  |
 
-The maps that we published before the step get a scale per band after ODM
-([reflectance_scale.py](../ingestion/odm/direct/reflectance_scale.py)). For a map of one
+The maps that we published before the step get a scale per band after ODM. For a map of one
 flight, one factor per band scales each photo, so the scale of the map gives the same result.
-`plan` reads the photo list of the ODM output. It refuses a map of several flights, a map that
-is not a multispectral orthomosaic, and a map with factors already. A map takes the factors of
-the survey flight whose panel shot is in its photo list, or within the flight gap of its first
-or last capture. Other maps take the medians. `scale` writes
+`map_reflectance_scale_job` in Dagster does this work
+([reflectance_scale_batch.py](../ingestion/odm/direct/reflectance_scale_batch.py)). Its config
+takes `dataset_ids`, or `all_single_flight: true` for each listed published multispectral map
+without factors. `limit` bounds the maps of one run, 4 by default. `dry_run` is true by
+default, so the run reads only until we set it to false. For each map the run reads the photo
+list of the ODM output. It refuses a map of several flights and a map that is not a
+multispectral orthomosaic, and lists them with their reason. A map takes the factors of the
+survey flight whose panel shot is in its photo list, or within the flight gap of its first or
+last capture. Other maps take the medians. The run then submits a Kubernetes Job for each map,
+at most 4 at once, with 2 CPU, 2 GiB, and disk for three copies of the old COG. The Job writes
 `odm_orthophoto.reflectance.cog.tif` and its receipt beside the old COG. It refuses a key that
-exists and deletes nothing. `register` points the catalog record and its STAC item at the new
-COG, and keeps the old COG as `unscaled_storage_uri`. A map of several flights needs a rerun.
+exists and deletes nothing. The run waits for each Job. Then it points the catalog record and
+its STAC item at the new COG, records the factors under
+`processing_metadata.reflectance_calibration`, and keeps the old COG as `unscaled_storage_uri`.
+The run metadata gives the state of each map. A failed Job or registration fails the run, and
+so does a scaled COG without a receipt. A later run follows the Jobs of an earlier run and
+registers their maps. The `plan`, `scale`, and `register` commands of
+[reflectance_scale.py](../ingestion/odm/direct/reflectance_scale.py) stay as a recovery path. A
+map of several flights needs a rerun.
 
 Both paths lower NDVI, as the NIR factor is about 0.77 times the red factor. With the medians,
 an NDVI of 0.80 becomes 0.75 and an NDVI of 0.30 becomes 0.18. That is the calibration, not a
 fault.
 
-[reflectance_verify.py](../ingestion/odm/direct/reflectance_verify.py) checks that the medians
-cause nothing unexpected:
+`map_reflectance_verify_job` in Dagster checks that the medians cause nothing unexpected
+([reflectance_verify.py](../ingestion/odm/direct/reflectance_verify.py)). Its config takes the
+scaled maps in `dataset_ids`, or `all_scaled: true`, the neighbouring flights in `seam_pairs`,
+and `loo`, true by default. The block outlines come from the `vineyard_block` boundaries of the
+live PostGIS catalog, as in the orthophoto review. A flag or a read error fails the run. The
+same checks stay as commands for a recovery run.
 
 - `loo` takes each of the 6 flights with a panel, and sets the medians of the other 5 against
   its own factors. The largest error is G 12.0%, R 10.6%, RE 14.9%, and NIR 9.4%. The root mean
@@ -347,11 +362,12 @@ cause nothing unexpected:
 - `seams` reads two maps of neighbouring flights of one block, before the factors. On their
   overlap it gives the step between the flights in each band and in NDVI, before and after the
   factors of each flight. In a map of both flights ODM blends their photos, so that step shows
-  at the seam. The factors must make the step smaller, or leave it within the noise of the
-  overlap.
-- `rows` reads one block in a map before and after the scale. Over the vine canopy, the top 40%
-  of the block by NDVI, each band median must change by its factor. NDVI must change as the
-  ratio of the NIR and red factors predicts, with a correlation near 1 to the NDVI before.
+  at the seam. A band whose step grows past the larger of its step before and 3% flags the
+  pair.
+- `rows` reads each block under a scaled map, before and after the scale. Over the vine canopy,
+  the top 40% of the block by NDVI, each band median must change by its factor within 2%. NDVI
+  must match the NDVI that the factors predict within 0.01, with a correlation of 0.98 or more
+  to the NDVI before. A block with fewer than 200 canopy pixels is left out.
 
 `seams` and `rows` wait on the first maps of the new image and the first scaled maps.
 
