@@ -26,6 +26,7 @@ from ingestion.odm.direct.fullres_cog_jobs import fullres_cog_job_name as _cog_j
 from ingestion.odm.direct.orthophoto_quality_job import (
     ORTHOPHOTO_REVIEW_IMAGE_ENV,
     build_orthophoto_quality_job as _build_quality_job,
+    submission_failure_reason as _failure_reason,
 )
 
 
@@ -126,27 +127,39 @@ def _advance_cog_submitted(transition: DirectOdmTransition) -> dict[str, str]:
 
 
 def _submit_quality_review(transition: DirectOdmTransition) -> None:
-    """Submit the review Job of a new COG when the run names the review image.
+    """Submit the review Job of a new COG, and record on the entry whether it went.
 
-    The review writes its result beside the COG and only reports, so publication goes on.
-    A failed create leaves the COG state, and the next tick submits the review again.
+    The review only reports, so publication never waits for it. NRP can refuse Job creates
+    for hours. So a review that could not be submitted gets ``quality_review``
+    ``not_submitted`` and a reason, and the publication goes on at once. The review backfill
+    finds the map later, because it has no review result.
     """
 
-    image = os.environ.get(ORTHOPHOTO_REVIEW_IMAGE_ENV, "").strip()
-    if not image or not transition.context.submit:
+    if not transition.context.submit:
         return
-    job = _build_quality_job(
-        dataset_id=transition.dataset_id,
-        orthophoto=str(transition.product["storage_uri"]),
-        image=image,
-        batch_id=transition.context.batch_id,
-    )
-    _kubernetes.submit_job(
-        transition.context.batch_api,
-        job,
-        transition.execution,
-        stage="quality_review",
-    )
+    execution = transition.execution
+    image = os.environ.get(ORTHOPHOTO_REVIEW_IMAGE_ENV, "").strip()
+    try:
+        if not image:
+            raise LookupError(f"{ORTHOPHOTO_REVIEW_IMAGE_ENV} is not set")
+        product = transition.product
+        job = _build_quality_job(
+            dataset_id=str(product.get("dataset_id") or transition.dataset_id),
+            orthophoto=str(product["storage_uri"]),
+            image=image,
+            batch_id=transition.context.batch_id,
+            capture_date=str(product.get("capture_start") or "")[:10] or None,
+            modality=str(product.get("modality") or "") or None,
+        )
+        _kubernetes.submit_job(
+            transition.context.batch_api, job, execution, stage="quality_review"
+        )
+    except Exception as error:  # A report must never hold publication.
+        execution["quality_review"] = "not_submitted"
+        execution["quality_review_reason"] = _failure_reason(error)
+        return
+    execution["quality_review"] = "submitted"
+    execution.pop("quality_review_reason", None)
 
 
 _PUBLICATION_STATE_HANDLERS: dict[str, _PublicationStateHandler] = {

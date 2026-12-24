@@ -94,6 +94,50 @@ def write_orthophoto(
     return path
 
 
+def write_overview_only_map(
+    folder: Path,
+    band: npt.NDArray[np.float64],
+    valid: npt.NDArray[np.bool_],
+    *,
+    native_m: float,
+    factor: int,
+) -> Path:
+    """Write a VRT that claims ``factor`` times the pixels of a map, with that map as overview.
+
+    The map is written at ``native_m * factor`` metres. The VRT has ``factor`` squared times
+    its pixels at ``native_m``, and lists the map as its only overview. So a reader that keeps
+    to the overviews reads only the small map, as a COG reader reads its overview levels.
+    """
+
+    small = write_orthophoto(folder / "overview.tif", band, valid, res_m=native_m * factor)
+    height, width = band.shape
+
+    def band_xml(number: int, extra: str) -> str:
+        """Return one VRT band that upsamples the map, with the map as its overview."""
+
+        source = f'<SourceFilename relativeToVRT="1">{small.name}</SourceFilename>'
+        return (
+            f'<VRTRasterBand dataType="Float32" band="{number}">{extra}'
+            f"<SimpleSource>{source}<SourceBand>{number}</SourceBand>"
+            f'<SrcRect xOff="0" yOff="0" xSize="{width}" ySize="{height}"/>'
+            f'<DstRect xOff="0" yOff="0" xSize="{width * factor}" ySize="{height * factor}"/>'
+            f"</SimpleSource><Overview>{source}<SourceBand>{number}</SourceBand></Overview>"
+            "</VRTRasterBand>"
+        )
+
+    path = folder / "map.vrt"
+    path.write_text(
+        f'<VRTDataset rasterXSize="{width * factor}" rasterYSize="{height * factor}">'
+        "<SRS>EPSG:32610</SRS>"
+        f"<GeoTransform>{ORIGIN[0]}, {native_m}, 0, {ORIGIN[1]}, 0, {-native_m}</GeoTransform>"
+        + band_xml(1, "<Description>NIR</Description><ColorInterp>Gray</ColorInterp>")
+        + band_xml(2, "<ColorInterp>Alpha</ColorInterp>")
+        + "</VRTDataset>",
+        encoding="utf-8",
+    )
+    return path
+
+
 def block_outline(
     name: str, west: float, north: float, east: float, south: float
 ) -> BlockOutline:

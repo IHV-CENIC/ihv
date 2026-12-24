@@ -3,20 +3,21 @@
 The direct-ODM publication owner submits this Job each time a COG Job succeeds, when its run
 Pod has ``MAP_ORTHOPHOTO_REVIEW_IMAGE``. The run launcher in
 ``ingestion/deploy/dagster/k8s/dagster.yaml`` sets that variable to its own ``job_image``, so
-the review runs the code of the run that submits it. Without the variable, the publication
-submits no review. The review only reports, and its result never holds a publication.
+the review runs the code of the run that submits it. The review only reports, so publication
+never waits for it. A map whose review was not submitted gets one from
+``orthophoto_quality_backfill``.
 
 The Job runs ``orthophoto_quality_review`` in the map Dagster image, which carries Rasterio and
 NumPy. It reads each map from S3 or HTTPS, or from the direct-ODM scratch claim, which it
-mounts read-only at ``/west``. It reads the block outlines from PostGIS as the Dagster runtime
-role, and writes the JSON result to S3, beside the map by default. It requests 1 CPU and 2 GiB,
-so NRP does not count it as an under-used Pod.
+mounts read-only at ``/west``. It reads the block outlines and the reference maps from PostGIS
+as the Dagster runtime role, and writes the JSON result to S3, beside the map by default. It
+requests 1 CPU and 2 GiB, so NRP does not count it as an under-used Pod.
 
 To review a map outside a batch, such as a rerun on the scratch claim, render the Job::
 
     python -m ingestion.odm.direct.orthophoto_quality_job --dataset-id ID
-        --orthophoto SOURCE --out FOLDER [--reference SOURCE] [--output S3_URI]
-        [--image REF]
+        --orthophoto SOURCE --out FOLDER [--capture-date YYYY-MM-DD --modality NAME]
+        [--output S3_URI] [--image REF]
 
 The command writes ``FOLDER/job.json``. Without ``--image`` it takes the ``job_image`` of the
 Dagster manifest at ``HEAD``. Send the Job with ``kubectl create -f FOLDER/job.json``, and
@@ -47,29 +48,17 @@ from ingestion.odm.direct.batch_job_support import (
     direct_odm_scratch_workspace_volume,
     place_direct_odm_job,
 )
+from ingestion.odm.direct.orthophoto_quality_catalog import quality_review_location
 
 ORTHOPHOTO_REVIEW_IMAGE_ENV = "MAP_ORTHOPHOTO_REVIEW_IMAGE"
 SCRATCH_MOUNT = "/west"
 REVIEW_MODULE = "ingestion.odm.direct.orthophoto_quality_review"
+REVIEW_STAGE = "orthophoto-quality"
+REVIEW_APPLICATION = "map-direct-odm-batch"
 _DEADLINE_SECONDS = 7200
 _REPOSITORY = Path(__file__).resolve().parents[3]
 _DAGSTER_MANIFEST = "ingestion/deploy/dagster/k8s/dagster.yaml"
 _JOB_IMAGE = re.compile(r"^\s*job_image:\s*(\S+)\s*$", re.M)
-
-
-def quality_review_location(orthophoto: str) -> str:
-    """Return the S3 URI of the JSON result beside an orthophoto in S3.
-
-    ``.../odm_orthophoto.cog.tif`` gives ``.../odm_orthophoto.quality-review.json``.
-
-    Raises:
-        ValueError: If the orthophoto is not an S3 URI.
-    """
-
-    if not is_s3_uri(orthophoto):
-        raise ValueError(f"give an S3 output for a map outside S3: {orthophoto}")
-    folder, _, name = orthophoto.rpartition("/")
-    return f"{folder}/{name.removesuffix('.tif').removesuffix('.cog')}.quality-review.json"
 
 
 def _on_scratch(source: str) -> bool:
@@ -88,35 +77,44 @@ def build_orthophoto_quality_job(
     orthophoto: str,
     image: str,
     batch_id: str,
-    reference: str | None = None,
+    capture_date: str | None = None,
+    modality: str | None = None,
     output: str | None = None,
 ) -> dict[str, Any]:
-    """Build the Job that reviews one orthophoto, and compares it with a reference map.
+    """Build the Job that reviews one orthophoto against the reference maps of its blocks.
 
     Args:
-        dataset_id: Dataset of the map, for the Job name and labels.
+        dataset_id: Catalog dataset of the map, for the lookup, the Job name, and the labels.
         orthophoto: S3 URI, HTTPS URL, or scratch-claim path of the reviewed map.
         image: Map Dagster image that carries the review code.
         batch_id: Batch that submits the Job, or a name for a manual review.
-        reference: Optional map of the same blocks, such as the published map it replaces.
+        capture_date: UTC capture date of the map. With ``modality`` it turns on the
+            reference lookup.
+        modality: Catalog modality of the map, such as ``rgb`` or ``multispectral``.
         output: S3 URI of the JSON result. The default is beside an S3 orthophoto.
 
     Returns:
-        A placed ``batch/v1`` Job. The name changes with the batch, the map, and the reference.
+        A placed ``batch/v1`` Job. The name changes with the batch and the map.
 
     Raises:
-        ValueError: If a source is a local path outside the scratch claim, or the result
+        ValueError: If the map is a local path outside the scratch claim, or the result
             would not go to S3.
     """
 
     location = output or quality_review_location(orthophoto)
     if not is_s3_uri(location):
         raise ValueError(f"the review result must go to S3, not {location}")
-    sources = [orthophoto, *([reference] if reference else [])]
-    scratch = any([_on_scratch(source) for source in sources])
+    scratch = _on_scratch(orthophoto)
     arguments = ["--orthophoto", orthophoto, "--output", location]
-    if reference:
-        arguments += ["--reference", reference]
+    if capture_date and modality:
+        arguments += [
+            "--dataset-id",
+            dataset_id,
+            "--capture-date",
+            capture_date,
+            "--modality",
+            modality,
+        ]
     container: dict[str, Any] = {
         "name": "review",
         "image": image,
@@ -143,20 +141,33 @@ def build_orthophoto_quality_job(
         ]
         volumes.append(direct_odm_scratch_workspace_volume())
     name = bounded_kubernetes_job_name(
-        "map-quality", dataset_id, hash_value="\n".join([batch_id, *sources])
+        "map-quality", dataset_id, hash_value=f"{batch_id}\n{orthophoto}"
     )
     job = build_kubernetes_job_manifest(
         name=name,
         namespace=DIRECT_ODM_JOB_NAMESPACE,
-        labels=kubernetes_stage_labels(
-            "map-direct-odm-batch", batch_id, dataset_id, "orthophoto-quality"
-        ),
+        labels=kubernetes_stage_labels(REVIEW_APPLICATION, batch_id, dataset_id, REVIEW_STAGE),
         active_deadline_seconds=_DEADLINE_SECONDS,
         containers=[container],
         volumes=volumes,
         include_linux_node_selector=False,
     )
     return place_direct_odm_job(job)
+
+
+def submission_failure_reason(error: Exception) -> str:
+    """Return a short reason for a failed submission, with the API message if any."""
+
+    message = str(error)
+    body = getattr(error, "body", None)
+    if body:
+        try:
+            message = str(json.loads(body).get("message") or message)
+        except (AttributeError, TypeError, ValueError):
+            pass
+    status = getattr(error, "status", None)
+    code = f" {status}" if status else ""
+    return f"{type(error).__name__}{code}: {message}"[:300]
 
 
 def committed_dagster_image(repository: Path = _REPOSITORY) -> str:
@@ -187,7 +198,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--dataset-id", required=True)
     parser.add_argument("--orthophoto", required=True)
     parser.add_argument("--out", required=True, type=Path)
-    parser.add_argument("--reference")
+    parser.add_argument("--capture-date")
+    parser.add_argument("--modality")
     parser.add_argument("--output")
     parser.add_argument("--image")
     parser.add_argument("--batch-id", default="manual-review")
@@ -197,7 +209,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         orthophoto=args.orthophoto,
         image=args.image or committed_dagster_image(),
         batch_id=args.batch_id,
-        reference=args.reference,
+        capture_date=args.capture_date,
+        modality=args.modality,
         output=args.output,
     )
     args.out.mkdir(parents=True, exist_ok=True)
@@ -210,12 +223,14 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 __all__ = [
     "ORTHOPHOTO_REVIEW_IMAGE_ENV",
+    "REVIEW_APPLICATION",
     "REVIEW_MODULE",
+    "REVIEW_STAGE",
     "SCRATCH_MOUNT",
     "build_orthophoto_quality_job",
     "committed_dagster_image",
     "main",
-    "quality_review_location",
+    "submission_failure_reason",
 ]
 
 

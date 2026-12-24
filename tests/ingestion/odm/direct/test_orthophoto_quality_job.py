@@ -10,12 +10,12 @@ import pytest
 
 from ingestion.odm.direct import batch_publication
 from ingestion.odm.direct.batch_context import DirectOdmTransition
+from ingestion.odm.direct.orthophoto_quality_catalog import quality_review_location
 from ingestion.odm.direct.orthophoto_quality_job import (
     ORTHOPHOTO_REVIEW_IMAGE_ENV,
     REVIEW_MODULE,
     build_orthophoto_quality_job,
     main,
-    quality_review_location,
 )
 from tests.support.direct_odm_batch_runner_test_support import BatchApiDouble
 from tests.support.image_pin_support import OUR_REGISTRY, assert_pinned
@@ -29,16 +29,18 @@ def test_review_job_reads_an_s3_cog_and_writes_its_result_beside_it() -> None:
     """The Job runs the review module in the given image with 1 CPU and 2 GiB."""
 
     job = build_orthophoto_quality_job(
-        dataset_id="drone-multispectral-20260717-h4-dji-ms",
+        dataset_id="derived-odm-h4-20260717-dji-ms",
         orthophoto=COG,
         image=IMAGE,
         batch_id="20260717-batch",
+        capture_date="2026-07-17",
+        modality="multispectral",
     )
 
     pod = pod_spec_of(job)
     [container] = pod["containers"]
     assert job["metadata"]["namespace"] == "ihv-cenic"
-    assert job["metadata"]["name"].startswith("map-quality-drone-multispectral-20260717")
+    assert job["metadata"]["name"].startswith("map-quality-derived-odm-h4-20260717")
     assert len(job["metadata"]["name"]) <= 63
     assert job["metadata"]["labels"]["ihv.cenic/stage"] == "orthophoto-quality"
     assert job["spec"]["backoffLimit"] == 0
@@ -49,6 +51,12 @@ def test_review_job_reads_an_s3_cog_and_writes_its_result_beside_it() -> None:
         COG,
         "--output",
         COG.replace("odm_orthophoto.cog.tif", "odm_orthophoto.quality-review.json"),
+        "--dataset-id",
+        "derived-odm-h4-20260717-dji-ms",
+        "--capture-date",
+        "2026-07-17",
+        "--modality",
+        "multispectral",
     ]
     assert [source["secretRef"]["name"] for source in container["envFrom"]] == [
         "s3-credentials",
@@ -62,21 +70,19 @@ def test_review_job_reads_an_s3_cog_and_writes_its_result_beside_it() -> None:
 
 
 def test_review_job_of_a_rerun_mounts_the_scratch_claim_read_only() -> None:
-    """A map on the scratch claim mounts it read-only at /west, beside the reference map."""
+    """A map on the scratch claim mounts it read-only at /west. Without a date, no lookup."""
 
-    reference = "https://s3-west.example.test/ihv-cenic/IHV/PUBLISHED/x/odm_orthophoto.cog.tif"
     job = build_orthophoto_quality_job(
         dataset_id="rr01",
         orthophoto="/west/rr01/odm_orthophoto/odm_orthophoto.tif",
         image=IMAGE,
         batch_id="rerun-35",
-        reference=reference,
         output="s3://ihv-cenic/_reviews/rr01.json",
     )
 
     pod = pod_spec_of(job)
     [container] = pod["containers"]
-    assert container["args"][-2:] == ["--reference", reference]
+    assert "--dataset-id" not in container["args"]
     assert container["volumeMounts"] == [
         {"name": "workspace", "mountPath": "/west", "readOnly": True}
     ]
@@ -107,8 +113,8 @@ def test_review_job_refuses_unmounted_paths_and_results_outside_s3(
         )
 
 
-def test_review_job_name_changes_with_the_batch_the_map_and_the_reference() -> None:
-    """A new batch or reference gives a new Job, so an old finished Job never blocks it."""
+def test_review_job_name_changes_with_the_batch_and_the_map() -> None:
+    """A new batch or map gives a new Job, so an old finished Job never blocks it."""
 
     def name(**changes: str) -> str:
         """Return the Job name of the default review with some arguments changed."""
@@ -116,7 +122,7 @@ def test_review_job_name_changes_with_the_batch_the_map_and_the_reference() -> N
         arguments = {"dataset_id": "d", "orthophoto": COG, "image": IMAGE, "batch_id": "b"}
         return build_orthophoto_quality_job(**{**arguments, **changes})["metadata"]["name"]
 
-    names = {name(), name(batch_id="c"), name(reference=COG.replace("H4", "H5"))}
+    names = {name(), name(batch_id="c"), name(orthophoto=COG.replace("H4", "H5"))}
     assert len(names) == 3
     assert name() == name(image="other:image")
 
@@ -155,7 +161,12 @@ def _cog_succeeded(api: BatchApiDouble, *, submit: bool = True) -> DirectOdmTran
             "cog_job_namespace": "ihv-cenic",
         },
         plan={},
-        product={"storage_uri": COG},
+        product={
+            "dataset_id": "derived-odm-h4-20260717-dji-ms",
+            "storage_uri": COG,
+            "capture_start": "2026-07-17T18:02:11Z",
+            "modality": "multispectral",
+        },
         context=SimpleNamespace(batch_id="20260717-batch", submit=submit, batch_api=api),
     )
 
@@ -173,17 +184,63 @@ def test_a_finished_cog_submits_its_review_when_the_run_names_the_image(
 
     assert result["state"] == "awaiting_public_cog"
     [job] = api.created
-    assert pod_spec_of(job)["containers"][0]["image"] == IMAGE
-    assert pod_spec_of(job)["containers"][0]["args"][:2] == ["--orthophoto", COG]
+    [container] = pod_spec_of(job)["containers"]
+    assert container["image"] == IMAGE
+    assert container["args"][:2] == ["--orthophoto", COG]
+    assert container["args"][4:] == [
+        "--dataset-id",
+        "derived-odm-h4-20260717-dji-ms",
+        "--capture-date",
+        "2026-07-17",
+        "--modality",
+        "multispectral",
+    ]
+    assert transition.execution["quality_review"] == "submitted"
     assert transition.execution["quality_review_job_name"] == job["metadata"]["name"]
     assert transition.execution["quality_review_job_namespace"] == "ihv-cenic"
 
 
-@pytest.mark.parametrize("image,submit", [(None, True), ("", True), (IMAGE, False)])
+class _RefusedCreate(Exception):
+    """A Kubernetes API refusal with a status and a JSON body, as ApiException has."""
+
+    status = 403
+    body = json.dumps({"message": "admission webhook denied the request: under-used Pods"})
+
+
+class _RefusingApi(BatchApiDouble):
+    """A Batch API whose Job creates the admission webhook refuses."""
+
+    def create_namespaced_job(self, *, namespace: str, body: dict) -> None:
+        """Refuse every Job create."""
+
+        raise _RefusedCreate("Forbidden")
+
+
+def test_a_refused_review_create_never_holds_publication(monkeypatch) -> None:
+    """A refused create records not_submitted and its reason, and publication goes on."""
+
+    monkeypatch.setenv(ORTHOPHOTO_REVIEW_IMAGE_ENV, IMAGE)
+    api = _RefusingApi()
+    transition = _cog_succeeded(api)
+
+    result = batch_publication.advance_publication_state(transition)
+
+    assert result["state"] == "awaiting_public_cog"
+    assert transition.execution["quality_review"] == "not_submitted"
+    assert transition.execution["quality_review_reason"] == (
+        "_RefusedCreate 403: admission webhook denied the request: under-used Pods"
+    )
+    assert "quality_review_job_name" not in transition.execution
+
+
+@pytest.mark.parametrize(
+    "image,submit,recorded",
+    [(None, True, "not_submitted"), ("", True, "not_submitted"), (IMAGE, False, None)],
+)
 def test_a_finished_cog_submits_no_review_without_the_image_or_in_a_dry_tick(
-    monkeypatch, image: str | None, submit: bool
+    monkeypatch, image: str | None, submit: bool, recorded: str | None
 ) -> None:
-    """Without the image variable, or in a tick that may not submit, no review Job starts."""
+    """Without the image no review starts, and the entry says so. A dry tick records none."""
 
     if image is None:
         monkeypatch.delenv(ORTHOPHOTO_REVIEW_IMAGE_ENV, raising=False)
@@ -197,3 +254,8 @@ def test_a_finished_cog_submits_no_review_without_the_image_or_in_a_dry_tick(
     assert result["state"] == "awaiting_public_cog"
     assert api.created == []
     assert "quality_review_job_name" not in transition.execution
+    assert transition.execution.get("quality_review") == recorded
+    if recorded:
+        assert transition.execution["quality_review_reason"] == (
+            f"LookupError: {ORTHOPHOTO_REVIEW_IMAGE_ENV} is not set"
+        )

@@ -3,7 +3,8 @@
 Its Kubernetes Job, which ``orthophoto_quality_job`` renders, runs::
 
     python -m ingestion.odm.direct.orthophoto_quality_review --orthophoto SOURCE
-        --output LOCATION [--reference SOURCE] [--blocks-geojson PATH]
+        --output LOCATION [--dataset-id ID --capture-date YYYY-MM-DD --modality NAME]
+        [--reference SOURCE] [--blocks-geojson PATH]
 
 A source is a local path, an HTTPS URL, or an ``s3://`` URI, which GDAL reads through
 ``/vsis3/`` with the S3 settings of the environment. ``LOCATION`` is a local path or an
@@ -12,12 +13,18 @@ A source is a local path, an HTTPS URL, or an ``s3://`` URI, which GDAL reads th
 FeatureCollection with the same ``boundary_type`` and ``boundary_name`` properties instead.
 
 The review reads one vegetation band (NIR, else Green, else band 2) and the validity mask at
-0.1 m, or coarser when the map would exceed ``MAX_PIXELS``. It reads the mask and the band one
-at a time and works tile by tile, so a map of 150 million pixels fits a 2 GiB container. It
+``RES_M``, 0.1 m, from the coarsest COG overview that is still that fine. So its memory follows
+the ground area of the map, not the pixel count of the COG. A 4.5 Gpx COG at 2.5 mm covers
+2.8 ha, which is 2.8 million pixels at 0.1 m. A map over 150 ha is read coarser, so that it
+stays at ``MAX_PIXELS``. 150 million pixels used 1.2 GB of a 2 GiB container. The review
 measures the holes and the row direction of each block that the map captured, as
-``orthophoto_quality_measures`` explains. With ``--reference``, it reads each block box of
-both maps at ``COREG_RES_M`` and co-registers them. The reference is a map of the same blocks,
-such as the published map that the new map replaces.
+``orthophoto_quality_measures`` explains.
+
+With the dataset, capture date, and modality of the map, the review looks up a reference map
+for each captured block in the catalog, as ``orthophoto_quality_catalog`` explains. It reads
+each block box of both maps at ``COREG_RES_M`` and co-registers them. The geometry of each
+block records the reference it used, or ``no_reference``. ``--reference`` names one map for
+every block instead, for a manual check.
 
 Exit status: 0 when the review ran, with or without flags. 1 when a map or the outlines could
 not be read. The result then holds ``status: error``.
@@ -26,7 +33,7 @@ not be read. The result then holds ``status: error``.
 from __future__ import annotations
 
 import argparse
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass
 import json
 import math
@@ -45,6 +52,7 @@ from rasterio.windows import from_bounds  # type: ignore[import-untyped]
 
 from common.s3.uri import is_s3_uri, parse_s3_uri
 from ingestion.catalog.live.postgis_reference import load_postgis_boundary_records
+from ingestion.odm.direct.orthophoto_quality_catalog import CatalogMap, find_references
 from ingestion.odm.direct.orthophoto_quality_measures import (
     HOLE_FLAG_M2,
     HOLE_MIN_M2,
@@ -63,6 +71,8 @@ from ingestion.spatial.spatial_kml import VINEYARD_BLOCK_BOUNDARY_TYPE
 from ingestion.storage.report_artifacts import write_json_report
 
 SCHEMA_VERSION = 1
+# Block name -> {"map": CatalogMap, "skipped_flagged": [dataset IDs]}, for captured blocks.
+ReferenceLookup = Callable[[Sequence[str]], Mapping[str, Mapping[str, Any]]]
 RES_M = 0.1
 MAX_PIXELS = 150_000_000
 MIN_BLOCK_TILES = 4
@@ -263,15 +273,52 @@ def _geometry(candidate: Any, reference: Any, box: Sequence[float]) -> dict[str,
     return {"status": "measured", **asdict(fit), "flagged": fit.flagged}
 
 
+def _geometries(
+    orthophoto: str,
+    measured: Mapping[str, Any],
+    outlines: Sequence[BlockOutline],
+    references: ReferenceLookup,
+) -> dict[int, dict[str, Any]]:
+    """Co-register each captured block that has a reference, and record that reference."""
+
+    names = {label: outlines[label - 1].name for label in measured["present"]}
+    chosen = references(sorted(set(names.values())))
+    geometry: dict[int, dict[str, Any]] = {}
+    if not chosen:
+        return geometry
+    opened: dict[str, Any] = {}
+    try:
+        candidate = _open_at(gdal_source(orthophoto), COREG_RES_M)
+        opened[orthophoto] = candidate
+        for label, name in names.items():
+            if name not in chosen:
+                continue
+            found: CatalogMap = chosen[name]["map"]
+            if found.orthophoto not in opened:
+                opened[found.orthophoto] = _open_at(gdal_source(found.orthophoto), COREG_RES_M)
+            fit = _geometry(candidate, opened[found.orthophoto], measured["boxes"][label])
+            geometry[label] = {**fit, "reference": asdict(found)}
+            if chosen[name]["skipped_flagged"]:
+                geometry[label]["skipped_flagged"] = list(chosen[name]["skipped_flagged"])
+    finally:
+        for dataset in opened.values():
+            dataset.close()
+    return geometry
+
+
 def review_orthophoto(
-    orthophoto: str, outlines: Sequence[BlockOutline], *, reference: str | None = None
+    orthophoto: str,
+    outlines: Sequence[BlockOutline],
+    *,
+    references: ReferenceLookup | None = None,
 ) -> dict[str, Any]:
-    """Review one orthophoto, and compare it with a reference map of the same blocks.
+    """Review one orthophoto, and compare each block with a reference map of that block.
 
     Args:
         orthophoto: Local path, HTTPS URL, or S3 URI of the reviewed map.
         outlines: Vineyard block outlines in WGS84.
-        reference: Optional map of the same blocks, such as the published map it replaces.
+        references: Optional lookup that gets the names of the captured blocks and returns
+            the reference of each block that has one.
 
     Returns:
         The JSON result: grid facts, each block that the map captured, the holes outside every
@@ -281,13 +328,8 @@ def review_orthophoto(
     with rasterio.Env(**gdal_options()):
         measured = _measure(gdal_source(orthophoto), outlines)
         geometry: dict[int, dict[str, Any]] = {}
-        if reference is not None:
-            with (
-                _open_at(gdal_source(orthophoto), COREG_RES_M) as candidate,
-                _open_at(gdal_source(reference), COREG_RES_M) as known,
-            ):
-                for label in measured["present"]:
-                    geometry[label] = _geometry(candidate, known, measured["boxes"][label])
+        if references is not None and measured["present"]:
+            geometry = _geometries(orthophoto, measured, outlines, references)
     blocks: dict[str, Any] = {}
     flags: list[dict[str, Any]] = []
     for label in measured["present"]:
@@ -314,7 +356,6 @@ def review_orthophoto(
     return {
         "schema_version": SCHEMA_VERSION,
         "orthophoto": orthophoto,
-        "reference": reference,
         "policy": {
             "hole_min_m2": HOLE_MIN_M2,
             "hole_flag_m2": HOLE_FLAG_M2,
@@ -330,24 +371,40 @@ def review_orthophoto(
     }
 
 
+def _lookup(args: argparse.Namespace) -> ReferenceLookup | None:
+    """Return the reference lookup of the command line, or None without one."""
+
+    if args.reference:
+        given = {"map": CatalogMap("", args.reference, "", ""), "skipped_flagged": []}
+        return lambda names: dict.fromkeys(names, given)
+    if args.dataset_id and args.capture_date and args.modality:
+        reviewed = CatalogMap(
+            args.dataset_id, args.orthophoto, args.capture_date, args.modality
+        )
+        return lambda names: find_references(names, reviewed)
+    return None
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Review one map, write its JSON result, and print a one-line summary."""
 
     parser = argparse.ArgumentParser(description="Review one finished orthophoto.")
     parser.add_argument("--orthophoto", required=True)
     parser.add_argument("--output", required=True)
+    parser.add_argument("--dataset-id")
+    parser.add_argument("--capture-date")
+    parser.add_argument("--modality")
     parser.add_argument("--reference")
     parser.add_argument("--blocks-geojson", type=Path)
     args = parser.parse_args(argv)
     try:
         outlines = load_block_outlines(args.blocks_geojson)
-        result = review_orthophoto(args.orthophoto, outlines, reference=args.reference)
+        result = review_orthophoto(args.orthophoto, outlines, references=_lookup(args))
         status = 0
     except Exception as error:  # The result must record any failed read.
         result = {
             "schema_version": SCHEMA_VERSION,
             "orthophoto": args.orthophoto,
-            "reference": args.reference,
             "status": "error",
             "error": f"{type(error).__name__}: {error}"[:500],
         }
@@ -360,6 +417,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 __all__ = [
     "BlockOutline",
+    "ReferenceLookup",
     "block_outlines_from_records",
     "gdal_options",
     "gdal_source",
