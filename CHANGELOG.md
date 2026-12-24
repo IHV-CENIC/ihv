@@ -16,6 +16,24 @@
   missing from the archive. It found 853 S3 files (50.07 GiB) that no Mac drive holds, among
   them the i360 June 9 videos and the Ironhorse March 26 set. They reached S3 without passing
   through the Mac drives. [Record](tmp/tasks/storage/ext-archive-parity-1224/README.md)
+- Archived and removed 32 folders from the West scratch claim `map-direct-odm-scratch-west-v1`
+  between 11:55 and 13:47 PT, with our approval: the 14 oblique trial folders `-pose-1222-fix`,
+  12 failed `-1224` workspaces, and 6 failed `-1224b` workspaces that later attempts replaced.
+  The Job copied the products of each folder to `_backups/odm-scratch-west-1224/`, checked the
+  names, sizes, and file count, and confirmed that the folder did not change before it removed
+  the folder. The products include `odm_orthophoto.original.tif`, which was not in S3. It left
+  out what ODM makes again from the source, such as the images and the depth maps. The claim
+  freed 1,199.8 GiB, the archive holds 262.2 GiB, and 7,450 GiB is now free. The latest attempt
+  of each set that can resume stays on the claim.
+  [Record](tmp/tasks/map/scratch-cleanup-1224/README.md)
+- Relaunched five sets that the heading check stopped, each with the offset that its own
+  triangulation pass measured: H4 2025-12-16 `_007` and `_008`, Cd 2025-12-17 `_011` and
+  `_012`, and Ce 2025-12-16 `_005` (−11.2°, a steady 22° turn over 26 minutes). One mean offset
+  is enough for a steady drift, as the H2 trials of December 21 showed. With a given offset,
+  the pose gate checks the fit of the cameras to the drift line and the share of images kept.
+  H4 `_007` passed the gate, but its node shut down at 13:35 PT in the dense step. The eviction
+  removed its node-local workspace, and we relaunched it as `pose-1224f` at 13:38 PT.
+  [Record](tmp/tasks/map/reruns-1224/README.md#h4-007-node-fault)
 - Rolled out Dagster `d8322764` at 11:24 PT with the rule of reviewed reference maps. Its first
   tick passed at 11:34 PT. At 11:27 PT the new visual review job recorded our approvals of four
   maps: Cd 2025-12-13 contribution repair, Ca-Cc 2026-08-07 `_001`, the combined Cd 2025-12-17
