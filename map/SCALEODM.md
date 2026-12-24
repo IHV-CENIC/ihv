@@ -76,14 +76,17 @@ Pod or local checkpoint is gone. A processor Job built before this change has no
 An approved multispectral entry with `workspace_mode: cephfs_staged` runs its processor as
 three Jobs on the West scratch claim, one after another: `sparse` (dataset, opensfm, and the
 pose recipe), `dense` (openmvs, odm_filterpoints, and the geometry guard), and `products`
-(odm_meshing to the report). Each Job reserves only the CPU and memory of its own stage, from
-`direct_odm_stage_profile` in `ingestion/odm/direct/batch_profiles.py`. The batch tick submits
-the next stage when a stage Job succeeds. `execution.odm_stage` names the current stage. A
-failed stage keeps the workspace, and the targeted retry below runs that stage again. The
-sparse Job writes the reflectance factor file before ODM undistorts the photos and checks its
-stamp after ODM. Each later Job reads the undistorted images, so it checks the factor file and
-the stamp before ODM and stops with exit 93 when they do not match. The measurements and the
-design are in `tmp/tasks/map/odm-stage-split-1223/README.md`.
+(odm_meshing to the report). Each Job reserves only the CPU and memory of its own stage. The
+memory is a continuous function of the processed file count: a line over the measured peaks of
+that stage, held at a plateau for `sparse` and `products`, plus 20%, rounded up to 4 GiB, and
+kept between a floor and a cap (`direct_odm_stage_profile` in
+`ingestion/odm/direct/batch_profiles.py`). The batch tick submits the next stage when a stage
+Job succeeds. `execution.odm_stage` names the current stage. A failed stage keeps the
+workspace, and the targeted retry below runs that stage again. The sparse Job writes the
+reflectance factor file before ODM undistorts the photos and checks its stamp after ODM. Each
+later Job reads the undistorted images, so it checks the factor file and the stamp before ODM
+and stops with exit 93 when they do not match. The measurements and the design are in
+`tmp/tasks/map/odm-stage-split-1223/README.md`.
 
 With the pose recipe, the sparse Job runs every pass and the pose gate, both triangulation
 passes of an oblique set included, and then writes `odm_sfm_algorithm`. The later Jobs read

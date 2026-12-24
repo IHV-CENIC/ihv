@@ -7,6 +7,7 @@ transfer owner.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
@@ -163,29 +164,53 @@ def _processed_file_count(entry: Mapping[str, Any]) -> int | None:
     )
 
 
-# The stage Jobs of a staged multispectral processor, by processed band-file count. The upper
-# limits of the classes come first. NRP Prometheus measured each stage group of the December
-# 23 reruns, 288 to 7,812 files. Peaks of RSS, which a limit cannot reclaim, in GiB:
-#   sparse     6.6 at 288, 13.7 up to 1,600, 14.9 up to 2,600, 12.6 up to 5,600, 14.5 above
-#   dense      6.1 at 288, 27.7, 33.4, 97.3, and 138 at 7,812
-#   products  10.9 at 288, 79.2, 53.5, 30.9 (3,068 and 3,708 only), and 72.6 at 6,604
-# The working set adds page cache, up to 204 GiB in the products of 6,604 files. A limit
-# reclaims that cache. The reruns ran the sparse pass with triangulation. The production
-# sparse pass is incremental first, which these runs did not measure, so sparse has more room.
-_STAGE_FILE_LIMITS = (512, 1600, 2600, 5600)
-_STAGE_SIZES: dict[str, tuple[tuple[str, str], ...]] = {
-    "sparse": (("4", "12Gi"), ("8", "16Gi"), ("8", "24Gi"), ("8", "24Gi"), ("8", "32Gi")),
-    "dense": (("8", "12Gi"), ("16", "48Gi"), ("16", "64Gi"), ("16", "128Gi"), ("16", "192Gi")),
-    "products": (("4", "24Gi"), ("8", "96Gi"), ("8", "96Gi"), ("8", "112Gi"), ("8", "128Gi")),
+@dataclass(frozen=True)
+class _StageFit:
+    """The fitted peak-memory envelope and the CPU of one processor stage.
+
+    The envelope is ``intercept + slope * files / 1000`` in GiB, held at ``plateau`` when the
+    measured peaks of the stage stop growing. The request adds 20% to it, rounds up to 4 GiB,
+    and stays between ``floor`` and ``cap``. The cap also bounds a retry after an OOM kill.
+    """
+
+    intercept: float
+    slope: float
+    plateau: float | None
+    floor: int
+    cap: int
+    small_cpu: str
+    cpu: str
+
+
+# Each stage Job of a staged multispectral processor reserves memory as a continuous function
+# of its processed band-file count. Each envelope is the line, held at the plateau where one
+# is set, that lies over every peak RSS of the stage with the least area from 288 to 7,812
+# files.
+# NRP Prometheus measured the peaks on the December 23 reruns. A limit cannot reclaim RSS, but
+# it can reclaim the page cache that the working set adds. Points (files, peak RSS in GiB):
+#   sparse    (288, 6.6) (1,492, 13.7) (1,640, 14.9) (6,604, 14.5), 16 runs
+#   dense     (288, 2.5) (1,524, 27.7) (5,148, 96.8) (5,536, 97.3) (7,812, 137.8), 17 runs
+#   products  (288, 10.9) (1,468, 79.2) (1,880, 53.5) (6,604, 72.6), 14 runs
+# The reruns ran the sparse pass with triangulation. The production sparse pass is incremental
+# first, which these runs did not measure. An OOM retry raises a stage up to its cap.
+_HEADROOM = 1.2
+_ROUND_GIB = 4
+_SMALL_SET_FILES = 512
+_STAGE_FITS = {
+    "sparse": _StageFit(4.83, 6.139, 14.9, floor=8, cap=64, small_cpu="4", cpu="8"),
+    "dense": _StageFit(-1.36, 19.067, None, floor=8, cap=256, small_cpu="8", cpu="16"),
+    "products": _StageFit(-5.77, 57.881, 79.2, floor=16, cap=192, small_cpu="4", cpu="8"),
 }
 
 
 def direct_odm_stage_profile(entry: Mapping[str, Any], stage: str) -> DirectOdmResourceProfile:
     """Choose the reservation of one stage Job of a staged multispectral processor.
 
-    The class comes from ``processing_file_count``, else ``file_count``. An entry without a
-    count gets the largest class. An optional ``odm_stage_memory_gib`` mapping from stage name
-    to an integer raises the memory of that stage, for example after a stage ran out of memory.
+    The memory is a continuous function of ``processing_file_count``, else ``file_count``:
+    the fitted envelope of the stage plus 20%, rounded up to 4 GiB, between the floor and the
+    cap of the stage. An entry without a count gets the cap. The CPU steps once, for sets of up
+    to 512 files. An optional ``odm_stage_memory_gib`` mapping from stage name to an integer
+    raises the memory of that stage, for example after an OOM kill.
 
     Args:
         entry: Approved direct-ODM entry of a ``drone_multispectral`` set.
@@ -196,35 +221,43 @@ def direct_odm_stage_profile(entry: Mapping[str, Any], stage: str) -> DirectOdmR
 
     Raises:
         ValueError: If the entry is not multispectral, the stage is unknown, or a memory
-            override is not an integer at least as large as the class memory.
+            override is not an integer at least as large as the fitted memory.
     """
 
     if entry.get("asset_class") != "drone_multispectral":
         raise ValueError("staged processor sizes come from multispectral runs only")
-    stage = checked_stage(stage)
+    fit = _STAGE_FITS[checked_stage(stage)]
     file_count = _processed_file_count(entry)
-    index = len(_STAGE_FILE_LIMITS)
+    memory_gib = fit.cap
     if file_count is not None:
-        index = next(
-            (i for i, limit in enumerate(_STAGE_FILE_LIMITS) if file_count <= limit), index
-        )
-    cpu, memory = _STAGE_SIZES[stage][index]
+        envelope = fit.intercept + fit.slope * file_count / 1000
+        if fit.plateau is not None:
+            envelope = min(envelope, fit.plateau)
+        rounded = math.ceil(envelope * _HEADROOM / _ROUND_GIB) * _ROUND_GIB
+        memory_gib = min(fit.cap, max(fit.floor, rounded))
     override = dict(entry.get("odm_stage_memory_gib") or {}).get(stage)
     if override is not None:
-        if type(override) is not int or override < int(memory.removesuffix("Gi")):
-            raise ValueError("stage memory must be an integer at least as large as its class")
-        memory = f"{override}Gi"
-    small = cpu == "4"
-    file_class = (
-        f"files-{_STAGE_FILE_LIMITS[index]}"
-        if index < len(_STAGE_FILE_LIMITS)
-        else f"files-above-{_STAGE_FILE_LIMITS[-1]}"
-    )
+        if type(override) is not int or override < memory_gib:
+            raise ValueError("stage memory must be an integer at least as large as its fit")
+        memory_gib = override
+    small = file_count is not None and file_count <= _SMALL_SET_FILES
+    cpu = fit.small_cpu if small else fit.cpu
+    few = cpu == "4"
     return DirectOdmResourceProfile(
-        name=f"{stage}-{file_class}",
+        name=f"{stage}-{memory_gib}gi",
         cpu=cpu,
-        memory=memory,
-        ephemeral_request="40Gi" if small else "75Gi",
-        ephemeral_limit="120Gi" if small else "225Gi",
-        gdal_cache_max_mib="4096" if small else "8192",
+        memory=f"{memory_gib}Gi",
+        ephemeral_request="40Gi" if few else "75Gi",
+        ephemeral_limit="120Gi" if few else "225Gi",
+        gdal_cache_max_mib="4096" if few else "8192",
     )
+
+
+def direct_odm_stage_memory_cap_gib(stage: str) -> int:
+    """Return the largest memory in GiB that a stage Job may request, after any OOM retry.
+
+    Raises:
+        ValueError: If the stage is unknown.
+    """
+
+    return _STAGE_FITS[checked_stage(stage)].cap

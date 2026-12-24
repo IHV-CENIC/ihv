@@ -20,7 +20,10 @@ from ingestion.odm.direct import (
 )
 from ingestion.odm.direct.batch_process_job import build_direct_odm_stage_job
 from ingestion.odm.direct.batch_process_scripts import stage_odm_steps
-from ingestion.odm.direct.batch_profiles import direct_odm_stage_profile
+from ingestion.odm.direct.batch_profiles import (
+    direct_odm_stage_memory_cap_gib,
+    direct_odm_stage_profile,
+)
 from ingestion.odm.image import ihv_reflectance, panel_factors
 from tests.support.direct_odm_job_test_support import direct_odm_entry, stage_node_affinity
 from tests.support.k8s_manifest_support import pod_spec_of
@@ -135,49 +138,99 @@ class _Workspace:
         return log.read_text().splitlines() if log.exists() else []
 
 
+# Peak RSS in GiB that NRP Prometheus measured for each stage of the December 23 reruns.
+MEASURED_PEAKS = {
+    "sparse": [
+        (288, 6.6),
+        (1492, 13.7),
+        (1640, 14.9),
+        (1892, 14.1),
+        (5536, 12.4),
+        (6604, 14.5),
+    ],
+    "dense": [
+        (288, 2.5),
+        (1524, 27.7),
+        (2012, 33.4),
+        (3708, 66.3),
+        (5148, 96.8),
+        (7812, 137.8),
+    ],
+    "products": [(288, 10.9), (1468, 79.2), (1492, 75.1), (1880, 53.5), (6604, 72.6)],
+}
+
+
 @pytest.mark.parametrize(
-    ("files", "stage", "cpu", "memory", "name"),
+    ("files", "stage", "cpu", "memory"),
     [
-        (288, "sparse", "4", "12Gi", "sparse-files-512"),
-        (288, "products", "4", "24Gi", "products-files-512"),
-        (1600, "dense", "16", "48Gi", "dense-files-1600"),
-        (1601, "dense", "16", "64Gi", "dense-files-2600"),
-        (2600, "products", "8", "96Gi", "products-files-2600"),
-        (5536, "dense", "16", "128Gi", "dense-files-5600"),
-        (5536, "products", "8", "112Gi", "products-files-5600"),
-        (5601, "sparse", "8", "32Gi", "sparse-files-above-5600"),
-        (7812, "dense", "16", "192Gi", "dense-files-above-5600"),
+        (288, "sparse", "4", "8Gi"),
+        (288, "dense", "8", "8Gi"),
+        (288, "products", "4", "16Gi"),
+        (1000, "sparse", "8", "16Gi"),
+        (1468, "products", "8", "96Gi"),
+        (1524, "dense", "16", "36Gi"),
+        (5536, "dense", "16", "128Gi"),
+        (5536, "products", "8", "96Gi"),
+        (6604, "sparse", "8", "20Gi"),
+        (6604, "dense", "16", "152Gi"),
+        (7812, "dense", "16", "180Gi"),
+        (20000, "dense", "16", "256Gi"),
     ],
 )
-def test_each_stage_takes_the_size_of_its_file_class(
-    files: int, stage: str, cpu: str, memory: str, name: str
+def test_each_stage_reserves_its_fitted_memory_for_the_file_count(
+    files: int, stage: str, cpu: str, memory: str
 ) -> None:
-    """The processed file count picks one class, and each stage has its own size in it."""
+    """The fit plus 20%, rounded up to 4 GiB, between the floor and the cap of the stage."""
     profile = direct_odm_stage_profile(_staged_entry(processing_file_count=files), stage)
-    assert (profile.name, profile.cpu, profile.memory) == (name, cpu, memory)
+    assert (profile.name, profile.cpu, profile.memory) == (
+        f"{stage}-{memory.removesuffix('Gi')}gi",
+        cpu,
+        memory,
+    )
     small = cpu == "4"
     assert profile.ephemeral_request == ("40Gi" if small else "75Gi")
     assert profile.ephemeral_limit == ("120Gi" if small else "225Gi")
     assert profile.gdal_cache_max_mib == ("4096" if small else "8192")
 
 
-def test_the_processed_count_wins_and_a_missing_count_takes_the_largest_class() -> None:
-    """``processing_file_count`` comes before ``file_count``. No count gives the top class."""
-    entry = _staged_entry(file_count=7000, processing_file_count=1200)
-    assert direct_odm_stage_profile(entry, "dense").memory == "48Gi"
-    assert direct_odm_stage_profile(_staged_entry(file_count=1200), "dense").memory == "48Gi"
-    assert direct_odm_stage_profile(_staged_entry(), "dense").memory == "192Gi"
+@pytest.mark.parametrize("stage", sorted(MEASURED_PEAKS))
+def test_the_memory_covers_each_measured_peak_and_grows_without_steps(stage: str) -> None:
+    """Every measured peak fits with 20% to spare, and one more file adds at most 4 GiB."""
+    for files, peak in MEASURED_PEAKS[stage]:
+        profile = direct_odm_stage_profile(_staged_entry(processing_file_count=files), stage)
+        assert int(profile.memory.removesuffix("Gi")) >= peak * 1.2
+    sizes = [
+        int(
+            direct_odm_stage_profile(
+                _staged_entry(processing_file_count=files), stage
+            ).memory.removesuffix("Gi")
+        )
+        for files in range(100, 20001, 7)
+    ]
+    assert all(0 <= later - earlier <= 4 for earlier, later in zip(sizes, sizes[1:]))
+    assert max(sizes) <= direct_odm_stage_memory_cap_gib(stage)
+
+
+def test_the_processed_count_wins_and_a_missing_count_takes_the_cap() -> None:
+    """``processing_file_count`` comes before ``file_count``. No count gives the cap."""
+    entry = _staged_entry(file_count=7000, processing_file_count=1524)
+    assert direct_odm_stage_profile(entry, "dense").memory == "36Gi"
+    assert direct_odm_stage_profile(_staged_entry(file_count=1524), "dense").memory == "36Gi"
+    entry = _staged_entry()
+    entry.pop("file_count", None)
+    entry.pop("processing_file_count", None)
+    assert direct_odm_stage_profile(entry, "dense").memory == "256Gi"
 
 
 def test_a_stage_memory_override_can_only_raise_that_stage() -> None:
-    """An integer at or above the class memory replaces it for that stage only."""
-    entry = _staged_entry(file_count=1200, odm_stage_memory_gib={"dense": 80})
+    """An integer at or above the fitted memory replaces it for that stage only."""
+    entry = _staged_entry(file_count=1524, odm_stage_memory_gib={"dense": 80})
     assert direct_odm_stage_profile(entry, "dense").memory == "80Gi"
     assert direct_odm_stage_profile(entry, "products").memory == "96Gi"
     for bad in (32, "80", 80.0):
-        with pytest.raises(ValueError, match="at least as large as its class"):
+        with pytest.raises(ValueError, match="at least as large as its fit"):
             direct_odm_stage_profile(
-                _staged_entry(file_count=1200, odm_stage_memory_gib={"dense": bad}), "dense"
+                _staged_entry(file_count=1524, odm_stage_memory_gib={"dense": bad}), "dense"
             )
 
 
@@ -204,7 +257,7 @@ def test_the_stage_order_ends_after_products() -> None:
         (
             "sparse",
             "8",
-            "24Gi",
+            "20Gi",
             ["--end-with opensfm\n", "pose_gate.py --heading-check", "odm_sparse.sha256)"],
             ["--end-with odm_filterpoints", "--rerun-from odm_meshing", "--check --quiet"],
         ),
@@ -222,7 +275,7 @@ def test_the_stage_order_ends_after_products() -> None:
         (
             "products",
             "8",
-            "112Gi",
+            "96Gi",
             ["triangulation) ODM_SFM=", "--rerun-from odm_meshing\n", "--check --quiet"],
             ["pose_gate.py", "--end-with odm_filterpoints", "PY_ODM_GEOMETRY_GUARD"],
         ),
@@ -247,7 +300,7 @@ def test_a_stage_job_runs_its_part_with_its_own_size_on_the_west_claim(
     labels = job["metadata"]["labels"]
     assert labels["ihv.cenic/stage"] == "direct-odm"
     assert labels["ihv.cenic/odm-stage"] == stage
-    assert labels["ihv.cenic/resource-profile"].startswith(f"{stage}-files-")
+    assert labels["ihv.cenic/resource-profile"] == f"{stage}-{memory.removesuffix('Gi')}gi"
     assert job["spec"]["template"]["metadata"]["labels"] == labels
     assert container["resources"]["requests"] == container["resources"]["limits"] | {
         "ephemeral-storage": "75Gi"

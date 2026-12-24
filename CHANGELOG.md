@@ -26,6 +26,12 @@
 
 ## 2026-12-23
 
+- The stage Jobs of a staged direct-ODM processor take their memory from a continuous function
+  of the processed file count, not from file classes. For each stage, a line lies over every
+  peak RSS of the December 23 reruns with the least area, held at a plateau for `sparse` and
+  `products`. The request adds 20% and rounds up to 4 GiB, between a floor and a cap. `dense`
+  asks for 8 GiB at 288 files, 36 GiB at 1,524, 128 GiB at 5,536, and 180 GiB at 7,812.
+  [Fits](tmp/tasks/map/odm-stage-split-1223/README.md#continuous-memory)
 - Direct ODM can run as stage Jobs on the West scratch claim. An entry with
   `workspace_mode: cephfs_staged` runs `sparse`, `dense`, and `products` Jobs in turn, each
   with the CPU and memory of its stage by processed file count (`direct_odm_stage_profile`).
