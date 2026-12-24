@@ -1134,8 +1134,15 @@ done.
   - [x] Write the project skill `alert-audit`. Done: `.claude/skills/alert-audit/SKILL.md`
         takes a snapshot, sorts each finding into known or new, and reads with the tools of
         Cluster reads.
-  - [ ] Storage: add `storage/recovery/protection/claim_archive.py`. It replaces 55
-        claim-archive files.
+  - [x] Storage: add `storage/recovery/protection/claim_archive.py`. It replaces 55
+        claim-archive files. Done: `claim_archive.py` archives and proves each claim in the
+        Pod. `claim_archive_job.py` runs it as a Job from the committed image pin and recovery
+        recipient, and refuses a claim that a running Pod mounts. On December 24 the server
+        accepted a dry run for a retained 1 GiB claim.
+        [Record](tmp/tasks/storage/claim-archive-1224/README.md)
+  - [ ] Storage: publish `ihv-alert-audit-backup` with `claim_archive.py`, then roll its pin
+        with the skill `rollout`. The rollout waits for our approval, because the CronJobs of
+        the image write backups. Until then, `claim_archive_job --image` takes the new digest.
   - [ ] Write the project skill `s3-read`.
   - [ ] Write the project skills `splat-release` and `gpu-trial` after their area tools.
 

@@ -15,6 +15,7 @@ COPY runtime/ /workspace/
 RUN python3 -m storage.recovery.protection.cvat_backend_backup --help >/dev/null \
     && python3 -c "from storage.recovery.protection import cvat_coordinated_backup, odm_state_backup, wal_archive_receipt_check; from storage.recovery.mirror import report_readback; from k8s.failure_logging import run_with_python_failure_logging" \
     && python3 -c "import runpy; runpy.run_path('/workspace/storage/recovery/protection/alert_audit_backup.py', run_name='image_check')" \
-    && python3 /workspace/storage/scripts/chirpstack_readback/archive_readback.py --help >/dev/null
+    && python3 /workspace/storage/scripts/chirpstack_readback/archive_readback.py --help >/dev/null \
+    && python3 -m storage.recovery.protection.claim_archive --help >/dev/null
 USER 70:70
 ENTRYPOINT ["python3", "/workspace/storage/recovery/protection/alert_audit_backup.py"]

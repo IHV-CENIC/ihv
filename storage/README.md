@@ -120,6 +120,10 @@ workflow relies on.
   media. No sync, cleanup, or other single action may remove the last copy of a capture. Treat
   two-way sync, a move of media, and emptying the Trash as deletions too. Two-way sync lost
   media in 2026.
+- Archive a retained claim before its deletion with
+  `python3 -m storage.recovery.protection.claim_archive_job`. The archive counts as a verified
+  copy only with a passed receipt: the ciphertext hash, the tar hash, and the entry count of
+  its readback agree.
 - Delete media in S3 only with a plain delete, which leaves a noncurrent version that we can
   restore. A delete that names a version ID removes that version for good.
 

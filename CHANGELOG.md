@@ -2,6 +2,13 @@
 
 ## 2026-12-23
 
+- `python3 -m storage.recovery.protection.claim_archive_job` archives retained claims to West
+  S3 in one Job and keeps the receipt of each claim. In the Pod, `claim_archive.py` streams tar
+  through age to the recovery key and to a readback key, and uploads the object. Then it reads
+  the object back and requires the same ciphertext hash, tar hash, and entry count. The command
+  refuses a claim that is absent, not bound, or mounted by a running Pod. It replaces 55
+  claim-archive files of December 11 to 20.
+  [Record](tmp/tasks/storage/claim-archive-1224/README.md)
 - `python3 -m k8s.failure_logging.read_bundles` lists and fetches the failure bundles of a Job,
   or of the Jobs of a CronJob since a time, from `s3://ihv-cenic/_logs/job/`. It reads in one
   rclone reader in `ihv-cenic` with the read-only keys. It checks the SHA-256 of each file and
