@@ -2,6 +2,10 @@
 
 ## 2026-12-24
 
+- A request of `map_direct_odm_rerun_job` may set `workspace_mode` to `node_local` or
+  `cephfs_staged`, and other modes are refused. So a staged trial runs beside the plain rerun
+  of the same set under another token.
+  [Rerun a published set](map/SCALEODM.md#rerun-a-published-set)
 - Production now takes every new oblique or mixed nadir/oblique set, our decision of
   December 24. `oblique_allowed` reads a missing `allow_oblique` as true, so the metadata
   review lists the oblique photos in `non_nadir` and the set goes on. An entry with

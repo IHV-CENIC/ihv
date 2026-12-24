@@ -190,9 +190,13 @@ The batch tick then runs it like any entry. Its Jobs take new names from the new
 outputs go below `derivatives/odm-<token>/` of the published set: the COG, the ODM project, and
 the checkpoints. Its product has the ID `<published-dataset-id>-<token>` and registers
 unlisted, so the map keeps the published record. A request may also set `pose_recipe`,
-`keep_workspace`, `allow_oblique`, `heading_offset`, `metadata_report`, and `auto_promote`.
-`allow_oblique` admits a set with photos more than 10 degrees off nadir. `heading_offset`
-replaces the measured heading offset of the pose recipe.
+`keep_workspace`, `allow_oblique`, `heading_offset`, `metadata_report`, `workspace_mode`, and
+`auto_promote`. `allow_oblique` admits a set with photos more than 10 degrees off nadir. An
+entry admits them by default since December 24, and `allow_oblique: false` holds them.
+`heading_offset` replaces the measured heading offset of the pose recipe. `workspace_mode`
+takes `node_local` or `cephfs_staged`. A rerun without it keeps the mode of its source entry. A
+staged trial can run beside a plain rerun of the same set under another token, without
+`auto_promote`.
 
 ```yaml
 ops:

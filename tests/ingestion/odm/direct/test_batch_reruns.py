@@ -102,7 +102,7 @@ def test_add_refuses_a_duplicate_rerun_and_a_rerun_of_a_rerun(tmp_path: Path) ->
         ({"run_token": "checkpoints"}, "short lowercase slug"),
         ({"run_token": "Has Space"}, "short lowercase slug"),
         ({"overrides": {"odm_stage_memory_gib": "64"}}, "must be a int"),
-        ({"overrides": {"workspace_mode": "cephfs"}}, "unsupported rerun override"),
+        ({"overrides": {"workspace_mode": "cephfs"}}, "node_local or cephfs_staged"),
         ({"overrides": {"allow_oblique": "yes"}}, "must be a bool"),
         ({"overrides": {"heading_offset": "4"}}, "must be a int or float"),
         ({"overrides": {"heading_offset": 200.0}}, "degrees from -180 to 180"),
@@ -402,3 +402,35 @@ def test_the_dagster_guard_asks_for_each_active_manifest_run(monkeypatch) -> Non
     query = json.loads(sent[0])["query"]
     assert f'key:"{batch_reruns.MANIFEST_RUN_TAG}",value:"true"' in query
     assert "QUEUED" in query and "STARTED" in query
+
+
+def test_a_staged_rerun_runs_beside_a_plain_rerun_of_the_same_set(tmp_path: Path) -> None:
+    """A trial rerun asks for stage Jobs, and the plain rerun keeps the mode of its source."""
+    manifest = write_manifest(tmp_path)
+    requests = [
+        {"dataset_id": SOURCE_ID, "run_token": "pose-1224", "reason": "rerun"},
+        {
+            "dataset_id": SOURCE_ID,
+            "run_token": "staged-1224",
+            "reason": "staged trial",
+            "workspace_mode": "cephfs_staged",
+            "auto_promote": False,
+        },
+    ]
+
+    summary = batch_reruns.add_rerun_requests(
+        requests,
+        approval_manifest_path=manifest,
+        report_root=tmp_path,
+        approved_by="operator",
+        active_runs=lambda: [],
+        prefix_is_empty=lambda _prefix: True,
+        public_asset_probe=lambda _uri: True,
+    )
+
+    assert summary["refused"] == []
+    entries = manifest_entries(manifest)
+    assert entries[f"{SOURCE_ID}-staged-1224"]["workspace_mode"] == "cephfs_staged"
+    assert entries[f"{SOURCE_ID}-pose-1224"].get("workspace_mode") == entries[SOURCE_ID].get(
+        "workspace_mode"
+    )

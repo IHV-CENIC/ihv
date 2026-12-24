@@ -30,6 +30,7 @@ from ingestion.odm.direct import retry_policy
 from ingestion.odm.direct.batch_approval import approval_entry_for_set
 from ingestion.odm.direct.entry_outputs import entry_output_prefix
 from ingestion.odm.direct.pose_recipe import pose_recipe_mode
+from ingestion.odm.direct.processor_stages import STAGED_WORKSPACE_MODE
 from ingestion.odm.sorted.planning import build_sorted_odm_pipeline_report
 from ingestion.odm.sorted.publication import public_asset_is_available
 from ingestion.storage.media_storage_paths import odm_run_folder
@@ -53,7 +54,10 @@ _OVERRIDE_TYPES: dict[str, tuple[type, ...]] = {
     "keep_workspace": (bool,),
     "odm_stage_memory_gib": (int,),
     "pose_recipe": (str,),
+    "workspace_mode": (str,),
 }
+# A rerun may run ODM in a fresh node-local workspace or as stage Jobs on the West claim.
+_RERUN_WORKSPACE_MODES = ("node_local", STAGED_WORKSPACE_MODE)
 
 ActiveRuns = Callable[[], Sequence[str]]
 
@@ -87,7 +91,8 @@ def add_rerun_entry(
         reason: Why we rerun the set.
         approved_by: Who approves the rerun.
         active_runs: Returns the IDs of other active runs that write the manifest.
-        overrides: Optional ``pose_recipe``, ``keep_workspace``, or ``odm_stage_memory_gib``.
+        overrides: Optional ``pose_recipe``, ``keep_workspace``, ``odm_stage_memory_gib``,
+            or ``workspace_mode``.
         metadata_report_path: Sorted-media metadata report, for a set with no completed entry.
         prefix_is_empty: Returns whether an S3 prefix holds no object. Default: an S3 list.
         public_asset_probe: Returns whether a public COG URL answers.
@@ -335,6 +340,9 @@ def _checked_overrides(overrides: Mapping[str, Any]) -> dict[str, Any]:
         if type(value) not in expected or (name == "odm_stage_memory_gib" and value <= 0):
             kind = " or ".join(item.__name__ for item in expected)
             raise ValueError(f"rerun override {name} must be a {kind}: {value!r}")
+        if name == "workspace_mode" and value not in _RERUN_WORKSPACE_MODES:
+            modes = " or ".join(_RERUN_WORKSPACE_MODES)
+            raise ValueError(f"rerun override workspace_mode must be {modes}: {value!r}")
         checked[name] = value
     return checked
 

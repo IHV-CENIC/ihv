@@ -62,6 +62,11 @@ _REQUEST = Shape(
         "heading_offset": Field(Float, is_required=False),
         "pose_recipe": Field(String, is_required=False),
         "keep_workspace": Field(Bool, is_required=False),
+        "workspace_mode": Field(
+            String,
+            is_required=False,
+            description="node_local, or cephfs_staged for stage Jobs on the West claim.",
+        ),
         "metadata_report": Field(
             String,
             is_required=False,
