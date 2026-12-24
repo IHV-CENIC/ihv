@@ -1004,8 +1004,9 @@ done.
     It does not start while the scratch claim is in use or near the monthly run.
     [Record](tmp/tasks/k8s/derived-job-1223/README.md) Wait: the NRP webhook that checks Pod
     use refuses our Job creates. Then one live CVAT drill runs, with our approval.
-  - [ ] Write the project skill `run-job`. Name `follow/summary.json` as the result of a run,
+  - [x] Write the project skill `run-job`. Name `follow/summary.json` as the result of a run,
         and make our approval a step before a live `restore_drill run`.
+        [Record](tmp/tasks/dev/run-job-skill-1223/README.md)
   - [ ] Rollouts: add `k8s/dev/apply_committed.py`, which applies a manifest from `HEAD`. Reuse
         the commit reader of `k8s/images/apply_image_pin.py`. Fix the three scripts that apply
         working files: `k8s/jobs/apply_keeping_suspend.sh` (lines 41 and 42),

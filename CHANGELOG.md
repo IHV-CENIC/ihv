@@ -2,6 +2,11 @@
 
 ## 2026-12-23
 
+- The project skill `run-job` tells an agent how to run a one-off Job, a reader Pod, or a WAL-G
+  restore drill, and how to keep its evidence before NRP removes the Pods. It names
+  `follow/summary.json` as the result of a run. A live `restore_drill run` waits for our
+  approval. [Record](tmp/tasks/dev/run-job-skill-1223/README.md)
+
 - `python -m k8s.jobs.derived_job` makes a one-off Job from a committed workload and follows
   it. The source is a `CronJob`, `Job`, or `Deployment` at a commit. Options change the
   command, an argument, a variable, or the image of a named container. A `Deployment` Job gets
