@@ -2,6 +2,12 @@
 
 ## 2026-12-24
 
+- The orthophoto review takes the reference map closest in capture date, not the newest. The H5
+  2025-12-16 `_010` rerun stopped as flagged. Against the September 2026 Big-2 map, three
+  windows measured a 4.9° turn and a 2.85 m misfit. Against H5 2026-01-08 `_001` the rerun
+  measured 0.03° and 0.06 m. Against H5 2025-12-16 `_009` it measured 0.02° and 0.02 m. The old
+  `_010` map matched none of these maps and has 13 holes in H5. Cd 2025-12-17 `_015` promoted
+  on its own at 08:02 PT. [Reruns](tmp/tasks/map/reruns-1224/README.md#h5-flag)
 - Rolled out Dagster `ba2e5ec3` at 07:54 PT with the rerun coverage rule, the publication
   requeue job, the home-shot fix, and the ODM layer image `34b31c6f`. The requeue put H5
   2025-12-16 `_010` and Cd 2025-12-17 `_015` back to `awaiting_public_cog`, and a rerun run

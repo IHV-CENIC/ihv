@@ -68,7 +68,12 @@ def test_published_maps_leave_out_held_maps_and_come_newest_first() -> None:
 
 
 def test_reference_candidates_keep_other_dates_of_the_same_modality_per_block() -> None:
-    """Each block keeps its candidates newest first and once each, from one query."""
+    """Each block keeps its candidates closest in capture date first, once each, in one query.
+
+    On December 24, 2026, a December map of H5 against the newest reference, from September,
+    measured a false 4.9° turn from three windows. Against two December and January maps it
+    measured 0.03° and 0.06 m. So the season of the reference counts more than its age.
+    """
 
     newer, older = _map("2026-07-03"), _map("2026-06-01")
     cursor = _Cursor(
@@ -96,7 +101,11 @@ def test_reference_candidates_keep_other_dates_of_the_same_modality_per_block() 
     assert "d.dataset_id <> %(dataset_id)s" in sql
     assert "'YYYY-MM-DD') <> %(capture_date)s" in sql
     assert ">= %(cover)s * ST_Area(b.geom::geography)" in sql
-    assert sql.endswith("order by b.boundary_name, d.capture_start desc, d.dataset_id")
+    assert sql.endswith(
+        "order by b.boundary_name,"
+        " abs((d.capture_start at time zone 'UTC')::date - %(capture_date)s::date),"
+        " d.capture_start desc, d.dataset_id"
+    )
 
 
 def test_reference_candidates_leave_out_unlisted_maps_and_reruns_not_promoted() -> None:
@@ -120,7 +129,7 @@ def test_reference_candidates_leave_out_unlisted_maps_and_reruns_not_promoted() 
     assert "rerun_of" not in listed.executed[0][0]
 
 
-def test_the_newest_map_that_its_review_did_not_flag_is_the_reference() -> None:
+def test_the_first_map_that_its_review_did_not_flag_is_the_reference() -> None:
     """A flagged map is passed over. A map with no review, or a failed one, counts as clean."""
 
     flagged, unreviewed, error = _map("2026-07-03"), _map("2026-06-20"), _map("2026-06-01")
@@ -141,7 +150,7 @@ def test_the_newest_map_that_its_review_did_not_flag_is_the_reference() -> None:
 
 
 def test_a_block_reads_a_bounded_number_of_candidate_reviews() -> None:
-    """A block whose newest candidates are all flagged gets no reference."""
+    """A block whose first candidates are all flagged gets no reference."""
 
     maps = [_map("2026-06-01", f"-{index}") for index in range(8)]
     read: list[str] = []

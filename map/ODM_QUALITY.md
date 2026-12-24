@@ -469,13 +469,16 @@ The rerun entries that the floor failed go back to registration through
 After a COG Job succeeds, the batch submits an orthophoto review Job
 (`ingestion/odm/direct/orthophoto_quality_review.py`). It writes `*.quality-review.json` next
 to the COG. It counts enclosed holes inside each live vineyard block and reports holes outside
-the blocks apart. For each block it looks up a reference map in the catalog. That is the newest
-published orthophoto of the same modality, from another capture date, that covers half the
-block or more. A map on hold, or a map that its own review flagged, is passed over. So is an
-unlisted map, and a rerun that we have not promoted. The review co-registers the block with
-that map, measures shift, turn, and misfit, and records which map it used, or `no_reference`.
-It flags a hole over 10 m² in a block, a turn over 1°, or a misfit over 1 m. A shift alone
-never flags. The row direction per block is a diagnostic field only.
+the blocks apart. For each block it looks up a reference map in the catalog. That is the
+published orthophoto of the same modality, closest in capture date but from another date, that
+covers half the block or more. A map of another season can break the co-registration. On
+December 24, 2026, the H5 2025-12-16 `_010` rerun measured a false 4.9° turn against the newest
+map, of September 2026, and 0.03° against maps of December and January. A map on hold, or a map
+that its own review flagged, is passed over. So is an unlisted map, and a rerun that we have
+not promoted. The review co-registers the block with that map, measures shift, turn, and
+misfit, and records which map it used, or `no_reference`. It flags a hole over 10 m² in a
+block, a turn over 1°, or a misfit over 1 m. A shift alone never flags. The row direction per
+block is a diagnostic field only.
 
 Publication never waits for the review. If NRP refuses the Job, the entry records
 `quality_review: not_submitted` and the reason. The Dagster job

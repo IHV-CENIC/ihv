@@ -4,8 +4,11 @@ A published orthophoto is a ``derived_raster`` COG of the live PostGIS catalog w
 ``processing_state`` ``published`` and a public HTTP asset. A quality hold sets the state to
 ``needs_review``, so a held map is not published here.
 
-The reference of a block is the newest published orthophoto of the same modality that covers
-at least half of the block, from another capture date than the reviewed map. A candidate whose
+The reference of a block is the published orthophoto of the same modality, closest in capture
+date to the reviewed map, that covers at least half of the block, from another capture date.
+Of two equally close maps the newer comes first. A map of another season can break the
+co-registration: on December 24, 2026, a December map of H5 measured a false 4.9° turn against
+a September reference, and 0.03° against maps of December and January. A candidate whose
 own review flagged it is skipped. So is an unlisted map, such as a map that a promoted rerun
 replaced, and a rerun that we have not promoted. A map with no review counts as unflagged, as
 do the maps of before the review. Capture dates are the UTC dates of ``capture_start``. Each
@@ -93,7 +96,7 @@ def published_orthophotos(cursor: Any, schema: str) -> list[CatalogMap]:
 def reference_candidates(
     cursor: Any, schema: str, *, blocks: Sequence[str], reviewed: CatalogMap
 ) -> dict[str, list[CatalogMap]]:
-    """Return the possible references of each block, newest first.
+    """Return the possible references of each block, closest in capture date first.
 
     Args:
         cursor: Cursor of the live catalog.
@@ -118,7 +121,9 @@ def reference_candidates(
           and ST_Area(
                 ST_Intersection(ST_MakeValid(coalesce(d.footprint, d.geom)), b.geom)::geography
               ) >= %(cover)s * ST_Area(b.geom::geography)
-        order by b.boundary_name, d.capture_start desc, d.dataset_id
+        order by b.boundary_name,
+          abs((d.capture_start at time zone 'UTC')::date - %(capture_date)s::date),
+          d.capture_start desc, d.dataset_id
         """,
         {
             "block_type": VINEYARD_BLOCK_BOUNDARY_TYPE,
@@ -156,10 +161,10 @@ def choose_references(
     candidates: Mapping[str, Iterable[CatalogMap]],
     review_of: Callable[[str], Mapping[str, Any] | None],
 ) -> dict[str, dict[str, Any]]:
-    """Pick the reference of each block: the newest candidate that its review did not flag.
+    """Pick the reference of each block: the first candidate that its review did not flag.
 
     Args:
-        candidates: Possible references of each block, newest first.
+        candidates: Possible references of each block, closest in capture date first.
         review_of: Reads the review result of a map, or None when it has none.
 
     Returns:
