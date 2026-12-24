@@ -758,25 +758,25 @@ done.
   [trials](../tmp/tasks/map/catalog-pose-trial-1221/README.md),
   [holds](../tmp/tasks/map/catalog-quality-1222/README.md#holds-on-the-oblique-maps)
 
-- [ ] Leave home shots out of every ODM generation. On December 22 we decided that no home shot
-      enters a generation. A home shot is a leading or trailing capture of a flight in or near
-      I, H2, or H4. It stays in its set folder, but ODM input leaves out all of its bands. A
-      home shot also gets a separate panel tag when it shows a usable reflectance panel: the
-      marker is found, and the panel pixels are flat and not saturated. Only a calibration step
-      reads a panel shot. Three earlier steps handle home shots, but none of them reaches the
-      ODM photo list. `_trim_home_endpoints` (`ingestion/spatial/footprints/points.py`) trims
-      them from the footprint as `home_block_endpoint`. The split policy keeps small H2, H4,
-      and I counts as shared context (`ingestion/contracts/split_candidate_policy.py`). Block
-      assignment drops them from its counts (`ingestion/spatial/assignment/outliers.py`).
-      `excluded_native_image_names` is a hand-written list for one folder. Approval refuses it
-      for joint sets and exact family selections. 38 trials kept a photo list, and 4 of their
-      captures are home shots. 2 are in Cd 2025-12-17 `_011`, 1 is in the Big 2 grouped trial,
-      and 1 is in Ca-Cc 2026-08-07 `_001`. Both `_011` home shots hover over our panel in H2
-      before the mission. At 5.6 m, OpenCV finds the panel's ArUco marker (6x6 dictionary,
-      ID 63) in all five frames. At 9.2 m the marker is too small for the detector. Production
-      runs keep no photo list, so we have not counted the published maps. Next: in the metadata
-      job, find each home shot and set its panel tag. Then leave home shots out of the source
-      selection for single and joint sets, and count them in the published sets.
+- [/] Leave home shots out of every ODM generation. On December 22 we decided that no home shot
+  enters a generation. A home shot is a leading or trailing capture of a flight in or near I,
+  H2, or H4. It stays in its set folder, but ODM input leaves out all of its bands. A home shot
+  also gets a separate panel tag when it shows a usable reflectance panel: the marker is found,
+  and the panel pixels are flat and not saturated. Only a calibration step reads a panel shot.
+  38 trials kept a photo list, and 4 of their captures are home shots. 2 are in Cd 2025-12-17
+  `_011`, 1 is in the Big 2 grouped trial, and 1 is in Ca-Cc 2026-08-07 `_001`. Both `_011`
+  home shots hover over our panel in H2 before the mission. At 5.6 m, OpenCV finds the panel's
+  ArUco marker (6x6 dictionary, ID 63) in all five frames. At 9.2 m the marker is too small for
+  the detector. On December 23 we added a step to each direct-ODM processor on the metadata
+  preflight path. It leaves the home shots of single and joint sets out of the verified photo
+  list ([home shots](ODM_QUALITY.md#home-shots)). A capture near home stays only when it is a
+  survey capture inside the blocks or routes of the sorted path. `odm-home-shot-review.json` in
+  the ODM output of each set names each home shot and gives the count. The rule found the same
+  home shots as our December 23 decisions for all 28 rerun inputs of the 35-map review. Next:
+  roll the Dagster image out, count the home shots in the STAC record of each published set,
+  and set the panel tag. A local `opendronemap/odm` image (`a4dc8797`, August 13) has OpenCV
+  4.12.0 with ArUco, but we have not checked our pinned 3.6.2 base. Production runs before the
+  change kept no photo list, so their published maps get counts only from a rerun.
 
 - [ ] Calibrate our multispectral maps to reflectance. We own one panel, a Sentera 6X
       Calibrated Reflectance Panel. Sentera has made four versions of it, and each version has

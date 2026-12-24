@@ -2,6 +2,18 @@
 
 ## 2026-12-23
 
+- Each direct-ODM processor on the metadata preflight path leaves the home shots out of ODM,
+  for single and joint sets. After its source checks, it moves every band of each home shot to
+  `images/home-shots/` in the scratch workspace and writes `images.json` again without them.
+  The S3 sources do not change. A capture at the start or end of a flight within 30 m of I, H2,
+  or H4 stays only when it lies in a block or route of the sorted path, comes within 1.5
+  trigger intervals of the route, and moves at half the median speed or faster.
+  `odm-home-shot-review.json` in the ODM output names each home shot and gives the count. A
+  later attempt on the same workspace restores the photo list before its checks.
+  [home_shots.py](ingestion/odm/direct/home_shots.py) owns the rule, and
+  [home_area_boundaries.json](ingestion/config/home_area_boundaries.json) holds the boundaries
+  within 30 m of home. The rule found the same home shots as our December 23 decisions for all
+  28 rerun inputs of the 35-map review.
 - Our six project skills serve `coder` and `mcp` as much as IHV. Each skill names the
   repositories that it acts on, and runs its tools from the IHV checkout. `land` gives the
   differences for `coder` and `mcp`, `alert-audit` takes the snapshot of `ihv-cenic-coder` too,

@@ -139,6 +139,38 @@ RGB photos among 141 inputs. Its public map layer is held for review because the
 texture is warped. The source and COG remain intact. See
 [MARCH25_F_ORIENTATION_REVIEW.md](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/map/MARCH25_F_ORIENTATION_REVIEW.md).
 
+### Home shots
+
+No home shot enters an ODM generation. A home shot is a capture at the start or the end of a
+flight in or near I, H2, or H4, where our drones take off and land. Each direct-ODM processor
+on the metadata preflight path runs the step of
+[home_shot_step.py](../ingestion/odm/direct/home_shot_step.py) after its source checks. The
+step reads the verified `images.json` and applies the rule of
+[home_shots.py](../ingestion/odm/direct/home_shots.py). It moves every band of each home shot
+to `images/home-shots/` in the scratch workspace. Then it writes `images.json` again without
+them. The source objects stay in their set folders. The step covers single and joint sets. It
+splits a joint photo list into flights where the capture number starts again.
+
+The rule walks from the start, and from the end, of each flight. It takes each capture in or
+within 30 m of I, H2, or H4, up to the first capture that is not. Such a capture stays only
+when it is a survey capture in the mapped area of the set. It must lie in a block or route of
+the sorted path. Its gap to the next capture toward the route must be at most 1.5 times the
+median trigger interval. It must also move at half the median speed of the flight or faster. So
+a Big 2 route keeps its captures over the home blocks, and its launch and landing shots leave.
+An H5 survey line that crosses a corner of H4 keeps its captures in H5 and loses the 3 in H4. A
+set outside the sorted tree has no known mapped area, so it keeps no capture near home. Speed
+takes the place of the height test of our December 23 trial. `images.json` holds no height
+above takeoff, and the median height of a terrain-following flight can be near 0 m.
+
+`odm-home-shot-review.json` names each home shot with its reasons and facts and gives the
+counts. The upload keeps it with the ODM output of the set. The polygons come from
+[home_area_boundaries.json](../ingestion/config/home_area_boundaries.json). It holds each
+boundary of our export `map/frontend/public/boundaries.geojson` within 30 m of home, as only
+those can hold a capture near home. A test fails when the export changes. Then
+`python3 -m ingestion.odm.direct.home_shot_step` and Prettier refresh the file. On December 23
+the rule found the same home shots as our decisions for all 28 rerun inputs of the 35-map
+review.
+
 ## Postprocessing geometry screen
 
 The repository direct-ODM batch checks the uploaded `odm_report/stats.json` before it submits a
