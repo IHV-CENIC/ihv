@@ -2,6 +2,10 @@
 
 ## 2026-12-24
 
+- Rolled out Dagster `3053562c` at 08:44 PT with the reference rule of the orthophoto review.
+  Its first tick passed at 08:50 PT. We promoted the H5 2025-12-16 `_010` rerun at 08:33 PT
+  with `accept_flagged`, after its same-season measurements. The promotion archived the old
+  map. [Reruns](tmp/tasks/map/reruns-1224/README.md#h5-flag)
 - The orthophoto review takes the reference map closest in capture date, not the newest. The H5
   2025-12-16 `_010` rerun stopped as flagged. Against the September 2026 Big-2 map, three
   windows measured a 4.9° turn and a 2.85 m misfit. Against H5 2026-01-08 `_001` the rerun
