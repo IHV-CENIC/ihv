@@ -25,6 +25,18 @@
   run Pod requests 1 CPU and 2 GiB, and the schedule skips a tick while an earlier run is
   active. `python -m ingestion.odm.direct.orthophoto_quality_backfill` stays as our recovery
   command.
+- Reruns of published direct-ODM sets and their promotion now run in Dagster.
+  `map_direct_odm_rerun_job` adds one rerun entry for each request of its run config. A refused
+  request does not stop the others, and the run fails with each refusal and its reason in the
+  metadata. A rerun entry with `auto_promote: true` is promoted by the batch tick once it is
+  completed and its quality review is clean. A flagged review holds it as
+  `held_flagged_review`, and a missing review waits. The entry records `promotion` and its
+  evidence. The tick promotes only while `MAP_DIRECT_ODM_AUTO_PROMOTE_ENABLED` is true, and it
+  is false until the map frontend rollout. `map_direct_odm_promote_job` promotes a held rerun
+  after our review. The batch job and both new jobs carry the run tag
+  `map/direct-odm-manifest`, and the run coordinator admits one such run at a time. The
+  `rerun_batch` command stays as a fallback, with `--auto-promote`.
+  [Rerun a published set](map/SCALEODM.md#rerun-a-published-set)
 - `rerun_batch promote` no longer deletes the STAC item of a replaced map. It copies the item
   to the archive collection `<collection>-superseded`, such as
   `ihv-derived-rasters-superseded`, with `superseded_by` and `superseded_at` in its properties.

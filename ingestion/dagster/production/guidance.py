@@ -86,6 +86,22 @@ STANDALONE_DAGSTER_SURFACES: tuple[dict[str, str], ...] = (
         "when": "Launch once to persist approval and submit all approved still-image Jobs.",
         "writes": "Approval, per-set plan/registration, and COG/STAC evidence reports.",
     },
+    {
+        "group": "direct_odm_batch",
+        "job": "map_direct_odm_rerun_job",
+        "label": "Rerun published direct ODM sets",
+        "purpose": "Add a rerun entry for each request beside the published map of its set.",
+        "when": "Launch with one request for each set to rerun. The batch tick runs them.",
+        "writes": "Rerun entries in the approval manifest, and one audit for each.",
+    },
+    {
+        "group": "direct_odm_batch",
+        "job": "map_direct_odm_promote_job",
+        "label": "Promote a reviewed rerun",
+        "purpose": "List a reviewed rerun map and archive the STAC items it replaces.",
+        "when": "Launch after we review a rerun that the batch tick held.",
+        "writes": "Catalog listings, archive STAC items, the entry promotion, and an audit.",
+    },
 )
 
 

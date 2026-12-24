@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Add a rerun of a published direct-ODM set, or promote a reviewed rerun.
+"""Add a rerun of a published direct-ODM set, or promote a reviewed rerun, by hand.
 
-Run both commands where the manifest claim and the catalog settings are, such as a copy of the
-Dagster run Pod. ``add`` refuses while a ``map_direct_odm_batch_job`` run is active.
+The Dagster jobs ``map_direct_odm_rerun_job`` and ``map_direct_odm_promote_job`` are the way
+to do both. This command is a fallback for a recovery. Run it where the manifest claim and the
+catalog settings are, such as a copy of the Dagster run Pod. ``add`` refuses while a Dagster
+run that writes the manifest is queued or active. ``promote`` leaves the manifest as it is.
 
 Example:
     python -m ingestion.odm.direct.rerun_batch add \
@@ -30,10 +32,10 @@ from ingestion.catalog.catalog_backends import catalog_store_from_settings
 from ingestion.odm.direct.batch_reruns import (
     DAGSTER_GRAPHQL_URL,
     add_rerun_entry,
-    dagster_active_batch_runs,
-    promote_rerun,
+    dagster_active_manifest_runs,
 )
 from ingestion.odm.direct.pose_recipe import POSE_RECIPE_MODES
+from ingestion.odm.direct.rerun_promotion import promote_manifest_entry
 
 ACTIVE_RUN_EXIT = 3
 
@@ -73,6 +75,11 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         help="Heading offset in degrees. It replaces the measured offset of the pose recipe.",
     )
     add.add_argument(
+        "--auto-promote",
+        action="store_true",
+        help="Let the batch tick promote the rerun after a clean quality review.",
+    )
+    add.add_argument(
         "--metadata-report",
         help="Sorted-media metadata report, for a published set with no completed entry.",
     )
@@ -98,7 +105,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         argv: Optional command-line arguments. Defaults to process arguments.
 
     Returns:
-        Zero on success. ``3`` when a batch run became active during an ``add`` write, so
+        Zero on success. ``3`` when a manifest run became active during an ``add`` write, so
         we check the entry again after that run ends.
     """
 
@@ -111,7 +118,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             run_token=args.run_token,
             reason=args.reason,
             approved_by=args.approved_by,
-            active_runs=lambda: dagster_active_batch_runs(args.dagster_url),
+            active_runs=lambda: dagster_active_manifest_runs(args.dagster_url),
             overrides=_overrides(args),
             metadata_report_path=args.metadata_report,
         )
@@ -121,12 +128,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         raise ValueError("a local catalog needs --store-root")
     store = catalog_store_from_settings(store_kind=args.store_kind, store_root=args.store_root)
     try:
-        result = promote_rerun(
+        result = promote_manifest_entry(
             approval_manifest_path=args.manifest,
             report_root=args.report_root,
             dataset_id=args.dataset_id,
             reason=args.reason,
             store=store,
+            record_by=None,
             accept_flagged=args.accept_flagged,
             dry_run=args.dry_run,
         )
@@ -152,6 +160,8 @@ def _overrides(args: argparse.Namespace) -> dict[str, Any]:
         overrides["allow_oblique"] = True
     if args.heading_offset is not None:
         overrides["heading_offset"] = args.heading_offset
+    if args.auto_promote:
+        overrides["auto_promote"] = True
     return overrides
 
 

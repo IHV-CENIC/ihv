@@ -70,6 +70,11 @@ data:
       class: MediaReportRunCoordinator
       config:
         dequeue_interval_seconds: 15
+        # The batch tick, the rerun job, and the promote job all write the direct-ODM approval
+        # manifest. One run with this tag runs at a time, and the others wait in the queue.
+        tag_concurrency_limits:
+          - key: map/direct-odm-manifest
+            limit: 1
     run_monitoring:
       enabled: true
       poll_interval_seconds: 60
@@ -121,6 +126,9 @@ data:
           - PGCONNECT_TIMEOUT=5
           # Job placement reads the node exclusion list that we publish to this ConfigMap.
           - IHV_NODE_EXCLUSIONS_PATH=/etc/ihv/node-exclusions/cluster-node-exclusions.json.gz
+          # The batch tick promotes a clean rerun with auto_promote only when this is true. The
+          # map frontend must leave out superseded STAC items first.
+          - MAP_DIRECT_ODM_AUTO_PROMOTE_ENABLED=false
           # The orthophoto review Job of each new COG runs this image, the job_image above.
           - MAP_ORTHOPHOTO_REVIEW_IMAGE=gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:d21b784b65e212a3252a147c49475ebe14d7bb9e1a2acf2490755a6d5b256519
           - PYTHONPATH=/workspace

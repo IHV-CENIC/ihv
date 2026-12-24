@@ -1,0 +1,203 @@
+"""Shared fixtures for the reruns of a published direct-ODM set.
+
+The rerun tests, the promotion tests, and the Dagster rerun job tests use one set: the H4
+multispectral flight of 2026-01-08. Each helper writes into the test folder that it gets.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+from ingestion.catalog.local.store import CatalogStore
+from ingestion.odm.direct import batch_reruns
+from ingestion.odm.direct.batch_approval import build_direct_odm_batch_approval_manifest
+from ingestion.odm.direct.entry_outputs import apply_entry_outputs
+from ingestion.odm.sorted.planning import build_sorted_odm_pipeline_report
+from ingestion.odm.sorted.registration import register_published_sorted_odm_products
+from tests.support.sorted_odm_pipeline_test_support import _metadata_report
+
+SOURCE_ID = "drone-multispectral-20260108-h4-dji-202601081557-002"
+PUBLISHED_ID = "derived-odm-h4-202601081557-002"
+SET = "IHV/PUBLISHED/BLOCKS/H4/2026-01-08/m3m/DJI_202601081557_002"
+TOKEN = "recipe-1223"
+RERUN_ID = f"{SOURCE_ID}-{TOKEN}"
+RERUN_PRODUCT_ID = f"{PUBLISHED_ID}-{TOKEN}"
+RERUN_COG = f"s3://ihv-cenic/{SET}/derivatives/odm-{TOKEN}/odm_orthophoto.cog.tif"
+PUBLIC = "https://s3-west.nrp-nautilus.io/ihv-cenic/"
+ARCHIVE = "ihv-derived-rasters-superseded"
+SPATIAL = {
+    "bbox": [-122.899, 38.454, -122.897, 38.456],
+    "footprint": {
+        "type": "Polygon",
+        "coordinates": [
+            [[-122.899, 38.454], [-122.897, 38.454], [-122.897, 38.456], [-122.899, 38.454]]
+        ],
+    },
+}
+
+
+def write_manifest(tmp_path: Path, state: str | None = "completed") -> Path:
+    """Write an approval manifest whose one multispectral entry has the given state.
+
+    Args:
+        tmp_path: Test folder.
+        state: Execution state of the entry, or None for a manifest with no entries.
+
+    Returns:
+        Path of the manifest.
+    """
+
+    manifest = build_direct_odm_batch_approval_manifest(
+        _metadata_report(), approved_by="operator", generated_at="2026-12-01T00:00:00Z"
+    )
+    if state is None:
+        manifest["candidates"] = []
+    else:
+        manifest["candidates"][0]["execution"]["state"] = state
+    path = tmp_path / "direct-odm-batch-approval.json"
+    path.write_text(json.dumps(manifest))
+    return path
+
+
+def rerun_arguments(tmp_path: Path, manifest: Path) -> dict[str, Any]:
+    """Return the add arguments of the rerun, with test doubles for Dagster and S3.
+
+    Args:
+        tmp_path: Test folder and report root.
+        manifest: Approval manifest.
+
+    Returns:
+        Keyword arguments for :func:`batch_reruns.add_rerun_entry`.
+    """
+
+    return {
+        "approval_manifest_path": manifest,
+        "report_root": tmp_path,
+        "dataset_id": SOURCE_ID,
+        "run_token": TOKEN,
+        "reason": "rerun with the pose recipe",
+        "approved_by": "operator",
+        "active_runs": lambda: [],
+        "prefix_is_empty": lambda _prefix: True,
+        "public_asset_probe": lambda _uri: True,
+        "added_at": "2026-12-23T20:00:00Z",
+    }
+
+
+def add_rerun(tmp_path: Path, manifest: Path, **changes: Any) -> dict[str, Any]:
+    """Add the rerun of the published set with test doubles for Dagster and S3.
+
+    Args:
+        tmp_path: Test folder and report root.
+        manifest: Approval manifest.
+        **changes: Arguments that replace the defaults of :func:`rerun_arguments`.
+
+    Returns:
+        The result of :func:`batch_reruns.add_rerun_entry`.
+    """
+
+    return batch_reruns.add_rerun_entry(**(rerun_arguments(tmp_path, manifest) | changes))
+
+
+def manifest_entries(manifest: Path) -> dict[str, dict[str, Any]]:
+    """Return the manifest entries by dataset ID."""
+
+    return {
+        entry["dataset_id"]: entry for entry in json.loads(manifest.read_text())["candidates"]
+    }
+
+
+def node_local_rerun_entry(tmp_path: Path) -> dict[str, Any]:
+    """Return the rerun entry that ``add`` writes, as a node-local entry."""
+
+    manifest = write_manifest(tmp_path)
+    add_rerun(tmp_path, manifest)
+    return manifest_entries(manifest)[RERUN_ID] | {"workspace_mode": "node_local"}
+
+
+def register_products(tmp_path: Path) -> tuple[CatalogStore, dict[str, Any]]:
+    """Register the published product, then the rerun product of the same set.
+
+    Args:
+        tmp_path: Test folder. The local catalog goes in ``catalog``.
+
+    Returns:
+        The local catalog and the rerun plan.
+    """
+
+    store = CatalogStore.from_path(tmp_path / "catalog")
+    plan = build_sorted_odm_pipeline_report(_metadata_report(), selected_set_id=SOURCE_ID)
+    rerun_plan = apply_entry_outputs(plan, node_local_rerun_entry(tmp_path))
+    for item in (plan, rerun_plan):
+        register_published_sorted_odm_products(
+            item,
+            store,
+            public_asset_probe=lambda _uri: True,
+            public_spatial_metadata_resolver=lambda _uri: SPATIAL,
+        )
+    return store, rerun_plan
+
+
+def completed_rerun(tmp_path: Path, **fields: Any) -> tuple[Path, CatalogStore]:
+    """Return a manifest with a completed rerun, and a catalog with both products.
+
+    Args:
+        tmp_path: Test folder.
+        **fields: Extra fields of the rerun entry, for example ``auto_promote``.
+
+    Returns:
+        The manifest path and the local catalog.
+    """
+
+    store, rerun_plan = register_products(tmp_path)
+    plan_path = tmp_path / "rerun-plan.json"
+    plan_path.write_text(json.dumps(rerun_plan))
+    manifest = tmp_path / "direct-odm-batch-approval.json"
+    entries = manifest_entries(manifest)
+    entries[RERUN_ID].update(fields)
+    entries[RERUN_ID]["execution"] = {
+        "state": "completed",
+        "report_paths": {"plan": str(plan_path)},
+    }
+    manifest.write_text(json.dumps({"candidates": list(entries.values())}))
+    return manifest, store
+
+
+def stac_item_path(
+    tmp_path: Path, dataset_id: str, collection: str = "ihv-derived-rasters"
+) -> Path:
+    """Return the local STAC item path of a derived raster."""
+
+    return tmp_path / "catalog/catalog/stac/items" / collection / f"{dataset_id}.json"
+
+
+def catalog_audit(tmp_path: Path) -> list[dict[str, Any]]:
+    """Return the rows of the local catalog audit, oldest first."""
+
+    log = tmp_path / "catalog/logs/catalog_audit.jsonl"
+    return [json.loads(line) for line in log.read_text().splitlines()]
+
+
+__all__ = [
+    "ARCHIVE",
+    "PUBLIC",
+    "PUBLISHED_ID",
+    "RERUN_COG",
+    "RERUN_ID",
+    "RERUN_PRODUCT_ID",
+    "SET",
+    "SOURCE_ID",
+    "SPATIAL",
+    "TOKEN",
+    "add_rerun",
+    "catalog_audit",
+    "completed_rerun",
+    "manifest_entries",
+    "node_local_rerun_entry",
+    "register_products",
+    "rerun_arguments",
+    "stac_item_path",
+    "write_manifest",
+]

@@ -16,9 +16,16 @@ from ingestion.dagster.config.run_config import (
 from ingestion.dagster.direct_odm.batch_config import (
     map_direct_odm_batch_run_config as _map_direct_odm_batch_run_config,
 )
+from ingestion.dagster.direct_odm.rerun_jobs import (
+    map_direct_odm_promote_job as _map_direct_odm_promote_job,
+)
+from ingestion.dagster.direct_odm.rerun_jobs import (
+    map_direct_odm_rerun_job as _map_direct_odm_rerun_job,
+)
 from ingestion.dagster.direct_odm.review_backfill import (
     orthophoto_review_backfill_run_config as _orthophoto_review_backfill_run_config,
 )
+from ingestion.dagster.direct_odm.run_tags import DIRECT_ODM_RUN_TAGS as _DIRECT_ODM_RUN_TAGS
 from ingestion.dagster.production.config import (
     map_production_ingestion_run_config as _map_production_ingestion_run_config,
 )
@@ -47,19 +54,6 @@ if TYPE_CHECKING:
     from ingestion.dagster.standalone.assets import StandaloneDagsterAssetSet
 
 
-_DIRECT_ODM_RUN_K8S_TAGS = {
-    "dagster-k8s/config": json.dumps(
-        {
-            "container_config": {
-                "resources": {
-                    "requests": {"cpu": "1", "memory": "4Gi"},
-                    "limits": {"cpu": "1200m", "memory": "4608Mi"},
-                },
-            },
-        },
-        sort_keys=True,
-    ),
-}
 # The backfill run only lists maps and creates Jobs. At 1 CPU and 2 GiB, NRP does not count
 # its Pod as under-used.
 _ORTHOPHOTO_REVIEW_BACKFILL_RUN_K8S_TAGS = {
@@ -178,7 +172,7 @@ def build_dagster_asset_jobs(
             "map_direct_odm_batch_job",
             direct_odm_batch_assets,
             _map_direct_odm_batch_run_config,
-            _DIRECT_ODM_RUN_K8S_TAGS,
+            _DIRECT_ODM_RUN_TAGS,
         ),
         _DagsterAssetJobSpec(
             "map_orthophoto_review_backfill_job",
@@ -193,6 +187,8 @@ def build_dagster_asset_jobs(
     by_name = {spec.name: _define_selected_asset_job(spec) for spec in job_specs}
     by_name["operator_review_table_job"] = _operator_review_table_job
     by_name["standalone_sorted_media_metadata_report_job"] = _standalone_sorted_media_job
+    by_name["map_direct_odm_rerun_job"] = _map_direct_odm_rerun_job
+    by_name["map_direct_odm_promote_job"] = _map_direct_odm_promote_job
     job_order = (
         "operator_review_table_job",
         "operator_review_actions_job",
@@ -205,6 +201,8 @@ def build_dagster_asset_jobs(
         "map_sorted_extractor_job",
         "map_direct_odm_batch_job",
         "map_orthophoto_review_backfill_job",
+        "map_direct_odm_rerun_job",
+        "map_direct_odm_promote_job",
         "map_splat_workflow_job",
     )
     return DagsterAssetJobs(

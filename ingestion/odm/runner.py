@@ -5,7 +5,8 @@ per-entry download-to-registration state machine lives in
 :mod:`ingestion.odm.direct.batch_entry`; Kubernetes transport and COG verification remain
 with their direct owners. Each tick then advances the recovery publications and the survey
 areas and adds their results to the same report, so this module sits above ``direct/`` and
-``survey/``.
+``survey/``. Last, it promotes each completed rerun entry with ``auto_promote: true`` whose
+quality review is clean, while ``MAP_DIRECT_ODM_AUTO_PROMOTE_ENABLED`` is true.
 """
 
 from __future__ import annotations
@@ -15,6 +16,8 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, Callable
 
+from common.config.environment import bool_env as _bool_env
+from ingestion.catalog.catalog_backends import catalog_store_from_settings as _catalog_store
 from ingestion.odm.direct import batch_kubernetes as _kubernetes
 from ingestion.odm.direct.batch_approval import (
     build_direct_odm_batch_approval_manifest as _build_approval,
@@ -26,6 +29,7 @@ from ingestion.odm.direct.batch_entry import (
     advance_direct_odm_batch_entry as _advance_direct_odm_batch_entry,
 )
 from ingestion.odm.direct.recovery_publication import advance_recovery_publications
+from ingestion.odm.direct.rerun_promotion import AUTO_PROMOTE_ENV, advance_auto_promotions
 from ingestion.odm.survey.area_pipeline import advance_survey_areas
 from ingestion.storage.s3_clients import DEFAULT_PROFILE, s3_client
 from common.io.json_helpers import load_json_object as _load_json_object
@@ -106,6 +110,13 @@ def advance_direct_odm_batch(
         if not isinstance(entry, dict):
             continue
         results.append(_advance_direct_odm_batch_entry(entry, context=context))
+    promotions = advance_auto_promotions(
+        manifest,
+        report_root=report_directory,
+        open_store=lambda: _catalog_store(store_kind=store_kind, store_root=store_root),
+        enabled=_bool_env(AUTO_PROMOTE_ENV, False),
+        manifest_path=manifest_path,
+    )
     manifest["last_tick"] = {"entry_results": results}
     _write_json_object_atomically(manifest_path, manifest)
     summary = _summary(manifest)
@@ -114,6 +125,8 @@ def advance_direct_odm_batch(
         "entries": results,
         "summary": summary,
     }
+    if promotions:
+        batch_report["promotions"] = promotions
     recovery_results = advance_recovery_publications(context)
     if recovery_results:
         batch_report["recovery_publications"] = recovery_results

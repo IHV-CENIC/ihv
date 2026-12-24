@@ -1,15 +1,15 @@
-"""Rerun a published direct-ODM set with the current recipe, and promote the result.
+"""Add reruns of published direct-ODM sets to the approval manifest.
 
-``add`` appends a rerun entry to the approval manifest. The batch tick then runs it like any
-entry. Its Jobs take new names from the rerun dataset ID, its outputs go below
-``derivatives/odm-<token>`` of the published set, and its product registers unlisted, so the
-published map stays as it is. ``promote`` swaps the public record after our review: the rerun
-product becomes listed, and each earlier record of the set stays in the catalog, unlisted and
-marked ``superseded_by``. Its STAC item first gets a checked copy in the archive collection
-``<collection>-superseded``. Neither action deletes an object or sends an S3 delete.
+``add_rerun_entry`` appends one rerun entry. The batch tick then runs it like any entry. Its
+Jobs take new names from the rerun dataset ID, its outputs go below ``derivatives/odm-<token>``
+of the published set, and its product registers unlisted, so the published map stays as it is.
+``add_rerun_requests`` adds several reruns for the Dagster rerun job, and one refused request
+does not stop the others. :mod:`ingestion.odm.direct.rerun_promotion` swaps the public record
+after the review. Adding a rerun deletes no object and sends no S3 delete.
 
-The tick and the retry owner also write the manifest, and nothing locks it. So ``add`` checks
-that no ``map_direct_odm_batch_job`` run is active before and after its atomic write.
+The Dagster jobs that write the manifest share one tag concurrency limit, so they never run at
+the same time. ``add`` still checks that no other manifest run is active before and after its
+atomic write.
 """
 
 from __future__ import annotations
@@ -25,24 +25,19 @@ from common.io.json_helpers import (
     load_json_object as _load_json_object,
     write_json_object_atomically as _write_json_object_atomically,
 )
-from common.s3.uri import parse_s3_uri
 from common.values.time_helpers import utc_now_iso as _utc_now_iso
-from ingestion.catalog.stac.collection_definitions import stac_collection_id
 from ingestion.odm.direct import retry_policy
 from ingestion.odm.direct.batch_approval import approval_entry_for_set
-from ingestion.odm.direct.entry_outputs import entry_output_prefix, entry_run_token
-from ingestion.odm.direct.orthophoto_quality_catalog import (
-    quality_review_location,
-    read_review,
-)
+from ingestion.odm.direct.entry_outputs import entry_output_prefix
 from ingestion.odm.direct.pose_recipe import pose_recipe_mode
 from ingestion.odm.sorted.planning import build_sorted_odm_pipeline_report
 from ingestion.odm.sorted.publication import public_asset_is_available
-from ingestion.storage.media_storage_paths import odm_run_folder, published_cog_key
+from ingestion.storage.media_storage_paths import odm_run_folder
 from ingestion.storage.s3_clients import DEFAULT_PROFILE, s3_client
-from ingestion.workflows.pipeline import set_dataset_listing
 
-BATCH_JOB_NAME = "map_direct_odm_batch_job"
+# Each Dagster job that writes the approval manifest carries this tag. The run coordinator
+# admits one such run at a time.
+MANIFEST_RUN_TAG = "map/direct-odm-manifest"
 DAGSTER_GRAPHQL_URL = "http://map-dagster-webserver:3000/graphql"
 _BUCKET = "ihv-cenic"
 _MAX_RESPONSE_BYTES = 1024 * 1024
@@ -53,6 +48,7 @@ _RUN_FIELDS = frozenset(
 )
 _OVERRIDE_TYPES: dict[str, tuple[type, ...]] = {
     "allow_oblique": (bool,),
+    "auto_promote": (bool,),
     "heading_offset": (int, float),
     "keep_workspace": (bool,),
     "odm_stage_memory_gib": (int,),
@@ -90,7 +86,7 @@ def add_rerun_entry(
         run_token: Token of the rerun. The rerun ID is ``<dataset_id>-<token>``.
         reason: Why we rerun the set.
         approved_by: Who approves the rerun.
-        active_runs: Returns the IDs of active ``map_direct_odm_batch_job`` runs.
+        active_runs: Returns the IDs of other active runs that write the manifest.
         overrides: Optional ``pose_recipe``, ``keep_workspace``, or ``odm_stage_memory_gib``.
         metadata_report_path: Sorted-media metadata report, for a set with no completed entry.
         prefix_is_empty: Returns whether an S3 prefix holds no object. Default: an S3 list.
@@ -171,159 +167,80 @@ def add_rerun_entry(
     return result
 
 
-def promote_rerun(
+def add_rerun_requests(
+    requests: Sequence[Mapping[str, Any]],
     *,
     approval_manifest_path: str | Path,
     report_root: str | Path,
-    dataset_id: str,
-    reason: str,
-    store: Any,
-    accept_flagged: bool = False,
-    dry_run: bool = False,
-    public_asset_probe: Callable[[str], bool] = public_asset_is_available,
-    review_reader: Callable[[str], Mapping[str, Any] | None] = read_review,
-    promoted_at: str | None = None,
-) -> dict[str, Any]:
-    """List a reviewed rerun product and retire the earlier records of its set.
+    approved_by: str,
+    active_runs: ActiveRuns,
+    **checks: Any,
+) -> dict[str, list[dict[str, Any]]]:
+    """Add one rerun entry for each request, and report each refusal with its reason.
 
-    The command reads the manifest and changes only the catalog. First the STAC item of each
-    earlier record of the set that is still listed, or not yet marked, gets an archive copy in
-    ``<collection>-superseded`` with ``superseded_by`` and ``superseded_at``, and each copy
-    must read back. Only then does the rerun product become listed with ``supersedes``, and
-    each earlier record become unlisted with the same two fields. Its live STAC item then
-    goes, and the catalog audit keeps it. A failed archive copy stops the command before any
-    listing changes.
+    Each request names ``dataset_id``, ``run_token``, and ``reason``. It may set the overrides
+    of :func:`add_rerun_entry` and ``metadata_report``. A refused request leaves the manifest
+    as it was and does not stop the requests after it.
 
     Args:
+        requests: Rerun requests in the order to add them.
         approval_manifest_path: Durable direct-ODM approval manifest.
-        report_root: Root for the operator audit.
-        dataset_id: ID of the rerun entry, ``<source dataset ID>-<token>``.
-        reason: Why we promote the rerun.
-        store: Catalog backend that holds both records.
-        accept_flagged: Whether a flagged quality review may still promote.
-        dry_run: Whether to return the planned changes without writing.
-        public_asset_probe: Returns whether a public COG URL answers.
-        review_reader: Returns the quality review of a COG in S3, or None when it has none.
-        promoted_at: Optional UTC timestamp for deterministic output.
+        report_root: Root for the operator audits.
+        approved_by: Who approves the reruns.
+        active_runs: Returns the IDs of other active manifest runs.
+        **checks: Optional ``prefix_is_empty`` and ``public_asset_probe`` test doubles.
 
     Returns:
-        The rerun product, the retired records, the review evidence, and the mode.
-
-    Raises:
-        ValueError: If the entry is not a completed rerun, its COG does not answer, its review
-            is missing, failed, or flagged without ``accept_flagged``, or its catalog records
-            do not match.
-        RuntimeError: If an archive copy does not read back. No listing has changed then.
+        ``added`` with the result of each new entry, ``refused`` with the dataset ID, token,
+        and reason of each refusal, and ``overlapping`` with each entry that a run may have
+        read during its write.
     """
 
-    reason = reason.strip()
-    if not reason:
-        raise ValueError("a promotion needs a reason")
-    manifest = _load_json_object(Path(approval_manifest_path))
-    entry = retry_policy.manifest_entry(manifest, dataset_id)
-    token = entry_run_token(entry)
-    execution = entry.get("execution")
-    if token is None or not isinstance(execution, Mapping):
-        raise ValueError(f"promote needs a rerun entry: {dataset_id}")
-    if execution.get("state") != "completed":
-        raise ValueError(f"promote needs a completed rerun: {dataset_id}")
-    plan = _load_json_object(Path(str(dict(execution.get("report_paths") or {})["plan"])))
-    product = dict((plan.get("orthomosaic_products") or [{}])[0])
-    run = dict(dict(product.get("processing_metadata") or {}).get("odm_run") or {})
-    _, key = parse_s3_uri(str(product.get("storage_uri") or "s3://missing/"))
-    if run.get("run_token") != token or key != published_cog_key(entry_output_prefix(entry)):
-        raise ValueError("the rerun plan does not name the rerun COG")
-    rerun_id, published_id = str(product["dataset_id"]), str(run["rerun_of"])
-    if not public_asset_probe(str(product["public_asset_uri"])):
-        raise ValueError(f"the rerun COG does not answer: {product['public_asset_uri']}")
-    review_uri = quality_review_location(str(product["storage_uri"]))
-    review = review_reader(str(product["storage_uri"]))
-    if review is None:
-        raise ValueError(f"the rerun has no quality review: {review_uri}")
-    status = review.get("status")
-    if status not in {"clean", "flagged"}:
-        raise ValueError(f"the quality review did not finish: {status!r}")
-    if status == "flagged" and not accept_flagged:
-        raise ValueError("the quality review is flagged; give --accept-flagged after review")
-    rerun = _catalog_record(store, rerun_id)
-    if rerun is None or rerun.data.get("storage_uri") != product["storage_uri"]:
-        raise ValueError(f"the rerun product is not registered at its COG: {rerun_id}")
-    if _catalog_record(store, published_id) is None:
-        raise ValueError(
-            f"the published record of the set is not in the catalog: {published_id}"
-        )
-    family = [published_id] + [
-        f"{published_id}-{item['run_token']}"
-        for item in manifest.get("candidates", [])
-        if isinstance(item, Mapping)
-        and item is not entry
-        and item.get("rerun_of") == entry.get("rerun_of")
-        and isinstance(item.get("run_token"), str)
-    ]
-    retired = []
-    for other_id in family:
-        other = _catalog_record(store, other_id)
-        if other is not None and (other.stac_listed or "superseded_by" not in other.data):
-            retired.append(other)
-    at = promoted_at or _utc_now_iso(timespec="seconds")
-    result = {
-        "dataset_id": rerun_id,
-        "dry_run": dry_run,
-        "retired": [other.dataset_id for other in retired],
-        "review": {
-            "accepted_flagged": status == "flagged",
-            "flags": list(review.get("flags") or []),
-            "status": status,
-            "uri": review_uri,
-        },
-        "supersedes": sorted({published_id, *(other.dataset_id for other in retired)}),
-    }
-    if dry_run:
-        return result
-    superseded = {"superseded_by": rerun_id, "superseded_at": at}
-    result["archived"] = [
-        other.dataset_id
-        for other in retired
-        if store.stac.archive_item(other.dataset_id, stac_collection_id(other), superseded)
-    ]
-    set_dataset_listing(
-        store,
-        rerun_id,
-        listed=True,
-        changes={"supersedes": result["supersedes"]},
-        event="dataset_promoted",
-    )
-    for other in retired:
-        set_dataset_listing(
-            store,
-            other.dataset_id,
-            listed=False,
-            changes=superseded,
-            event="dataset_superseded",
-        )
-    _write_json_object_atomically(
-        retry_policy.operator_audit_path(report_root, "rerun-audits", at, rerun_id, "promote"),
-        {
-            **result,
-            "at": at,
-            "entry": dataset_id,
-            "manifest": str(approval_manifest_path),
-            "operation": "direct_odm_rerun_promoted",
-            "reason": reason,
-        },
-    )
-    return result
+    summary: dict[str, list[dict[str, Any]]] = {"added": [], "refused": [], "overlapping": []}
+    for request in requests:
+        dataset_id = str(request.get("dataset_id") or "")
+        run_token = str(request.get("run_token") or "")
+        try:
+            result = add_rerun_entry(
+                approval_manifest_path=approval_manifest_path,
+                report_root=report_root,
+                dataset_id=dataset_id,
+                run_token=run_token,
+                reason=str(request.get("reason") or ""),
+                approved_by=approved_by,
+                active_runs=active_runs,
+                overrides={
+                    name: request[name]
+                    for name in _OVERRIDE_TYPES
+                    if request.get(name) is not None
+                },
+                metadata_report_path=request.get("metadata_report") or None,
+                **checks,
+            )
+        except Exception as error:  # One refused request must not stop the others.
+            summary["refused"].append(
+                {
+                    "dataset_id": dataset_id,
+                    "run_token": run_token,
+                    "reason": f"{type(error).__name__}: {error}",
+                }
+            )
+            continue
+        summary["added"].append(result)
+        if result.get("active_runs_after_write"):
+            summary["overlapping"].append(result)
+    return summary
 
 
-def dagster_active_batch_runs(url: str = DAGSTER_GRAPHQL_URL) -> list[str]:
-    """Return the IDs of queued, starting, or running direct-ODM batch runs.
+def dagster_active_manifest_runs(url: str = DAGSTER_GRAPHQL_URL) -> list[str]:
+    """Return the IDs of queued, starting, or running Dagster runs that write the manifest.
 
     Raises:
         RuntimeError: If Dagster does not answer with a run list.
     """
 
     query = (
-        f'query {{runsOrError(filter:{{pipelineName:"{BATCH_JOB_NAME}",'
+        f'query {{runsOrError(filter:{{tags:[{{key:"{MANIFEST_RUN_TAG}",value:"true"}}],'
         "statuses:[CANCELING,MANAGED,NOT_STARTED,QUEUED,STARTED,STARTING]},limit:21)"
         "{__typename ... on Runs{results{runId}}}}"
     )
@@ -352,11 +269,12 @@ def s3_prefix_is_empty(prefix: str) -> bool:
 
 
 def _require_no_active_run(run_ids: Sequence[str]) -> None:
-    """Refuse a manifest write while a batch run may load or write the manifest."""
+    """Refuse a manifest write while another run may load or write the manifest."""
 
     if run_ids:
         raise ValueError(
-            f"a {BATCH_JOB_NAME} run is active: {', '.join(run_ids)}; try again after it ends"
+            f"a direct-ODM manifest run is active: {', '.join(run_ids)};"
+            " try again after it ends"
         )
 
 
@@ -421,20 +339,11 @@ def _checked_overrides(overrides: Mapping[str, Any]) -> dict[str, Any]:
     return checked
 
 
-def _catalog_record(store: Any, dataset_id: str) -> Any | None:
-    """Load one catalog record, or return None when the catalog has none."""
-
-    try:
-        return store.dataset_queries.load(dataset_id)
-    except FileNotFoundError:
-        return None
-
-
 __all__ = [
-    "BATCH_JOB_NAME",
     "DAGSTER_GRAPHQL_URL",
+    "MANIFEST_RUN_TAG",
     "add_rerun_entry",
-    "dagster_active_batch_runs",
-    "promote_rerun",
+    "add_rerun_requests",
+    "dagster_active_manifest_runs",
     "s3_prefix_is_empty",
 ]

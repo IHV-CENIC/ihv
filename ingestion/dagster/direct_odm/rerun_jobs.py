@@ -1,0 +1,216 @@
+"""Declare the Dagster jobs that rerun a published direct-ODM set and promote its map.
+
+``map_direct_odm_rerun_job`` adds one rerun entry to the approval manifest for each request of
+its run config. A refused request does not stop the others, and the run fails when any request
+was refused, so we see it. The batch tick then runs each entry. It promotes an entry with
+``auto_promote: true`` after a clean quality review. ``map_direct_odm_promote_job`` promotes
+one rerun by hand, for example after we review a flagged map.
+
+Both jobs carry the manifest run tag of the batch job. The run coordinator admits one run with
+that tag at a time, so no two of these runs write the manifest together. Each job still checks
+for another started manifest run before it writes.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from typing import Any
+
+from ingestion.catalog.catalog_backends import catalog_store_from_settings
+from ingestion.dagster.direct_odm.batch_config import (
+    DIRECT_ODM_BATCH_DEFAULTS as _DEFAULTS,
+)
+from ingestion.dagster.direct_odm.run_tags import DIRECT_ODM_RUN_TAGS, MANIFEST_RUN_TAG
+from ingestion.odm.direct.batch_reruns import add_rerun_requests
+from ingestion.odm.direct.rerun_promotion import promote_manifest_entry
+
+from dagster import (  # type: ignore[import-not-found]
+    Bool,
+    DagsterRunStatus,
+    Failure,
+    Field,
+    Float,
+    MetadataValue,
+    Out,
+    Output,
+    RunsFilter,
+    Shape,
+    String,
+    job,
+    op,
+)
+
+_STARTED = [DagsterRunStatus.STARTING, DagsterRunStatus.STARTED, DagsterRunStatus.CANCELING]
+_MANIFEST_FIELDS = {
+    "approval_manifest_path": Field(
+        String,
+        default_value=_DEFAULTS["approval_manifest_path"],
+        description="Durable direct-ODM approval manifest.",
+    ),
+    "report_root": Field(
+        String,
+        default_value=_DEFAULTS["report_root"],
+        description="Root for the operator audits.",
+    ),
+}
+_REQUEST = Shape(
+    {
+        "dataset_id": Field(String, description="Source dataset ID of the published set."),
+        "run_token": Field(String, description="Token of the rerun folder and dataset ID."),
+        "reason": Field(String, description="Why we rerun the set."),
+        "allow_oblique": Field(Bool, is_required=False),
+        "heading_offset": Field(Float, is_required=False),
+        "pose_recipe": Field(String, is_required=False),
+        "keep_workspace": Field(Bool, is_required=False),
+        "metadata_report": Field(
+            String,
+            is_required=False,
+            description="Sorted-media metadata report, for a set with no completed entry.",
+        ),
+        "auto_promote": Field(
+            Bool,
+            is_required=False,
+            description="Let the batch tick promote the rerun after a clean quality review.",
+        ),
+    }
+)
+
+
+def other_manifest_runs(instance: Any, run_id: str) -> list[str]:
+    """Return the IDs of the other started runs that carry the manifest run tag."""
+
+    runs = instance.get_runs(
+        filters=RunsFilter(statuses=_STARTED, tags={MANIFEST_RUN_TAG: "true"})
+    )
+    return [run.run_id for run in runs if run.run_id != run_id]
+
+
+@op(
+    name="add_direct_odm_reruns",
+    config_schema={
+        "approved_by": Field(String, description="Who approves the reruns."),
+        "requests": Field([_REQUEST], description="One request for each rerun."),
+        **_MANIFEST_FIELDS,
+    },
+    out=Out(dict),
+)
+def add_direct_odm_reruns(context) -> Output[dict[str, Any]]:
+    """Add one rerun entry for each request, and fail the run when any request was refused.
+
+    Args:
+        context: Dagster op context with the rerun requests in its config.
+
+    Returns:
+        The added entries and the refusals, also as op metadata.
+
+    Raises:
+        Failure: If a request was refused, or another manifest run may have read the
+            manifest during a write. Each other request is added.
+    """
+
+    config = context.op_config
+    summary = add_rerun_requests(
+        config["requests"],
+        approval_manifest_path=config["approval_manifest_path"],
+        report_root=config["report_root"],
+        approved_by=config["approved_by"],
+        active_runs=lambda: other_manifest_runs(context.instance, context.run_id),
+    )
+    metadata = {name: MetadataValue.json(rows) for name, rows in summary.items()}
+    if summary["refused"] or summary["overlapping"]:
+        raise Failure(
+            description=(
+                f"{len(summary['refused'])} of {len(config['requests'])} rerun requests were"
+                f" refused, and {len(summary['overlapping'])} added entries overlapped a run"
+            ),
+            metadata=metadata,
+        )
+    return Output(summary, metadata=metadata)
+
+
+@op(
+    name="promote_direct_odm_rerun",
+    config_schema={
+        "dataset_id": Field(String, description="ID of the rerun entry."),
+        "reason": Field(String, description="Why we promote the rerun."),
+        "accept_flagged": Field(
+            Bool, default_value=False, description="Promote a flagged review after ours."
+        ),
+        "store_kind": Field(String, default_value="live"),
+        "store_root": Field(String, default_value=_DEFAULTS["store_root"]),
+        **_MANIFEST_FIELDS,
+    },
+    out=Out(dict),
+)
+def promote_direct_odm_rerun(context) -> Output[dict[str, Any]]:
+    """Promote one reviewed rerun and record the promotion on its entry.
+
+    Args:
+        context: Dagster op context with the rerun entry in its config.
+
+    Returns:
+        The promotion result, also as op metadata.
+
+    Raises:
+        Failure: If another manifest run has started.
+    """
+
+    config = context.op_config
+    others = other_manifest_runs(context.instance, context.run_id)
+    if others:
+        raise Failure(description=f"another manifest run has started: {', '.join(others)}")
+    store = catalog_store_from_settings(
+        store_kind=config["store_kind"], store_root=config["store_root"]
+    )
+    try:
+        result = promote_manifest_entry(
+            approval_manifest_path=config["approval_manifest_path"],
+            report_root=config["report_root"],
+            dataset_id=config["dataset_id"],
+            reason=config["reason"],
+            store=store,
+            record_by="map_direct_odm_promote_job",
+            accept_flagged=config["accept_flagged"],
+        )
+    finally:
+        close = getattr(store, "close", None)
+        if callable(close):
+            close()
+    return Output(result, metadata={"promotion": MetadataValue.json(_summary(result))})
+
+
+def _summary(result: Mapping[str, Any]) -> dict[str, Any]:
+    """Return the fields of a promotion that the run page shows."""
+
+    return {name: result[name] for name in ("dataset_id", "archived", "supersedes", "audit")}
+
+
+@job(
+    name="map_direct_odm_rerun_job",
+    tags=DIRECT_ODM_RUN_TAGS,
+    description="Add reruns of published direct-ODM sets to the approval manifest.",
+)
+def map_direct_odm_rerun_job() -> None:
+    """Add the rerun entries of the run config."""
+
+    add_direct_odm_reruns()
+
+
+@job(
+    name="map_direct_odm_promote_job",
+    tags=DIRECT_ODM_RUN_TAGS,
+    description="Promote one reviewed rerun of a published direct-ODM set.",
+)
+def map_direct_odm_promote_job() -> None:
+    """Promote the rerun entry of the run config."""
+
+    promote_direct_odm_rerun()
+
+
+__all__ = [
+    "add_direct_odm_reruns",
+    "map_direct_odm_promote_job",
+    "map_direct_odm_rerun_job",
+    "other_manifest_runs",
+    "promote_direct_odm_rerun",
+]

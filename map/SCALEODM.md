@@ -178,18 +178,92 @@ comes directly from `sorted/publication`.
 ### Rerun a published set
 
 The rerun owner runs a published set again with the current recipe. The new map goes beside the
-published one, and the public record changes only after our review. Run both commands where the
-report claim, the S3 keys, Dagster, and the catalog settings are, such as a copy of the Dagster
-run Pod. Neither command deletes an object or sends an S3 delete.
+published one, and the public record changes only after its review. We launch two Dagster jobs
+for this, so each rerun goes through the same production path as the batch. The command line
+stays as a fallback for a recovery. Nothing in this path deletes an object or sends an S3
+delete.
 
-`add` copies the completed entry of the set into a new entry with the ID
-`<source-dataset-id>-<token>`. The new entry has a fresh approval and a queued execution, and
-the batch tick runs it like any entry. Its Jobs take new names from the new ID. Its outputs go
-below `derivatives/odm-<token>/` of the published set: the COG, the ODM project, and the
-checkpoints. Its product has the ID `<published-dataset-id>-<token>` and registers unlisted, so
-the map keeps the published record. `--pose-recipe`, `--keep-workspace`, and
-`--odm-stage-memory-gib` change the copy. `--allow-oblique` admits a set with photos more than
-10 degrees off nadir, and `--heading-offset DEG` replaces the measured heading offset.
+`map_direct_odm_rerun_job` adds one rerun entry for each request of its run config. Each
+request names `dataset_id`, `run_token`, and `reason`. The entry copies the completed entry of
+the set, with the ID `<source-dataset-id>-<token>`, a fresh approval, and a queued execution.
+The batch tick then runs it like any entry. Its Jobs take new names from the new ID. Its
+outputs go below `derivatives/odm-<token>/` of the published set: the COG, the ODM project, and
+the checkpoints. Its product has the ID `<published-dataset-id>-<token>` and registers
+unlisted, so the map keeps the published record. A request may also set `pose_recipe`,
+`keep_workspace`, `allow_oblique`, `heading_offset`, `metadata_report`, and `auto_promote`.
+`allow_oblique` admits a set with photos more than 10 degrees off nadir. `heading_offset`
+replaces the measured heading offset of the pose recipe.
+
+```yaml
+ops:
+  add_direct_odm_reruns:
+    config:
+      approved_by: <name>
+      requests:
+        - dataset_id: <source-dataset-id>
+          run_token: <token>
+          reason: <why-we-rerun>
+          auto_promote: true
+```
+
+The job refuses a request for an entry that is still in flight, a used ID or output folder, a
+rerun of a rerun, or a bad field. A refused request leaves the manifest as it was, and the
+other requests still go in. The run then fails, so we see it. Its metadata lists each added
+entry, and each refusal with its reason. A set whose entry failed or is missing, but whose COG
+is published, needs `metadata_report`, such as
+`/var/lib/map-ingestion/reports/sorted-media-metadata-report.json`. The entry then comes from
+the sorted-media plan. A joint set has no such fallback. The audit goes to
+`direct-odm-batch/rerun-audits/`.
+
+The batch job, the rerun job, and the promote job all write the approval manifest. Each carries
+the run tag `map/direct-odm-manifest`, and `tag_concurrency_limits` in the Dagster instance
+settings admits one run with that tag at a time. The others wait in the queue. Each manifest
+write is still atomic. The rerun and promote jobs also refuse to write while another tagged run
+has started.
+
+When a rerun entry with `auto_promote: true` is completed, the batch tick reads the quality
+review `odm_orthophoto.quality-review.json` beside its COG. A `clean` review promotes the
+rerun. A `flagged` review holds the entry as `held_flagged_review`, and an `error` review holds
+it as `held_review_error`. A missing review, a review that does not read, or a COG that does
+not answer yet waits for a later tick. A failure during the promotion marks the entry `failed`,
+and we retry it with the promote job. The entry keeps the state in `promotion` and its evidence
+in `promotion_evidence`, and the tick report lists it under `promotions`. The tick promotes
+only while `MAP_DIRECT_ODM_AUTO_PROMOTE_ENABLED` is `true` in the run Pods. It stays `false`
+until the map frontend that leaves out superseded items is live. While it is off, the tick
+reports `auto_promote_disabled` and changes nothing. A rerun without `auto_promote` waits for
+the promote job.
+
+`map_direct_odm_promote_job` promotes one rerun after our review, such as a held entry. A
+`flagged` review needs `accept_flagged: true`, and an `error` review stops it. The job records
+the promotion on the entry, and it refuses an entry that is already promoted.
+
+```yaml
+ops:
+  promote_direct_odm_rerun:
+    config:
+      dataset_id: <source-dataset-id>-<token>
+      reason: <review-result>
+      accept_flagged: true
+```
+
+A promotion lists the rerun record and marks it `supersedes`. The published record and each
+other rerun of the set stay in the catalog, unlisted and marked `superseded_by`. Their COGs
+stay in S3. Their STAC items move to the archive collection `<collection>-superseded`, such as
+`ihv-derived-rasters-superseded`, with `superseded_by` and `superseded_at`. The promotion first
+writes each archive copy and reads it back. Only then does it switch the listings and remove
+the live items, and the catalog audit keeps each removed item. A failed archive copy stops it
+before any listing changes. The map leaves out each item with `superseded_by`, so the map
+frontend with that filter must be live before our first promotion. The orthophoto review takes
+no unlisted map, and no rerun that we have not promoted, as a reference.
+
+#### Command line fallback
+
+`python -m ingestion.odm.direct.rerun_batch` does the same steps without Dagster, for a
+recovery. Run it where the report claim, the S3 keys, Dagster, and the catalog settings are,
+such as a copy of the Dagster run Pod. `add` takes the request fields as flags, such as
+`--allow-oblique`, `--heading-offset DEG`, `--metadata-report`, and `--auto-promote`. It
+refuses while a tagged manifest run is queued or active. It checks again after its atomic write
+and exits 3 when a run started meanwhile. Then we check the entry after that run ends.
 
 ```bash
 python -m ingestion.odm.direct.rerun_batch add \
@@ -201,17 +275,9 @@ python -m ingestion.odm.direct.rerun_batch add \
   --reason <why-we-rerun>
 ```
 
-`add` refuses an entry that is still in flight, a used ID or output folder, and a rerun of a
-rerun. It refuses while a `map_direct_odm_batch_job` run is active, because the tick also
-writes the manifest. It checks again after its atomic write and exits 3 when a run started
-meanwhile. Then we check the entry after that run ends. A set whose entry failed or is missing,
-but whose COG is published, needs `--metadata-report`. `add` then builds the entry from the
-sorted-media plan. A joint set has no such fallback. The audit goes to
-`direct-odm-batch/rerun-audits/`.
-
-When the rerun entry is completed, we review its map. `promote` needs the COG and the quality
-review `odm_orthophoto.quality-review.json` beside it. A `flagged` review needs
-`--accept-flagged`, and an `error` review stops it. `--dry-run` prints the changes only.
+`promote` takes `--accept-flagged` for a flagged review, and `--dry-run` prints the changes
+only. It leaves the manifest as it is, so the entry does not record the promotion. We promote
+an entry with `auto_promote` through the promote job instead.
 
 ```bash
 python -m ingestion.odm.direct.rerun_batch promote \
@@ -220,16 +286,6 @@ python -m ingestion.odm.direct.rerun_batch promote \
   --dataset-id <source-dataset-id>-<token> \
   --reason <review-result>
 ```
-
-`promote` lists the rerun record and marks it `supersedes`. The published record and each other
-rerun of the set stay in the catalog, unlisted and marked `superseded_by`. Their COGs stay in
-S3. Their STAC items move to the archive collection `<collection>-superseded`, such as
-`ihv-derived-rasters-superseded`, with `superseded_by` and `superseded_at`. `promote` first
-writes each archive copy and reads it back. Only then does it switch the listings and remove
-the live items, and the catalog audit keeps each removed item. A failed archive copy stops
-`promote` before any listing changes. The map leaves out each item with `superseded_by`, so the
-map frontend with that filter must be live before our first promotion. The orthophoto review
-takes no unlisted map, and no rerun that we have not promoted, as a reference.
 
 ## Map report flow
 

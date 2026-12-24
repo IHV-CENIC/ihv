@@ -759,12 +759,17 @@ done.
         [best-output check](../tmp/tasks/map/aug7-best-check-1222/README.md)
 
 - [/] Rerun a published set through the Dagster batch, and swap the public record after our
-  review. On December 23 we added the rerun owner. `rerun_batch add` queues a rerun entry
-  beside the published map. Its outputs go below `derivatives/odm-<token>/` of the set, and its
-  record registers unlisted. `rerun_batch promote` lists the rerun after a clean quality
-  review, or a flagged one that we accept. The published record stays in the catalog, unlisted
-  and marked `superseded_by`, and its STAC item moves to an archive collection. Next: land the
-  change, roll the Dagster image and the map frontend out, and rerun Ca-Cc 2026-05-29 `_007`
+  review. On December 23 we added the rerun owner. A rerun entry goes beside the published map.
+  Its outputs go below `derivatives/odm-<token>/` of the set, and its record registers
+  unlisted. A promotion lists the rerun after a clean quality review, or a flagged one that we
+  accept. The published record stays in the catalog, unlisted and marked `superseded_by`, and
+  its STAC item moves to an archive collection. On December 24 we chose to run reruns and their
+  promotion in the Dagster pipeline, so each change gets an end-to-end test in production.
+  `map_direct_odm_rerun_job` adds the reruns of its run config, the batch tick promotes a clean
+  rerun with `auto_promote: true`, and `map_direct_odm_promote_job` promotes a held rerun after
+  our review. The three jobs run one at a time. The `rerun_batch` command stays as a fallback
+  for a recovery. Next: land the change, roll the Dagster image and the map frontend out, set
+  `MAP_DIRECT_ODM_AUTO_PROMOTE_ENABLED=true`, and launch the rerun of Ca-Cc 2026-05-29 `_007`
   first. [Rerun a published set](SCALEODM.md#rerun-a-published-set)
 
 - [/] Regenerate the published ODM sets whose camera poses disagree with the DJI tags. The
@@ -800,8 +805,8 @@ done.
   an oblique set, and the pose recipe of an oblique set measures its offset on a first
   triangulation pass. `--heading-offset` sets the offset of a set that stops for review. 13 of
   the 14 sets had a completed entry on December 12. H4 2025-12-16 `_007` failed, so its rerun
-  needs `--metadata-report`. Next: land the change, roll the Dagster image out, add the 14
-  reruns, then review and promote each.
+  needs `--metadata-report`. Next: land the change, roll the Dagster image out, launch the 14
+  reruns through `map_direct_odm_rerun_job` with `auto_promote`, then review each held one.
   [Catalog survey](../tmp/tasks/map/catalog-heading-survey-1221/README.md),
   [trials](../tmp/tasks/map/catalog-pose-trial-1221/README.md),
   [holds](../tmp/tasks/map/catalog-quality-1222/README.md#holds-on-the-oblique-maps)

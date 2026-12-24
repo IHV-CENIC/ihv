@@ -30,6 +30,8 @@ def test_dagster_definitions_are_available_when_dagster_is_installed() -> None:
     assert definitions.resolve_job_def("map_sorted_extractor_job") is not None
     assert definitions.resolve_job_def("map_orthophoto_review_backfill_job") is not None
     assert definitions.resolve_job_def("map_direct_odm_batch_job") is not None
+    assert definitions.resolve_job_def("map_direct_odm_rerun_job") is not None
+    assert definitions.resolve_job_def("map_direct_odm_promote_job") is not None
     job_names = {job.name for job in definitions.get_repository_def().get_all_jobs()}
     assert "map_unsorted_media_intake_job" not in job_names
     assert "map_register_sorted_media_scan_job" not in job_names
@@ -77,6 +79,16 @@ def test_dagster_schedules_default_to_running_when_available() -> None:
     [
         (
             "map_direct_odm_batch_job",
+            {"cpu": "1", "memory": "4Gi"},
+            {"cpu": "1200m", "memory": "4608Mi"},
+        ),
+        (
+            "map_direct_odm_rerun_job",
+            {"cpu": "1", "memory": "4Gi"},
+            {"cpu": "1200m", "memory": "4608Mi"},
+        ),
+        (
+            "map_direct_odm_promote_job",
             {"cpu": "1", "memory": "4Gi"},
             {"cpu": "1200m", "memory": "4608Mi"},
         ),

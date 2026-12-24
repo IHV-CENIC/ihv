@@ -1,4 +1,7 @@
-"""Rerun a published direct-ODM set beside its map, and promote it after review."""
+"""Rerun a published direct-ODM set beside its map.
+
+The promotion of a reviewed rerun has its tests in ``test_rerun_promotion.py``.
+"""
 
 from __future__ import annotations
 
@@ -8,9 +11,7 @@ from typing import Any
 
 import pytest
 
-from ingestion.catalog.local.store import CatalogStore
 from ingestion.odm.direct import batch_reruns, rerun_batch
-from ingestion.odm.direct.batch_approval import build_direct_odm_batch_approval_manifest
 from ingestion.odm.direct.batch_job_support import direct_odm_job_name
 from ingestion.odm.direct.batch_transfer_jobs import (
     build_direct_odm_transfer_job,
@@ -22,73 +23,34 @@ from ingestion.odm.direct.local_job import build_local_odm_job, local_odm_job_na
 from ingestion.odm.direct.metadata_job import build_odm_metadata_job, odm_metadata_job_name
 from ingestion.odm.runner import advance_direct_odm_batch
 from ingestion.odm.sorted.planning import build_sorted_odm_pipeline_report
-from ingestion.odm.sorted.registration import register_published_sorted_odm_products
 from tests.support.direct_odm_batch_runner_test_support import BatchApiDouble
+from tests.support.direct_odm_rerun_test_support import (
+    PUBLIC,
+    PUBLISHED_ID,
+    RERUN_ID,
+    SET,
+    SOURCE_ID,
+    TOKEN,
+    add_rerun,
+    manifest_entries,
+    node_local_rerun_entry,
+    register_products,
+    stac_item_path,
+    write_manifest,
+)
 from tests.support.sorted_odm_pipeline_test_support import _metadata_report
-
-SOURCE_ID = "drone-multispectral-20260108-h4-dji-202601081557-002"
-PUBLISHED_ID = "derived-odm-h4-202601081557-002"
-SET = "IHV/PUBLISHED/BLOCKS/H4/2026-01-08/m3m/DJI_202601081557_002"
-TOKEN = "recipe-1223"
-RERUN_ID = f"{SOURCE_ID}-{TOKEN}"
-PUBLIC = "https://s3-west.nrp-nautilus.io/ihv-cenic/"
-SPATIAL = {
-    "bbox": [-122.899, 38.454, -122.897, 38.456],
-    "footprint": {
-        "type": "Polygon",
-        "coordinates": [
-            [[-122.899, 38.454], [-122.897, 38.454], [-122.897, 38.456], [-122.899, 38.454]]
-        ],
-    },
-}
-
-
-def _manifest(tmp_path: Path, state: str | None = "completed") -> Path:
-    """Write an approval manifest whose one multispectral entry has the given state."""
-    manifest = build_direct_odm_batch_approval_manifest(
-        _metadata_report(), approved_by="operator", generated_at="2026-12-01T00:00:00Z"
-    )
-    if state is None:
-        manifest["candidates"] = []
-    else:
-        manifest["candidates"][0]["execution"]["state"] = state
-    path = tmp_path / "direct-odm-batch-approval.json"
-    path.write_text(json.dumps(manifest))
-    return path
-
-
-def _add(tmp_path: Path, manifest: Path, **changes: Any) -> dict[str, Any]:
-    """Add the rerun of the published set with test doubles for Dagster and S3."""
-    arguments: dict[str, Any] = {
-        "approval_manifest_path": manifest,
-        "report_root": tmp_path,
-        "dataset_id": SOURCE_ID,
-        "run_token": TOKEN,
-        "reason": "rerun with the pose recipe",
-        "approved_by": "operator",
-        "active_runs": lambda: [],
-        "prefix_is_empty": lambda _prefix: True,
-        "public_asset_probe": lambda _uri: True,
-        "added_at": "2026-12-23T20:00:00Z",
-    }
-    return batch_reruns.add_rerun_entry(**(arguments | changes))
-
-
-def _entries(manifest: Path) -> dict[str, dict[str, Any]]:
-    """Return the manifest entries by dataset ID."""
-    return {
-        entry["dataset_id"]: entry for entry in json.loads(manifest.read_text())["candidates"]
-    }
 
 
 def test_add_appends_a_queued_rerun_and_keeps_the_completed_source(tmp_path: Path) -> None:
     """The rerun takes the source fields, a new ID and approval, and its own output folder."""
-    manifest = _manifest(tmp_path)
-    source_before = _entries(manifest)[SOURCE_ID]
+    manifest = write_manifest(tmp_path)
+    source_before = manifest_entries(manifest)[SOURCE_ID]
 
-    result = _add(tmp_path, manifest, overrides={"pose_recipe": "on", "keep_workspace": True})
+    result = add_rerun(
+        tmp_path, manifest, overrides={"pose_recipe": "on", "keep_workspace": True}
+    )
 
-    entries = _entries(manifest)
+    entries = manifest_entries(manifest)
     rerun = entries[RERUN_ID]
     assert entries[SOURCE_ID] == source_before
     assert result == {
@@ -112,24 +74,24 @@ def test_add_appends_a_queued_rerun_and_keeps_the_completed_source(tmp_path: Pat
 @pytest.mark.parametrize("state", ["queued", "odm_submitted", "failed"])
 def test_add_refuses_a_source_that_is_not_completed(tmp_path: Path, state: str) -> None:
     """An entry in flight, or a failed entry with no publication evidence, is not rerun."""
-    manifest = _manifest(tmp_path, state)
+    manifest = write_manifest(tmp_path, state)
     before = manifest.read_text()
     with pytest.raises(ValueError, match="not completed|no completed entry"):
-        _add(tmp_path, manifest)
+        add_rerun(tmp_path, manifest)
     assert manifest.read_text() == before
 
 
 def test_add_refuses_a_duplicate_rerun_and_a_rerun_of_a_rerun(tmp_path: Path) -> None:
     """One token gives one rerun, and a rerun starts from its source entry."""
-    manifest = _manifest(tmp_path)
-    _add(tmp_path, manifest)
-    entries = _entries(manifest)
+    manifest = write_manifest(tmp_path)
+    add_rerun(tmp_path, manifest)
+    entries = manifest_entries(manifest)
     entries[RERUN_ID]["execution"]["state"] = "completed"
     manifest.write_text(json.dumps({"candidates": list(entries.values())}))
     with pytest.raises(ValueError, match="already has the rerun entry"):
-        _add(tmp_path, manifest)
+        add_rerun(tmp_path, manifest)
     with pytest.raises(ValueError, match="not a rerun"):
-        _add(tmp_path, manifest, dataset_id=RERUN_ID, run_token="second")
+        add_rerun(tmp_path, manifest, dataset_id=RERUN_ID, run_token="second")
 
 
 @pytest.mark.parametrize(
@@ -154,17 +116,17 @@ def test_add_refuses_unsafe_requests_without_a_write(
     tmp_path: Path, changes: dict[str, Any], message: str
 ) -> None:
     """An active run, a used folder, a bad token, or a bad override leaves the manifest."""
-    manifest = _manifest(tmp_path)
+    manifest = write_manifest(tmp_path)
     before = manifest.read_text()
     with pytest.raises(ValueError, match=message):
-        _add(tmp_path, manifest, **changes)
+        add_rerun(tmp_path, manifest, **changes)
     assert manifest.read_text() == before
 
 
 def test_add_reports_a_run_that_started_during_the_write(tmp_path: Path) -> None:
     """A run seen after the write is reported, so we check the entry after that run."""
     answers = iter([[], ["run-2"]])
-    result = _add(tmp_path, _manifest(tmp_path), active_runs=lambda: next(answers))
+    result = add_rerun(tmp_path, write_manifest(tmp_path), active_runs=lambda: next(answers))
     assert result["active_runs_after_write"] == ["run-2"]
 
 
@@ -175,14 +137,14 @@ def test_add_reruns_a_published_set_with_no_completed_entry_from_the_report(
     """A failed or missing entry needs the metadata report and a published COG that answers."""
     report = tmp_path / "sorted-media-metadata-report.json"
     report.write_text(json.dumps(_metadata_report()))
-    manifest = _manifest(tmp_path, state)
+    manifest = write_manifest(tmp_path, state)
     probed: list[str] = []
     with pytest.raises(ValueError, match="no published COG"):
-        _add(
+        add_rerun(
             tmp_path, manifest, metadata_report_path=report, public_asset_probe=lambda _: False
         )
 
-    result = _add(
+    result = add_rerun(
         tmp_path,
         manifest,
         metadata_report_path=report,
@@ -192,22 +154,15 @@ def test_add_reruns_a_published_set_with_no_completed_entry_from_the_report(
     assert probed == [f"{PUBLIC}{SET}/odm_orthophoto.cog.tif"]
     expected = "published_cog_failed_entry" if state else "published_cog_metadata_report"
     assert result["source_basis"] == expected
-    rerun = _entries(manifest)[RERUN_ID]
+    rerun = manifest_entries(manifest)[RERUN_ID]
     assert rerun["set_prefix"] == "IHV/SORTED/BLOCKS/H4/2026-01-08/m3m/DJI_202601081557_002"
     assert rerun["workspace_mode"] == "node_local"
     assert rerun["execution"]["state"] == "queued"
 
 
-def _rerun_entry(tmp_path: Path) -> dict[str, Any]:
-    """Return the rerun entry that ``add`` writes, as a node-local entry."""
-    manifest = _manifest(tmp_path)
-    _add(tmp_path, manifest)
-    return _entries(manifest)[RERUN_ID] | {"workspace_mode": "node_local"}
-
-
 def test_a_rerun_gets_new_job_names_and_writes_only_its_own_folder(tmp_path: Path) -> None:
     """Each Job of a rerun has a new name, and no rendered Job writes the published outputs."""
-    rerun = _rerun_entry(tmp_path)
+    rerun = node_local_rerun_entry(tmp_path)
     for name in (
         lambda dataset: direct_odm_transfer_job_name(dataset, stage="source-download"),
         lambda dataset: direct_odm_transfer_job_name(dataset, stage="workspace-upload"),
@@ -254,7 +209,7 @@ def test_the_geometry_review_reads_the_rerun_report(tmp_path: Path, monkeypatch)
             raise OSError("stop after the key")
 
     monkeypatch.setattr(geometry_review, "s3_client", lambda _profile: _Client())
-    review = geometry_review.review_odm_geometry(_rerun_entry(tmp_path))
+    review = geometry_review.review_odm_geometry(node_local_rerun_entry(tmp_path))
     assert keys == [f"{SET}/derivatives/odm-{TOKEN}/derivatives/odm/odm_report/stats.json"]
     assert review["status"] == "unavailable"
 
@@ -265,8 +220,8 @@ def test_the_tick_tests_the_rerun_cog_and_not_the_published_map(
     """A published COG of the set does not skip the rerun to registration."""
     report = tmp_path / "sorted-media-metadata-report.json"
     report.write_text(json.dumps(_metadata_report()))
-    manifest = _manifest(tmp_path)
-    _add(tmp_path, manifest)
+    manifest = write_manifest(tmp_path)
+    add_rerun(tmp_path, manifest)
     probed: list[str] = []
     monkeypatch.setattr(
         "ingestion.odm.direct.batch_transitions._public_asset_is_available",
@@ -295,40 +250,11 @@ def test_the_tick_tests_the_rerun_cog_and_not_the_published_map(
     assert plan["orthomosaic_products"][0]["dataset_id"] == f"{PUBLISHED_ID}-{TOKEN}"
 
 
-def _register(tmp_path: Path) -> tuple[CatalogStore, dict[str, Any]]:
-    """Register the published product, then the rerun product of the same set."""
-    store = CatalogStore.from_path(tmp_path / "catalog")
-    plan = build_sorted_odm_pipeline_report(_metadata_report(), selected_set_id=SOURCE_ID)
-    rerun_plan = apply_entry_outputs(plan, _rerun_entry(tmp_path))
-    for item in (plan, rerun_plan):
-        register_published_sorted_odm_products(
-            item,
-            store,
-            public_asset_probe=lambda _uri: True,
-            public_spatial_metadata_resolver=lambda _uri: SPATIAL,
-        )
-    return store, rerun_plan
-
-
-ARCHIVE = "ihv-derived-rasters-superseded"
-
-
-def _item(tmp_path: Path, dataset_id: str, collection: str = "ihv-derived-rasters") -> Path:
-    """Return the local STAC item path of a derived raster."""
-    return tmp_path / "catalog/catalog/stac/items" / collection / f"{dataset_id}.json"
-
-
-def _audit(tmp_path: Path) -> list[dict[str, Any]]:
-    """Return the rows of the local catalog audit, oldest first."""
-    log = tmp_path / "catalog/logs/catalog_audit.jsonl"
-    return [json.loads(line) for line in log.read_text().splitlines()]
-
-
 def test_registration_adds_a_new_unlisted_record_beside_the_published_one(
     tmp_path: Path,
 ) -> None:
     """The rerun product gets its own record with no STAC item, and the old one stays."""
-    store, _ = _register(tmp_path)
+    store, _ = register_products(tmp_path)
     published = store.dataset_queries.load(PUBLISHED_ID)
     rerun = store.dataset_queries.load(f"{PUBLISHED_ID}-{TOKEN}")
     assert published.stac_listed is True
@@ -336,161 +262,19 @@ def test_registration_adds_a_new_unlisted_record_beside_the_published_one(
     assert rerun.stac_listed is False
     assert rerun.data["ihv_storage_prefix"] == f"{SET}/derivatives/odm-{TOKEN}/"
     assert rerun.data["processing_metadata"]["odm_run"]["rerun_of"] == PUBLISHED_ID
-    assert _item(tmp_path, PUBLISHED_ID).exists()
-    assert not _item(tmp_path, f"{PUBLISHED_ID}-{TOKEN}").exists()
+    assert stac_item_path(tmp_path, PUBLISHED_ID).exists()
+    assert not stac_item_path(tmp_path, f"{PUBLISHED_ID}-{TOKEN}").exists()
 
 
-def _completed_rerun(tmp_path: Path) -> tuple[Path, CatalogStore]:
-    """Return a manifest with a completed rerun, and a catalog with both products."""
-    store, rerun_plan = _register(tmp_path)
-    plan_path = tmp_path / "rerun-plan.json"
-    plan_path.write_text(json.dumps(rerun_plan))
-    manifest = tmp_path / "direct-odm-batch-approval.json"
-    entries = _entries(manifest)
-    entries[RERUN_ID]["execution"] = {
-        "state": "completed",
-        "report_paths": {"plan": str(plan_path)},
-    }
-    manifest.write_text(json.dumps({"candidates": list(entries.values())}))
-    return manifest, store
-
-
-def _promote(tmp_path: Path, manifest: Path, store: CatalogStore, **changes: Any) -> Any:
-    """Promote the rerun with a review reader and a COG probe."""
-    review = changes.pop("review", {"status": "clean", "flags": []})
-    reads: list[str] = []
-    arguments: dict[str, Any] = {
-        "approval_manifest_path": manifest,
-        "report_root": tmp_path,
-        "dataset_id": RERUN_ID,
-        "reason": "the rerun review is clean",
-        "store": store,
-        "public_asset_probe": lambda _uri: True,
-        "review_reader": lambda cog: reads.append(cog) or review,
-        "promoted_at": "2026-12-24T01:00:00Z",
-    }
-    result = batch_reruns.promote_rerun(**(arguments | changes))
-    assert reads == [f"s3://ihv-cenic/{SET}/derivatives/odm-{TOKEN}/odm_orthophoto.cog.tif"]
-    return result
-
-
-@pytest.mark.parametrize(
-    ("review", "message"),
-    [
-        (None, "no quality review"),
-        ({"status": "error"}, "did not finish"),
-        ({"status": "flagged", "flags": [{"kind": "hole"}]}, "accept-flagged"),
-    ],
-)
-def test_promote_refuses_a_missing_failed_or_flagged_review(
-    tmp_path: Path, review: Any, message: str
-) -> None:
-    """Without a finished clean review, or our acceptance of its flags, nothing changes."""
-    manifest, store = _completed_rerun(tmp_path)
-    with pytest.raises(ValueError, match=message):
-        _promote(tmp_path, manifest, store, review=review)
-    assert store.dataset_queries.load(PUBLISHED_ID).stac_listed is True
-    assert store.dataset_queries.load(f"{PUBLISHED_ID}-{TOKEN}").stac_listed is False
-
-
-def test_promote_refuses_a_rerun_that_is_not_completed(tmp_path: Path) -> None:
-    """A rerun still in the batch has no reviewed product to list."""
-    manifest = _manifest(tmp_path)
-    _add(tmp_path, manifest)
-    with pytest.raises(ValueError, match="completed rerun"):
-        batch_reruns.promote_rerun(
-            approval_manifest_path=manifest,
-            report_root=tmp_path,
-            dataset_id=RERUN_ID,
-            reason="early",
-            store=CatalogStore.from_path(tmp_path / "catalog"),
-        )
-
-
-def test_promote_lists_the_rerun_and_retires_the_published_record(tmp_path: Path) -> None:
-    """The rerun gets the public item. The old record stays, unlisted and superseded."""
-    manifest, store = _completed_rerun(tmp_path)
-    rerun_id = f"{PUBLISHED_ID}-{TOKEN}"
-    dry = _promote(tmp_path, manifest, store, dry_run=True)
-    assert dry["retired"] == [PUBLISHED_ID]
-    assert store.dataset_queries.load(rerun_id).stac_listed is False
-
-    result = _promote(
-        tmp_path,
-        manifest,
-        store,
-        review={"status": "flagged", "flags": [{"kind": "hole"}]},
-        accept_flagged=True,
-    )
-
-    assert result["review"]["accepted_flagged"] is True
-    assert result["archived"] == [PUBLISHED_ID]
-    rerun = store.dataset_queries.load(rerun_id)
-    published = store.dataset_queries.load(PUBLISHED_ID)
-    assert (rerun.stac_listed, rerun.data["supersedes"]) == (True, [PUBLISHED_ID])
-    assert (published.stac_listed, published.data["superseded_by"]) == (False, rerun_id)
-    assert published.data["superseded_at"] == "2026-12-24T01:00:00Z"
-    assert published.data["storage_uri"] == f"s3://ihv-cenic/{SET}/odm_orthophoto.cog.tif"
-    assert _item(tmp_path, rerun_id).exists()
-    assert not _item(tmp_path, PUBLISHED_ID).exists()
-    archived = json.loads(_item(tmp_path, PUBLISHED_ID, ARCHIVE).read_text())
-    assert archived["collection"] == ARCHIVE
-    assert archived["properties"]["superseded_by"] == rerun_id
-    assert archived["properties"]["superseded_at"] == "2026-12-24T01:00:00Z"
-    collection = tmp_path / f"catalog/catalog/stac/collections/{ARCHIVE}.json"
-    assert json.loads(collection.read_text())["id"] == ARCHIVE
-    old_item = [
-        (row["action"], row["previous_state"])
-        for row in _audit(tmp_path)
-        if row["record_type"] == "stac_item" and row["record_id"] == PUBLISHED_ID
-    ]
-    assert [action for action, _ in old_item[-2:]] == [
-        "stac_item_archived",
-        "stac_item_deleted",
-    ]
-    assert old_item[-1][1]["collection"] == "ihv-derived-rasters"
-    audits = sorted((tmp_path / "direct-odm-batch" / "rerun-audits").glob("*promote.json"))
-    assert json.loads(audits[0].read_text())["operation"] == "direct_odm_rerun_promoted"
-
-
-def test_a_failed_archive_copy_leaves_every_listing_and_the_old_item(
-    tmp_path: Path, monkeypatch
-) -> None:
-    """Promote stops before it lists the rerun when the old item does not archive."""
-    manifest, store = _completed_rerun(tmp_path)
-    rerun_id = f"{PUBLISHED_ID}-{TOKEN}"
-    old_item = _item(tmp_path, PUBLISHED_ID).read_text()
-
-    def fail(*_args: Any) -> bool:
-        raise RuntimeError("the archive copy does not read back")
-
-    monkeypatch.setattr(type(store.stac), "archive_item", fail)
-    with pytest.raises(RuntimeError, match="does not read back"):
-        _promote(tmp_path, manifest, store)
-
-    published = store.dataset_queries.load(PUBLISHED_ID)
-    assert (published.stac_listed, "superseded_by" in published.data) == (True, False)
-    assert store.dataset_queries.load(rerun_id).stac_listed is False
-    assert _item(tmp_path, PUBLISHED_ID).read_text() == old_item
-    assert not _item(tmp_path, rerun_id).exists()
-    assert not list((tmp_path / "direct-odm-batch" / "rerun-audits").glob("*promote.json"))
-
-
-def test_a_live_item_with_no_archive_copy_is_not_removed(tmp_path: Path) -> None:
-    """Unlisting without an archive copy keeps the live item."""
-    _, store = _completed_rerun(tmp_path)
-    with pytest.raises(RuntimeError, match="archive the STAC item before its removal"):
-        store.stac.remove_item(PUBLISHED_ID, "ihv-derived-rasters")
-    assert _item(tmp_path, PUBLISHED_ID).exists()
-
-
-def test_the_command_line_reports_a_run_that_started_during_add(
+def test_the_command_line_reports_a_run_that_started_duringadd_rerun(
     tmp_path: Path, monkeypatch, capsys
 ) -> None:
     """``add`` exits 3 when a batch run became active during its write."""
-    manifest = _manifest(tmp_path)
+    manifest = write_manifest(tmp_path)
     answers = iter([[], ["run-3"]])
-    monkeypatch.setattr(rerun_batch, "dagster_active_batch_runs", lambda _url: next(answers))
+    monkeypatch.setattr(
+        rerun_batch, "dagster_active_manifest_runs", lambda _url: next(answers)
+    )
     monkeypatch.setattr(batch_reruns, "s3_prefix_is_empty", lambda _prefix: True)
     code = rerun_batch.main(
         [
@@ -513,20 +297,108 @@ def test_the_command_line_reports_a_run_that_started_during_add(
     )
     assert code == rerun_batch.ACTIVE_RUN_EXIT
     assert json.loads(capsys.readouterr().out)["active_runs_after_write"] == ["run-3"]
-    assert _entries(manifest)[RERUN_ID]["odm_stage_memory_gib"] == 96
+    assert manifest_entries(manifest)[RERUN_ID]["odm_stage_memory_gib"] == 96
 
 
 def test_the_command_line_sets_the_oblique_fields_of_a_rerun(
     tmp_path: Path, monkeypatch, capsys
 ) -> None:
     """``--allow-oblique`` and ``--heading-offset`` go into the rerun entry."""
-    manifest = _manifest(tmp_path)
-    monkeypatch.setattr(rerun_batch, "dagster_active_batch_runs", lambda _url: [])
+    manifest = write_manifest(tmp_path)
+    monkeypatch.setattr(rerun_batch, "dagster_active_manifest_runs", lambda _url: [])
     monkeypatch.setattr(batch_reruns, "s3_prefix_is_empty", lambda _prefix: True)
     arguments = ["--manifest", str(manifest), "--report-root", str(tmp_path)]
     arguments += ["--dataset-id", SOURCE_ID, "--run-token", TOKEN, "--approved-by", "operator"]
     arguments += ["--reason", "oblique rerun", "--allow-oblique", "--heading-offset", "-2.5"]
     assert rerun_batch.main(["add", *arguments]) == 0
     assert json.loads(capsys.readouterr().out)["state"] == "queued"
-    rerun = _entries(manifest)[RERUN_ID]
+    rerun = manifest_entries(manifest)[RERUN_ID]
     assert (rerun["allow_oblique"], rerun["heading_offset"]) == (True, -2.5)
+
+
+def test_add_requests_adds_each_request_and_reports_each_refusal(tmp_path: Path) -> None:
+    """A refused request leaves the manifest as it was, and the next request still runs."""
+    manifest = write_manifest(tmp_path)
+    requests = [
+        {"dataset_id": SOURCE_ID, "run_token": TOKEN, "reason": "a", "auto_promote": True},
+        {"dataset_id": SOURCE_ID, "run_token": TOKEN, "reason": "again"},
+        {"dataset_id": SOURCE_ID, "run_token": "Bad Token", "reason": "b"},
+        {"dataset_id": "missing-set", "run_token": "pose-1224", "reason": "c"},
+        {
+            "dataset_id": SOURCE_ID,
+            "run_token": "pose-1224",
+            "reason": "oblique rerun",
+            "allow_oblique": True,
+            "pose_recipe": "on",
+            "heading_offset": None,
+            "metadata_report": "",
+        },
+    ]
+
+    summary = batch_reruns.add_rerun_requests(
+        requests,
+        approval_manifest_path=manifest,
+        report_root=tmp_path,
+        approved_by="operator",
+        active_runs=lambda: [],
+        prefix_is_empty=lambda _prefix: True,
+        public_asset_probe=lambda _uri: True,
+    )
+
+    assert [item["dataset_id"] for item in summary["added"]] == [
+        RERUN_ID,
+        f"{SOURCE_ID}-pose-1224",
+    ]
+    refused = {(item["run_token"], item["dataset_id"]): item for item in summary["refused"]}
+    assert list(refused) == [
+        (TOKEN, SOURCE_ID),
+        ("Bad Token", SOURCE_ID),
+        ("pose-1224", "missing-set"),
+    ]
+    assert "already has the rerun entry" in refused[(TOKEN, SOURCE_ID)]["reason"]
+    assert refused[("Bad Token", SOURCE_ID)]["reason"].startswith("ValueError: ")
+    assert summary["overlapping"] == []
+    entries = manifest_entries(manifest)
+    assert entries[RERUN_ID]["auto_promote"] is True
+    oblique = entries[f"{SOURCE_ID}-pose-1224"]
+    assert (oblique["allow_oblique"], oblique["pose_recipe"]) == (True, "on")
+    assert "auto_promote" not in oblique and "heading_offset" not in oblique
+
+
+def test_the_command_line_sets_auto_promote(tmp_path: Path, monkeypatch, capsys) -> None:
+    """``--auto-promote`` lets the batch tick promote the rerun after a clean review."""
+    manifest = write_manifest(tmp_path)
+    monkeypatch.setattr(rerun_batch, "dagster_active_manifest_runs", lambda _url: [])
+    monkeypatch.setattr(batch_reruns, "s3_prefix_is_empty", lambda _prefix: True)
+    arguments = ["--manifest", str(manifest), "--report-root", str(tmp_path)]
+    arguments += ["--dataset-id", SOURCE_ID, "--run-token", TOKEN, "--approved-by", "operator"]
+    assert rerun_batch.main(["add", *arguments, "--reason", "rerun", "--auto-promote"]) == 0
+    assert json.loads(capsys.readouterr().out)["state"] == "queued"
+    assert manifest_entries(manifest)[RERUN_ID]["auto_promote"] is True
+
+
+def test_the_dagster_guard_asks_for_each_active_manifest_run(monkeypatch) -> None:
+    """The command line guard reads the queued and running runs with the manifest tag."""
+    sent: list[bytes] = []
+    answer = {"data": {"runsOrError": {"__typename": "Runs", "results": [{"runId": "run-4"}]}}}
+
+    class _Response:
+        def __enter__(self) -> _Response:
+            return self
+
+        def __exit__(self, *_exc: object) -> None:
+            return None
+
+        def read(self, _limit: int) -> bytes:
+            return json.dumps(answer).encode()
+
+    class _Opener:
+        def open(self, request: Any, timeout: float) -> _Response:
+            sent.append(request.data)
+            return _Response()
+
+    monkeypatch.setattr(batch_reruns.urllib.request, "build_opener", lambda *_: _Opener())
+    assert batch_reruns.dagster_active_manifest_runs("http://dagster/graphql") == ["run-4"]
+    query = json.loads(sent[0])["query"]
+    assert f'key:"{batch_reruns.MANIFEST_RUN_TAG}",value:"true"' in query
+    assert "QUEUED" in query and "STARTED" in query
