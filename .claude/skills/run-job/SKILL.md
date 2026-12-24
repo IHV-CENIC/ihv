@@ -64,7 +64,8 @@ The docstring of each module gives its options and its exit status. Read it befo
   the source first, or give `--ref`.
 - Only `follow_job --delete-on-success` deletes a Job, after a success with no failed read and
   no failed Pod. Keep each other Job: the failed-Job archive saves the bundle of a failed Job
-  below `s3://ihv-cenic/_logs/job/`.
+  below `s3://ihv-cenic/_logs/job/`, and `python3 -m k8s.failure_logging.read_bundles` reads
+  it.
 - A secret comes from the Secret references of the source. `derived_job` refuses an option such
   as `--token=x` in a new command word. `reader_pod --s3` gives the read-only keys, and
   `--s3 write` the keys that write.

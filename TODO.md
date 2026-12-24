@@ -751,8 +751,11 @@ done.
     [Recheck](tmp/tasks/dev/alert-audit-1219/README.md#recheck-at-0426-on-december-20) On
     December 23 three rounds of each TLS check passed on `k8s-haosu-07`, and a time rule
     preview gave each record's earliest pass.
-    [Early evidence](tmp/tasks/dev/node-review-1225/README.md) Wait: their review date,
-    December 25.
+    [Early evidence](tmp/tasks/dev/node-review-1225/README.md) On December 23 and 24 four runs
+    of the alert email bridge failed. Each waited 3 to 7 minutes in the pull queue of
+    `k8s-haosu-23`, `k8s-haosu-11`, or `k8s-haosu-07`.
+    [Bundles](tmp/tasks/k8s/read-bundles-1224/README.md#what-the-bundles-show) Wait: their
+    review date, December 25.
   - [x] Review the 14 records kept on December 11. Done December 18. `bak-hpc1`,
         `hcc-prp-c5038` and `starlightdtn108` left the registry, and four more nodes left the
         profiles that their copies cleared. All 26 copies passed, and the Northwestern DNS
@@ -1113,9 +1116,14 @@ done.
         run makes, so the check Pod never started. Done: the default takes a CronJob or a
         Deployment before a Job, then a Pod of only the image.
         [Record](tmp/tasks/k8s/rollout-skill-1224/README.md)
-  - [ ] Alerts: add `k8s/failure_logging/read_bundle.py` and a committed readback Pod. They
-        replace 99 bundle readers and 66 readback Pods.
-  - [ ] Write the project skill `alert-audit`.
+  - [x] Alerts: add `k8s/failure_logging/read_bundle.py` and a committed readback Pod. They
+        replace 99 bundle readers and 66 readback Pods. Done: `read_bundles.py` reads in a
+        `reader_pod` rclone reader in `ihv-cenic`, whose image is the committed pin. A live run
+        fetched 5 bundles of the alert email CronJob, 35 files, each with a matching SHA-256.
+        [Record](tmp/tasks/k8s/read-bundles-1224/README.md)
+  - [x] Write the project skill `alert-audit`. Done: `.claude/skills/alert-audit/SKILL.md`
+        takes a snapshot, sorts each finding into known or new, and reads with the tools of
+        Cluster reads.
   - [ ] Storage: add `storage/recovery/protection/claim_archive.py`. It replaces 55
         claim-archive files.
   - [ ] Write the project skill `s3-read`.

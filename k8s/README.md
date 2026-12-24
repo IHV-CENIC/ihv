@@ -378,6 +378,7 @@ output path in the task folder. Each module's docstring gives its options.
 | The hostname lists of live consumers against the node registry | `python3 -m k8s.nodes.live_drift`                                                                                                                |
 | Old Pods, Jobs, and workloads                                  | `python3 -m k8s.dev.audit_cluster --namespace ihv-cenic`                                                                                         |
 | One snapshot of alerts, Pods, Jobs, endpoints, and services    | `python3 -m k8s.dev.health_snapshot --out FOLDER`, which also keeps each failed Job and its logs                                                 |
+| The failure bundles of a Job or a CronJob in S3                | `python3 -m k8s.failure_logging.read_bundles`                                                                                                    |
 
 ## Cluster diagnostics
 

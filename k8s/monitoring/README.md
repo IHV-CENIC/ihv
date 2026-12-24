@@ -909,7 +909,9 @@ Kubernetes object and deletes nothing in S3. A namespace that it cannot list fai
 the other namespace is still archived.
 
 To find a bundle, list `s3://ihv-cenic/_logs/job/<namespace>/<Job name>/`. Each folder has the
-time of a `FailureTarget` or `Failed` condition as its name. A complete folder contains
+time of a `FailureTarget` or `Failed` condition as its name.
+`python3 -m k8s.failure_logging.read_bundles` lists and fetches the bundles of a Job or a
+CronJob in a reader Pod with the read-only keys. A complete folder contains
 `capture-complete.json`. A Pod that is deleted before the next run keeps only its events.
 
 At its Job deadline the Job controller deletes the running Pod. So each running CronJob with a

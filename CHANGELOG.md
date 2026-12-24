@@ -2,6 +2,15 @@
 
 ## 2026-12-23
 
+- `python3 -m k8s.failure_logging.read_bundles` lists and fetches the failure bundles of a Job,
+  or of the Jobs of a CronJob since a time, from `s3://ihv-cenic/_logs/job/`. It reads in one
+  rclone reader in `ihv-cenic` with the read-only keys. It checks the SHA-256 of each file and
+  redacts the text. In its first run, each failed alert email run of the last day had waited 3
+  to 7 minutes. The wait was in the image pull queue of a `k8s-haosu` node.
+  [Record](tmp/tasks/k8s/read-bundles-1224/README.md)
+- The project skill `alert-audit` takes a health snapshot and sorts each finding into a known
+  or a new cause. It reads each new one with the tools of
+  [Cluster reads](k8s/README.md#cluster-reads). [Skill](.claude/skills/alert-audit/SKILL.md)
 - `python3 -m k8s.images.verify_image run` copies a CronJob or a Deployment before a one-off
   Job when `--consumer` is not given. On December 24 it copied the Job
   `chirpstack-archive-backup-east-readback`, whose ConfigMap only a run makes, and the check
