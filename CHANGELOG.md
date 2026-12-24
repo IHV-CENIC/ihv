@@ -2,6 +2,12 @@
 
 ## 2026-12-24
 
+- Rolled out Dagster `ba2e5ec3` at 07:54 PT with the rerun coverage rule, the publication
+  requeue job, the home-shot fix, and the ODM layer image `34b31c6f`. The requeue put H5
+  2025-12-16 `_010` and Cd 2025-12-17 `_015` back to `awaiting_public_cog`, and a rerun run
+  added H4 2025-12-16 `_007` and `_008`, H4 2026-01-07 `_001`, Cd 2025-12-17 `_012`, and the
+  staged trial again. Of the 15 reruns, 7 stopped for review after the heading pass, and the 2
+  still processing go on. [Reruns](tmp/tasks/map/reruns-1224/README.md)
 - A rerun meets the COG coverage review against the map that it replaces. H5 2025-12-16 `_010`
   and Cd 2025-12-17 `_015` (`pose-1224b`) failed the 90% floor at 28% and 2.4% of their blocks,
   because these sets map part of their blocks, as do the maps that they replace. Now the review
