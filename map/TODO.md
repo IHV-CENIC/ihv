@@ -765,11 +765,17 @@ done.
   ([result](../tmp/tasks/map/catalog-quality-1222/README.md#combined-cd-result)). The single
   `_011` trial placed both home shots, so a `_011` replacement needs a rerun without them. We
   published the combined map on December 23 at 04:15 PT, with 96.84% of Cd covered
-  ([publish](../tmp/tasks/map/catalog-quality-1222/README.md#combined-cd-publish)). Next:
-  before and after views for our per-set replacement decisions. Wait: for the drifting sets,
-  the production heading correction. On December 22 we chose to apply it automatically and to
-  flag each set that is not a straightforward correction for our review
-  ([port plan](../tmp/tasks/map/odm-production-port-1222/README.md#answers-of-december-22)).
+  ([publish](../tmp/tasks/map/catalog-quality-1222/README.md#combined-cd-publish)). On December
+  22 we chose to apply the heading correction automatically and to flag each set that is not a
+  straightforward correction for our review
+  ([port plan](../tmp/tasks/map/odm-production-port-1222/README.md#answers-of-december-22)). On
+  December 23 at 23:20 PT we chose to rerun and replace all 14 held oblique maps through the
+  production batch, each with the heading correction. `rerun_batch add --allow-oblique` admits
+  an oblique set, and the pose recipe of an oblique set measures its offset on a first
+  triangulation pass. `--heading-offset` sets the offset of a set that stops for review. 13 of
+  the 14 sets had a completed entry on December 12. H4 2025-12-16 `_007` failed, so its rerun
+  needs `--metadata-report`. Next: land the change, roll the Dagster image out, add the 14
+  reruns, then review and promote each.
   [Catalog survey](../tmp/tasks/map/catalog-heading-survey-1221/README.md),
   [trials](../tmp/tasks/map/catalog-pose-trial-1221/README.md),
   [holds](../tmp/tasks/map/catalog-quality-1222/README.md#holds-on-the-oblique-maps)

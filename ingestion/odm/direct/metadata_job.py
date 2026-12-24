@@ -90,6 +90,21 @@ def _xmp_prefix_patch_script() -> str:
     )
 
 
+def oblique_allowed(entry: Mapping[str, Any]) -> bool:
+    """Return whether a reviewed entry admits photos more than 10 degrees from nadir.
+
+    With ``allow_oblique: true`` the orientation review still lists each oblique photo, and
+    a photo with unknown pitch still holds the set.
+
+    Raises:
+        ValueError: If the field is not true or false.
+    """
+    value = entry.get("allow_oblique", False)
+    if type(value) is not bool:
+        raise ValueError(f"allow_oblique must be true or false: {value!r}")
+    return value
+
+
 def odm_metadata_script(entry: Mapping[str, Any]) -> str:
     """Produce raw dataset and input-review code before callers wrap or encode it."""
     dataset_id = str(entry["dataset_id"])
@@ -103,7 +118,11 @@ def odm_metadata_script(entry: Mapping[str, Any]) -> str:
         + _xmp_prefix_patch_script()
         + f"python3 run.py {odm_options} --end-with dataset --max-concurrency 2 "
         + f"--project-path /workspace {shlex.quote(job_id)}\n"
-        + metadata_manifest_script(workdir, asset_class=str(entry["asset_class"]))
+        + metadata_manifest_script(
+            workdir,
+            asset_class=str(entry["asset_class"]),
+            allow_oblique=oblique_allowed(entry),
+        )
         + selection_preflight_script(entry, workdir)
     )
     if entry.get("workspace_mode") == "node_local":
@@ -146,7 +165,9 @@ def build_odm_metadata_job(
     return place_direct_odm_job(job)
 
 
-def metadata_manifest_script(workdir: str, *, asset_class: str) -> str:
+def metadata_manifest_script(
+    workdir: str, *, asset_class: str, allow_oblique: bool = False
+) -> str:
     """Hash the parsed source bytes and ODM's native cache after dataset completes."""
 
     return (
@@ -165,12 +186,14 @@ def metadata_manifest_script(workdir: str, *, asset_class: str) -> str:
         + rtk_summary_script()
         + "manifest = {'schema': 1, 'photos': len(photos), 'cache_sha256': hashlib.sha256(cache.read_bytes()).hexdigest(), 'rtk_summary_sha256': hashlib.sha256(rtk_path.read_bytes()).hexdigest(), 'files': rows}\n"
         f"(root / {SOURCE_MANIFEST_NAME!r}).write_text(json.dumps(manifest, separators=(',', ':')))\n"
-        + _metadata_review_script(asset_class)
+        + _metadata_review_script(asset_class, allow_oblique=allow_oblique)
         + "PY\n"
     )
 
 
-def verify_metadata_script(workdir: str, *, asset_class: str) -> str:
+def verify_metadata_script(
+    workdir: str, *, asset_class: str, allow_oblique: bool = False
+) -> str:
     """Reject changed source bytes or cache before a costly processor starts."""
 
     return (
@@ -192,7 +215,7 @@ def verify_metadata_script(workdir: str, *, asset_class: str) -> str:
         + f"rtk_path = root / {RTK_SUMMARY_NAME!r}\n"
         "if not rtk_path.is_file() or hashlib.sha256(rtk_path.read_bytes()).hexdigest() != manifest.get('rtk_summary_sha256'):\n"
         "    raise SystemExit('ODM source RTK summary changed after metadata preflight')\n"
-        + _metadata_review_script(asset_class)
+        + _metadata_review_script(asset_class, allow_oblique=allow_oblique)
         + "PY\n"
     )
 
@@ -209,8 +232,12 @@ def _image_inventory_script() -> str:
     )
 
 
-def _metadata_review_script(asset_class: str) -> str:
-    """Write family and orientation reports before rejecting ineligible inputs."""
+def _metadata_review_script(asset_class: str, *, allow_oblique: bool = False) -> str:
+    """Write family and orientation reports before rejecting ineligible inputs.
+
+    With ``allow_oblique`` the orientation report keeps its oblique photos and marks
+    ``allow_oblique``, and only unknown pitch holds the set.
+    """
 
     if asset_class not in {"drone_multispectral", "drone_rgb_image"}:
         raise ValueError(f"unsupported ODM input-family asset class: {asset_class}")
@@ -257,10 +284,11 @@ def _metadata_review_script(asset_class: str) -> str:
         "    elif abs(pitch) > 10:\n"
         "        non_nadir.append([name, pitch])\n"
         "review = {'schema': 1, 'photos': len(photos), 'max_nadir_pitch_degrees': 10, 'unknown_pitch': unknown_pitch, 'non_nadir': non_nadir}\n"
-        "(root / 'odm-orientation-review.json').write_text(json.dumps(review, separators=(',', ':')))\n"
+        + ("review['allow_oblique'] = True\n" if allow_oblique else "")
+        + "(root / 'odm-orientation-review.json').write_text(json.dumps(review, separators=(',', ':')))\n"
         "if family_ineligible:\n"
         "    raise SystemExit(f'ODM input families ineligible: {len(incomplete)} incomplete, {paired_rgb} paired RGB, {len(rgb_only)} RGB-only, {len(unexpected)} unrecognized photos')\n"
-        "if unknown_pitch or non_nadir:\n"
+        + f"if unknown_pitch or (non_nadir and not {allow_oblique!r}):\n"
         "    raise SystemExit(f'ODM orientation ineligible: {len(unknown_pitch)} unknown pitch, {len(non_nadir)} non-nadir photos')\n"
     )
 
@@ -292,6 +320,7 @@ __all__ = [
     "ORIENTATION_PREFLIGHT_VERSION",
     "build_odm_metadata_job",
     "odm_metadata_job_name",
+    "oblique_allowed",
     "odm_retry_metadata_job_name",
     "verify_metadata_script",
 ]

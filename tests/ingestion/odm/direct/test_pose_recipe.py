@@ -18,7 +18,8 @@ from tests.support.k8s_manifest_support import pod_spec_of
 
 # A stand-in for python3 in the ODM image. It logs each ODM call with the OpenSfM config of
 # its environment, each line end as a semicolon, and writes the sparse files. It answers the
-# two scripts of /opt/ihv-odm with the records of the scenario. Other calls go to Python.
+# two scripts of /opt/ihv-odm with the records of the scenario: the heading check of the
+# triangulation pass of an oblique set has its own record. Other calls go to Python.
 FAKE_PYTHON = r"""#!/bin/bash
 set -euo pipefail
 case "$1" in
@@ -32,7 +33,10 @@ case "$1" in
     ;;
   /opt/ihv-odm/pose_gate.py)
     if [ "$2" = --heading-check ]; then
-      cp "$FAKE/check.json" "$4"
+      case "$4" in
+        *triangulation*) cp "$FAKE/check-triangulation.json" "$4" ;;
+        *) cp "$FAKE/check.json" "$4" ;;
+      esac
     else
       cp "$FAKE/gate.json" "$3"
     fi
@@ -58,8 +62,14 @@ def _run(
     straightforward: bool = True,
     gate_pass: bool = True,
     earlier_offset: bool = False,
+    database: bool = True,
+    triangulation_straightforward: bool = True,
+    heading_offset: float | None = None,
 ) -> tuple[subprocess.CompletedProcess[str], Path, Path]:
     """Run the sparse steps of one scenario with the stand-in python3.
+
+    The heading check of the incremental pass gives offset -1.53. The check of the first
+    triangulation pass of an oblique set gives offset 4.2.
 
     Returns the finished process, the folder of the stand-in logs, and the workspace.
     """
@@ -71,10 +81,20 @@ def _run(
     (work / "images.json").write_text("[]")
     if earlier_offset:
         (work / "images.tags.json").write_text("[]")
-    check = {"nadir": nadir, "straightforward": straightforward, "offset": -1.53}
+    tests = [{"test": "image database heading from the gimbal tags", "passed": database}]
+    check = {
+        "nadir": nadir,
+        "straightforward": straightforward and database,
+        "offset": -1.53,
+        "tests": tests,
+    }
     (fake / "check.json").write_text(json.dumps(check))
+    triangulation = {"nadir": False, "straightforward": triangulation_straightforward}
+    (fake / "check-triangulation.json").write_text(json.dumps(triangulation | {"offset": 4.2}))
     (fake / "gate.json").write_text(json.dumps({"gate_pass": gate_pass}))
-    script = "set -euo pipefail\n" + pose_recipe.sparse_steps(COMMAND, str(work), mode)
+    script = "set -euo pipefail\n" + pose_recipe.sparse_steps(
+        COMMAND, str(work), mode, heading_offset=heading_offset
+    )
     env = os.environ | {
         "PATH": f"{fake}:{os.environ['PATH']}",
         "FAKE": str(fake),
@@ -118,20 +138,61 @@ def test_a_set_that_needs_review_stops_before_any_change(tmp_path: Path) -> None
     assert not (work / "images.tags.json").exists()
 
 
-def test_an_oblique_set_keeps_the_incremental_reconstruction(tmp_path: Path) -> None:
-    """In auto mode, an oblique set runs no offset and no triangulation pass."""
-    done, fake, work = _run(tmp_path, "auto", nadir=False, straightforward=False)
+def _is_triangulation_pass(call: str) -> bool:
+    """Return whether a logged ODM call reruns opensfm by triangulation with the config."""
+    args, config = call.split("|", 1)
+    return (
+        "--sfm-algorithm triangulation" in args
+        and args.endswith("--rerun-from opensfm --end-with opensfm")
+        and config == ";".join(pose_recipe.OPENSFM_CONFIG)
+    )
+
+
+@pytest.mark.parametrize("mode", ["auto", "on"])
+def test_an_oblique_set_measures_its_offset_on_a_first_triangulation_pass(
+    tmp_path: Path, mode: str
+) -> None:
+    """Pass A on the raw tags gives the offset, and pass B takes it before the gate."""
+    done, fake, work = _run(tmp_path, mode, nadir=False, straightforward=False)
     assert done.returncode == 0, done.stderr
-    assert len(_odm_calls(fake)) == 1
-    assert not (fake / "offset.log").exists()
+    incremental, first, second = _odm_calls(fake)
+    assert incremental.endswith("--end-with opensfm|")
+    assert _is_triangulation_pass(first) and _is_triangulation_pass(second)
+    assert (fake / "offset.log").read_text().split() == ["4.2"]
+    assert (work / "odm_heading_check_triangulation.json").exists()
     assert (work / "odm_sparse.sha256").exists()
 
 
-def test_mode_on_takes_the_recipe_for_an_oblique_set(tmp_path: Path) -> None:
-    """An entry with pose_recipe on runs the recipe whatever the nadir test says."""
-    done, fake, _ = _run(tmp_path, "on", nadir=False)
-    assert done.returncode == 0, done.stderr
+def test_an_oblique_set_whose_first_pass_needs_review_stops_after_it(tmp_path: Path) -> None:
+    """A pass A check outside the limits ends the Job with the review exit and no offset."""
+    done, fake, work = _run(tmp_path, "auto", nadir=False, triangulation_straightforward=False)
+    assert done.returncode == pose_recipe.REVIEW_EXIT
+    assert "odm_heading_check_triangulation.json" in done.stderr
     assert len(_odm_calls(fake)) == 2
+    assert not (fake / "offset.log").exists()
+    assert not (work / "images.tags.json").exists()
+
+
+def test_an_oblique_set_with_a_stock_image_database_stops_before_pass_a(
+    tmp_path: Path,
+) -> None:
+    """A database that holds the flight yaw cannot give the tags, so the set needs review."""
+    done, fake, _ = _run(tmp_path, "on", nadir=False, database=False)
+    assert done.returncode == pose_recipe.REVIEW_EXIT
+    assert "odm_heading_check.json" in done.stderr
+    assert len(_odm_calls(fake)) == 1
+    assert not (fake / "offset.log").exists()
+
+
+def test_an_entry_heading_offset_skips_the_measurement(tmp_path: Path) -> None:
+    """A given offset applies with no heading check, then the triangulation pass and gate."""
+    done, fake, work = _run(tmp_path, "auto", nadir=False, heading_offset=-3.5)
+    assert done.returncode == 0, done.stderr
+    (call,) = _odm_calls(fake)
+    assert _is_triangulation_pass(call)
+    assert (fake / "offset.log").read_text().split() == ["-3.5"]
+    assert not (work / "odm_heading_check.json").exists()
+    assert (work / "odm_pose_gate.json").exists()
 
 
 def test_a_failed_gate_stops_before_the_dense_stages(tmp_path: Path) -> None:
@@ -181,8 +242,8 @@ def test_the_processor_of_a_multispectral_set_runs_the_recipe_before_the_dense_s
     order = [
         "--end-with opensfm\n",
         "pose_gate.py --heading-check",
+        "odm_heading_check_triangulation.json",
         "heading_offset.py",
-        "--rerun-from opensfm --end-with opensfm",
         "odm_pose_gate.json",
         "odm_sparse.sha256)",
         "--end-with odm_filterpoints",
@@ -191,8 +252,8 @@ def test_the_processor_of_a_multispectral_set_runs_the_recipe_before_the_dense_s
     ]
     positions = [script.index(step) for step in order]
     assert positions == sorted(positions)
-    assert script.count("python3 run.py ") == 4
-    assert script.count(pose_recipe.SFM_OPTIONS) == 4
+    assert script.count("python3 run.py ") == 5
+    assert script.count(pose_recipe.SFM_OPTIONS) == 5
     subprocess.run(["bash", "-n"], input=script, text=True, check=True)
 
 
@@ -218,14 +279,30 @@ def test_other_sets_keep_the_incremental_processor(
     [
         ({"asset_class": "drone_multispectral", "pose_recipe": "yes"}, "must be one of"),
         ({"asset_class": "drone_rgb_image", "pose_recipe": "on"}, "needs a multispectral set"),
+        ({"asset_class": "drone_multispectral", "heading_offset": "4"}, "degrees from -180"),
+        ({"asset_class": "drone_multispectral", "heading_offset": 181}, "degrees from -180"),
+        (
+            {"asset_class": "drone_multispectral", "pose_recipe": "off", "heading_offset": 2},
+            "heading_offset needs the pose recipe",
+        ),
     ],
 )
 def test_an_invalid_pose_recipe_field_stops_the_render(
-    changes: dict[str, str], message: str
+    changes: dict[str, Any], message: str
 ) -> None:
-    """A value outside auto, on, and off, or on for an RGB set, is refused."""
+    """A bad pose_recipe or heading_offset, or either on a set with no recipe, is refused."""
     with pytest.raises(ValueError, match=message):
         _script(direct_odm_entry() | changes)
+
+
+def test_the_processor_takes_the_entry_heading_offset() -> None:
+    """An entry offset replaces the heading check in the rendered processor."""
+    entry = direct_odm_entry() | {"asset_class": "drone_multispectral"}
+    entry["heading_offset"] = -2.25
+    script = _script(entry)
+    assert "recipe=-2.25\n" in script
+    assert "pose_gate.py --heading-check" not in script
+    subprocess.run(["bash", "-n"], input=script, text=True, check=True)
 
 
 def test_an_orthophoto_recovery_entry_runs_no_recipe() -> None:

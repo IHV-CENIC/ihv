@@ -2,10 +2,13 @@
 
 Multispectral sets on the prepared-metadata path first run the opensfm stage with the
 production options, incremental SfM without a prior. ``pose_gate.py --heading-check`` of the
-``ihv-odm`` image then measures that reconstruction against the DJI tags. A nadir set, or any
-set whose approved entry sets ``pose_recipe: on``, takes the recipe of the catalog pose
-trials: the measured heading offset in ``images.json``, a triangulation pass that holds each
-camera to its corrected tag rotation, and the pose gate. A set whose heading is not a
+``ihv-odm`` image then measures that reconstruction against the DJI tags. Each set takes the
+recipe of the catalog pose trials: the measured heading offset in ``images.json``, a
+triangulation pass that holds each camera to its corrected tag rotation, and the pose gate.
+The incremental reconstruction of an oblique set is no heading reference, so a first
+triangulation pass on the raw tags gives the offset of an oblique set. An entry with
+``heading_offset`` takes that offset with no measurement. ``pose_recipe: on`` is the same as
+the default. A set whose heading is not a
 straightforward correction stops with a review failure before any change. So does a set whose
 ``images.json`` came from the stock ODM image, which stores the flight yaw. Every path then
 checks that the dense stages leave the sparse reconstruction unchanged.
@@ -16,6 +19,7 @@ limits and the evidence are in ``tmp/tasks/map/odm-production-port-1222/README.m
 
 from __future__ import annotations
 
+import math
 import shlex
 from collections.abc import Mapping
 from typing import Any
@@ -49,7 +53,7 @@ def pose_recipe_mode(entry: Mapping[str, Any], *, require_metadata: bool) -> str
 
     Raises:
         ValueError: If the field holds another value, or asks for the recipe on a set where it
-            does not apply.
+            does not apply, or the entry has a ``heading_offset`` and no recipe.
     """
     mode = entry.get("pose_recipe", "auto")
     if mode not in POSE_RECIPE_MODES:
@@ -64,16 +68,43 @@ def pose_recipe_mode(entry: Mapping[str, Any], *, require_metadata: bool) -> str
             "pose_recipe on needs a multispectral set with prepared ODM metadata"
             " and no orthophoto recovery strategy"
         )
-    return mode if applies and mode != "off" else None
+    offset = heading_offset_of(entry)
+    recipe = mode if applies and mode != "off" else None
+    if recipe is None and offset is not None:
+        raise ValueError("heading_offset needs the pose recipe of a multispectral set")
+    return recipe
 
 
-def sparse_steps(command: str, workdir: str, mode: str) -> str:
+def heading_offset_of(entry: Mapping[str, Any]) -> float | None:
+    """Return the heading offset that an entry sets, or None to measure it.
+
+    We set ``heading_offset`` in degrees to clear a review stop of the heading check.
+
+    Raises:
+        ValueError: If the field is not a finite number from -180 to 180.
+    """
+    offset = entry.get("heading_offset")
+    if offset is None:
+        return None
+    if type(offset) not in (int, float) or not math.isfinite(offset) or abs(offset) > 180:
+        raise ValueError(f"heading_offset must be degrees from -180 to 180: {offset!r}")
+    return float(offset)
+
+
+def sparse_steps(
+    command: str, workdir: str, mode: str, *, heading_offset: float | None = None
+) -> str:
     """Return the sparse steps that run before the dense stages.
+
+    A nadir set measures its offset on the incremental pass. An oblique set measures it on a
+    first triangulation pass with the raw tags, and a second pass then takes the offset. A
+    given ``heading_offset`` skips the measurement.
 
     Args:
         command: ODM command of the processor, with :data:`SFM_OPTIONS` in its options.
         workdir: ODM project folder.
-        mode: ``auto`` or ``on`` from :func:`pose_recipe_mode`.
+        mode: ``auto`` or ``on`` from :func:`pose_recipe_mode`. Both run the same steps.
+        heading_offset: Optional offset in degrees from :func:`heading_offset_of`.
 
     Returns:
         Bash lines that leave the chosen sparse reconstruction and record its checksum.
@@ -83,46 +114,83 @@ def sparse_steps(command: str, workdir: str, mode: str) -> str:
     if mode not in {"auto", "on"}:
         raise ValueError(f"pose recipe steps need mode auto or on: {mode!r}")
     w = shlex.quote(workdir)
-    check = shlex.quote(f"{workdir}/odm_heading_check.json")
     gate = shlex.quote(f"{workdir}/odm_pose_gate.json")
     images = shlex.quote(f"{workdir}/images.json")
     tags = shlex.quote(f"{workdir}/images.tags.json")
     config = "\\n".join(OPENSFM_CONFIG)
     sparse = " ".join(SPARSE_FILES)
+    triangulation = (
+        f"IHV_OPENSFM_CONFIG=$'{config}' {command} --rerun-from opensfm --end-with opensfm\n"
+    )
+    if heading_offset is None:
+        measure = _measured_offset(command, workdir, triangulation)
+    else:
+        measure = f"recipe={shlex.quote(repr(float(heading_offset)))}\n"
     return (
         "# An earlier attempt may have turned the headings. The check reads the tags.\n"
         f"if [ -f {tags} ]; then mv -- {tags} {images}; fi\n"
-        "ODM_SFM=()\n"
+        "ODM_SFM=()\n" + measure + f'python3 {SCRIPTS}/heading_offset.py {images} "$recipe"\n'
+        "ODM_SFM=(--sfm-algorithm triangulation)\n"
+        + triangulation
+        + f"python3 {SCRIPTS}/pose_gate.py {w} {gate}\n"
+        "if ! python3 -c 'import json, sys; "
+        'sys.exit(0 if json.load(open(sys.argv[1]))["gate_pass"] else 1)\''
+        f" {gate}; then\n"
+        f'  echo "pose gate failed: {workdir}/odm_pose_gate.json" >&2\n'
+        f"  exit {GATE_FAILED_EXIT}\n"
+        "fi\n"
+        f"(cd {w} && sha256sum -- {sparse} > odm_sparse.sha256)\n"
+    )
+
+
+def _measured_offset(command: str, workdir: str, triangulation: str) -> str:
+    """Return the bash lines that measure the heading offset and set ``recipe``.
+
+    The incremental pass gives the offset of a nadir set. An oblique set with a good image
+    database runs triangulation pass A on the raw tags, and its heading check gives the
+    offset. Every set whose check is not straightforward stops with the review exit.
+    """
+    check = shlex.quote(f"{workdir}/odm_heading_check.json")
+    check_a = shlex.quote(f"{workdir}/odm_heading_check_triangulation.json")
+    return (
         f"{command} --end-with opensfm\n"
-        f"python3 {SCRIPTS}/pose_gate.py --heading-check {w} {check}\n"
-        f"recipe=$(python3 - {check} {mode} <<'PY_ODM_POSE_RECIPE'\n"
+        f"python3 {SCRIPTS}/pose_gate.py --heading-check {shlex.quote(workdir)} {check}\n"
+        f"recipe=$(python3 - {check} <<'PY_ODM_POSE_RECIPE'\n"
         "import json\n"
         "import sys\n"
         "\n"
         "check = json.load(open(sys.argv[1]))\n"
-        'if sys.argv[2] == "on" or check["nadir"]:\n'
+        "database = [\n"
+        "    test for test in check.get('tests', [])\n"
+        "    if str(test.get('test', '')).startswith('image database heading')\n"
+        "]\n"
+        'if check["nadir"]:\n'
         '    print(repr(float(check["offset"])) if check["straightforward"] else "review")\n'
+        "elif database and all(test.get('passed') is True for test in database):\n"
+        '    print("oblique")\n'
         "else:\n"
-        '    print("off")\n'
+        '    print("review")\n'
         "PY_ODM_POSE_RECIPE\n"
         ")\n"
+        + _review_stop(f"{workdir}/odm_heading_check.json")
+        + 'if [ "$recipe" = oblique ]; then\n'
+        "  ODM_SFM=(--sfm-algorithm triangulation)\n"
+        f"  {triangulation}"
+        f"  python3 {SCRIPTS}/pose_gate.py --heading-check {shlex.quote(workdir)} {check_a}\n"
+        "  recipe=$(python3 -c 'import json, sys; check = json.load(open(sys.argv[1])); "
+        'print(repr(float(check["offset"])) if check["straightforward"] else "review")\''
+        f" {check_a})\n"
+        "fi\n" + _review_stop(f"{workdir}/odm_heading_check_triangulation.json")
+    )
+
+
+def _review_stop(record: str) -> str:
+    """Return the bash lines that end the Job with the review exit when ``recipe`` says so."""
+    return (
         'if [ "$recipe" = review ]; then\n'
-        f'  echo "heading check needs review: {workdir}/odm_heading_check.json" >&2\n'
+        f'  echo "heading check needs review: {record}" >&2\n'
         f"  exit {REVIEW_EXIT}\n"
         "fi\n"
-        'if [ "$recipe" != off ]; then\n'
-        f'  python3 {SCRIPTS}/heading_offset.py {images} "$recipe"\n'
-        "  ODM_SFM=(--sfm-algorithm triangulation)\n"
-        f"  IHV_OPENSFM_CONFIG=$'{config}' {command} --rerun-from opensfm --end-with opensfm\n"
-        f"  python3 {SCRIPTS}/pose_gate.py {w} {gate}\n"
-        "  if ! python3 -c 'import json, sys; "
-        'sys.exit(0 if json.load(open(sys.argv[1]))["gate_pass"] else 1)\''
-        f" {gate}; then\n"
-        f'    echo "pose gate failed: {workdir}/odm_pose_gate.json" >&2\n'
-        f"    exit {GATE_FAILED_EXIT}\n"
-        "  fi\n"
-        "fi\n"
-        f"(cd {w} && sha256sum -- {sparse} > odm_sparse.sha256)\n"
     )
 
 
@@ -141,6 +209,7 @@ __all__ = [
     "OPENSFM_CONFIG",
     "POSE_RECIPE_MODES",
     "SFM_OPTIONS",
+    "heading_offset_of",
     "pose_recipe_mode",
     "sparse_steps",
     "sparse_unchanged",

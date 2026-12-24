@@ -141,6 +141,13 @@ def test_add_refuses_a_duplicate_rerun_and_a_rerun_of_a_rerun(tmp_path: Path) ->
         ({"run_token": "Has Space"}, "short lowercase slug"),
         ({"overrides": {"odm_stage_memory_gib": "64"}}, "must be a int"),
         ({"overrides": {"workspace_mode": "cephfs"}}, "unsupported rerun override"),
+        ({"overrides": {"allow_oblique": "yes"}}, "must be a bool"),
+        ({"overrides": {"heading_offset": "4"}}, "must be a int or float"),
+        ({"overrides": {"heading_offset": 200.0}}, "degrees from -180 to 180"),
+        (
+            {"overrides": {"pose_recipe": "off", "heading_offset": 2.0}},
+            "heading_offset needs the pose recipe",
+        ),
     ],
 )
 def test_add_refuses_unsafe_requests_without_a_write(
@@ -454,3 +461,19 @@ def test_the_command_line_reports_a_run_that_started_during_add(
     assert code == rerun_batch.ACTIVE_RUN_EXIT
     assert json.loads(capsys.readouterr().out)["active_runs_after_write"] == ["run-3"]
     assert _entries(manifest)[RERUN_ID]["odm_stage_memory_gib"] == 96
+
+
+def test_the_command_line_sets_the_oblique_fields_of_a_rerun(
+    tmp_path: Path, monkeypatch, capsys
+) -> None:
+    """``--allow-oblique`` and ``--heading-offset`` go into the rerun entry."""
+    manifest = _manifest(tmp_path)
+    monkeypatch.setattr(rerun_batch, "dagster_active_batch_runs", lambda _url: [])
+    monkeypatch.setattr(batch_reruns, "s3_prefix_is_empty", lambda _prefix: True)
+    arguments = ["--manifest", str(manifest), "--report-root", str(tmp_path)]
+    arguments += ["--dataset-id", SOURCE_ID, "--run-token", TOKEN, "--approved-by", "operator"]
+    arguments += ["--reason", "oblique rerun", "--allow-oblique", "--heading-offset", "-2.5"]
+    assert rerun_batch.main(["add", *arguments]) == 0
+    assert json.loads(capsys.readouterr().out)["state"] == "queued"
+    rerun = _entries(manifest)[RERUN_ID]
+    assert (rerun["allow_oblique"], rerun["heading_offset"]) == (True, -2.5)

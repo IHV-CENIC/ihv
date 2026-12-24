@@ -49,10 +49,12 @@ _MAX_RESPONSE_BYTES = 1024 * 1024
 _RUN_FIELDS = frozenset(
     {"approval", "execution", "odm_orthophoto_settings", "odm_orthophoto_strategy"}
 )
-_OVERRIDE_TYPES: dict[str, type] = {
-    "keep_workspace": bool,
-    "odm_stage_memory_gib": int,
-    "pose_recipe": str,
+_OVERRIDE_TYPES: dict[str, tuple[type, ...]] = {
+    "allow_oblique": (bool,),
+    "heading_offset": (int, float),
+    "keep_workspace": (bool,),
+    "odm_stage_memory_gib": (int,),
+    "pose_recipe": (str,),
 }
 
 ActiveRuns = Callable[[], Sequence[str]]
@@ -399,8 +401,9 @@ def _checked_overrides(overrides: Mapping[str, Any]) -> dict[str, Any]:
         expected = _OVERRIDE_TYPES.get(name)
         if expected is None:
             raise ValueError(f"unsupported rerun override: {name}")
-        if type(value) is not expected or (expected is int and value <= 0):
-            raise ValueError(f"rerun override {name} must be a {expected.__name__}: {value!r}")
+        if type(value) not in expected or (name == "odm_stage_memory_gib" and value <= 0):
+            kind = " or ".join(item.__name__ for item in expected)
+            raise ValueError(f"rerun override {name} must be a {kind}: {value!r}")
         checked[name] = value
     return checked
 

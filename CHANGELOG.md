@@ -10,6 +10,16 @@
 
 ## 2026-12-23
 
+- A direct-ODM entry with `allow_oblique: true` admits photos more than 10° off nadir. The
+  orientation review still lists them in `non_nadir` and records `allow_oblique`, and a photo
+  with unknown pitch still holds the set. The pose recipe now corrects the heading of an
+  oblique set too. Its incremental reconstruction is no heading reference, so a first
+  triangulation pass on the raw tags gives the offset, a second pass takes it, and the pose
+  gate follows. A set whose image database lacks the gimbal heading, or whose first pass is not
+  a straightforward correction, stops for review with exit 91. An entry `heading_offset` in
+  degrees replaces the measurement. `pose_recipe: on` is now the same as `auto`.
+  `rerun_batch add` takes `--allow-oblique` and `--heading-offset` for the reruns of the 14
+  held oblique maps. [Pose recipe](map/ODM_QUALITY.md#production-settings)
 - `python -m ingestion.odm.direct.rerun_batch add` queues a rerun of a published direct-ODM set
   beside its map. The rerun entry `<id>-<token>` has a fresh approval and new Job names. Its
   COG, ODM project, and checkpoints go below `derivatives/odm-<token>/` of the published set,

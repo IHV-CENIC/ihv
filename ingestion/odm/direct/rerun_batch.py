@@ -63,6 +63,16 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     add.add_argument("--keep-workspace", action="store_true", help="Keep the ODM workspace.")
     add.add_argument("--odm-stage-memory-gib", type=int, help="Memory of the ODM stage.")
     add.add_argument(
+        "--allow-oblique",
+        action="store_true",
+        help="Admit photos more than 10 degrees off nadir. The review still lists them.",
+    )
+    add.add_argument(
+        "--heading-offset",
+        type=float,
+        help="Heading offset in degrees. It replaces the measured offset of the pose recipe.",
+    )
+    add.add_argument(
         "--metadata-report",
         help="Sorted-media metadata report, for a published set with no completed entry.",
     )
@@ -138,6 +148,10 @@ def _overrides(args: argparse.Namespace) -> dict[str, Any]:
         overrides["keep_workspace"] = True
     if args.odm_stage_memory_gib is not None:
         overrides["odm_stage_memory_gib"] = args.odm_stage_memory_gib
+    if args.allow_oblique:
+        overrides["allow_oblique"] = True
+    if args.heading_offset is not None:
+        overrides["heading_offset"] = args.heading_offset
     return overrides
 
 

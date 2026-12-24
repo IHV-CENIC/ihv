@@ -8,20 +8,24 @@ secondary.
 Exclude whole oblique or mixed nadir/oblique sets from orthomosaic processing, as directed on
 September 20. Preserve their sources for other uses. Do not retry them with a boundary crop or
 silently remove the oblique images. Review a grouped job's other members separately before
-processing them alone. Unknown camera pitch does not establish nadir eligibility. This
-exclusion also applies to still frames extracted from oblique video and to private dense or
-orthophoto trials. Geotagging those frames, improving sparse geometry, or masking a warped
-raster does not make the capture eligible. Keep the video available as context imagery.
+processing them alone. On December 23 we chose to rerun the 14 held oblique maps with the pose
+recipe. Each of those reruns is an approved entry with `allow_oblique: true`, so the rule
+admits that one set after our review. The set still keeps all of its images. Unknown camera
+pitch does not establish nadir eligibility. This exclusion also applies to still frames
+extracted from oblique video and to private dense or orthophoto trials. Geotagging those
+frames, improving sparse geometry, or masking a warped raster does not make the capture
+eligible. Keep the video available as context imagery.
 
 The low-resource ODM metadata Job requires every selected source image to appear exactly once
 in its parsed cache before a high-memory processor is submitted. It records
 `odm-orientation-review.json` and `odm-input-family-review.json` in the workspace. It fails the
-whole set when any pitch is absent, invalid, or more than 10 degrees from nadir. A
-multispectral input also needs complete Green, Red, RedEdge, and NIR families under each
-capture UUID. Paired RGB images, RGB-only captures, duplicate bands, and unknown family
-metadata hold the workspace and remain in the input-family report with separate processing
-status. Processor cache checks repeat these rules. The June 26 B North source and its
-spectral-only recovery are reviewed in
+whole set when any pitch is absent, invalid, or more than 10 degrees from nadir. An entry with
+`allow_oblique: true` still lists each oblique photo in `non_nadir` and records `allow_oblique`
+in the review, but only a missing or invalid pitch fails it. A multispectral input also needs
+complete Green, Red, RedEdge, and NIR families under each capture UUID. Paired RGB images,
+RGB-only captures, duplicate bands, and unknown family metadata hold the workspace and remain
+in the input-family report with separate processing status. Processor cache checks repeat these
+rules. The June 26 B North source and its spectral-only recovery are reviewed in
 [BNORTH_INPUT_FAMILIES.md](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/map/BNORTH_INPUT_FAMILIES.md).
 Existing approvals and targeted retries still need an admission audit; a past metadata Job
 without this check does not establish orientation eligibility.
@@ -226,11 +230,15 @@ on the metadata preflight path run the pose recipe of the catalog pose trials. T
 stage runs first with incremental SfM, and `pose_gate.py --heading-check` tests that
 reconstruction against the DJI tags. A nadir set, with a median gimbal pitch of −80° or lower,
 then gets the measured heading offset, a triangulation pass that holds each camera near its
-corrected tag rotation, and the pose gate. An oblique set keeps the incremental reconstruction.
-The `pose_recipe` field of an approved entry, `auto`, `on`, or `off`, changes that choice for
-one set after our review. The processor stops with exit 91 when the heading correction is not
-straightforward, with exit 90 when the gate fails, and with exit 92 when the dense stages
-change the sparse reconstruction. The
+corrected tag rotation, and the pose gate. The incremental reconstruction of an oblique set is
+no heading reference. So an oblique set first runs a triangulation pass on the raw tags, and
+the heading check of that pass gives the offset. A second triangulation pass then takes the
+offset, and the pose gate follows. An oblique set needs an image database that holds the gimbal
+heading. The `pose_recipe` field of an approved entry is `auto` or `on`, which are the same, or
+`off`, which keeps the incremental reconstruction. A `heading_offset` field in degrees replaces
+the measurement for one set after our review. The processor stops with exit 91 when the heading
+correction is not straightforward, with exit 90 when the gate fails, and with exit 92 when the
+dense stages change the sparse reconstruction. The
 [port plan](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/e9b2efb4adfc/tmp/tasks/map/odm-production-port-1222/README.md#limits-of-a-straightforward-correction)
 records the limits and their evidence.
 

@@ -11,6 +11,7 @@ import pytest
 
 from ingestion.odm.direct.metadata_job import (
     metadata_manifest_script,
+    oblique_allowed,
     odm_metadata_script,
     verify_metadata_script,
 )
@@ -390,6 +391,66 @@ def test_metadata_preflight_holds_whole_set_with_oblique_or_unknown_pitch(
     )
     assert admission.returncode != 0
     assert expected in admission.stderr
+
+
+def _orientation_run(
+    tmp_path: Path, second_pitch: int | None
+) -> tuple[subprocess.CompletedProcess[str], subprocess.CompletedProcess[str]]:
+    """Run the preflight and the admission of an entry that admits oblique photos."""
+    images = tmp_path / "images"
+    images.mkdir()
+    (images / "nadir.JPG").write_bytes(b"nadir")
+    (images / "other.JPG").write_bytes(b"other")
+    (tmp_path / "images.json").write_text(
+        json.dumps(
+            [
+                {"filename": "nadir.JPG", "pitch": 0},
+                {"filename": "other.JPG", "pitch": second_pitch},
+            ]
+        )
+    )
+    scripts = (
+        metadata_manifest_script(
+            str(tmp_path), asset_class="drone_rgb_image", allow_oblique=True
+        ),
+        verify_metadata_script(
+            str(tmp_path), asset_class="drone_rgb_image", allow_oblique=True
+        ),
+    )
+    preflight, admission = (
+        subprocess.run(["bash", "-ec", script], capture_output=True, text=True)
+        for script in scripts
+    )
+    return preflight, admission
+
+
+def test_an_entry_that_allows_oblique_photos_records_them_and_continues(
+    tmp_path: Path,
+) -> None:
+    """The review lists each oblique photo and marks the entry, and the set goes on."""
+    preflight, admission = _orientation_run(tmp_path, 23)
+    assert preflight.returncode == 0, preflight.stderr
+    assert admission.returncode == 0, admission.stderr
+    review = json.loads((tmp_path / "odm-orientation-review.json").read_text())
+    assert review["non_nadir"] == [["other.JPG", 23]]
+    assert review["allow_oblique"] is True
+
+
+def test_an_entry_that_allows_oblique_photos_still_holds_unknown_pitch(
+    tmp_path: Path,
+) -> None:
+    """A photo with no pitch holds the set whatever the entry admits."""
+    preflight, _ = _orientation_run(tmp_path, None)
+    assert preflight.returncode != 0
+    assert "1 unknown pitch" in preflight.stderr
+
+
+@pytest.mark.parametrize("value", ["true", 1, None])
+def test_allow_oblique_must_be_true_or_false(value: object) -> None:
+    """Only a JSON boolean admits oblique photos."""
+    with pytest.raises(ValueError, match="allow_oblique must be true or false"):
+        oblique_allowed({"allow_oblique": value})
+    assert oblique_allowed({}) is False
 
 
 def test_metadata_preflight_rejects_an_unparsed_source_image(tmp_path: Path) -> None:

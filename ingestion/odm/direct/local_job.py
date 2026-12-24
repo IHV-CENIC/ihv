@@ -29,6 +29,7 @@ from ingestion.odm.direct.batch_job_support import (
 )
 from ingestion.odm.direct.metadata_job import (
     build_odm_metadata_job,
+    oblique_allowed,
     odm_metadata_script,
     verify_metadata_script,
 )
@@ -196,7 +197,11 @@ def build_local_odm_job(
             f"{shlex.quote(workdir + '/' + SOURCE_MANIFEST_NAME)}\n"
             f"cp -- {shlex.quote(metadata_dir + '/' + RTK_SUMMARY_NAME)} "
             f"{shlex.quote(workdir + '/' + RTK_SUMMARY_NAME)}\n"
-            + verify_metadata_script(workdir, asset_class=str(entry["asset_class"]))
+            + verify_metadata_script(
+                workdir,
+                asset_class=str(entry["asset_class"]),
+                allow_oblique=oblique_allowed(entry),
+            )
             + command
         )
         if "source_family_selection" in entry:

@@ -66,6 +66,8 @@ def build_process_script(
     selection_guard += selection_preflight_script(entry, workdir)
     if selection_guard:
         selection_guard = "set -euo pipefail\n" + selection_guard
+    from ingestion.odm.direct.metadata_job import oblique_allowed
+
     recipe = pose_recipe.pose_recipe_mode(entry, require_metadata=require_metadata)
     if entry.get("odm_orthophoto_strategy") is None:
         restore = home_shot_step.restore_script(workdir) if require_metadata else ""
@@ -80,6 +82,8 @@ def build_process_script(
                 asset_class=str(entry["asset_class"]),
                 require_metadata=require_metadata,
                 recipe=recipe,
+                heading_offset=pose_recipe.heading_offset_of(entry),
+                allow_oblique=oblique_allowed(entry),
                 home_shots=(
                     home_shot_step.exclusion_script(entry, workdir) if require_metadata else ""
                 ),
@@ -104,6 +108,8 @@ def _standard_process_script(
     asset_class: str,
     require_metadata: bool,
     recipe: str | None = None,
+    heading_offset: float | None = None,
+    allow_oblique: bool = False,
     home_shots: str = "",
     reflectance: bool = False,
 ) -> str:
@@ -115,6 +121,8 @@ def _standard_process_script(
         odm_options: Source-class-specific ODM command options.
         profile: CPU and GDAL-cache limits for the processor.
         recipe: Pose recipe mode, ``auto`` or ``on``, or None for the incremental path.
+        heading_offset: Heading offset of the entry, or None to measure it.
+        allow_oblique: Whether the reviewed entry admits photos more than 10 degrees off nadir.
         home_shots: Bash step that leaves the home shots out of the verified photo list.
         reflectance: Whether ODM gives each photo the panel factor of its flight.
 
@@ -147,7 +155,9 @@ def _standard_process_script(
         )
         if recipe is not None:
             guarded_process = (
-                pose_recipe.sparse_steps(command, workdir, recipe)
+                pose_recipe.sparse_steps(
+                    command, workdir, recipe, heading_offset=heading_offset
+                )
                 + guarded_process
                 + pose_recipe.sparse_unchanged(workdir)
             )
@@ -162,7 +172,9 @@ def _standard_process_script(
         + gdal_tool_preflight()
         + f"test -n \"$(find '{workdir}/images' -type f -print -quit)\"\n"
         + (
-            verify_metadata_script(workdir, asset_class=asset_class)
+            verify_metadata_script(
+                workdir, asset_class=asset_class, allow_oblique=allow_oblique
+            )
             if require_metadata
             else ""
         )

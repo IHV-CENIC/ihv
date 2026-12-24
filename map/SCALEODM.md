@@ -133,7 +133,8 @@ the batch tick runs it like any entry. Its Jobs take new names from the new ID. 
 below `derivatives/odm-<token>/` of the published set: the COG, the ODM project, and the
 checkpoints. Its product has the ID `<published-dataset-id>-<token>` and registers unlisted, so
 the map keeps the published record. `--pose-recipe`, `--keep-workspace`, and
-`--odm-stage-memory-gib` change the copy.
+`--odm-stage-memory-gib` change the copy. `--allow-oblique` admits a set with photos more than
+10 degrees off nadir, and `--heading-offset DEG` replaces the measured heading offset.
 
 ```bash
 python -m ingestion.odm.direct.rerun_batch add \
