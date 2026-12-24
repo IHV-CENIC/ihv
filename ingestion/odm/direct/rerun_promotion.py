@@ -1,11 +1,12 @@
 """Promote a reviewed rerun of a published direct-ODM set.
 
 :func:`promote_rerun_entry` holds the one promotion path. It checks the completed rerun, its
-COG, and its quality review. Then it gives the STAC item of each earlier record of the set a
-copy in the archive collection ``<collection>-superseded``, with ``superseded_by`` and
-``superseded_at``, and reads each copy back. Only then does it list the rerun and unlist the
-earlier records, which stay in the catalog. A failed archive copy stops it before any listing
-changes. Nothing deletes an object or sends an S3 delete.
+COG, and its quality review. The earlier records of the set are the published map, its
+alternate maps that the entry names, and the other reruns of the set. The promotion gives the
+STAC item of each a copy in the archive collection ``<collection>-superseded``, with
+``superseded_by`` and ``superseded_at``, and reads each copy back. Only then does it list the
+rerun and unlist the earlier records, which stay in the catalog. A failed archive copy stops it
+before any listing changes. Nothing deletes an object or sends an S3 delete.
 
 Three callers share it. The batch tick runs :func:`advance_auto_promotions` for each completed
 rerun entry with ``auto_promote: true``, while ``MAP_DIRECT_ODM_AUTO_PROMOTE_ENABLED`` is true.
@@ -82,11 +83,13 @@ def promote_rerun_entry(
 ) -> dict[str, Any]:
     """List a reviewed rerun product and retire the earlier records of its set.
 
-    First the STAC item of each earlier record of the set that is still listed, or not yet
-    marked, gets an archive copy in ``<collection>-superseded`` with ``superseded_by`` and
-    ``superseded_at``, and each copy must read back. Only then does the rerun product become
-    listed with ``supersedes``, and each earlier record become unlisted with the same two
-    fields. Its live STAC item then goes, and the catalog audit keeps it.
+    The earlier records are the published map, the alternate maps in the entry's
+    ``published_map``, and the other reruns of the set. First the STAC item of each earlier
+    record that is still listed, or not yet marked, gets an archive copy in
+    ``<collection>-superseded`` with ``superseded_by`` and ``superseded_at``, and each copy
+    must read back. Only then does the rerun product become listed with ``supersedes``, and
+    each earlier record become unlisted with the same two fields. Its live STAC item then goes,
+    and the catalog audit keeps it.
 
     Args:
         manifest: Approval manifest that holds the entry and the other reruns of its set.
@@ -160,11 +163,13 @@ def promote_rerun_entry(
         raise RerunPromotionError(
             f"the rerun product is not registered at its COG: {rerun_id}"
         )
-    if _catalog_record(store, published_id) is None:
-        raise RerunPromotionError(
-            f"the published record of the set is not in the catalog: {published_id}"
-        )
-    family = [published_id] + [
+    replaced = [published_id, *_alternate_maps(entry)]
+    for replaced_id in replaced:
+        if _catalog_record(store, replaced_id) is None:
+            raise RerunPromotionError(
+                f"the published record of the set is not in the catalog: {replaced_id}"
+            )
+    family = replaced + [
         f"{published_id}-{item['run_token']}"
         for item in manifest.get("candidates", [])
         if isinstance(item, Mapping)
@@ -228,6 +233,15 @@ def promote_rerun_entry(
         },
     )
     return result | {"at": at, "audit": str(audit)}
+
+
+def _alternate_maps(entry: Mapping[str, Any]) -> list[str]:
+    """Return the IDs of the alternate maps that a rerun entry replaces with its map."""
+
+    published_map = entry.get("published_map")
+    if not isinstance(published_map, Mapping):
+        return []
+    return [str(dataset_id) for dataset_id in published_map.get("alternate_maps") or []]
 
 
 def promote_manifest_entry(

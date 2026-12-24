@@ -2,6 +2,14 @@
 
 ## 2026-12-24
 
+- A rerun of a source with an alternate map replaces both maps. The second production run of
+  `map_direct_odm_rerun_job`, `d62953e0`, added 12 of 16 reruns. It refused E 2025-12-13 `_001`
+  and `_002` and Ce 2025-12-16 `_005`, because each source also has the map
+  `<map-id>-alternate`. Maps with the same sources share one run, our decision of December 23.
+  So the rerun product takes the ID of the plain map, the entry lists the alternate in
+  `published_map.alternate_maps`, and the promotion archives and unlists both maps with
+  `superseded_by`. A second map of another name still stops the request.
+  [Rerun a published set](map/SCALEODM.md#rerun-a-published-set)
 - `map_direct_odm_rerun_job` reads a set where it is now. The first production run refused all
   16 requests. 15 entries of December 12 named their sets below `IHV_UPLOAD/_sorted_data/`, and
   the current plan gives Ca-Cc 2026-05-29 `_007` another ID, so the job found no set. Now the

@@ -3,13 +3,16 @@
 The records follow the production shapes of December 24. The December 12 entries name the
 legacy folder ``IHV_UPLOAD/_sorted_data/BLOCKS/...`` and carry no ``workspace_mode``. The path
 update moved each set to ``IHV/SORTED/BLOCKS/...`` and left strays out of some folders, so the
-counts changed. E 2025-12-13 has a second folder whose name ends in " E". The Ca+Cb+Cc map of
-2026-05-29 has no manifest entry and keeps the ID ``derived-odm-202605291431-007`` of its older
-naming, while the current report gives the set the block ``Ca+Cb+Cc``.
+counts changed. E 2025-12-13 has a second folder whose name ends in " E". The plain E map is
+held for review, and its alternate map lies in the " E" folder with the same source. The
+Ca+Cb+Cc map of 2026-05-29 has no manifest entry and keeps the ID
+``derived-odm-202605291431-007`` of its older naming, while the current report gives the set
+the block ``Ca+Cb+Cc``.
 """
 
 from __future__ import annotations
 
+import copy
 import json
 from pathlib import Path
 from typing import Any
@@ -40,6 +43,8 @@ CD_MAP = "derived-odm-cd-202512171409-015"
 E_PLAIN = "E/2025-12-13/m3m/DJI_202512131430_001"
 E_TWIN = "E/2025-12-13/m3m/DJI_202512131430_001 E"
 E_ID = "drone-multispectral-20251213-e-dji-202512131430-001"
+E_MAP = "derived-odm-e-202512131430-001"
+E_ALTERNATE = f"{E_MAP}-alternate"
 CACC = "Ca+Cb+Cc/2026-05-29/m3m/DJI_202605291431_007"
 CACC_ID = "drone-multispectral-20260529-dji-202605291431-007"
 CACC_MAP = "derived-odm-202605291431-007"
@@ -309,6 +314,137 @@ def test_a_failed_entry_drops_its_recovery_strategy(tmp_path: Path) -> None:
     assert "odm_orthophoto_strategy" not in _entries(manifest)[f"{CD_ID}-pose-1224"]
 
 
+def _complete(
+    tmp_path: Path, manifest: Path, report: dict[str, Any], store: CatalogStore, entry_id: str
+) -> None:
+    """Register the rerun product of an entry and mark it completed, as the tick does."""
+
+    entries = _entries(manifest)
+    entry = entries[entry_id]
+    plan = build_sorted_odm_pipeline_report(
+        report, selected_set_id=str(entry["relative_set_path"])
+    )
+    rerun_plan = apply_entry_outputs(plan, entry)
+    register_plan(store, rerun_plan)
+    plan_path = tmp_path / "rerun-plan.json"
+    plan_path.write_text(json.dumps(rerun_plan))
+    entry["execution"] = {"state": "completed", "report_paths": {"plan": str(plan_path)}}
+    manifest.write_text(json.dumps({"candidates": list(entries.values())}))
+
+
+def _e_case(tmp_path: Path) -> tuple[Path, dict[str, Any], CatalogStore]:
+    """Return the December 12 manifest, the current report, and the catalog of E `_001`.
+
+    The plain map is held for review, as the oblique holds of December 22 left it. The
+    alternate map lies in the folder that ends in " E" and derives from the same source.
+    """
+
+    legacy = _report(
+        LEGACY_ROOT,
+        _set_record(LEGACY_ROOT, E_PLAIN, 224),
+        _set_record(LEGACY_ROOT, E_TWIN, 112),
+    )
+    current = _report(
+        SORTED_ROOT,
+        _set_record(SORTED_ROOT, E_PLAIN, 221),
+        _set_record(SORTED_ROOT, E_TWIN, 112),
+    )
+    store = _catalog(tmp_path, current, E_PLAIN)
+    alternate = copy.deepcopy(
+        build_sorted_odm_pipeline_report(current, selected_set_id=f"{SORTED_ROOT}/{E_PLAIN}")
+    )
+    twin = f"IHV/PUBLISHED/BLOCKS/{E_TWIN}"
+    twin_cog = f"{twin}/odm_orthophoto.cog.tif"
+    alternate["orthomosaic_products"][0].update(
+        dataset_id=E_ALTERNATE,
+        ihv_storage_prefix=f"{twin}/",
+        storage_uri=f"s3://ihv-cenic/{twin_cog}",
+        public_asset_uri=PUBLIC + twin_cog.replace(" ", "%20"),
+    )
+    register_plan(store, alternate)
+    held = store.dataset_queries.load(E_MAP)
+    update_dataset_record(
+        store, held, held.data | {"processing_state": "needs_review"}, event="quality_hold"
+    )
+    return _december_12_manifest(tmp_path, legacy), current, store
+
+
+def test_a_rerun_replaces_the_map_and_its_alternate(tmp_path: Path) -> None:
+    """The rerun takes the ID of the plain map and names its alternate in the entry."""
+    manifest, report, store = _e_case(tmp_path)
+    assert store.dataset_queries.load(E_ALTERNATE).data["derived_from"] == [E_ID]
+    probed: list[str] = []
+
+    result = _add(
+        tmp_path,
+        manifest,
+        report,
+        store,
+        E_ID,
+        "pose-1224",
+        public_asset_probe=lambda uri: probed.append(uri) or True,
+    )
+
+    assert (result["published_map"], result["alternate_maps"]) == (E_MAP, [E_ALTERNATE])
+    assert probed == [f"{PUBLIC}IHV/PUBLISHED/BLOCKS/{E_PLAIN}/odm_orthophoto.cog.tif"]
+    rerun = _entries(manifest)[f"{E_ID}-pose-1224"]
+    assert rerun["published_map"]["alternate_maps"] == [E_ALTERNATE]
+    assert rerun["set_prefix"] == f"{SORTED_ROOT}/{E_PLAIN}"
+
+
+def test_a_promotion_supersedes_the_map_and_its_alternate(tmp_path: Path) -> None:
+    """Both earlier maps get archive copies, stay in the catalog, and leave the listing."""
+    manifest, report, store = _e_case(tmp_path)
+    _add(tmp_path, manifest, report, store, E_ID, "pose-1224")
+    _complete(tmp_path, manifest, report, store, f"{E_ID}-pose-1224")
+
+    result = rerun_promotion.promote_manifest_entry(
+        approval_manifest_path=manifest,
+        report_root=tmp_path,
+        dataset_id=f"{E_ID}-pose-1224",
+        reason="the rerun review is clean",
+        store=store,
+        record_by="map_direct_odm_promote_job",
+        public_asset_probe=lambda _uri: True,
+        review_reader=lambda _cog: {"status": "clean", "flags": []},
+        promoted_at="2026-12-24T04:00:00Z",
+    )
+
+    rerun_id = f"{E_MAP}-pose-1224"
+    assert result["dataset_id"] == rerun_id
+    assert result["archived"] == [E_MAP, E_ALTERNATE]
+    assert result["supersedes"] == [E_MAP, E_ALTERNATE]
+    for replaced in (E_MAP, E_ALTERNATE):
+        record = store.dataset_queries.load(replaced)
+        assert (record.stac_listed, record.data["superseded_by"]) == (False, rerun_id)
+    assert store.dataset_queries.load(rerun_id).stac_listed is True
+
+
+def test_a_promotion_stops_when_an_alternate_left_the_catalog(tmp_path: Path) -> None:
+    """An alternate that the entry names must still be in the catalog, or nothing changes."""
+    manifest, report, store = _e_case(tmp_path)
+    _add(tmp_path, manifest, report, store, E_ID, "pose-1224")
+    _complete(tmp_path, manifest, report, store, f"{E_ID}-pose-1224")
+    entries = _entries(manifest)
+    entries[f"{E_ID}-pose-1224"]["published_map"]["alternate_maps"] = [f"{E_MAP}-gone"]
+    manifest.write_text(json.dumps({"candidates": list(entries.values())}))
+
+    with pytest.raises(rerun_promotion.RerunPromotionError, match=f"{E_MAP}-gone"):
+        rerun_promotion.promote_manifest_entry(
+            approval_manifest_path=manifest,
+            report_root=tmp_path,
+            dataset_id=f"{E_ID}-pose-1224",
+            reason="the rerun review is clean",
+            store=store,
+            record_by=None,
+            public_asset_probe=lambda _uri: True,
+            review_reader=lambda _cog: {"status": "clean", "flags": []},
+        )
+
+    assert store.dataset_queries.load(f"{E_MAP}-pose-1224").stac_listed is False
+    assert "superseded_by" not in store.dataset_queries.load(E_MAP).data
+
+
 def _cacc_case(tmp_path: Path) -> tuple[Path, dict[str, Any], CatalogStore]:
     """Return a manifest with no Ca+Cb+Cc entry, the current report, and the catalog.
 
@@ -357,12 +493,7 @@ def test_a_rerun_of_a_map_in_the_older_naming_registers_and_promotes(tmp_path: P
     """The rerun product takes the published ID, binds the old source, and supersedes it."""
     manifest, report, store = _cacc_case(tmp_path)
     _add(tmp_path, manifest, report, store, CACC_ID, "recipe-1224")
-    entry = _entries(manifest)[f"{CACC_ID}-recipe-1224"]
-    plan = build_sorted_odm_pipeline_report(
-        report, selected_set_id=str(entry["relative_set_path"])
-    )
-    rerun_plan = apply_entry_outputs(plan, entry)
-    register_plan(store, rerun_plan)
+    _complete(tmp_path, manifest, report, store, f"{CACC_ID}-recipe-1224")
     rerun_id = f"{CACC_MAP}-recipe-1224"
     rerun = store.dataset_queries.load(rerun_id)
     assert rerun.data["derived_from"] == [CACC_ID]
@@ -371,14 +502,6 @@ def test_a_rerun_of_a_map_in_the_older_naming_registers_and_promotes(tmp_path: P
         r.dataset_id for r in store.dataset_queries.list() if "ca+cb+cc" in r.dataset_id
     ]
     assert sources == []
-    plan_path = tmp_path / "rerun-plan.json"
-    plan_path.write_text(json.dumps(rerun_plan))
-    entries = _entries(manifest)
-    entries[f"{CACC_ID}-recipe-1224"]["execution"] = {
-        "state": "completed",
-        "report_paths": {"plan": str(plan_path)},
-    }
-    manifest.write_text(json.dumps({"candidates": list(entries.values())}))
 
     result = rerun_promotion.promote_manifest_entry(
         approval_manifest_path=manifest,
@@ -452,6 +575,24 @@ def _second_map(records: dict[str, dict[str, Any]]) -> None:
     records["derived-odm-cd-trial"] = records[CD_MAP] | {"dataset_id": "derived-odm-cd-trial"}
 
 
+def _other_map(records: dict[str, dict[str, Any]]) -> None:
+    """Add a second ODM map of the source under a name that is not its alternate."""
+    other = f"{CD_MAP}-legacy"
+    records[other] = records[CD_MAP] | {"dataset_id": other}
+
+
+def _stray_alternate(records: dict[str, dict[str, Any]]) -> None:
+    """Add the alternate of another map, beside the published map of the source."""
+    other = "derived-odm-cd-trial-alternate"
+    records[other] = records[CD_MAP] | {"dataset_id": other}
+
+
+def _alternate_alone(records: dict[str, dict[str, Any]]) -> None:
+    """Leave only the alternate map of the source."""
+    alternate = f"{CD_MAP}-alternate"
+    records[alternate] = records.pop(CD_MAP) | {"dataset_id": alternate}
+
+
 def _no_map(records: dict[str, dict[str, Any]]) -> None:
     """Remove the published map."""
     records.pop(CD_MAP)
@@ -463,6 +604,9 @@ def _no_map(records: dict[str, dict[str, Any]]) -> None:
         (_split, SORTED_ROOT, "spans 2 folders"),
         (_unsorted, SORTED_ROOT, "not in a sorted folder"),
         (_second_map, SORTED_ROOT, "needs one published ODM map.*found .*trial"),
+        (_other_map, SORTED_ROOT, "needs one published ODM map.*found .*-legacy"),
+        (_stray_alternate, SORTED_ROOT, "at most its alternate; found .*trial-alternate"),
+        (_alternate_alone, SORTED_ROOT, "needs one published ODM map.*found .*015-alternate$"),
         (_no_map, SORTED_ROOT, "needs one published ODM map.*found none"),
         (lambda _records: None, LEGACY_ROOT, "0 set records at IHV/SORTED"),
     ],
@@ -470,7 +614,10 @@ def _no_map(records: dict[str, dict[str, Any]]) -> None:
 def test_a_rerun_source_that_is_not_one_current_set_with_one_map_is_refused(
     tmp_path: Path, change: Any, report_root: str, message: str
 ) -> None:
-    """A split set, an unsorted set, a stale report, or an unclear map stops the request."""
+    """A split set, an unsorted set, a stale report, or a map that is not clear stops it.
+
+    A second map of the source stops the request unless it is the alternate of the map.
+    """
     records = _records(tmp_path)
     change(records)
     report = _report(report_root, _four_band(report_root, CD, 285))

@@ -57,6 +57,7 @@ def test_add_appends_a_queued_rerun_and_keeps_the_completed_source(tmp_path: Pat
     rerun = entries[RERUN_ID]
     assert entries[SOURCE_ID] == source_before
     assert result == {
+        "alternate_maps": [],
         "dataset_id": RERUN_ID,
         "output_prefix": f"{SET}/derivatives/odm-{TOKEN}",
         "published_map": PUBLISHED_ID,
@@ -73,6 +74,7 @@ def test_add_appends_a_queued_rerun_and_keeps_the_completed_source(tmp_path: Pat
         "dataset_id": PUBLISHED_ID,
         "public_asset_uri": f"{PUBLIC}{SET}/odm_orthophoto.cog.tif",
         "storage_uri": f"s3://ihv-cenic/{SET}/odm_orthophoto.cog.tif",
+        "alternate_maps": [],
     }
     assert (rerun["pose_recipe"], rerun["keep_workspace"]) == ("on", True)
     audits = list((tmp_path / "direct-odm-batch" / "rerun-audits").glob("*.json"))

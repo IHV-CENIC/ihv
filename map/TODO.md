@@ -815,9 +815,11 @@ done.
   triangulation pass. `--heading-offset` sets the offset of a set that stops for review. A
   rerun reads its set from the current sorted folder and the metadata report, so entries with
   the old `IHV_UPLOAD/_sorted_data/` prefix work. The first launch on December 24 refused all
-  requests on those old prefixes, and c00cf6bf3 fixes it. Next: launch the 14 reruns again
-  through `map_direct_odm_rerun_job` with `auto_promote`, then review each held one.
-  [Reruns](../tmp/tasks/map/reruns-1224/)
+  requests on those old prefixes, and c00cf6bf3 fixes it. The second launch, `d62953e0`, added
+  12 of 16 reruns. E 2025-12-13 `_001` and `_002` and Ce 2025-12-16 `_005` stopped because each
+  source also has a `-alternate` map, and a rerun now replaces both maps. Next: launch those
+  three again through `map_direct_odm_rerun_job` with `auto_promote`, then review each held
+  one. [Reruns](../tmp/tasks/map/reruns-1224/)
   [Catalog survey](../tmp/tasks/map/catalog-heading-survey-1221/README.md),
   [trials](../tmp/tasks/map/catalog-pose-trial-1221/README.md),
   [holds](../tmp/tasks/map/catalog-quality-1222/README.md#holds-on-the-oblique-maps)

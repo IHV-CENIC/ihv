@@ -3,7 +3,8 @@
 ``add_rerun_entry`` appends one rerun entry. The entry takes the fields of the set in the
 folder that holds it now, from the catalog source record and the sorted-media metadata report
 (:mod:`ingestion.odm.direct.rerun_sources`). It keeps the source dataset ID as ``rerun_of`` and
-names the published map that it replaces as ``published_map``. The batch tick then runs it like
+names the published map that it replaces, with any alternate map of that map, as
+``published_map``. The batch tick then runs it like
 any entry. Its Jobs take new names from the rerun dataset ID, its outputs go below
 ``derivatives/odm-<token>`` of the published set, and its product registers unlisted, so the
 published map stays as it is. ``add_rerun_requests`` adds several reruns for the Dagster
@@ -98,8 +99,8 @@ def add_rerun_entry(
         added_at: Optional UTC timestamp for deterministic output.
 
     Returns:
-        The rerun ID, its source, token, set and output prefixes, published map, and state,
-        and any run that became active during the write.
+        The rerun ID, its source, token, set and output prefixes, published and alternate
+        maps, and state, and any run that became active during the write.
 
     Raises:
         ValueError: If a run is active, the source cannot be rerun, the token or an override
@@ -155,6 +156,7 @@ def add_rerun_entry(
         "dataset_id": rerun_id,
         "output_prefix": output_prefix,
         "published_map": source.published_map["dataset_id"],
+        "alternate_maps": source.published_map["alternate_maps"],
         "rerun_of": dataset_id,
         "run_token": token,
         "set_prefix": entry["set_prefix"],

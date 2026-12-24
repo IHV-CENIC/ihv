@@ -202,9 +202,13 @@ The rerun also needs one published ODM map of the set in the catalog: a `derived
 with `derived_from` equal to the source and no `odm_run`. Its COG must answer. The entry keeps
 that map in `published_map`. A map can keep an older ID than the one that the current plan
 gives the set. The Ca+Cb+Cc set of May 29 is one, with the map `derived-odm-202605291431-007`.
-The rerun outputs go below `derivatives/odm-<token>/` of the published folder of the set: the
-COG, the ODM project, and the checkpoints. Its product has the ID `<published-map-id>-<token>`
-and registers unlisted, so the map keeps the published record.
+A source can also have an alternate map, `<map-id>-alternate`, such as the map of E 2025-12-13
+`_001` in the folder that ends in " E". Maps with the same sources share one run, our decision
+of December 23. So the rerun replaces the map and its alternate, and the entry lists the
+alternate in `published_map.alternate_maps`. The rerun outputs go below
+`derivatives/odm-<token>/` of the published folder of the set: the COG, the ODM project, and
+the checkpoints. Its product has the ID `<published-map-id>-<token>` and registers unlisted, so
+the map keeps the published record.
 
 A request may also set `pose_recipe`, `keep_workspace`, `allow_oblique`, `heading_offset`,
 `metadata_report`, `workspace_mode`, and `auto_promote`. `allow_oblique` admits a set with
@@ -232,10 +236,10 @@ The job refuses a request for an entry that is still in flight, a used ID or out
 rerun of a rerun, or a bad field. The source entry must be completed or failed, or missing. It
 also refuses a set with no sorted folder now, a set split over more folders, a set with no
 record or more records in the report, a set that the report does not show ready, a joint set,
-and a set with no published map or more maps. A refused request leaves the manifest as it was,
-and the other requests still go in. The run then fails, so we see it. Its metadata lists each
-added entry, and each refusal with its reason. The audit goes to
-`direct-odm-batch/rerun-audits/` and keeps the source record and the published map record.
+and a set with no published map or a second map that is not its alternate. A refused request
+leaves the manifest as it was, and the other requests still go in. The run then fails, so we
+see it. Its metadata lists each added entry, and each refusal with its reason. The audit goes
+to `direct-odm-batch/rerun-audits/` and keeps the source record and the published map record.
 
 The batch job, the rerun job, and the promote job all write the approval manifest. Each carries
 the run tag `map/direct-odm-manifest`, and `tag_concurrency_limits` in the Dagster instance
@@ -268,15 +272,16 @@ ops:
       accept_flagged: true
 ```
 
-A promotion lists the rerun record and marks it `supersedes`. The published record and each
-other rerun of the set stay in the catalog, unlisted and marked `superseded_by`. Their COGs
-stay in S3. Their STAC items move to the archive collection `<collection>-superseded`, such as
-`ihv-derived-rasters-superseded`, with `superseded_by` and `superseded_at`. The promotion first
-writes each archive copy and reads it back. Only then does it switch the listings and remove
-the live items, and the catalog audit keeps each removed item. A failed archive copy stops it
-before any listing changes. The map leaves out each item with `superseded_by`, so the map
-frontend with that filter must be live before our first promotion. The orthophoto review takes
-no unlisted map, and no rerun that we have not promoted, as a reference.
+A promotion lists the rerun record and marks it `supersedes`. The published record, its
+alternate maps, and each other rerun of the set stay in the catalog, unlisted and marked
+`superseded_by`. Their COGs stay in S3. Their STAC items move to the archive collection
+`<collection>-superseded`, such as `ihv-derived-rasters-superseded`, with `superseded_by` and
+`superseded_at`. The promotion first writes each archive copy and reads it back. Only then does
+it switch the listings and remove the live items, and the catalog audit keeps each removed
+item. A failed archive copy stops it before any listing changes. The map leaves out each item
+with `superseded_by`, so the map frontend with that filter must be live before our first
+promotion. The orthophoto review takes no unlisted map, and no rerun that we have not promoted,
+as a reference.
 
 #### Command line fallback
 

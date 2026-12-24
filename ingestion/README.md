@@ -283,21 +283,22 @@ The Dagster jobs `map_direct_odm_rerun_job` and `map_direct_odm_promote_job`, in
 `add_rerun_requests` in `odm/direct/batch_reruns.py` adds a new entry `<id>-<token>` with a
 fresh approval, for each request. `current_rerun_source` in `odm/direct/rerun_sources.py` reads
 the current sorted folder of the set from its catalog source record, the set record at that
-folder from the metadata report, and the one published ODM map of the set from the catalog. So
-an entry of the legacy tree reruns from `IHV/SORTED/`, and a map that keeps an older ID is
-still found. `odm/direct/entry_outputs.py` then names the rerun product after that map and
-sends its outputs below `derivatives/odm-<token>/` of the published set, from `odm_run_prefix`
-in `storage/media_storage_paths.py`. The product registers with `stac_listed: false`.
-`odm/direct/rerun_promotion.py` holds the one promotion path. After a clean review, the batch
-tick promotes an entry with `auto_promote: true` while `MAP_DIRECT_ODM_AUTO_PROMOTE_ENABLED` is
-true. The promote job promotes one entry after our review. A promotion lists the rerun and
-leaves each earlier record of the set unlisted, kept, and marked `superseded_by`. Each earlier
-STAC item first gets an archive copy in `<collection>-superseded` from `archive_item`, with the
-helpers of `catalog/stac/archive.py`. `set_dataset_listing` in `workflows/pipeline.py` then
-makes each change, and the backend removes an unlisted live item only when its archive copy
-exists. The batch job and both rerun jobs carry the run tag `map/direct-odm-manifest` from
-`dagster/direct_odm/run_tags.py`, and the run coordinator admits one such run at a time. The
-command `python -m ingestion.odm.direct.rerun_batch` is a fallback for a recovery. See
+folder from the metadata report, and the one published ODM map of the set, with its
+`-alternate` map, from the catalog. So an entry of the legacy tree reruns from `IHV/SORTED/`,
+and a map that keeps an older ID is still found. `odm/direct/entry_outputs.py` then names the
+rerun product after that map and sends its outputs below `derivatives/odm-<token>/` of the
+published set, from `odm_run_prefix` in `storage/media_storage_paths.py`. The product registers
+with `stac_listed: false`. `odm/direct/rerun_promotion.py` holds the one promotion path. After
+a clean review, the batch tick promotes an entry with `auto_promote: true` while
+`MAP_DIRECT_ODM_AUTO_PROMOTE_ENABLED` is true. The promote job promotes one entry after our
+review. A promotion lists the rerun and leaves each earlier record of the set unlisted, kept,
+and marked `superseded_by`. Each earlier STAC item first gets an archive copy in
+`<collection>-superseded` from `archive_item`, with the helpers of `catalog/stac/archive.py`.
+`set_dataset_listing` in `workflows/pipeline.py` then makes each change, and the backend
+removes an unlisted live item only when its archive copy exists. The batch job and both rerun
+jobs carry the run tag `map/direct-odm-manifest` from `dagster/direct_odm/run_tags.py`, and the
+run coordinator admits one such run at a time. The command
+`python -m ingestion.odm.direct.rerun_batch` is a fallback for a recovery. See
 [Rerun a published set](../map/SCALEODM.md#rerun-a-published-set).
 
 ## Sensor schema deployment

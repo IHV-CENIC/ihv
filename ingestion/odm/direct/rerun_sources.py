@@ -11,6 +11,11 @@ names where it was. The sorted-media metadata report then gives the fields of th
 new approval builds them. The published map is the one ODM record of the catalog that is
 derived from that source alone. A promotion later supersedes that record, so a map with an
 older ID or layout, such as ``derived-odm-202605291431-007`` of Ca+Cb+Cc, keeps its ID.
+
+Some sources also have an alternate map, ``<map ID>-alternate``, such as the map of
+E 2025-12-13 ``_001`` in the folder that ends in " E". Maps with the same sources share one
+run, our decision of December 23. So the rerun replaces the map and its alternate, and the
+promotion supersedes both. Any other second map of the source stops the rerun.
 """
 
 from __future__ import annotations
@@ -29,6 +34,8 @@ _BUCKET = "ihv-cenic"
 _SORTED_ROOT = "IHV/SORTED/"
 # Each direct or sorted ODM map has this ID prefix, in the old and the current naming.
 _ODM_MAP_PREFIX = "derived-odm-"
+# An alternate map of the same source has the ID of the primary map with this suffix.
+_ALTERNATE_SUFFIX = "-alternate"
 
 
 @dataclass(frozen=True)
@@ -67,12 +74,13 @@ class RerunSource:
 
     Attributes:
         fields: Entry fields of the set in its current folder, as a new approval has them.
-        published_map: ``dataset_id``, ``storage_uri``, and ``public_asset_uri`` of the map.
+        published_map: ``dataset_id``, ``storage_uri``, and ``public_asset_uri`` of the map,
+            and ``alternate_maps``, the IDs of its alternate maps that the rerun also replaces.
         source_record: Dataset ID of the catalog source record of the set.
     """
 
     fields: dict[str, Any]
-    published_map: dict[str, str]
+    published_map: dict[str, Any]
     source_record: str
 
 
@@ -99,7 +107,8 @@ def current_rerun_source(
     Raises:
         ValueError: If the catalog has no source record of the set, the set now spans more
             than one folder or is not in a sorted folder, the report has no ready set there,
-            or the catalog has no single published ODM map of the set whose COG answers.
+            or the catalog has no single published ODM map of the set whose COG answers, apart
+            from its alternate.
     """
 
     source = _source_record(catalog, dataset_id, entry)
@@ -147,32 +156,38 @@ def _current_folder(source: Mapping[str, Any], dataset_id: str) -> str:
     return key
 
 
-def _published_map(catalog: RerunCatalog, source_ids: set[str]) -> dict[str, str]:
-    """Return the one ODM map that is derived from the source alone, and is not a rerun."""
+def _published_map(catalog: RerunCatalog, source_ids: set[str]) -> dict[str, Any]:
+    """Return the one ODM map of the source alone that is not a rerun, with its alternates."""
 
     maps = sorted(
-        (
-            data
-            for dataset_id, data in catalog.records.items()
-            if dataset_id.startswith(_ODM_MAP_PREFIX)
-            and data.get("asset_class") == "derived_raster"
-            and any(data.get("derived_from") == [source] for source in source_ids)
-            and not dict(data.get("processing_metadata") or {}).get("odm_run")
-        ),
-        key=lambda data: str(data["dataset_id"]),
+        dataset_id
+        for dataset_id, data in catalog.records.items()
+        if dataset_id.startswith(_ODM_MAP_PREFIX)
+        and data.get("asset_class") == "derived_raster"
+        and any(data.get("derived_from") == [source] for source in source_ids)
+        and not dict(data.get("processing_metadata") or {}).get("odm_run")
     )
-    names = ", ".join(sorted(source_ids))
-    if len(maps) != 1:
-        found = ", ".join(str(data["dataset_id"]) for data in maps) or "none"
-        raise ValueError(f"the set needs one published ODM map of {names}; found {found}")
-    data = maps[0]
+    primaries = [
+        dataset_id for dataset_id in maps if not dataset_id.endswith(_ALTERNATE_SUFFIX)
+    ]
+    alternates = [dataset_id for dataset_id in maps if dataset_id not in primaries]
+    if len(primaries) != 1 or any(
+        dataset_id != primaries[0] + _ALTERNATE_SUFFIX for dataset_id in alternates
+    ):
+        names = ", ".join(sorted(source_ids))
+        raise ValueError(
+            f"the set needs one published ODM map of {names}, and at most its alternate; "
+            f"found {', '.join(maps) or 'none'}"
+        )
+    data = catalog.records[primaries[0]]
     public = _stripped_text(data.get("public_asset_uri"))
     if not public:
-        raise ValueError(f"the published map has no public COG URL: {data['dataset_id']}")
+        raise ValueError(f"the published map has no public COG URL: {primaries[0]}")
     return {
-        "dataset_id": str(data["dataset_id"]),
+        "dataset_id": primaries[0],
         "public_asset_uri": public,
         "storage_uri": _stripped_text(data.get("storage_uri")),
+        "alternate_maps": alternates,
     }
 
 
