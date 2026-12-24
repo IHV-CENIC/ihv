@@ -335,6 +335,32 @@ done.
     deploy, check that its instance polygons use frame coordinates. Since December 7 the shim
     uses the Ultralytics default full-size masks. Wait: a promoted checkpoint.
 
+- [ ] Pilot YOLO26 monocular depth on existing Insta360 X5 footage. Run `yolo26s-depth.pt`
+      alongside the current cluster masks as an optional output. Start with the existing
+      detector and weights.
+  - [ ] Use GPS-linked, side-on rectilinear frames. Record the field of view, projection, and
+        pixel-to-ray mapping. Stretch each full perspective frame to the depth model input and
+        map the output back to the original mask coordinates. Check the same preprocessing if
+        exporting to mobile.
+        [Side-on trial](TRIALS.md#side-on-video-comparison-november-19-2026),
+        [iOS input fix](https://github.com/ultralytics/yolo-ios-app/releases/tag/v8.9.16),
+        [Flutter input fix](https://github.com/ultralytics/yolo-flutter-app/releases/tag/v0.6.16)
+  - [ ] Save depth maps and mask overlays. Compare cluster counts with and without depth
+        filtering against reviewed counts. Report opposite-row false positives, missed
+        target-row clusters, and duplicate counts on held-out rows and capture dates.
+  - [ ] Spot-check near and far targets with a tape or rangefinder, then fit scale with about
+        50 to 150 measured reference frames. Convert off-axis range readings to camera-axis
+        depth. Compare raw and calibrated depth error against field measurements and check
+        repeatability across passes on separate rows and dates. Track exported-model agreement
+        with Python as a separate metric. Ultralytics reports 4% to 46% scale differences
+        across its example camera and dataset setups.
+        [Depth calibration and mask fusion](https://docs.ultralytics.com/tasks/depth/)
+  - [ ] If field checks support the required accuracy, test size normalization across weekly
+        captures and measure the visible extent of clusters and canopy. Use reference
+        measurements before reporting berry dimensions. Where camera poses are available, test
+        whether depth improves cluster association and deduplication across overlapping views
+        and repeat passes.
+
 - [x] Add an explicit CVAT new-pass control for running a later SAM3 model revision on the same
       source and streams. A normal repeat click reopens the completed run. **Run a new pass**
       starts a separate run only after a finished run and only for a changed revision. The
