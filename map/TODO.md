@@ -738,8 +738,9 @@ done.
   beside the published map. Its outputs go below `derivatives/odm-<token>/` of the set, and its
   record registers unlisted. `rerun_batch promote` lists the rerun after a clean quality
   review, or a flagged one that we accept. The published record stays in the catalog, unlisted
-  and marked `superseded_by`. Next: land the change, roll the Dagster image out, and rerun
-  Ca-Cc 2026-05-29 `_007` first. [Rerun a published set](SCALEODM.md#rerun-a-published-set)
+  and marked `superseded_by`, and its STAC item moves to an archive collection. Next: land the
+  change, roll the Dagster image and the map frontend out, and rerun Ca-Cc 2026-05-29 `_007`
+  first. [Rerun a published set](SCALEODM.md#rerun-a-published-set)
 
 - [/] Regenerate the published ODM sets whose camera poses disagree with the DJI tags. The
   recipe (`ihv-odm`, triangulation from gimbal-tag start poses, 2° heading prior) holds the

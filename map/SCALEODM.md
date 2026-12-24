@@ -168,7 +168,13 @@ python -m ingestion.odm.direct.rerun_batch promote \
 
 `promote` lists the rerun record and marks it `supersedes`. The published record and each other
 rerun of the set stay in the catalog, unlisted and marked `superseded_by`. Their COGs stay in
-S3. An unlisted record leaves pgSTAC, and the catalog audit keeps the removed item.
+S3. Their STAC items move to the archive collection `<collection>-superseded`, such as
+`ihv-derived-rasters-superseded`, with `superseded_by` and `superseded_at`. `promote` first
+writes each archive copy and reads it back. Only then does it switch the listings and remove
+the live items, and the catalog audit keeps each removed item. A failed archive copy stops
+`promote` before any listing changes. The map leaves out each item with `superseded_by`, so the
+map frontend with that filter must be live before our first promotion. The orthophoto review
+takes no unlisted map, and no rerun that we have not promoted, as a reference.
 
 ## Map report flow
 

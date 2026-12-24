@@ -82,8 +82,14 @@ class StacCatalog(Protocol):
         """Persist one STAC item."""
         ...
 
+    def archive_item(
+        self, item_id: str, collection_id: str, properties: Mapping[str, Any]
+    ) -> bool:
+        """Copy one STAC item to its archive collection and read it back. False when absent."""
+        ...
+
     def remove_item(self, item_id: str, collection_id: str) -> bool:
-        """Remove one STAC item and audit it as the previous state. False when absent."""
+        """Remove one archived STAC item and audit it as the prior state. False if absent."""
         ...
 
 

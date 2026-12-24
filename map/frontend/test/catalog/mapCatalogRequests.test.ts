@@ -1,4 +1,7 @@
-/** Check that fetchMapCatalogSources follows STAC POST tokens and rejects pagination cycles. */
+/**
+ * Check that fetchMapCatalogSources follows STAC POST tokens, rejects pagination cycles, and
+ * leaves out the archive copies of replaced maps.
+ */
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -55,5 +58,24 @@ describe("fetchMapCatalogSources", () => {
     expect(failed.datasets.status).toBe("rejected");
     expect(failed.boundaries.status).toBe("fulfilled");
     expect(failed.sensors.status).toBe("fulfilled");
+  });
+
+  it("leaves out the archive copies of replaced maps", async () => {
+    vi.stubGlobal("fetch", async (url: string) => ({
+      ok: true,
+      json: async () => ({
+        features:
+          url === "/stac/search"
+            ? [
+                { id: "current-map", properties: { datetime: "2025-12-16T13:33:00Z" } },
+                { id: "replaced-map", properties: { superseded_by: "current-map" } },
+                { id: "no-properties" },
+              ]
+            : [],
+      }),
+    }));
+
+    const result = await fetchMapCatalogSources();
+    expect(featureIds(result.datasets)).toStrictEqual(["current-map", "no-properties"]);
   });
 });

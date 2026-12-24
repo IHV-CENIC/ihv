@@ -310,9 +310,18 @@ def _register(tmp_path: Path) -> tuple[CatalogStore, dict[str, Any]]:
     return store, rerun_plan
 
 
-def _item(tmp_path: Path, dataset_id: str) -> Path:
+ARCHIVE = "ihv-derived-rasters-superseded"
+
+
+def _item(tmp_path: Path, dataset_id: str, collection: str = "ihv-derived-rasters") -> Path:
     """Return the local STAC item path of a derived raster."""
-    return tmp_path / "catalog/catalog/stac/items/ihv-derived-rasters" / f"{dataset_id}.json"
+    return tmp_path / "catalog/catalog/stac/items" / collection / f"{dataset_id}.json"
+
+
+def _audit(tmp_path: Path) -> list[dict[str, Any]]:
+    """Return the rows of the local catalog audit, oldest first."""
+    log = tmp_path / "catalog/logs/catalog_audit.jsonl"
+    return [json.loads(line) for line in log.read_text().splitlines()]
 
 
 def test_registration_adds_a_new_unlisted_record_beside_the_published_one(
@@ -326,6 +335,7 @@ def test_registration_adds_a_new_unlisted_record_beside_the_published_one(
     assert published.data["storage_uri"] == f"s3://ihv-cenic/{SET}/odm_orthophoto.cog.tif"
     assert rerun.stac_listed is False
     assert rerun.data["ihv_storage_prefix"] == f"{SET}/derivatives/odm-{TOKEN}/"
+    assert rerun.data["processing_metadata"]["odm_run"]["rerun_of"] == PUBLISHED_ID
     assert _item(tmp_path, PUBLISHED_ID).exists()
     assert not _item(tmp_path, f"{PUBLISHED_ID}-{TOKEN}").exists()
 
@@ -414,21 +424,64 @@ def test_promote_lists_the_rerun_and_retires_the_published_record(tmp_path: Path
     )
 
     assert result["review"]["accepted_flagged"] is True
+    assert result["archived"] == [PUBLISHED_ID]
     rerun = store.dataset_queries.load(rerun_id)
     published = store.dataset_queries.load(PUBLISHED_ID)
     assert (rerun.stac_listed, rerun.data["supersedes"]) == (True, [PUBLISHED_ID])
     assert (published.stac_listed, published.data["superseded_by"]) == (False, rerun_id)
+    assert published.data["superseded_at"] == "2026-12-24T01:00:00Z"
     assert published.data["storage_uri"] == f"s3://ihv-cenic/{SET}/odm_orthophoto.cog.tif"
     assert _item(tmp_path, rerun_id).exists()
     assert not _item(tmp_path, PUBLISHED_ID).exists()
-    audit = [
-        json.loads(line)
-        for line in (tmp_path / "catalog/logs/catalog_audit.jsonl").read_text().splitlines()
+    archived = json.loads(_item(tmp_path, PUBLISHED_ID, ARCHIVE).read_text())
+    assert archived["collection"] == ARCHIVE
+    assert archived["properties"]["superseded_by"] == rerun_id
+    assert archived["properties"]["superseded_at"] == "2026-12-24T01:00:00Z"
+    collection = tmp_path / f"catalog/catalog/stac/collections/{ARCHIVE}.json"
+    assert json.loads(collection.read_text())["id"] == ARCHIVE
+    old_item = [
+        (row["action"], row["previous_state"])
+        for row in _audit(tmp_path)
+        if row["record_type"] == "stac_item" and row["record_id"] == PUBLISHED_ID
     ]
-    deleted = [row for row in audit if row["action"] == "stac_item_deleted"]
-    assert [row["previous_state"]["id"] for row in deleted] == [PUBLISHED_ID]
+    assert [action for action, _ in old_item[-2:]] == [
+        "stac_item_archived",
+        "stac_item_deleted",
+    ]
+    assert old_item[-1][1]["collection"] == "ihv-derived-rasters"
     audits = sorted((tmp_path / "direct-odm-batch" / "rerun-audits").glob("*promote.json"))
     assert json.loads(audits[0].read_text())["operation"] == "direct_odm_rerun_promoted"
+
+
+def test_a_failed_archive_copy_leaves_every_listing_and_the_old_item(
+    tmp_path: Path, monkeypatch
+) -> None:
+    """Promote stops before it lists the rerun when the old item does not archive."""
+    manifest, store = _completed_rerun(tmp_path)
+    rerun_id = f"{PUBLISHED_ID}-{TOKEN}"
+    old_item = _item(tmp_path, PUBLISHED_ID).read_text()
+
+    def fail(*_args: Any) -> bool:
+        raise RuntimeError("the archive copy does not read back")
+
+    monkeypatch.setattr(type(store.stac), "archive_item", fail)
+    with pytest.raises(RuntimeError, match="does not read back"):
+        _promote(tmp_path, manifest, store)
+
+    published = store.dataset_queries.load(PUBLISHED_ID)
+    assert (published.stac_listed, "superseded_by" in published.data) == (True, False)
+    assert store.dataset_queries.load(rerun_id).stac_listed is False
+    assert _item(tmp_path, PUBLISHED_ID).read_text() == old_item
+    assert not _item(tmp_path, rerun_id).exists()
+    assert not list((tmp_path / "direct-odm-batch" / "rerun-audits").glob("*promote.json"))
+
+
+def test_a_live_item_with_no_archive_copy_is_not_removed(tmp_path: Path) -> None:
+    """Unlisting without an archive copy keeps the live item."""
+    _, store = _completed_rerun(tmp_path)
+    with pytest.raises(RuntimeError, match="archive the STAC item before its removal"):
+        store.stac.remove_item(PUBLISHED_ID, "ihv-derived-rasters")
+    assert _item(tmp_path, PUBLISHED_ID).exists()
 
 
 def test_the_command_line_reports_a_run_that_started_during_add(

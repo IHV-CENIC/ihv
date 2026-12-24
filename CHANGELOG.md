@@ -2,6 +2,15 @@
 
 ## 2026-12-24
 
+- `rerun_batch promote` no longer deletes the STAC item of a replaced map. It copies the item
+  to the archive collection `<collection>-superseded`, such as
+  `ihv-derived-rasters-superseded`, with `superseded_by` and `superseded_at` in its properties.
+  It creates that collection from the live one when it is missing. Each copy must read back
+  before any listing changes, and the backend removes a live item only when its archive copy
+  exists. A failed copy leaves every listing and the old item as they were. The map leaves out
+  each STAC feature with `superseded_by`. The orthophoto review takes no unlisted map, and no
+  rerun that we have not promoted, as a reference.
+  [Rerun a published set](map/SCALEODM.md#rerun-a-published-set)
 - The Dagster instance, webserver, and daemon run `ihv-map-dagster@sha256:5edfe0f1…` of
   `8d6486b3c` since 00:03 PT. Each direct-ODM processor leaves the home shots out of ODM,
   multispectral memory follows the processed file count, and each new COG gets an orthophoto

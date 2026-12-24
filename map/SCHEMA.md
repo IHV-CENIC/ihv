@@ -96,7 +96,9 @@ Recommended fields:
   the dataset. Any other value fails validation.
 - `supersedes`: Dataset IDs of the earlier records of a set that a promoted rerun replaced.
 - `superseded_by`: Dataset ID of the promoted rerun that replaced this record. The record stays
-  in the catalog, unlisted, and its assets stay in S3.
+  in the catalog, unlisted, and its assets stay in S3. Its STAC item moves to the archive
+  collection `<collection>-superseded` with the same field in its properties.
+- `superseded_at`: UTC time of the promotion that replaced this record.
 - `block_id`: Normalized vineyard block label when assigned.
 - `route_id`: Route or capture path ID when the dataset spans a path.
 - `device_id`: Camera, drone, or sensor device identifier.

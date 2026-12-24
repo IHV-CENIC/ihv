@@ -35,6 +35,7 @@ ingestion/catalog/live/schema.py
 ingestion/catalog/live/spatial.py
 ingestion/catalog/live/sql_params.py
 ingestion/catalog/live/stac.py
+ingestion/catalog/stac/archive.py
 ingestion/contracts/contract_validation.py
 ingestion/contracts/related_record_contracts.py
 ingestion/contracts/validation.py

@@ -30,7 +30,18 @@ async function fetchMapSource(
   return response.json() as Promise<MapSourcePayload>;
 }
 
-/** Read every STAC page through the public proxy, including catalogs larger than 100 items. */
+/** Return whether a STAC feature is the archive copy of a map that a promoted rerun replaced. */
+function isSuperseded(feature: unknown): boolean {
+  const properties = (feature as { properties?: unknown } | null)?.properties;
+  return (
+    typeof properties === "object" && properties !== null && "superseded_by" in properties
+  );
+}
+
+/**
+ * Read every STAC page through the public proxy, including catalogs larger than 100 items.
+ * The archive copies of replaced maps share the search, so they are left out.
+ */
 async function fetchCatalog(): Promise<MapSourcePayload> {
   const features: unknown[] = [];
   const tokens = new Set<string>();
@@ -43,7 +54,7 @@ async function fetchCatalog(): Promise<MapSourcePayload> {
     });
     if (!Array.isArray(page.features))
       throw new Error("STAC search returned invalid features");
-    features.push(...page.features);
+    features.push(...page.features.filter((feature) => !isSuperseded(feature)));
     const next = page.links?.find(({ rel }) => rel === "next");
     token = next?.body?.token;
     if (next && (!token || tokens.has(token))) {

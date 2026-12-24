@@ -278,8 +278,10 @@ published set again beside its map. `add` copies a completed entry into a new en
 below `derivatives/odm-<token>/` of the published set, from `odm_run_prefix` in
 `storage/media_storage_paths.py`. The product registers with `stac_listed: false`. After our
 review, `promote` lists the rerun and leaves each earlier record of the set unlisted, kept, and
-marked `superseded_by`. `set_dataset_listing` in `workflows/pipeline.py` makes each change and
-removes an unlisted item from STAC. See
+marked `superseded_by`. Each earlier STAC item first gets an archive copy in
+`<collection>-superseded` from `archive_item`, with the helpers of `catalog/stac/archive.py`.
+`set_dataset_listing` in `workflows/pipeline.py` then makes each change, and the backend
+removes an unlisted live item only when its archive copy exists. See
 [Rerun a published set](../map/SCALEODM.md#rerun-a-published-set).
 
 ## Sensor schema deployment

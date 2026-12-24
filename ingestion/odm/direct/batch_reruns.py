@@ -5,7 +5,8 @@ entry. Its Jobs take new names from the rerun dataset ID, its outputs go below
 ``derivatives/odm-<token>`` of the published set, and its product registers unlisted, so the
 published map stays as it is. ``promote`` swaps the public record after our review: the rerun
 product becomes listed, and each earlier record of the set stays in the catalog, unlisted and
-marked ``superseded_by``. Neither action deletes an object or sends an S3 delete.
+marked ``superseded_by``. Its STAC item first gets a checked copy in the archive collection
+``<collection>-superseded``. Neither action deletes an object or sends an S3 delete.
 
 The tick and the retry owner also write the manifest, and nothing locks it. So ``add`` checks
 that no ``map_direct_odm_batch_job`` run is active before and after its atomic write.
@@ -26,6 +27,7 @@ from common.io.json_helpers import (
 )
 from common.s3.uri import parse_s3_uri
 from common.values.time_helpers import utc_now_iso as _utc_now_iso
+from ingestion.catalog.stac.collection_definitions import stac_collection_id
 from ingestion.odm.direct import retry_policy
 from ingestion.odm.direct.batch_approval import approval_entry_for_set
 from ingestion.odm.direct.entry_outputs import entry_output_prefix, entry_run_token
@@ -184,9 +186,13 @@ def promote_rerun(
 ) -> dict[str, Any]:
     """List a reviewed rerun product and retire the earlier records of its set.
 
-    The command reads the manifest and changes only the catalog. The rerun product becomes
-    listed with ``supersedes``. Each earlier record of the set that is still listed, or not yet
-    marked, becomes unlisted with ``superseded_by``. Its STAC item goes. The audit keeps it.
+    The command reads the manifest and changes only the catalog. First the STAC item of each
+    earlier record of the set that is still listed, or not yet marked, gets an archive copy in
+    ``<collection>-superseded`` with ``superseded_by`` and ``superseded_at``, and each copy
+    must read back. Only then does the rerun product become listed with ``supersedes``, and
+    each earlier record become unlisted with the same two fields. Its live STAC item then
+    goes, and the catalog audit keeps it. A failed archive copy stops the command before any
+    listing changes.
 
     Args:
         approval_manifest_path: Durable direct-ODM approval manifest.
@@ -207,6 +213,7 @@ def promote_rerun(
         ValueError: If the entry is not a completed rerun, its COG does not answer, its review
             is missing, failed, or flagged without ``accept_flagged``, or its catalog records
             do not match.
+        RuntimeError: If an archive copy does not read back. No listing has changed then.
     """
 
     reason = reason.strip()
@@ -257,22 +264,28 @@ def promote_rerun(
     for other_id in family:
         other = _catalog_record(store, other_id)
         if other is not None and (other.stac_listed or "superseded_by" not in other.data):
-            retired.append(other_id)
+            retired.append(other)
     at = promoted_at or _utc_now_iso(timespec="seconds")
     result = {
         "dataset_id": rerun_id,
         "dry_run": dry_run,
-        "retired": retired,
+        "retired": [other.dataset_id for other in retired],
         "review": {
             "accepted_flagged": status == "flagged",
             "flags": list(review.get("flags") or []),
             "status": status,
             "uri": review_uri,
         },
-        "supersedes": sorted({published_id, *retired}),
+        "supersedes": sorted({published_id, *(other.dataset_id for other in retired)}),
     }
     if dry_run:
         return result
+    superseded = {"superseded_by": rerun_id, "superseded_at": at}
+    result["archived"] = [
+        other.dataset_id
+        for other in retired
+        if store.stac.archive_item(other.dataset_id, stac_collection_id(other), superseded)
+    ]
     set_dataset_listing(
         store,
         rerun_id,
@@ -280,12 +293,12 @@ def promote_rerun(
         changes={"supersedes": result["supersedes"]},
         event="dataset_promoted",
     )
-    for other_id in retired:
+    for other in retired:
         set_dataset_listing(
             store,
-            other_id,
+            other.dataset_id,
             listed=False,
-            changes={"superseded_by": rerun_id},
+            changes=superseded,
             event="dataset_superseded",
         )
     _write_json_object_atomically(

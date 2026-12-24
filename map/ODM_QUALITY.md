@@ -411,10 +411,11 @@ After a COG Job succeeds, the batch submits an orthophoto review Job
 to the COG. It counts enclosed holes inside each live vineyard block and reports holes outside
 the blocks apart. For each block it looks up a reference map in the catalog. That is the newest
 published orthophoto of the same modality, from another capture date, that covers half the
-block or more. A map on hold, or a map that its own review flagged, is passed over. The review
-co-registers the block with that map, measures shift, turn, and misfit, and records which map
-it used, or `no_reference`. It flags a hole over 10 m² in a block, a turn over 1°, or a misfit
-over 1 m. A shift alone never flags. The row direction per block is a diagnostic field only.
+block or more. A map on hold, or a map that its own review flagged, is passed over. So is an
+unlisted map, and a rerun that we have not promoted. The review co-registers the block with
+that map, measures shift, turn, and misfit, and records which map it used, or `no_reference`.
+It flags a hole over 10 m² in a block, a turn over 1°, or a misfit over 1 m. A shift alone
+never flags. The row direction per block is a diagnostic field only.
 
 Publication never waits for the review. If NRP refuses the Job, the entry records
 `quality_review: not_submitted` and the reason.

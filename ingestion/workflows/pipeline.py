@@ -347,8 +347,9 @@ def set_dataset_listing(
 ) -> DatasetRecord:
     """List or unlist one dataset in public STAC. The record always stays.
 
-    A listed record gets its STAC item written. An unlisted record loses its item, and the
-    audit keeps the item as its previous state.
+    A listed record gets its STAC item written. An unlisted record loses its live item, which
+    needs an archive copy from ``store.stac.archive_item`` first. The audit keeps the item as
+    its previous state.
 
     Args:
         store: Catalog store that holds the record.
@@ -359,6 +360,10 @@ def set_dataset_listing(
 
     Returns:
         The validated record as saved.
+
+    Raises:
+        RuntimeError: If an unlisted record has a live STAC item and no archive copy. The
+            record is saved unlisted then, and the live item stays.
     """
 
     previous = store.dataset_queries.load(dataset_id)

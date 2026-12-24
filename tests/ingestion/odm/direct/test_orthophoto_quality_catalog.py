@@ -99,6 +99,27 @@ def test_reference_candidates_keep_other_dates_of_the_same_modality_per_block() 
     assert sql.endswith("order by b.boundary_name, d.capture_start desc, d.dataset_id")
 
 
+def test_reference_candidates_leave_out_unlisted_maps_and_reruns_not_promoted() -> None:
+    """A rerun is no reference until we promote it, and neither is a map that it replaced.
+
+    The review list of the backfill keeps those maps, so a rerun still gets its own review.
+    """
+
+    cursor = _Cursor([])
+    catalog.reference_candidates(cursor, "gis", blocks=["Cd"], reviewed=REVIEWED)
+
+    [(sql, _params)] = cursor.executed
+    assert "and coalesce(d.record ->> 'stac_listed', 'true') <> 'false'" in sql
+    assert (
+        "and ( d.record #> '{processing_metadata,odm_run,rerun_of}' is null"
+        " or d.record -> 'supersedes' is not null )"
+    ) in sql
+    listed = _Cursor([])
+    catalog.published_orthophotos(listed, "gis")
+    assert "stac_listed" not in listed.executed[0][0]
+    assert "rerun_of" not in listed.executed[0][0]
+
+
 def test_the_newest_map_that_its_review_did_not_flag_is_the_reference() -> None:
     """A flagged map is passed over. A map with no review, or a failed one, counts as clean."""
 

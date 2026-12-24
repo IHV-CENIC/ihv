@@ -6,9 +6,10 @@ A published orthophoto is a ``derived_raster`` COG of the live PostGIS catalog w
 
 The reference of a block is the newest published orthophoto of the same modality that covers
 at least half of the block, from another capture date than the reviewed map. A candidate whose
-own review flagged it is skipped. A map with no review counts as unflagged, as do the maps of
-before the review. Capture dates are the UTC dates of ``capture_start``. Each review result
-sits beside its COG, at ``quality_review_location``.
+own review flagged it is skipped. So is an unlisted map, such as a map that a promoted rerun
+replaced, and a rerun that we have not promoted. A map with no review counts as unflagged, as
+do the maps of before the review. Capture dates are the UTC dates of ``capture_start``. Each
+review result sits beside its COG, at ``quality_review_location``.
 """
 
 from __future__ import annotations
@@ -34,6 +35,15 @@ _PUBLISHED = """
     and d.storage_uri like 's3://%%.tif'
     and d.record ->> 'media_type' like '%%cloud-optimized%%'
     and coalesce(d.record ->> 'public_asset_uri', '') like 'http%%'
+"""
+# A rerun registers with stac_listed false and processing_metadata.odm_run.rerun_of until we
+# promote it, and promotion gives it supersedes. Promotion unlists each map that it replaced.
+_REFERENCE_LISTED = """
+    coalesce(d.record ->> 'stac_listed', 'true') <> 'false'
+    and (
+        d.record #> '{processing_metadata,odm_run,rerun_of}' is null
+        or d.record -> 'supersedes' is not null
+    )
 """
 _MAP_COLUMNS = """
     d.dataset_id, d.storage_uri, to_char(d.capture_start at time zone 'UTC', 'YYYY-MM-DD'),
@@ -101,6 +111,7 @@ def reference_candidates(
         where b.boundary_type = %(block_type)s
           and b.boundary_name = any(%(blocks)s)
           and {_PUBLISHED}
+          and {_REFERENCE_LISTED}
           and d.modality = %(modality)s
           and d.dataset_id <> %(dataset_id)s
           and to_char(d.capture_start at time zone 'UTC', 'YYYY-MM-DD') <> %(capture_date)s

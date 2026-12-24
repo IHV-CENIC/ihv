@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
 from ingestion.catalog.dataset_contracts import validate_dataset_record
 from ingestion.catalog.live.catalog import LiveCatalogStore
 from ingestion.workflows.pipeline import load_metadata
@@ -220,11 +222,12 @@ def test_live_catalog_save_stac_item_uses_pgstac_upsert_and_audit() -> None:
     assert _has_audit_action(connection, "stac_item_saved")
 
 
-def test_live_catalog_removes_a_stac_item_and_audits_its_previous_state() -> None:
+def test_live_catalog_removes_an_archived_stac_item_and_audits_its_previous_state() -> None:
     """An unlisted dataset loses its pgSTAC item, and the audit row keeps the item."""
 
     item = {"id": "derived-old", "collection": "ihv-derived-rasters"}
-    connection = RecordingConnection(fetchone_results=[(item,)])
+    archived = {"id": "derived-old", "collection": "ihv-derived-rasters-superseded"}
+    connection = RecordingConnection(fetchone_results=[(item,), (archived,)])
 
     removed = LiveCatalogStore(connection).stac.remove_item(
         "derived-old", "ihv-derived-rasters"
@@ -235,6 +238,7 @@ def test_live_catalog_removes_a_stac_item_and_audits_its_previous_state() -> Non
     assert queries.index("set local search_path to pgstac, public") < queries.index(
         "select pgstac.delete_item"
     )
+    assert connection.executed[2][1] == ("derived-old", "ihv-derived-rasters-superseded")
     assert _has_audit_action(connection, "stac_item_deleted")
     audit = next(p for _q, p in connection.executed if isinstance(p, tuple) and len(p) > 2)
     assert '"id": "derived-old"' in str(audit[4])
@@ -242,6 +246,81 @@ def test_live_catalog_removes_a_stac_item_and_audits_its_previous_state() -> Non
     absent = RecordingConnection()
     assert LiveCatalogStore(absent).stac.remove_item("missing", "ihv-derived-rasters") is False
     assert "select pgstac.delete_item" not in _queries(absent)
+
+
+def test_live_catalog_keeps_an_item_that_has_no_archive_copy() -> None:
+    """The delete waits for an archive copy, so a missing copy rolls the removal back."""
+
+    item = {"id": "derived-old", "collection": "ihv-derived-rasters"}
+    connection = RecordingConnection(fetchone_results=[(item,), None])
+
+    with pytest.raises(RuntimeError, match="archive the STAC item before its removal"):
+        LiveCatalogStore(connection).stac.remove_item("derived-old", "ihv-derived-rasters")
+
+    assert "select pgstac.delete_item" not in _queries(connection)
+    assert not _has_audit_action(connection, "stac_item_deleted")
+
+
+def _archive_run(readback: dict[str, object]) -> RecordingConnection:
+    """Archive one item into a new archive collection, with the given read-back copy."""
+
+    item = {
+        "id": "derived-old",
+        "collection": "ihv-derived-rasters",
+        "properties": {"datetime": "2025-12-16T13:33:00Z"},
+        "assets": {"orthophoto": {"href": "https://example/old.tif"}},
+    }
+    source = {
+        "id": "ihv-derived-rasters",
+        "type": "Collection",
+        "title": "IHV Derived Rasters",
+    }
+    return RecordingConnection(fetchone_results=[(item,), None, (source,), None, (readback,)])
+
+
+ARCHIVE_PROPERTIES = {"superseded_by": "derived-new", "superseded_at": "2026-12-24T01:00:00Z"}
+
+
+def test_live_catalog_archives_an_item_and_reads_the_copy_back_after_the_commit() -> None:
+    """The copy goes to a new archive collection with the live fields, then reads back."""
+
+    readback = {
+        "id": "derived-old",
+        "collection": "ihv-derived-rasters-superseded",
+        "properties": {"datetime": "2025-12-16T13:33:00+00:00", **ARCHIVE_PROPERTIES},
+        "assets": {"orthophoto": {"href": "https://example/old.tif"}},
+    }
+    connection = _archive_run(readback)
+
+    archived = LiveCatalogStore(connection).stac.archive_item(
+        "derived-old", "ihv-derived-rasters", ARCHIVE_PROPERTIES
+    )
+
+    assert archived is True
+    statements = [query.split("(")[0] for query, _params in connection.executed]
+    upsert = statements.index("select pgstac.upsert_item")
+    assert statements.index("select pgstac.create_collection") < upsert
+    assert statements[-1] == "select pgstac.get_item" and len(statements) - 1 > upsert
+    assert "select pgstac.delete_item" not in _queries(connection)
+    collection = connection.executed[3][1][0].adapted
+    assert (collection["id"], collection["links"]) == ("ihv-derived-rasters-superseded", [])
+    assert collection["title"] == "IHV Derived Rasters (superseded)"
+    assert _has_audit_action(connection, "stac_item_archived")
+    assert connection.transaction_exits == 2
+    connection.assert_drained()
+
+
+def test_live_catalog_archive_fails_when_the_copy_reads_back_changed() -> None:
+    """A copy without its archive properties fails the archive step."""
+
+    readback = {"id": "derived-old", "collection": "ihv-derived-rasters-superseded"}
+    connection = _archive_run(readback)
+
+    with pytest.raises(RuntimeError, match="reads back changed"):
+        LiveCatalogStore(connection).stac.archive_item(
+            "derived-old", "ihv-derived-rasters", ARCHIVE_PROPERTIES
+        )
+    assert "select pgstac.delete_item" not in _queries(connection)
 
 
 def test_live_catalog_stac_component_creates_and_updates_collections() -> None:
