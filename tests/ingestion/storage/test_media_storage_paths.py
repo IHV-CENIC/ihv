@@ -8,6 +8,7 @@ from ingestion.storage.media_storage_paths import (
     canonical_set_path,
     odm_checkpoint_key,
     odm_output_key,
+    odm_run_prefix,
     published_cog_key,
     published_prefix_of_cog,
     published_set_prefix,
@@ -63,6 +64,24 @@ def test_odm_layout_stays_inside_the_published_set():
     )
     assert published_cog_key(published + "/") == f"{root}/odm_orthophoto.cog.tif"
     assert published_prefix_of_cog(published_cog_key(published)) == root
+
+
+def test_a_rerun_folder_has_the_layout_of_its_published_set():
+    """A rerun keeps its project, checkpoints, and COG apart from the published outputs."""
+    root = "IHV/PUBLISHED/BLOCKS/H4/2026-07-01/m3m/set"
+    run = odm_run_prefix(root + "/", "recipe-1223")
+    assert run == f"{root}/derivatives/odm-recipe-1223"
+    assert odm_output_key(run) == f"{run}/derivatives/odm"
+    assert odm_checkpoint_key(run, "job") == f"{run}/derivatives/odm-checkpoints/job"
+    assert published_cog_key(run) == f"{run}/odm_orthophoto.cog.tif"
+    assert published_prefix_of_cog(published_cog_key(run)) == run
+
+
+@pytest.mark.parametrize("token", ["", "Upper", "a/b", "-lead", "checkpoints", "x" * 41])
+def test_a_rerun_token_must_be_a_safe_folder_name(token):
+    """A token cannot escape the derivatives folder or reuse the checkpoint folder."""
+    with pytest.raises(ValueError, match="short lowercase slug"):
+        odm_run_prefix("IHV/PUBLISHED/set", token)
 
 
 def test_odm_layout_accepts_an_s3_uri_prefix():

@@ -43,7 +43,8 @@ from ingestion.odm.direct.batch_profiles import (
     direct_odm_resource_profile,
 )
 from ingestion.odm.direct.source_selection import selected_source_inventory
-from ingestion.storage.media_storage_paths import odm_output_key, published_set_prefix
+from ingestion.odm.direct.entry_outputs import entry_output_prefix
+from ingestion.storage.media_storage_paths import odm_output_key
 
 from ingestion.odm.direct import download_cache as _download_cache
 
@@ -196,7 +197,7 @@ def build_direct_odm_transfer_job(
             )
     else:
         container = _workspace_upload_container(
-            published_set_prefix(str(entry["set_prefix"]).strip("/")),
+            entry_output_prefix(entry),
             f"/workspace/{job_id}",
         )
     job = build_rclone_transfer_job(

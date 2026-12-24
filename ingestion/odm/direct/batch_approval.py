@@ -122,6 +122,42 @@ def build_direct_odm_batch_approval_manifest(
     }
 
 
+def approval_entry_for_set(report: Mapping[str, Any], dataset_id: str) -> dict[str, Any]:
+    """Return the entry fields of one ready single-source M3M set, as a new approval has them.
+
+    A rerun of a published set with no manifest entry starts from these fields.
+
+    Args:
+        report: Sorted-media metadata report.
+        dataset_id: Source dataset ID of the set.
+
+    Returns:
+        The set summary and its workspace mode, with no approval or execution.
+
+    Raises:
+        ValueError: If the report has no single ready still-image M3M set with this ID, or the
+            set is a joint set, which needs its reviewed native-header evidence.
+    """
+
+    matches = [
+        item for item in _validated_sets(report) if _source_dataset_id(item) == dataset_id
+    ]
+    if len(matches) != 1:
+        raise ValueError(f"the metadata report needs exactly one set: {dataset_id}")
+    set_record = matches[0]
+    if _m3m_classification(set_record) not in _SUPPORTED_ASSET_CLASSES:
+        raise ValueError(f"the set is not a still-image M3M set: {dataset_id}")
+    if _stripped_text(set_record.get("status")) != "ready":
+        raise ValueError(f"the set is not ready: {dataset_id}")
+    reason = _joint_native_header_review_reason(set_record, evidence_loader=None)
+    if reason:
+        raise ValueError(f"the set needs its manifest entry ({reason}): {dataset_id}")
+    return {
+        **_set_summary(set_record),
+        "workspace_mode": set_record.get("workspace_mode", "node_local"),
+    }
+
+
 def _validated_sets(report: Mapping[str, Any]) -> list[Mapping[str, Any]]:
     """Read the validated set records, treating a malformed report as none."""
 
@@ -376,4 +412,4 @@ def _ensure_unique_dataset_ids(candidates: Sequence[Mapping[str, Any]]) -> None:
         raise ValueError(f"direct ODM batch has duplicate dataset IDs: {joined}")
 
 
-__all__ = ["build_direct_odm_batch_approval_manifest"]
+__all__ = ["approval_entry_for_set", "build_direct_odm_batch_approval_manifest"]

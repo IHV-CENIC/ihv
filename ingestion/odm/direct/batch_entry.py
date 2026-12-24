@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from ingestion.odm.direct import batch_transitions as _transitions
+from ingestion.odm.direct.entry_outputs import apply_entry_outputs as _apply_entry_outputs
 from ingestion.odm.sorted.planning import (
     build_sorted_odm_pipeline_report as _build_plan,
 )
@@ -71,6 +72,7 @@ def advance_direct_odm_batch_entry(
         execution["state"] = "failed"
         execution["reason"] = "batch_entry_not_plannable"
         return {"dataset_id": dataset_id, "state": "failed"}
+    plan = _apply_entry_outputs(plan, entry)
     plan_path = context.report_directory / "direct-odm-batch" / f"{dataset_id}-plan.json"
     _write_json_object_atomically(plan_path, plan)
     execution.setdefault("report_paths", {})["plan"] = str(plan_path)

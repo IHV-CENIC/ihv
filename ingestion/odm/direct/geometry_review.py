@@ -17,11 +17,8 @@ from botocore.exceptions import BotoCoreError, ClientError
 
 from common.io.json_helpers import write_json_object_atomically
 from common.s3.client import is_missing_object_error
-from ingestion.storage.media_storage_paths import (
-    ODM_STATS_PATH,
-    odm_output_key,
-    published_set_prefix,
-)
+from ingestion.odm.direct.entry_outputs import entry_output_prefix
+from ingestion.storage.media_storage_paths import ODM_STATS_PATH, odm_output_key
 from ingestion.storage.s3_clients import DEFAULT_PROFILE, s3_client
 
 _BUCKET = "ihv-cenic"
@@ -39,8 +36,7 @@ def review_odm_geometry(entry: Mapping[str, Any]) -> dict[str, Any]:
     so a later controller tick can retry without rerunning ODM.
     """
 
-    prefix = published_set_prefix(str(entry["set_prefix"]).strip("/"))
-    key = odm_output_key(prefix, ODM_STATS_PATH)
+    key = odm_output_key(entry_output_prefix(entry), ODM_STATS_PATH)
     source_uri = f"s3://{_BUCKET}/{key}"
     result: dict[str, Any] = {
         "source_uri": source_uri,

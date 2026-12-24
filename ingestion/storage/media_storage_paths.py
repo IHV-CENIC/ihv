@@ -4,9 +4,14 @@ A sorted raw set under ``IHV/SORTED`` has one published set prefix under ``IHV/P
 This module also owns the ODM layout inside that published set. The full ODM project goes
 below ``derivatives/odm``. A failed processor's project goes below
 ``derivatives/odm-checkpoints/<job>``. The published COG sits in the set prefix itself.
+
+A rerun of a published set goes below ``derivatives/odm-<token>``. That folder has the layout
+of a published set: its own COG, ``derivatives/odm``, and ``derivatives/odm-checkpoints``.
 """
 
 from __future__ import annotations
+
+import re
 
 from ingestion.spatial.spatial_boundary_labels import (
     block_directory_name,
@@ -16,6 +21,7 @@ from ingestion.spatial.spatial_boundary_labels import (
 PUBLISHED_COG_NAME = "odm_orthophoto.cog.tif"
 ODM_STATS_PATH = "odm_report/stats.json"
 ODM_ORTHOPHOTO_PATH = "odm_orthophoto/odm_orthophoto.tif"
+_RUN_TOKEN = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?")
 
 
 def canonical_set_path(value: str) -> str:
@@ -88,6 +94,42 @@ def odm_checkpoint_key(published_prefix: str, job_name: str) -> str:
         The checkpoint folder for that Job, with no trailing slash.
     """
     return f"{published_prefix.rstrip('/')}/derivatives/odm-checkpoints/{job_name}"
+
+
+def odm_run_folder(run_token: str) -> str:
+    """Return the folder name of one rerun below ``derivatives``.
+
+    Args:
+        run_token: Lowercase letters, digits, and inner hyphens, at most 40 characters.
+
+    Returns:
+        ``odm-<token>``.
+
+    Raises:
+        ValueError: If the token is not a safe folder name, or names the checkpoint folder.
+    """
+    if not _RUN_TOKEN.fullmatch(run_token) or run_token.startswith("checkpoints"):
+        raise ValueError(f"ODM run token must be a short lowercase slug: {run_token!r}")
+    return f"odm-{run_token}"
+
+
+def odm_run_prefix(published_prefix: str, run_token: str) -> str:
+    """Place the outputs of one rerun beside the published outputs of its set.
+
+    The result takes the place of the published set prefix in the other helpers. So the rerun
+    COG is ``<set>/derivatives/odm-<token>/odm_orthophoto.cog.tif``.
+
+    Args:
+        published_prefix: Published set prefix from :func:`published_set_prefix`.
+        run_token: Token accepted by :func:`odm_run_folder`.
+
+    Returns:
+        The rerun folder, with no trailing slash.
+
+    Raises:
+        ValueError: If the token is not a safe folder name.
+    """
+    return f"{published_prefix.rstrip('/')}/derivatives/{odm_run_folder(run_token)}"
 
 
 def published_cog_key(published_prefix: str) -> str:

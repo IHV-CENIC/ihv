@@ -19,9 +19,9 @@ from ingestion.storage.media_storage_paths import (
     ODM_STATS_PATH,
     odm_checkpoint_key,
     odm_output_key,
-    published_set_prefix,
 )
 from ingestion.odm.image import panel_factors
+from ingestion.odm.direct.entry_outputs import entry_output_prefix
 from ingestion.odm.direct.batch_process_job import build_direct_odm_job
 from ingestion.odm.direct.batch_job_support import (
     DIRECT_ODM_SCRATCH_CLAIM,
@@ -221,7 +221,7 @@ def build_local_odm_job(
     if ".." in prefix.split("/"):
         raise ValueError("local ODM publication prefix contains traversal")
     upload["args"][0] = _local_upload_script(
-        _upload_script(workdir, prefix, name), diagnostics_dir
+        _upload_script(workdir, entry_output_prefix(entry), name), diagnostics_dir
     )
     upload["volumeMounts"].append({"name": "diagnostics", "mountPath": "/odm-diagnostics"})
     for container in (download, process, upload):
@@ -341,14 +341,13 @@ def _local_upload_script(command: str, diagnostics_dir: str) -> str:
     )
 
 
-def _upload_script(workdir: str, prefix: str, job_name: str) -> str:
-    """Verify canonical outputs or preserve a failed processor's checkpoint."""
+def _upload_script(workdir: str, output_prefix: str, job_name: str) -> str:
+    """Verify outputs below an entry's output prefix or keep a failed processor checkpoint."""
 
-    prefix = published_set_prefix(prefix)
     return _upload_result_script(
         workdir,
-        f"s3:ihv-cenic/{odm_output_key(prefix)}/",
-        f"s3:ihv-cenic/{odm_checkpoint_key(prefix, job_name)}/",
+        f"s3:ihv-cenic/{odm_output_key(output_prefix)}/",
+        f"s3:ihv-cenic/{odm_checkpoint_key(output_prefix, job_name)}/",
     )
 
 

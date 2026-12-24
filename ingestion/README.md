@@ -270,6 +270,18 @@ to each action: a failed entry, a retry token and reason, and a token that no pr
 used. Its `operator_audit_path` gives each action audit one name rule under
 `direct-odm-batch/<kind>/`.
 
+## Rerun a published direct-ODM set
+
+`odm/direct/batch_reruns.py` and its command `python -m ingestion.odm.direct.rerun_batch` run a
+published set again beside its map. `add` copies a completed entry into a new entry
+`<id>-<token>` with a fresh approval. `odm/direct/entry_outputs.py` then sends its outputs
+below `derivatives/odm-<token>/` of the published set, from `odm_run_prefix` in
+`storage/media_storage_paths.py`. The product registers with `stac_listed: false`. After our
+review, `promote` lists the rerun and leaves each earlier record of the set unlisted, kept, and
+marked `superseded_by`. `set_dataset_listing` in `workflows/pipeline.py` makes each change and
+removes an unlisted item from STAC. See
+[Rerun a published set](../map/SCALEODM.md#rerun-a-published-set).
+
 ## Sensor schema deployment
 
 The sensor API and Influx backfill check existing columns without schema changes. Their checks

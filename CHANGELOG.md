@@ -10,6 +10,14 @@
 
 ## 2026-12-23
 
+- `python -m ingestion.odm.direct.rerun_batch add` queues a rerun of a published direct-ODM set
+  beside its map. The rerun entry `<id>-<token>` has a fresh approval and new Job names. Its
+  COG, ODM project, and checkpoints go below `derivatives/odm-<token>/` of the published set,
+  and its record registers unlisted. `promote` lists the rerun after a clean quality review, or
+  a flagged one with `--accept-flagged`. The published record stays in the catalog, unlisted
+  and marked `superseded_by`, and its COG stays in S3. A set whose entry failed but whose COG
+  is published gets its rerun entry from the sorted-media plan.
+  [Rerun a published set](map/SCALEODM.md#rerun-a-published-set)
 - Multispectral maps get absolute reflectance from our Sentera panel (version 2, marker 63).
   After the home-shot step, each multispectral direct-ODM processor on the metadata preflight
   path runs `/opt/ihv-odm/panel_factors.py`. It measures the panel in the held home shots and

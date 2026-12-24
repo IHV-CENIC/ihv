@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+"""Add a rerun of a published direct-ODM set, or promote a reviewed rerun.
+
+Run both commands where the manifest claim and the catalog settings are, such as a copy of the
+Dagster run Pod. ``add`` refuses while a ``map_direct_odm_batch_job`` run is active.
+
+Example:
+    python -m ingestion.odm.direct.rerun_batch add \
+      --manifest /var/lib/map-ingestion/reports/direct-odm-batch-approval.json \
+      --report-root /var/lib/map-ingestion/reports \
+      --dataset-id drone-multispectral-20260529-dji-202605291431-007 \
+      --run-token recipe-1223 --approved-by "Joseph Ording" \
+      --reason "rerun with the current recipe"
+
+    python -m ingestion.odm.direct.rerun_batch promote \
+      --manifest /var/lib/map-ingestion/reports/direct-odm-batch-approval.json \
+      --report-root /var/lib/map-ingestion/reports \
+      --dataset-id drone-multispectral-20260529-dji-202605291431-007-recipe-1223 \
+      --reason "the rerun review is clean" --dry-run
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+from collections.abc import Sequence
+from typing import Any
+
+from ingestion.catalog.catalog_backends import catalog_store_from_settings
+from ingestion.odm.direct.batch_reruns import (
+    DAGSTER_GRAPHQL_URL,
+    add_rerun_entry,
+    dagster_active_batch_runs,
+    promote_rerun,
+)
+from ingestion.odm.direct.pose_recipe import POSE_RECIPE_MODES
+
+ACTIVE_RUN_EXIT = 3
+
+
+def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
+    """Parse one ``add`` or ``promote`` request.
+
+    Args:
+        argv: Optional command-line arguments. Defaults to process arguments.
+
+    Returns:
+        Parsed command and its options.
+    """
+
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    commands = parser.add_subparsers(dest="command", required=True)
+    add = commands.add_parser("add", help="Add a rerun entry of a published set.")
+    promote = commands.add_parser("promote", help="List a reviewed rerun and retire the old.")
+    for command in (add, promote):
+        command.add_argument("--manifest", required=True, help="Direct-ODM approval manifest.")
+        command.add_argument("--report-root", required=True, help="Root for operator audits.")
+        command.add_argument("--reason", required=True, help="Why we take this action.")
+    add.add_argument("--dataset-id", required=True, help="Source dataset ID of the set.")
+    add.add_argument("--run-token", required=True, help="Token of the rerun folder and ID.")
+    add.add_argument("--approved-by", required=True, help="Who approves the rerun.")
+    add.add_argument("--pose-recipe", choices=POSE_RECIPE_MODES, help="Pose recipe mode.")
+    add.add_argument("--keep-workspace", action="store_true", help="Keep the ODM workspace.")
+    add.add_argument("--odm-stage-memory-gib", type=int, help="Memory of the ODM stage.")
+    add.add_argument(
+        "--metadata-report",
+        help="Sorted-media metadata report, for a published set with no completed entry.",
+    )
+    add.add_argument(
+        "--dagster-url", default=DAGSTER_GRAPHQL_URL, help="Dagster GraphQL endpoint."
+    )
+    promote.add_argument("--dataset-id", required=True, help="ID of the rerun entry.")
+    promote.add_argument(
+        "--accept-flagged", action="store_true", help="Promote after a flagged review."
+    )
+    promote.add_argument("--dry-run", action="store_true", help="Print the changes only.")
+    promote.add_argument(
+        "--store-kind", default="live", help="Catalog backend: live or local."
+    )
+    promote.add_argument("--store-root", default="", help="Root of a local catalog.")
+    return parser.parse_args(argv)
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """Run one command and print its result as JSON.
+
+    Args:
+        argv: Optional command-line arguments. Defaults to process arguments.
+
+    Returns:
+        Zero on success. ``3`` when a batch run became active during an ``add`` write, so
+        we check the entry again after that run ends.
+    """
+
+    args = parse_args(argv)
+    if args.command == "add":
+        result = add_rerun_entry(
+            approval_manifest_path=args.manifest,
+            report_root=args.report_root,
+            dataset_id=args.dataset_id,
+            run_token=args.run_token,
+            reason=args.reason,
+            approved_by=args.approved_by,
+            active_runs=lambda: dagster_active_batch_runs(args.dagster_url),
+            overrides=_overrides(args),
+            metadata_report_path=args.metadata_report,
+        )
+        print(json.dumps(result, sort_keys=True))
+        return ACTIVE_RUN_EXIT if result.get("active_runs_after_write") else 0
+    if args.store_kind != "live" and not args.store_root:
+        raise ValueError("a local catalog needs --store-root")
+    store = catalog_store_from_settings(store_kind=args.store_kind, store_root=args.store_root)
+    try:
+        result = promote_rerun(
+            approval_manifest_path=args.manifest,
+            report_root=args.report_root,
+            dataset_id=args.dataset_id,
+            reason=args.reason,
+            store=store,
+            accept_flagged=args.accept_flagged,
+            dry_run=args.dry_run,
+        )
+    finally:
+        close = getattr(store, "close", None)
+        if callable(close):
+            close()
+    print(json.dumps(result, sort_keys=True))
+    return 0
+
+
+def _overrides(args: argparse.Namespace) -> dict[str, Any]:
+    """Return the entry overrides that the command line sets."""
+
+    overrides: dict[str, Any] = {}
+    if args.pose_recipe is not None:
+        overrides["pose_recipe"] = args.pose_recipe
+    if args.keep_workspace:
+        overrides["keep_workspace"] = True
+    if args.odm_stage_memory_gib is not None:
+        overrides["odm_stage_memory_gib"] = args.odm_stage_memory_gib
+    return overrides
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

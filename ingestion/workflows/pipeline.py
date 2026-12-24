@@ -337,6 +337,39 @@ def update_dataset_record(
     return record
 
 
+def set_dataset_listing(
+    store: CatalogBackend,
+    dataset_id: str,
+    *,
+    listed: bool,
+    changes: Mapping[str, Any],
+    event: str,
+) -> DatasetRecord:
+    """List or unlist one dataset in public STAC. The record always stays.
+
+    A listed record gets its STAC item written. An unlisted record loses its item, and the
+    audit keeps the item as its previous state.
+
+    Args:
+        store: Catalog store that holds the record.
+        dataset_id: Dataset to change.
+        listed: The new ``stac_listed`` value.
+        changes: Other record fields to set, such as ``superseded_by``.
+        event: Audit event name, such as ``dataset_superseded``.
+
+    Returns:
+        The validated record as saved.
+    """
+
+    previous = store.dataset_queries.load(dataset_id)
+    record = update_dataset_record(
+        store, previous, {**previous.data, **changes, "stac_listed": listed}, event=event
+    )
+    if not listed:
+        store.stac.remove_item(record.dataset_id, stac_collection_id(record))
+    return record
+
+
 def search_datasets(
     store: CatalogBackend,
     query: CatalogSearchQuery | Mapping[str, Any] | None = None,

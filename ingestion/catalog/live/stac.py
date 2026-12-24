@@ -49,6 +49,19 @@ class LiveStacCatalog:
 
         return upsert_stac_item(self.connection, self.schema, item)
 
+    def remove_item(self, item_id: str, collection_id: str) -> bool:
+        """Delete one pgSTAC item and keep it as the previous state of its audit row.
+
+        Args:
+            item_id: STAC item ID.
+            collection_id: Collection that holds the item.
+
+        Returns:
+            True when the item existed, False when there was nothing to remove.
+        """
+
+        return _delete_stac_item(self.connection, self.schema, item_id, collection_id)
+
 
 def upsert_stac_collections(
     connection: Any,
@@ -103,6 +116,28 @@ def upsert_stac_item(connection: Any, schema: str, item: Mapping[str, Any]) -> s
             previous,
         )
     return f"pgstac.items/{collection_id}/{item_id}"
+
+
+def _delete_stac_item(connection: Any, schema: str, item_id: str, collection_id: str) -> bool:
+    """Delete one pgSTAC item in one transaction with its audit row."""
+
+    with connection, connection.cursor() as cursor:
+        # pgstac.delete_item reads its tables without a schema name.
+        cursor.execute("set local search_path to pgstac, public")
+        previous = pgstac_item(cursor, item_id, collection_id)
+        if previous is None:
+            return False
+        cursor.execute("select pgstac.delete_item(%s, %s)", (item_id, collection_id))
+        _write_audit(
+            cursor,
+            schema,
+            "stac_item",
+            item_id,
+            "stac_item_deleted",
+            {"collection": collection_id, "deleted": True},
+            previous,
+        )
+    return True
 
 
 def _pgstac_payload(

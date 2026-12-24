@@ -220,6 +220,30 @@ def test_live_catalog_save_stac_item_uses_pgstac_upsert_and_audit() -> None:
     assert _has_audit_action(connection, "stac_item_saved")
 
 
+def test_live_catalog_removes_a_stac_item_and_audits_its_previous_state() -> None:
+    """An unlisted dataset loses its pgSTAC item, and the audit row keeps the item."""
+
+    item = {"id": "derived-old", "collection": "ihv-derived-rasters"}
+    connection = RecordingConnection(fetchone_results=[(item,)])
+
+    removed = LiveCatalogStore(connection).stac.remove_item(
+        "derived-old", "ihv-derived-rasters"
+    )
+
+    queries = _queries(connection)
+    assert removed is True
+    assert queries.index("set local search_path to pgstac, public") < queries.index(
+        "select pgstac.delete_item"
+    )
+    assert _has_audit_action(connection, "stac_item_deleted")
+    audit = next(p for _q, p in connection.executed if isinstance(p, tuple) and len(p) > 2)
+    assert '"id": "derived-old"' in str(audit[4])
+    connection.assert_drained()
+    absent = RecordingConnection()
+    assert LiveCatalogStore(absent).stac.remove_item("missing", "ihv-derived-rasters") is False
+    assert "select pgstac.delete_item" not in _queries(absent)
+
+
 def test_live_catalog_stac_component_creates_and_updates_collections() -> None:
     """Collection writes select the matching pgSTAC operation and retain stable locations."""
 

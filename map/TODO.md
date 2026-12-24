@@ -733,6 +733,14 @@ done.
         [Layer image record](../tmp/tasks/map/odm-heading-layer-1221/README.md#dense-trials),
         [best-output check](../tmp/tasks/map/aug7-best-check-1222/README.md)
 
+- [/] Rerun a published set through the Dagster batch, and swap the public record after our
+  review. On December 23 we added the rerun owner. `rerun_batch add` queues a rerun entry
+  beside the published map. Its outputs go below `derivatives/odm-<token>/` of the set, and its
+  record registers unlisted. `rerun_batch promote` lists the rerun after a clean quality
+  review, or a flagged one that we accept. The published record stays in the catalog, unlisted
+  and marked `superseded_by`. Next: land the change, roll the Dagster image out, and rerun
+  Ca-Cc 2026-05-29 `_007` first. [Rerun a published set](SCALEODM.md#rerun-a-published-set)
+
 - [/] Regenerate the published ODM sets whose camera poses disagree with the DJI tags. The
   recipe (`ihv-odm`, triangulation from gimbal-tag start poses, 2° heading prior) holds the
   cameras to the tags, so a set whose tags drift also needs a heading offset at the dataset

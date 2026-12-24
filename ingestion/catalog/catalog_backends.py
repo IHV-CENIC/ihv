@@ -82,6 +82,10 @@ class StacCatalog(Protocol):
         """Persist one STAC item."""
         ...
 
+    def remove_item(self, item_id: str, collection_id: str) -> bool:
+        """Remove one STAC item and audit it as the previous state. False when absent."""
+        ...
+
 
 class CatalogAudit(Protocol):
     """Catalog mutation history operations shared by both backends."""

@@ -218,6 +218,9 @@ def _derived_dataset_metadata(
         **processing_metadata,
         "absolute_accuracy_status": "unverified",
     }
+    # A rerun product registers unlisted until we promote it.
+    if "stac_listed" in product:
+        metadata["stac_listed"] = product["stac_listed"]
     declared_prefix = _stripped_text(product.get("ihv_storage_prefix"))
     if is_s3_uri(product.get("storage_uri")):
         _, storage_key = parse_s3_uri(str(product["storage_uri"]))

@@ -94,6 +94,9 @@ Recommended fields:
 - `stac_listed`: `false` keeps the dataset out of public STAC. Pipeline writes then skip its
   item, and a re-registration without the field keeps the saved value. Absent or `true` lists
   the dataset. Any other value fails validation.
+- `supersedes`: Dataset IDs of the earlier records of a set that a promoted rerun replaced.
+- `superseded_by`: Dataset ID of the promoted rerun that replaced this record. The record stays
+  in the catalog, unlisted, and its assets stay in S3.
 - `block_id`: Normalized vineyard block label when assigned.
 - `route_id`: Route or capture path ID when the dataset spans a path.
 - `device_id`: Camera, drone, or sensor device identifier.

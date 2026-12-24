@@ -41,7 +41,7 @@ def test_upload_verifies_before_cleanup(
         'if [ "$1" = check ]; then exit "$CHECK_EXIT"; fi\n',
     )
     calls = tmp_path / "calls"
-    script = _upload_script(str(work), "IHV/SORTED/example", "example").replace(
+    script = _upload_script(str(work), "IHV/PUBLISHED/example", "example").replace(
         "/config/rclone", str(tmp_path / "config")
     )
     result = subprocess.run(
