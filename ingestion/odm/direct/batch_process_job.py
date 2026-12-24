@@ -93,7 +93,8 @@ def build_direct_odm_stage_job(
 
     The Job has the processor labels, so the processor admission counts it, and an
     ``ihv.cenic/odm-stage`` label. Its CPU and memory come from the stage profile. The claim
-    workspace makes the Job require us-west.
+    workspace makes the Job require us-west. Its Pod failure policy keeps an OOM kill as the
+    failure reason of the Job (:data:`OOM_FAILURE_POLICY`).
 
     Args:
         entry: Approved ``cephfs_staged`` multispectral entry with prepared metadata.
@@ -137,7 +138,31 @@ def build_direct_odm_stage_job(
         containers=[_process_container(script, profile)],
         volumes=[direct_odm_scratch_workspace_volume()],
     )
+    job["spec"]["podFailurePolicy"] = OOM_FAILURE_POLICY
     return place_direct_odm_job(job)
+
+
+# An OOM kill ends the container with exit code 137. The Job keeps that code in its Failed
+# condition after Kubernetes removes the Pod, so a retry can raise the memory of the stage. A
+# Pod that a node drain or a preemption ends counts as an ordinary failure first, because the
+# kill of a drain also gives 137.
+OOM_EXIT_CODE = 137
+OOM_FAILURE_POLICY: dict[str, Any] = {
+    "rules": [
+        {
+            "action": "Count",
+            "onPodConditions": [{"type": "DisruptionTarget", "status": "True"}],
+        },
+        {
+            "action": "FailJob",
+            "onExitCodes": {
+                "containerName": "process",
+                "operator": "In",
+                "values": [OOM_EXIT_CODE],
+            },
+        },
+    ]
+}
 
 
 def _process_container(script: str, profile: DirectOdmResourceProfile) -> dict[str, Any]:
@@ -195,4 +220,10 @@ def _odm_options(asset_class: str) -> str:
     raise ValueError(f"unsupported direct ODM asset class: {asset_class}")
 
 
-__all__ = ["DIRECT_ODM_PROCESS_IMAGE", "build_direct_odm_job", "build_direct_odm_stage_job"]
+__all__ = [
+    "DIRECT_ODM_PROCESS_IMAGE",
+    "OOM_EXIT_CODE",
+    "OOM_FAILURE_POLICY",
+    "build_direct_odm_job",
+    "build_direct_odm_stage_job",
+]

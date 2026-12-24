@@ -26,6 +26,12 @@
 
 ## 2026-12-23
 
+- A stage Job of a staged direct-ODM processor that ends with an OOM kill gets more memory on
+  its targeted retry. Its Pod failure policy keeps exit code 137 in the Failed condition of the
+  Job after the Pod is gone, and a drained Pod counts as an ordinary failure first. The batch
+  tick records the code as `odm_stage_exit_code`. The retry asks for half more memory, rounded
+  up to 4 GiB and up to the cap of the stage, and records it in `odm_stage_memory_gib`, so a
+  later retry starts from it.
 - The stage Jobs of a staged direct-ODM processor take their memory from a continuous function
   of the processed file count, not from file classes. For each stage, a line lies over every
   peak RSS of the December 23 reruns with the least area, held at a plateau for `sparse` and

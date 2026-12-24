@@ -2,12 +2,14 @@
 
 Legacy retries reuse the CephFS workspace. Local retries download sources again. A staged
 entry retries its failed stage Job on the kept workspace, or its first stage after a failed
-metadata Job.
+metadata Job. After an OOM kill of a stage Job, the retry raises the memory of that stage by
+half, up to its cap, and records the new value on the entry.
 The shared Kubernetes owner submits and records replacement Job identity. This owner
 persists the selected approval mutation and audit. The batch tick advances the replacement."""
 
 from __future__ import annotations
 
+import math
 from copy import deepcopy
 from pathlib import Path
 from typing import Any
@@ -28,6 +30,11 @@ from ingestion.odm.direct.metadata_job import (
     odm_retry_metadata_job_name,
 )
 from ingestion.odm.direct import retry_policy
+from ingestion.odm.direct.batch_process_job import OOM_EXIT_CODE
+from ingestion.odm.direct.batch_profiles import (
+    direct_odm_stage_memory_cap_gib,
+    direct_odm_stage_profile,
+)
 from ingestion.odm.direct.processor_stages import (
     PROCESSOR_STAGES,
     checked_stage,
@@ -133,12 +140,18 @@ def retry_failed_direct_odm_entry(
 
     local_workspace = entry.get("workspace_mode") == "node_local"
     odm_stage = None
+    memory_raise = None
     if staged_processor(entry):
         odm_stage = (
             checked_stage(execution.get("odm_stage") or PROCESSOR_STAGES[0])
             if previous_stage == "direct_odm"
             else PROCESSOR_STAGES[0]
         )
+        if (
+            previous_stage == "direct_odm"
+            and execution.get("odm_stage_exit_code") == OOM_EXIT_CODE
+        ):
+            memory_raise = _raise_stage_memory(entry, odm_stage)
     job = _build_retry_processor(
         entry,
         retry_token=retry_token,
@@ -170,6 +183,7 @@ def retry_failed_direct_odm_entry(
     execution.pop("reason", None)
     if odm_stage is not None:
         execution["odm_stage"] = odm_stage
+    exit_code = execution.pop("odm_stage_exit_code", None)
     if previous_stage == "odm_metadata":
         _kubernetes.record_job_identity(
             execution,
@@ -193,6 +207,8 @@ def retry_failed_direct_odm_entry(
             "retry_token": retry_token,
             "reused_cephfs_workspace": not local_workspace,
             **({"odm_stage": odm_stage} if odm_stage is not None else {}),
+            **({"previous_exit_code": exit_code} if exit_code is not None else {}),
+            **({"memory_gib": memory_raise} if memory_raise is not None else {}),
         }
     )
     if previous_stage == "odm_metadata":
@@ -221,6 +237,30 @@ def retry_failed_direct_odm_entry(
         },
     )
     return {"dataset_id": dataset_id, "job_name": retry_name, "state": next_state}
+
+
+def _raise_stage_memory(entry: dict[str, Any], stage: str) -> dict[str, Any]:
+    """Raise the memory of a stage after an OOM kill, by half, up to the stage cap.
+
+    The new value goes to ``odm_stage_memory_gib`` on the entry, so every later Job of that
+    stage, and a later retry, starts from it.
+
+    Args:
+        entry: Mutable approval entry of a staged processor.
+        stage: Stage whose Job ended with an OOM kill.
+
+    Returns:
+        The memory before and after in GiB, and whether the stage reached its cap.
+    """
+
+    before = int(direct_odm_stage_profile(entry, stage).memory.removesuffix("Gi"))
+    cap = direct_odm_stage_memory_cap_gib(stage)
+    after = min(cap, math.ceil(before * 1.5 / 4) * 4)
+    if after > before:
+        entry["odm_stage_memory_gib"] = dict(entry.get("odm_stage_memory_gib") or {}) | {
+            stage: after
+        }
+    return {"from": before, "to": max(after, before), "at_cap": after >= cap}
 
 
 __all__ = ["retry_failed_direct_odm_entry"]

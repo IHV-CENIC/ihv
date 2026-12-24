@@ -7,6 +7,7 @@ stage-scoped manifest identity projection and observation.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping, MutableMapping
 from dataclasses import dataclass
 from typing import Any, Literal
@@ -259,6 +260,47 @@ def job_state(batch_api: Any, name: str, *, namespace: str) -> DirectOdmJobState
     return "running"
 
 
+def job_failure_exit_code(batch_api: Any, name: str, *, namespace: str) -> int | None:
+    """Return the exit code that a Pod failure policy recorded on a failed Job, if any.
+
+    A ``FailJob`` rule of a Pod failure policy sets the Failed condition of the Job to reason
+    ``PodFailurePolicy`` and names the exit code in its message. The condition stays after
+    Kubernetes removes the Pod.
+
+    Args:
+        batch_api: Kubernetes BatchV1 API-compatible client.
+        name: Job name to query.
+        namespace: Namespace containing the Job.
+
+    Returns:
+        The exit code of the matching rule, or None when the Job is missing, has not failed,
+        or failed for another reason.
+
+    Raises:
+        Exception: A Kubernetes API error other than a missing Job response.
+    """
+
+    try:
+        job = batch_api.read_namespaced_job(name=name, namespace=namespace)
+    except Exception as exc:  # Kubernetes ApiException is optional outside the cluster.
+        if getattr(exc, "status", None) == 404:
+            return None
+        raise
+
+    def field(value: Any, key: str) -> Any:
+        return value.get(key) if isinstance(value, Mapping) else getattr(value, key, None)
+
+    for condition in field(field(job, "status"), "conditions") or []:
+        if (
+            field(condition, "type") == "Failed"
+            and field(condition, "status") == "True"
+            and field(condition, "reason") == "PodFailurePolicy"
+        ):
+            match = re.search(r"exit code (\d+)", str(field(condition, "message") or ""))
+            return int(match.group(1)) if match else None
+    return None
+
+
 def observe_job(
     batch_api: Any,
     execution: Mapping[str, Any],
@@ -377,6 +419,7 @@ __all__ = [
     "DirectOdmJobState",
     "batch_api",
     "delete_job",
+    "job_failure_exit_code",
     "job_namespace",
     "job_state",
     "observe_job",

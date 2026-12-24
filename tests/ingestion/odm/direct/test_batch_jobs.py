@@ -141,6 +141,8 @@ def test_direct_odm_job_renderers_expose_only_direct_stage_surfaces() -> None:
     }
     assert batch_process_job.__all__ == [
         "DIRECT_ODM_PROCESS_IMAGE",
+        "OOM_EXIT_CODE",
+        "OOM_FAILURE_POLICY",
         "build_direct_odm_job",
         "build_direct_odm_stage_job",
     ]

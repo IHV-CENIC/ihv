@@ -190,6 +190,93 @@ def test_a_failed_stage_keeps_its_workspace_and_the_retry_resumes_there(
     assert api.deleted == []
 
 
+def _oom(api: BatchApiDouble, job: dict[str, Any]) -> None:
+    """Fail one Job as its Pod failure policy does after an OOM kill of ``process``."""
+    name = job["metadata"]["name"]
+    api.states[(NAMESPACE, name)] = "failed"
+    api.conditions[(NAMESPACE, name)] = [
+        {
+            "type": "Failed",
+            "status": "True",
+            "reason": "PodFailurePolicy",
+            "message": f"Container process for pod {NAMESPACE}/{name}-x7k2p failed with exit "
+            "code 137 matching FailJob rule at index 1",
+        }
+    ]
+
+
+def _retry(api: BatchApiDouble, manifest_path: Path, tmp_path: Path, token: str) -> dict:
+    """Run the targeted retry of the only candidate and return its new Job."""
+    dataset_id = json.loads(manifest_path.read_text())["candidates"][0]["dataset_id"]
+    batch_retries.retry_failed_direct_odm_entry(
+        approval_manifest_path=manifest_path,
+        report_root=tmp_path,
+        dataset_id=dataset_id,
+        retry_token=token,
+        reason="dense stage ran out of memory",
+        batch_api=api,
+        retried_at="2026-12-23T22:00:00Z",
+    )
+    return api.created[-1]
+
+
+def _memory(job: dict[str, Any]) -> str:
+    """Return the memory request of a processor Job."""
+    return pod_spec_of(job)["containers"][0]["resources"]["requests"]["memory"]
+
+
+def test_an_oom_killed_stage_retries_with_half_more_memory_up_to_its_cap(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Exit 137 raises the stage by half on each retry, records it, and stops at the cap."""
+    args, api, manifest_path = _staged_batch(tmp_path, monkeypatch)
+    _finish(api, "map-odm-sparse-", "succeeded")
+    advance_direct_odm_batch(**args)
+    dense = _processor_jobs(api)[-1]
+    assert _memory(dense) == "128Gi"
+    assert pod_spec_of(dense)["restartPolicy"] == "Never"
+    assert dense["spec"]["podFailurePolicy"]["rules"][1]["onExitCodes"]["values"] == [137]
+
+    sizes = []
+    for attempt in range(3):
+        _oom(api, _processor_jobs(api)[-1])
+        advance_direct_odm_batch(**args)
+        execution = _execution(manifest_path)
+        assert execution["odm_stage_exit_code"] == 137
+        retry = _retry(api, manifest_path, tmp_path, f"dense-oom-{attempt}")
+        sizes.append(_memory(retry))
+        history = _execution(manifest_path)["retry_history"][-1]
+        assert history["previous_exit_code"] == 137
+        assert "odm_stage_exit_code" not in _execution(manifest_path)
+
+    assert sizes == ["192Gi", "256Gi", "256Gi"]
+    assert history["memory_gib"] == {"from": 256, "to": 256, "at_cap": True}
+    (candidate,) = json.loads(manifest_path.read_text())["candidates"]
+    assert candidate["odm_stage_memory_gib"] == {"dense": 256}
+
+
+def test_a_stage_that_fails_without_an_oom_kill_retries_at_the_same_memory(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A failure that the policy did not mark keeps the fitted memory."""
+    args, api, manifest_path = _staged_batch(tmp_path, monkeypatch)
+    _finish(api, "map-odm-sparse-", "succeeded")
+    advance_direct_odm_batch(**args)
+    dense = _processor_jobs(api)[-1]
+    api.states[(NAMESPACE, dense["metadata"]["name"])] = "failed"
+    api.conditions[(NAMESPACE, dense["metadata"]["name"])] = [
+        {"type": "Failed", "status": "True", "reason": "BackoffLimitExceeded"}
+    ]
+    advance_direct_odm_batch(**args)
+    assert "odm_stage_exit_code" not in _execution(manifest_path)
+
+    retry = _retry(api, manifest_path, tmp_path, "dense-evicted")
+
+    assert _memory(retry) == "128Gi"
+    assert "memory_gib" not in _execution(manifest_path)["retry_history"][-1]
+    assert "odm_stage_memory_gib" not in json.loads(manifest_path.read_text())["candidates"][0]
+
+
 def test_a_staged_rgb_entry_fails_before_any_processor_job(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

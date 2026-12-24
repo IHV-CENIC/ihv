@@ -30,6 +30,7 @@ class BatchApiDouble:
         created_namespaces: Namespace supplied for each submitted Job.
         deleted: Deleted ``(namespace, name)`` pairs in call order.
         states: Simulated Job states keyed by ``(namespace, name)``.
+        conditions: Status conditions of a failed Job keyed by ``(namespace, name)``.
     """
 
     def __init__(self) -> None:
@@ -39,6 +40,7 @@ class BatchApiDouble:
         self.created_namespaces: list[str] = []
         self.deleted: list[tuple[str, str]] = []
         self.states: dict[tuple[str, str], str] = {}
+        self.conditions: dict[tuple[str, str], list[dict[str, str]]] = {}
 
     def create_namespaced_job(self, *, namespace: str, body: dict[str, Any]) -> None:
         """Record a Job submission in the direct-ODM namespace.
@@ -72,7 +74,12 @@ class BatchApiDouble:
         if state == "succeeded":
             return {"status": {"succeeded": 1}}
         if state == "failed":
-            return {"status": {"failed": 1}}
+            return {
+                "status": {
+                    "failed": 1,
+                    "conditions": self.conditions.get((namespace, name), []),
+                }
+            }
         return {"status": {"active": 1}}
 
     def list_namespaced_job(

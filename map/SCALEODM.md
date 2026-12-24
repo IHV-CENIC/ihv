@@ -82,7 +82,9 @@ that stage, held at a plateau for `sparse` and `products`, plus 20%, rounded up 
 kept between a floor and a cap (`direct_odm_stage_profile` in
 `ingestion/odm/direct/batch_profiles.py`). The batch tick submits the next stage when a stage
 Job succeeds. `execution.odm_stage` names the current stage. A failed stage keeps the
-workspace, and the targeted retry below runs that stage again. The sparse Job writes the
+workspace, and the targeted retry below runs that stage again. A stage Job that ends with an
+OOM kill keeps exit code 137 in its Failed condition, through a Pod failure policy, and its
+retry asks for half more memory, up to the cap of the stage. The sparse Job writes the
 reflectance factor file before ODM undistorts the photos and checks its stamp after ODM. Each
 later Job reads the undistorted images, so it checks the factor file and the stamp before ODM
 and stops with exit 93 when they do not match. The measurements and the design are in

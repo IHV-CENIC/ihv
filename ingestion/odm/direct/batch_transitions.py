@@ -237,8 +237,9 @@ def _advance_odm_submitted(transition: DirectOdmTransition) -> dict[str, str]:
 
     A staged entry records each finished stage in ``odm_stages_completed``. Its next stage
     waits for a processor slot like a first processor. A recorded stage counts as finished
-    even after Kubernetes removes its Job. A failed stage keeps ``odm_stage``, so the operator
-    retry resumes the workspace at that stage.
+    even after Kubernetes removes its Job. A failed stage keeps ``odm_stage``, so the targeted
+    retry resumes the workspace at that stage. When the failure policy of the stage Job kept an
+    exit code, such as 137 for an OOM kill, it goes to ``odm_stage_exit_code``.
     """
 
     stage = transition.execution.get("odm_stage")
@@ -261,6 +262,8 @@ def _advance_odm_submitted(transition: DirectOdmTransition) -> dict[str, str]:
     if observation.state == "failed":
         transition.execution["state"] = "failed"
         transition.execution["reason"] = "direct_odm_job_failed"
+        if stage is not None:
+            _record_stage_exit_code(transition, observation.identity)
     elif succeeded and transition.context.submit:
         if stage is not None:
             if stage not in completed:
@@ -282,6 +285,23 @@ def _advance_odm_submitted(transition: DirectOdmTransition) -> dict[str, str]:
         )
         transition.execution["state"] = "workspace_upload_submitted"
     return transition.result()
+
+
+def _record_stage_exit_code(
+    transition: DirectOdmTransition, identity: _kubernetes.DirectOdmJobIdentity
+) -> None:
+    """Record the exit code that the failure policy of a failed stage Job kept, if any.
+
+    Exit code 137 is an OOM kill, so the targeted retry of that stage raises its memory.
+    """
+
+    code = _kubernetes.job_failure_exit_code(
+        transition.context.batch_api, identity.name, namespace=identity.namespace
+    )
+    if code is None:
+        transition.execution.pop("odm_stage_exit_code", None)
+    else:
+        transition.execution["odm_stage_exit_code"] = code
 
 
 def _advance_local_odm_submitted(transition: DirectOdmTransition) -> dict[str, str]:

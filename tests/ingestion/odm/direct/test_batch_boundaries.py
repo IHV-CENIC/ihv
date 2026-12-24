@@ -127,6 +127,7 @@ def test_direct_odm_submission_records_one_typed_durable_identity() -> None:
         "DirectOdmJobState",
         "batch_api",
         "delete_job",
+        "job_failure_exit_code",
         "job_namespace",
         "job_state",
         "observe_job",
