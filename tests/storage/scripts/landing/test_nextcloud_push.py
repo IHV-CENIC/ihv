@@ -37,6 +37,9 @@ class FakeRclone:
         ]
         self.held: dict[str, list[dict[str, object]]] = {}
         self.fail_list = False
+        self.moves: list[tuple[str, str, list[str]]] = []
+        self.fail_move = False
+        self.on_sync: list[object] = []
 
     def __call__(self, command: Sequence[str]) -> None:
         self.commands.append(list(command))
@@ -48,8 +51,15 @@ class FakeRclone:
             self.listings.append((command[2], listing.read_text().split()))
             if self.fail_copy:
                 raise subprocess.CalledProcessError(1, list(command))
+        if command[1] == "move":
+            listing = Path(command[command.index("--files-from-raw") + 1])
+            self.moves.append((command[2], command[3], listing.read_text().split()))
+            if self.fail_move:
+                raise subprocess.CalledProcessError(1, list(command))
         if command[1] != "sync":
             return
+        for hook in self.on_sync:
+            hook(command)  # type: ignore[operator]
         share = command[3].removeprefix(REMOTE)
         report = Path(command[command.index("--combined") + 1])
         report.write_text("".join(f"{line}\n" for line in self.reports.get(share, [])))
@@ -659,9 +669,9 @@ def test_the_client_probe_counts_a_pgrep_error_as_running(
 
 
 def test_the_client_check_runs_again_before_each_sync(tmp_path: Path) -> None:
-    """Stop before a share's sync when the client starts during the run."""
+    """Stop before the moves or a share's sync when the client starts during the run."""
 
-    answers = iter([False, False, True])
+    answers = iter([False, False, False, True])
     rclone = FakeRclone()
     state = nextcloud_push.run_push(
         _settings(tmp_path), now=NOW, run=rclone, client_running=lambda: next(answers)
@@ -678,3 +688,123 @@ def test_the_move_cap_cannot_be_negative() -> None:
         nextcloud_push.parse_args(
             ["--remote", REMOTE, "--share", "IHV", "/x", "--max-moves", "-1"]
         )
+
+
+def test_rclone_waits_hours_for_the_server_to_join_a_large_upload(tmp_path: Path) -> None:
+    """Give each rclone command a timeout longer than Nextcloud's join of a 42 GB video."""
+
+    settings = _settings(tmp_path)
+    nvme = tmp_path / "nvme/IHV-UPLOAD"
+    _land(settings.landing_ledger, nvme, ["old.mp4"], at_ns=10)
+    rclone = FakeRclone()
+    _push(settings, rclone)
+    _land(settings.landing_ledger, nvme, ["new.mp4"], at_ns=20)
+    _push(settings, rclone, now=NOW + timedelta(minutes=10))
+
+    assert {command[1] for command in rclone.commands} == {"sync", "copy"}
+    for command in rclone.commands:
+        assert command[command.index("--timeout") + 1] == "3h"
+
+
+def _moved_to_ihv(tmp_path: Path) -> tuple[nextcloud_push.PushSettings, FakeRclone]:
+    """Sync a video in IHV-UPLOAD, then move it on the Mac to IHV, as a sort does."""
+
+    settings = _settings(tmp_path)
+    old = tmp_path / "ext/IHV-UPLOAD/_unsorted/I360/VID_005.insv"
+    _write(old, b"video", 1_792_239_075)
+    rclone = FakeRclone()
+    rclone.reports["IHV-UPLOAD"] = ["= _unsorted/I360/VID_005.insv"]
+    assert _push(settings, rclone)["status"] == "ok"
+    new = tmp_path / "ext/IHV/SORTED/BLOCKS/B-North/i360/VID_005.insv"
+    new.parent.mkdir(parents=True)
+    old.rename(new)
+    rclone.commands.clear()
+    rclone.reports = {}
+    rclone.log_lines = ["2026/12/16 12:00:01 INFO  : VID_005.insv: Moved (server-side)"]
+    return settings, rclone
+
+
+def test_a_file_moved_to_another_share_moves_on_the_server_before_the_syncs(
+    tmp_path: Path,
+) -> None:
+    """Move the server copy to the new share, so the sync uploads nothing and holds nothing."""
+
+    settings, rclone = _moved_to_ihv(tmp_path)
+    state = _push(settings, rclone, now=NOW + timedelta(days=1))
+
+    assert state["status"] == "ok"
+    assert [command[1] for command in rclone.commands] == ["move", "sync", "sync"]
+    assert rclone.moves == [
+        (
+            "nextcloud:IHV-UPLOAD/_unsorted/I360",
+            "nextcloud:IHV/SORTED/BLOCKS/B-North/i360",
+            ["VID_005.insv"],
+        )
+    ]
+    move = rclone.commands[0]
+    assert "--ignore-existing" in move
+    assert "--no-traverse" in move
+    assert state["share_moves"] == {
+        "at": (NOW + timedelta(days=1)).isoformat(),
+        "planned": 1,
+        "moved": 1,
+        "error": "",
+    }
+
+
+def test_a_failed_move_fails_no_run_and_leaves_the_file_to_the_syncs(tmp_path: Path) -> None:
+    """Record a failed move, and still sync, which uploads the file and holds its old copy."""
+
+    settings, rclone = _moved_to_ihv(tmp_path)
+    rclone.fail_move = True
+    state = _push(settings, rclone, now=NOW + timedelta(days=1))
+
+    assert state["status"] == "ok"
+    assert len(rclone.of("sync")) == 2
+    moves = state["share_moves"]
+    assert (moves["planned"], moves["moved"]) == (1, 1)
+    assert moves["error"].startswith(
+        "move IHV-UPLOAD/_unsorted/I360 to IHV/SORTED/BLOCKS/B-North/i360 failed: "
+    )
+
+
+def test_a_dry_run_plans_the_moves_and_moves_nothing(tmp_path: Path) -> None:
+    """Count the moves that a sync review would make, without a server change."""
+
+    settings, rclone = _moved_to_ihv(tmp_path)
+    dry = nextcloud_push.PushSettings(**{**settings.__dict__, "dry_run": True})
+    state = _push(dry, rclone, now=NOW + timedelta(days=1), force_sync=True)
+
+    assert rclone.moves == []
+    assert state["share_moves"]["planned"] == 1
+
+
+def test_moves_wait_for_a_due_sync(tmp_path: Path) -> None:
+    """Plan moves only before a sync, so the 10-minute landing runs never walk the trees."""
+
+    settings, rclone = _moved_to_ihv(tmp_path)
+    state = _push(settings, rclone, now=NOW + timedelta(hours=1))
+
+    assert rclone.commands == []
+    assert state["share_moves"]["at"] == NOW.isoformat()
+
+
+def test_a_run_names_its_process_and_phase_while_it_works(tmp_path: Path) -> None:
+    """Publish the running process and phase during a sync, and drop them when it ends."""
+
+    settings = _settings(tmp_path)
+    rclone = FakeRclone()
+    _push(settings, rclone)
+    seen: list[dict[str, object]] = []
+    rclone.on_sync.append(
+        lambda _command: seen.append(json.loads(settings.state_file.read_text())["running"])
+    )
+    state = _push(settings, rclone, now=NOW + timedelta(days=1))
+
+    started = (NOW + timedelta(days=1)).isoformat()
+    assert seen == [
+        {"pid": os.getpid(), "started_at": started, "phase": "sync IHV-UPLOAD"},
+        {"pid": os.getpid(), "started_at": started, "phase": "sync IHV"},
+    ]
+    assert "running" not in state
+    assert "running" not in json.loads(settings.state_file.read_text())

@@ -4,6 +4,11 @@ The push agent sends landed media to Nextcloud every run and syncs each share on
 The sync moves a file that exists only on the server, and each server version that it
 replaces, into a hold folder, so a change on the server can never delete a Mac file. This
 module turns the push state file into one ``nextcloud-push`` watchdog result.
+
+A daily sync that uploads much new media can run for hours, and the push publishes no new
+success until it ends. While it works, the state names its process in ``running``. A live
+run younger than its own limit stands in for a recent success, so a long upload is no alert
+but a stopped or stuck run still is.
 """
 
 from __future__ import annotations
@@ -14,7 +19,10 @@ from typing import Any
 from common.io.json_helpers import load_json_object_or_empty
 from k8s.monitoring import monitor_checks
 from storage.scripts.mac_watchdog import watchdog_contracts
-from storage.scripts.mac_watchdog.watchdog_state_checks import timestamp_age_seconds
+from storage.scripts.mac_watchdog.watchdog_state_checks import (
+    pid_is_alive,
+    timestamp_age_seconds,
+)
 
 
 NAME = "nextcloud-push"
@@ -28,7 +36,8 @@ def nextcloud_push_check(
     """Report a failing or stale Nextcloud push, a stale share, or files held from the server.
 
     Args:
-        config: State path, the last-success age limit, and the share-sync age limit.
+        config: State path, the last-success age limit, the share-sync age limit, and the
+            run age limit.
         now: Observation time. Defaults to the current UTC time.
 
     Returns:
@@ -52,8 +61,14 @@ def nextcloud_push_check(
     shares = {
         str(name): dict(record) for name, record in dict(payload.get("shares") or {}).items()
     }
+    running = dict(payload.get("running") or {})
     try:
         success_age = timestamp_age_seconds(payload.get("last_success_at"), observed_at)
+        run_age = (
+            timestamp_age_seconds(running.get("started_at"), observed_at)
+            if running and pid_is_alive(running.get("pid"))
+            else None
+        )
         sync_ages = {
             name: timestamp_age_seconds(record.get("last_sync_at"), observed_at)
             for name, record in shares.items()
@@ -78,12 +93,18 @@ def nextcloud_push_check(
         }
         for name, record in shares.items()
     }
+    run = (
+        None
+        if run_age is None
+        else {"age_seconds": run_age, "phase": str(running.get("phase") or "")}
+    )
     ok, summary = nextcloud_push_verdict(
         status=status,
         reason=reason,
         success_age_seconds=success_age,
         shares=share_details,
         config=config,
+        run=run,
     )
     return monitor_checks.CheckResult(
         name=NAME,
@@ -95,6 +116,8 @@ def nextcloud_push_check(
             "last_success_age_seconds": success_age,
             "maximum_age_seconds": config.nextcloud_push_max_age_seconds,
             "maximum_sync_age_seconds": config.nextcloud_push_sync_max_age_seconds,
+            "maximum_run_age_seconds": config.nextcloud_push_run_max_age_seconds,
+            "run_in_progress": run,
             "pushed_files": payload.get("pushed_files"),
             "shares": share_details,
         },
@@ -108,6 +131,7 @@ def nextcloud_push_verdict(
     success_age_seconds: float | None,
     shares: dict[str, dict[str, Any]],
     config: watchdog_contracts.WatchdogConfig,
+    run: dict[str, Any] | None = None,
 ) -> tuple[bool, str]:
     """Decide whether the push state is healthy, and summarize it in one line.
 
@@ -118,11 +142,14 @@ def nextcloud_push_verdict(
             run has succeeded.
         shares: Each share's ``last_sync_age_seconds``, ``blocked`` flag,
             ``server_only_count``, and ``server_replaced_count`` from its last sync report.
-        config: ``nextcloud_push_max_age_seconds`` and ``nextcloud_push_sync_max_age_seconds``.
+        config: ``nextcloud_push_max_age_seconds``, ``nextcloud_push_sync_max_age_seconds``,
+            and ``nextcloud_push_run_max_age_seconds``.
+        run: The ``age_seconds`` and ``phase`` of a run whose process lives, or ``None``.
 
     Returns:
         Whether the check passes, and its one-line summary. A failing run, an unknown status,
-        no successful run, or a success over its age limit fails. A share that has not
+        or no successful run fails. A success over its age limit fails, unless a live run is
+        younger than the run limit. A live run over the run limit fails. A share that has not
         synced, synced too long ago, waits at the move cap, held files that only the server
         had, or replaced server versions that the Mac never had also fails. The held-file
         and replaced-version failures last until that share's next sync, because each sync
@@ -135,11 +162,21 @@ def nextcloud_push_verdict(
         return False, f"nextcloud push failed: {reason or 'no reason recorded'}"
     if success_age_seconds is None:
         return False, "nextcloud push has no successful run yet"
+    run_note = ""
+    if run is not None:
+        run_note = f", run in progress for {run['age_seconds']:.0f}s ({run['phase']})"
     if success_age_seconds > config.nextcloud_push_max_age_seconds:
-        return False, (
-            f"nextcloud push last succeeded {success_age_seconds:.0f}s ago "
-            f"(limit {config.nextcloud_push_max_age_seconds:.0f}s)"
-        )
+        if run is None:
+            return False, (
+                f"nextcloud push last succeeded {success_age_seconds:.0f}s ago "
+                f"(limit {config.nextcloud_push_max_age_seconds:.0f}s)"
+            )
+        if run["age_seconds"] > config.nextcloud_push_run_max_age_seconds:
+            return False, (
+                f"nextcloud push run in progress for {run['age_seconds']:.0f}s "
+                f"(limit {config.nextcloud_push_run_max_age_seconds:.0f}s), in phase "
+                f"{run['phase'] or 'unknown'}; last success {success_age_seconds:.0f}s ago"
+            )
     if not shares:
         return False, "nextcloud push has no share records"
     sync_limit = config.nextcloud_push_sync_max_age_seconds
@@ -173,7 +210,7 @@ def nextcloud_push_verdict(
     )
     return True, (
         f"nextcloud push status={status}, last success {success_age_seconds:.0f}s ago, "
-        f"last share syncs {ages} ago"
+        f"last share syncs {ages} ago{run_note}"
     )
 
 

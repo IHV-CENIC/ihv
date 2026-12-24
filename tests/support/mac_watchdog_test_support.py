@@ -43,6 +43,7 @@ def watchdog_config(tmp_path: Path) -> watchdog_contracts.WatchdogConfig:
         nextcloud_push_state_file=tmp_path / "nextcloud-push-state.json",
         nextcloud_push_max_age_seconds=3_600,
         nextcloud_push_sync_max_age_seconds=129_600,
+        nextcloud_push_run_max_age_seconds=43_200,
         archive_backup_state_file=tmp_path / "chirpstack-archive-backup-state.json",
         archive_backup_max_age_seconds=129_600,
         checksum_audit_state_file=tmp_path / "checksum-audit-state.json",

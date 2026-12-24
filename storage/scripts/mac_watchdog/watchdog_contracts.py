@@ -64,6 +64,8 @@ class WatchdogConfig:
         nextcloud_push_state_file: Internal-disk state of the one-way Nextcloud push agent.
         nextcloud_push_max_age_seconds: Maximum time since the last successful push run.
         nextcloud_push_sync_max_age_seconds: Maximum time since each share's last sync.
+        nextcloud_push_run_max_age_seconds: Longest push run that may stand in for a recent
+            success while its process lives.
         archive_backup_state_file: Encrypted archive backup completion state path.
         archive_backup_max_age_seconds: Maximum age of the last verified backup.
         checksum_audit_state_file: Independent weekly checksum-audit state path.
@@ -105,6 +107,7 @@ class WatchdogConfig:
     nextcloud_push_state_file: Path
     nextcloud_push_max_age_seconds: float
     nextcloud_push_sync_max_age_seconds: float
+    nextcloud_push_run_max_age_seconds: float
     archive_backup_state_file: Path
     archive_backup_max_age_seconds: float
     checksum_audit_state_file: Path
@@ -199,6 +202,9 @@ class WatchdogConfig:
             ),
             nextcloud_push_sync_max_age_seconds=_positive_float_env(
                 "IHV_NEXTCLOUD_PUSH_SYNC_MAX_AGE_SECONDS", 129_600
+            ),
+            nextcloud_push_run_max_age_seconds=_positive_float_env(
+                "IHV_NEXTCLOUD_PUSH_RUN_MAX_AGE_SECONDS", 43_200
             ),
             archive_backup_state_file=state_directory / "chirpstack-archive-backup-state.json",
             archive_backup_max_age_seconds=_positive_float_env(

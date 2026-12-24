@@ -3,4 +3,5 @@ common/values/time_helpers.py
 storage/scripts/__init__.py
 storage/scripts/landing/landing_ledger.py
 storage/scripts/landing/nextcloud_push.py
+storage/scripts/landing/nextcloud_share_moves.py
 storage/scripts/landing/run_state.py

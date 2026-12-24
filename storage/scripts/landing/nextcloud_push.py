@@ -12,7 +12,16 @@ version of each file that it replaces, into a dated holding folder on the server
 deletes a server file. ``--max-delete`` stops a sync that would hold more files than expected,
 such as after a drive goes missing. A file that the Mac moved keeps its name, size, and
 time, so ``--track-renames`` renames it on the server. A rename uploads and holds nothing and
-does not count toward the cap, so a move of any size finishes in one sync.
+does not count toward the cap, so a move of any size finishes in one sync. Before the syncs,
+the job moves on the server each file that the Mac moved from one share to another, which
+``--track-renames`` cannot see (:mod:`storage.scripts.landing.nextcloud_share_moves`).
+
+Nextcloud joins the chunks of a large upload after the last chunk arrives, and the request
+that asks for it waits until the file is whole. That takes more than 5 minutes for a file of
+about 10 GB, so the rclone timeout is long enough for the largest video we keep.
+
+While a run works, the state file names its process, start, and phase in ``running``, so the
+watchdog can tell a long sync from a stopped job.
 
 A held server file that no sync or push saw on the Mac is a server-only file. A replaced
 server version that differs from the last version a sync or push saw on the Mac is a version
@@ -32,6 +41,7 @@ from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from contextlib import closing
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from fnmatch import fnmatchcase
 import gzip
 import json
 import os
@@ -44,8 +54,12 @@ import sys
 import tempfile
 from typing import Any
 
-from common.io.json_helpers import load_json_object_or_empty
+from common.io.json_helpers import (
+    load_json_object_or_empty,
+    write_json_object_atomically,
+)
 from common.values.time_helpers import parse_aware_rfc3339_utc
+from storage.scripts.landing import nextcloud_share_moves
 from storage.scripts.landing.landing_ledger import (
     landed_since,
     newest_recorded_ns,
@@ -71,9 +85,17 @@ EXCLUDES = (
     ".nextcloudsync.log",
     ".owncloudsync.log",
 )
+EXCLUDED_NAMES = tuple(pattern.removeprefix("**/") for pattern in EXCLUDES)
 REPORT_SIGNS = {"=": "unchanged", "+": "uploaded", "*": "replaced", "-": "held", "!": "errors"}
 # rclone logs each rename at INFO level, with the old path in Go quotes.
 RENAMED = re.compile(r' INFO  : (?P<new>.+): Renamed from (?P<old>".*")$')
+# rclone logs each file that it moves on the server at INFO level.
+MOVED = re.compile(r" INFO  : .+: Moved \(server-side\)")
+# The longest wait for one server request. On December 24, 2026, Nextcloud took more than
+# 5 minutes, the rclone default, to join the chunks of each upload of 10 GB or more. rclone
+# then sent the join again, got 423 Locked while the server still worked, and uploaded the
+# whole file again.
+RCLONE_TIMEOUT = "3h"
 
 RunCommand = Callable[[Sequence[str]], None]
 ListCommand = Callable[[Sequence[str]], str]
@@ -176,8 +198,11 @@ def run_push(
     sync interval. A sync that reaches the move cap blocks its share until a run with
     ``force_sync``. The state stays ``failing`` while a share's last attempt failed.
 
-    A dry run only reports. It skips the landing push, ignores the client, and writes no
-    state or database, so it can review a sync at any time.
+    Before the syncs, the run moves on the server each file that the Mac moved from one share
+    to another. The state's ``share_moves`` gives the result of the last such pass.
+
+    A dry run only reports. It skips the landing push, plans the moves without a change,
+    ignores the client, and writes no state or database, so it can review a sync at any time.
 
     Args:
         settings: Shares, remote, and internal-disk files.
@@ -198,6 +223,7 @@ def run_push(
     shares = {name: dict(record) for name, record in (previous.get("shares") or {}).items()}
     errors: list[str] = []
     pushed = 0
+    moves: dict[str, Any] = dict(previous.get("share_moves") or {})
     client = "the Nextcloud client is running, so a held file would delete its local copy"
     try:
         if not settings.dry_run and client_running():
@@ -206,21 +232,32 @@ def run_push(
             with closing(_open_database(settings)) as database:
                 _ensure_schema(database)
                 if not settings.dry_run:
+                    _mark_running(settings, previous, started, "landing push")
                     pushed = _push_landed(settings, database, run, started, errors)
-                for share in settings.shares:
-                    record = shares.setdefault(share.name, {})
-                    if not (force_sync or _sync_due(settings, record, started)):
-                        continue
+                due = [
+                    share
+                    for share in settings.shares
+                    if force_sync
+                    or _sync_due(settings, shares.setdefault(share.name, {}), started)
+                ]
+                if due and not settings.dry_run and client_running():
+                    errors.append(client)
+                    due = []
+                if due:
+                    _mark_running(settings, previous, started, "moves between shares")
+                    moves = _move_between_shares(settings, database, run, started)
+                for share in due:
                     if not settings.dry_run and client_running():
                         errors.append(client)
                         break
+                    _mark_running(settings, previous, started, f"sync {share.name}")
                     _sync(
                         settings,
                         database,
                         share,
                         started,
                         (run, list_json),
-                        record,
+                        shares.setdefault(share.name, {}),
                         report_dir,
                     )
     except (OSError, ValueError, sqlite3.Error, subprocess.SubprocessError) as exc:
@@ -231,9 +268,110 @@ def run_push(
         previous,
         started=started,
         errors=errors,
-        fields={"dry_run": settings.dry_run, "pushed_files": pushed, "shares": shares},
+        fields={
+            "dry_run": settings.dry_run,
+            "pushed_files": pushed,
+            "shares": shares,
+            "share_moves": moves,
+        },
         write=not settings.dry_run,
     )
+
+
+def _mark_running(
+    settings: PushSettings, previous: Mapping[str, Any], started: datetime, phase: str
+) -> None:
+    """Write the last run's state with this run's process, start, and phase in ``running``.
+
+    The end of the run writes a new state without ``running``. The first run has no state to
+    keep, so it writes none.
+    """
+
+    if not previous:
+        return
+    running = {"pid": os.getpid(), "started_at": started.isoformat(), "phase": phase}
+    write_json_object_atomically(
+        settings.state_file,
+        {**previous, "running": running},
+        parent_mode=0o700,
+        file_mode=0o600,
+    )
+
+
+def _move_between_shares(
+    settings: PushSettings,
+    database: sqlite3.Connection,
+    run: RunCommand,
+    started: datetime,
+) -> dict[str, Any]:
+    """Move on the server each file that the Mac moved from one share to another.
+
+    Each batch runs ``rclone move`` from one server folder to another with
+    ``--ignore-existing``, so a move never replaces a server file. A file that does not move
+    stays for the syncs: the target share uploads it, and the source share holds its old copy.
+    So a failed or partial pass loses nothing, and it fails no run.
+
+    Returns:
+        The pass time, and the number of planned and moved files. ``error`` names the first
+        failed batch, or why the pass made no plan.
+    """
+
+    result: dict[str, Any] = {"at": started.isoformat(), "planned": 0, "moved": 0, "error": ""}
+    trees = [root for share in settings.shares for root in share.sources]
+    if not all(_tree_ready(root) for root in trees):
+        result["error"] = "a tree is missing or not mounted, so no move was planned"
+        return result
+    try:
+        local = {
+            share.name: nextcloud_share_moves.local_files(share.sources, _excluded)
+            for share in settings.shares
+        }
+    except OSError as exc:
+        result["error"] = f"a tree could not be read, so no move was planned: {exc}"
+        return result
+    known = {share.name: _known_versions(database, share.name) for share in settings.shares}
+    planned = nextcloud_share_moves.plan_moves(local, known)
+    result["planned"] = len(planned)
+    if settings.dry_run:
+        return result
+    moved: list[int] = []
+    for batch in nextcloud_share_moves.move_batches(planned):
+        with tempfile.TemporaryDirectory(prefix="ihv-nextcloud-push-") as temporary:
+            listing = Path(temporary) / "files.txt"
+            listing.write_text("".join(f"{name}\n" for name in batch.names), encoding="utf-8")
+            failure = _run_logged(
+                settings,
+                run,
+                [
+                    settings.rclone,
+                    "move",
+                    f"{settings.remote}{batch.source}",
+                    f"{settings.remote}{batch.target}",
+                    "--files-from-raw",
+                    str(listing),
+                    "--no-traverse",
+                    "--ignore-existing",
+                    *_transfer_flags(),
+                ],
+                f"move-{batch.target.partition('/')[0]}",
+                started,
+                read_log=lambda log: moved.append(_count_moved(log)),
+            )
+        if failure and not result["error"]:
+            result["error"] = f"move {batch.source} to {batch.target} failed: {failure}"
+    result["moved"] = sum(moved)
+    return result
+
+
+def _count_moved(log: Path) -> int:
+    with log.open(encoding="utf-8", errors="replace") as lines:
+        return sum(1 for line in lines if MOVED.search(line))
+
+
+def _excluded(name: str) -> bool:
+    """Return whether the syncs leave out a file or folder of this name."""
+
+    return any(fnmatchcase(name, pattern) for pattern in EXCLUDED_NAMES)
 
 
 def _open_database(settings: PushSettings) -> sqlite3.Connection:
@@ -677,6 +815,7 @@ def _keep_log(settings: PushSettings, log: Path, name: str, started: datetime) -
 
 def _transfer_flags() -> list[str]:
     flags = ["--retries", "1", "--transfers", "4", "--checkers", "8"]
+    flags += ["--timeout", RCLONE_TIMEOUT]
     flags += ["--stats", "1m", "--stats-log-level", "NOTICE"]
     for pattern in EXCLUDES:
         flags += ["--exclude", pattern]
@@ -736,6 +875,21 @@ def _known(database: sqlite3.Connection, share: str) -> set[str]:
     return {
         path
         for (path,) in database.execute("SELECT path FROM known WHERE share = ?", (share,))
+    }
+
+
+def _known_versions(
+    database: sqlite3.Connection, share: str
+) -> dict[str, nextcloud_share_moves.Version]:
+    """Return each path that the share had at its last sync, with a recorded size and time."""
+
+    return {
+        path: (size, seconds)
+        for path, size, seconds in database.execute(
+            "SELECT path, size, mtime_s FROM known WHERE share = ? "
+            "AND size IS NOT NULL AND mtime_s IS NOT NULL",
+            (share,),
+        )
     }
 
 

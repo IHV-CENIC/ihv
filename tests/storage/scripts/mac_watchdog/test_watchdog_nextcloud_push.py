@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 import json
+import os
 from pathlib import Path
 from typing import Any
 
@@ -113,6 +114,43 @@ def test_success_older_than_an_hour_alerts(tmp_path: Path) -> None:
     assert result.summary == "nextcloud push last succeeded 3660s ago (limit 3600s)"
 
 
+def test_a_live_run_younger_than_its_limit_stands_in_for_a_recent_success(
+    tmp_path: Path,
+) -> None:
+    """Pass during a long daily sync, and name the run's age and phase."""
+
+    running = {"pid": os.getpid(), "started_at": _ago(hours=5), "phase": "sync IHV"}
+    result = _check(tmp_path, last_success_at=_ago(hours=5, minutes=10), running=running)
+
+    assert result.ok
+    assert result.summary.endswith(", run in progress for 18000s (sync IHV)")
+    assert result.details["run_in_progress"] == {"age_seconds": 18_000.0, "phase": "sync IHV"}
+
+
+def test_a_live_run_over_its_limit_alerts(tmp_path: Path) -> None:
+    """Alert on a run that works longer than 12 hours, such as an upload that loops."""
+
+    running = {"pid": os.getpid(), "started_at": _ago(hours=13), "phase": "sync IHV"}
+    result = _check(tmp_path, last_success_at=_ago(hours=13, minutes=10), running=running)
+
+    assert not result.ok
+    assert result.summary == (
+        "nextcloud push run in progress for 46800s (limit 43200s), in phase sync IHV; "
+        "last success 47400s ago"
+    )
+
+
+def test_a_run_whose_process_ended_keeps_the_success_limit(tmp_path: Path) -> None:
+    """Ignore the run record of a process that ended without writing its state."""
+
+    running = {"pid": 0, "started_at": _ago(hours=2), "phase": "sync IHV"}
+    result = _check(tmp_path, last_success_at=_ago(hours=2, minutes=10), running=running)
+
+    assert not result.ok
+    assert result.summary == "nextcloud push last succeeded 7800s ago (limit 3600s)"
+    assert result.details["run_in_progress"] is None
+
+
 def test_no_share_records_alerts(tmp_path: Path) -> None:
     """Alert when the state names no share, because then no sync has run."""
 
@@ -210,14 +248,16 @@ def test_invalid_timestamp_alerts(tmp_path: Path) -> None:
 def test_config_reads_the_push_limits_from_the_environment(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Default to 1 hour and 36 hours, and accept overrides from the deploy environment."""
+    """Default to 1 hour, 36 hours, and 12 hours, and accept overrides from the environment."""
 
     monkeypatch.setenv("IHV_ARCHIVE_HEARTBEAT_TOKEN", "heartbeat-secret")
     monkeypatch.delenv("IHV_NEXTCLOUD_PUSH_MAX_AGE_SECONDS", raising=False)
+    monkeypatch.delenv("IHV_NEXTCLOUD_PUSH_RUN_MAX_AGE_SECONDS", raising=False)
     monkeypatch.setenv("IHV_NEXTCLOUD_PUSH_SYNC_MAX_AGE_SECONDS", "86400")
 
     config = WatchdogConfig.from_environment()
 
     assert config.nextcloud_push_max_age_seconds == 3_600
     assert config.nextcloud_push_sync_max_age_seconds == 86_400
+    assert config.nextcloud_push_run_max_age_seconds == 43_200
     assert config.nextcloud_push_state_file.name == "nextcloud-push-state.json"

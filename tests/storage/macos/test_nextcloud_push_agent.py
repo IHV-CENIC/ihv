@@ -181,6 +181,7 @@ def test_installer_stages_the_push_payload_beside_the_nightly_venv(tmp_path: Pat
         "run-nextcloud-push.sh",
         "storage/scripts/__init__.py",
         "storage/scripts/landing/nextcloud_push.py",
+        "storage/scripts/landing/nextcloud_share_moves.py",
         "common/io/json_helpers.py",
         "common/values/time_helpers.py",
     ):

@@ -1080,6 +1080,24 @@ size finishes in one sync. The state counts renames as `renamed`. A failed sync 
 hour later. Each further failure doubles the wait, up to one day, and the state stays `failing`
 until a sync passes.
 
+`--track-renames` works only inside one share, because each share syncs alone. So before the
+syncs, the job moves each file that the Mac moved from one share to another, such as a sort
+from `IHV-UPLOAD` to `IHV`. It does this move on the server. It walks the local trees, which
+takes about 8 minutes. Then it compares them with the files that each share had at its last
+sync. A move needs the same name, size, and time. It also needs one candidate on each side.
+
+For each pair of folders, one `rclone move --ignore-existing` command moves the files on the
+server. So a move never replaces a server file. A file that does not move stays for the syncs.
+They upload it and hold its old copy. The state's `share_moves` gives the planned count, the
+moved count, and the first error of the last pass. A failed pass fails no run. On December 24,
+2026, a sort moved 188 GB of video from `IHV-UPLOAD` to `IHV` before this pass existed. The
+upload ran for 15 hours.
+
+Nextcloud joins the chunks of a large upload after the last chunk arrives. rclone waits for
+that request. For a file of 10 GB or more, the join takes more than 5 minutes, the rclone
+default. rclone then sent the join again and got `423 Locked`, because the server still worked.
+Then it uploaded the whole file again. So each rclone command of the job has a 3-hour timeout.
+
 rclone writes the log of each command at debug level, because only that level shows low-level
 retries. The job keeps the compressed log of a failed command in
 `~/Library/Logs/ihv/nextcloud-push-rclone/` and names it in the error. The folder keeps the
@@ -1111,8 +1129,16 @@ within 10 minutes. It also fails when the last success is more than 60 minutes o
 share has no sync, has not synced for 36 hours, or waits at the move cap. A sync that held
 server-only files, or replaced versions that the Mac never had, keeps the check failing until
 the next sync of that share. So each batch gives one alert.
-`IHV_NEXTCLOUD_PUSH_MAX_AGE_SECONDS` and `IHV_NEXTCLOUD_PUSH_SYNC_MAX_AGE_SECONDS` set the two
-limits.
+
+A daily sync that uploads much new media can run for hours. The job writes no new success until
+the run ends. So while a run works, the state names its process, start, and phase in `running`.
+The end of the run removes it. A live process and a run younger than 12 hours stand in for a
+recent success. Then the check passes and gives the run's age and phase. A run older than 12
+hours fails the check, so an upload that loops still alerts.
+
+A `running` record whose process ended counts for nothing. Three variables set the limits:
+`IHV_NEXTCLOUD_PUSH_MAX_AGE_SECONDS`, `IHV_NEXTCLOUD_PUSH_SYNC_MAX_AGE_SECONDS`, and
+`IHV_NEXTCLOUD_PUSH_RUN_MAX_AGE_SECONDS`.
 
 ### Install only the local S3 mount
 

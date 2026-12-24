@@ -57,13 +57,16 @@ done.
     [client trace](tmp/tasks/dev/pacific-client-trace-0354-20261130-CxjiJWFQ/README.md), and
     [lock and admission checks](tmp/tasks/dev/pacific-cross-node-lock-20261130-DTwlnlP4/README.md).
 
-- [WAIT] Clear the critical Mac watchdog alert of the check `nextcloud-push`. Since 03:37 UTC
-  on December 24, the daily Nextcloud sync of the run of 02:45 UTC has run past the 60-minute
-  success limit. So the cluster deadman `ihv-chirpstack-archive-deadman` also fails each
-  minute. It is the first such episode in 7 days.
-  [Record](tmp/tasks/sensors/chirpstack-deadman-1224/README.md) Wait: the end of the sync. Then
-  check that both alerts clear. If a later daily sync runs past the limit again, propose a rule
-  for a run in progress. A change on the Mac Studio needs our approval.
+<!-- working-on: Fix the Nextcloud push loop of large uploads -->
+
+- [/] Fix the Nextcloud push loop of large uploads, which kept the critical Mac watchdog alert
+  of the check `nextcloud-push` on for 15 hours on December 24. The December 22 sort moved 14
+  i360 files (188 GB) from the `IHV-UPLOAD` share to `IHV`, so the sync uploaded them again.
+  Nextcloud merged each large file after rclone's 5-minute timeout, so rclone uploaded it again
+  and again. We stopped the run and moved the 7 missing files from the hold folder on the
+  server. The user approved three fixes: a long rclone timeout, server-side moves between
+  shares, and a watchdog rule for a run in progress.
+  [Record](tmp/tasks/sensors/chirpstack-deadman-1224/README.md)
 
 ### Priority
 
