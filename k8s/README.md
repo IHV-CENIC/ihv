@@ -377,6 +377,7 @@ output path in the task folder. Each module's docstring gives its options.
 | The node exclusion records due by a date                       | `python3 -m k8s.nodes.review_time_rule --due DATE --state`                                                                                       |
 | The hostname lists of live consumers against the node registry | `python3 -m k8s.nodes.live_drift`                                                                                                                |
 | Old Pods, Jobs, and workloads                                  | `python3 -m k8s.dev.audit_cluster --namespace ihv-cenic`                                                                                         |
+| One snapshot of alerts, Pods, Jobs, endpoints, and services    | `python3 -m k8s.dev.health_snapshot --out FOLDER`, which also keeps each failed Job and its logs                                                 |
 
 ## Cluster diagnostics
 

@@ -1098,8 +1098,17 @@ done.
         Cluster reads in `k8s/README.md`. Its first reads of both replicas found a mismatch,
         now in the item on consistent alert state.
         [Record](tmp/tasks/k8s/prometheus-via-pod-1224/README.md)
-  - [ ] Alerts: add `k8s/dev/health_snapshot.py`. It replaces 5 `health.sh` and 6 identical
-        `failed_detail.sh` scripts.
+  - [x] Alerts: add `k8s/dev/health_snapshot.py`. It replaces 5 `health.sh` and 6 identical
+        `failed_detail.sh` scripts. Done: nine read-only sections write JSON and `summary.md`,
+        and each failed Job keeps its Job, Pods, and redacted logs. Its first live run took 46
+        seconds and found 21 failed Jobs and 2 probe Pods that an early `qualify_runtime` left.
+        [Record](tmp/tasks/dev/health-snapshot-1224/README.md)
+  - [ ] Alerts: give a DNS failure of `archive_failed_jobs` one more attempt. On December 24 at
+        02:35 UTC, `[Errno -3] Try again` failed its run with no second attempt, because only
+        time-outs, lost links, and busy servers get one.
+  - [ ] Rollouts: make `verify_image` copy a CronJob or a Deployment by default. On December 24
+        it copied the one-off Job `chirpstack-archive-backup-east-readback`, whose ConfigMap a
+        run makes, so the check Pod never started.
   - [ ] Alerts: add `k8s/failure_logging/read_bundle.py` and a committed readback Pod. They
         replace 99 bundle readers and 66 readback Pods.
   - [ ] Write the project skill `alert-audit`.

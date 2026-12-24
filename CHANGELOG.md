@@ -2,6 +2,12 @@
 
 ## 2026-12-23
 
+- `python3 -m k8s.dev.health_snapshot --out FOLDER` reads our alerts, Pods, workloads,
+  CronJobs, failed Jobs, endpoints, databases, Kafka partitions, and watchdog heartbeats. Each
+  section writes JSON, and `summary.md` lists the findings. Each failed Job keeps its Job,
+  Pods, and redacted logs, because NRP removes finished Pods. The watchdog token stays in the
+  API Pod. The exit status is 1 when a section has a finding.
+  [Cluster reads](k8s/README.md#cluster-reads)
 - The failure runtime `ihv-failure-runtime@sha256:5c867e25…` of pipeline 99826 passed its first
   run of `qualify_runtime`. The python and rclone probes each saved a bundle with exit code
   143, and a reader read both back from S3. A copy of `ihv-cephfs-free-space-health` with
