@@ -83,9 +83,11 @@ class _Claim:
         script = workspace_cleanup.cleanup_script(
             str(folder or self.folder), "s3:ihv-cenic/x/"
         )
-        script = script.replace(workspace_cleanup.TERMINATION_LOG, str(self.log)).replace(
-            "/tmp/", f"{self.root}/"
-        )
+        # Replace only the fixed paths of the script. In CI, pytest makes tmp_path under /tmp/,
+        # so a bare "/tmp/" would also match the folder and the termination log.
+        script = script.replace(workspace_cleanup.TERMINATION_LOG, str(self.log))
+        for name in ("missing-on-s3", "other-size"):
+            script = script.replace(f"=/tmp/{name}", f"={self.root}/{name}")
         env = os.environ | {"PATH": f"{self.bin}:{os.environ['PATH']}", "FAKE_CHECK": check}
         done = subprocess.run(["/bin/sh", "-c", "set -eu\n" + script], env=env, text=True)
         return done.returncode

@@ -16,6 +16,7 @@ import pytest
 from ingestion.catalog.local.store import CatalogStore
 from ingestion.odm.direct import rerun_promotion
 from ingestion.odm.runner import advance_direct_odm_batch
+from tests.support.direct_odm_batch_runner_test_support import BatchApiDouble
 from tests.support.direct_odm_rerun_test_support import (
     ARCHIVE,
     PUBLISHED_ID,
@@ -358,6 +359,7 @@ def test_the_batch_tick_promotes_only_while_the_setting_is_on(
         submit=False,
         store_kind="local",
         store_root=tmp_path / "catalog",
+        batch_api=BatchApiDouble(),
     )
 
     entry = manifest_entries(path)[RERUN_ID]
