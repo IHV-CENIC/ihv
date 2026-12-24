@@ -2,6 +2,17 @@
 
 ## 2026-12-24
 
+- Rolled out three images. Dagster `d21b784b` went live at 01:13 PT with reflectance
+  calibration in ODM (`ihv-odm` 05270f99) and the rerun path. The map frontend `53268292` went
+  live at 01:15 PT and hides superseded catalog items. Dagster `2bce1738` went live at 02:13 PT
+  with the review backfill, the rerun and promote jobs, the reflectance scale and check jobs,
+  the stage split with `ihv-odm` 73844ba6, the oblique default, and auto-promotion. The first
+  batch run on each Dagster image passed, at 01:23 and 02:21 PT.
+  [Rollout](tmp/tasks/map/dagster-rollout-1224c/README.md)
+- Removed the 25 tmp rerun folders of December 23 from the West scratch claim: 3.65 TiB in
+  294,550 files. Each of the 22 finished runs first matched its uploads in S3 by size, and the
+  3 stopped runs had uploaded nothing. The claim has 6.4 TiB free of 8 TiB.
+  [Removal](tmp/tasks/map/scratch-removal-1224/README.md)
 - A request of `map_direct_odm_rerun_job` may set `workspace_mode` to `node_local` or
   `cephfs_staged`, and other modes are refused. So a staged trial runs beside the plain rerun
   of the same set under another token.
