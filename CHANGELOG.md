@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-24
+
+- The Dagster instance, webserver, and daemon run `ihv-map-dagster@sha256:5edfe0f1…` of
+  `8d6486b3c` since 00:03 PT. Each direct-ODM processor leaves the home shots out of ODM,
+  multispectral memory follows the processed file count, and each new COG gets an orthophoto
+  review Job. The first scheduled batch run on the image passed at 00:12 PT.
+  [Rollout](tmp/tasks/map/dagster-rollout-1224/README.md)
+
 ## 2026-12-23
 
 - Multispectral maps get absolute reflectance from our Sentera panel (version 2, marker 63).
