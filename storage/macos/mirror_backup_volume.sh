@@ -71,7 +71,8 @@ else
     echo "[FAST CHECK] Comparing names, sizes, and mtimes; set FULL_CHECKSUM=1 for a full rehash." >&2
 fi
 
-readonly HOLD_DIR="${DESTINATION_VOLUME}/IHV-ARCHIVE-HOLD/mirror/$(date -u +%Y%m%dT%H%M%SZ)"
+hold_stamp="$(date -u +%Y%m%dT%H%M%SZ)"
+readonly HOLD_DIR="${DESTINATION_VOLUME}/IHV-ARCHIVE-HOLD/mirror/${hold_stamp}"
 # An archive file that a different NVMe file would replace moves to the hold first.
 rsync_args+=(--backup "--backup-dir=${HOLD_DIR}")
 
