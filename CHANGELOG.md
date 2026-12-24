@@ -2,6 +2,13 @@
 
 ## 2026-12-23
 
+- Our six project skills serve `coder` and `mcp` as much as IHV. Each skill names the
+  repositories that it acts on, and runs its tools from the IHV checkout. `land` gives the
+  differences for `coder` and `mcp`, `alert-audit` takes the snapshot of `ihv-cenic-coder` too,
+  and `node-review` renders the lists of the `mcp` manifests with `check_node_policy.py`.
+  `coder` and `mcp` link `.claude/skills` to the IHV folder.
+  [Project skills](dev/README.md#project-skills)
+
 - Alert audit at 05:53 UTC on December 24. We saved and deleted 17 failed Jobs that our
   CronJobs made from December 23 to 03:03 UTC on December 24, which cleared their
   `KubeJobFailed` alerts. Their bundles show slow image pulls from the NRP registry on 6 nodes,

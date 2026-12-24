@@ -1,10 +1,10 @@
 ---
 name: run-job
 description:
-  Run a one-off Job, a reader Pod, or a WAL-G restore drill in the IHV cluster, and keep its
-  evidence before NRP removes the Pods. Use to follow a Job or a CronJob run, to copy a
-  committed workload as a probe or a check, to read a claim or S3 from inside the cluster, or
-  to check a WAL-G archive.
+  Run a one-off Job, a reader Pod, or a WAL-G restore drill in our NRP namespaces, for IHV,
+  coder, or mcp, and keep its evidence before NRP removes the Pods. Use to follow a Job or a
+  CronJob run, to copy a committed workload as a probe or a check, to read a claim or S3 from
+  inside the cluster, or to check a WAL-G archive.
 ---
 
 # Run a job
@@ -21,6 +21,11 @@ the tool by what the run must do:
 | The restore check of a WAL-G archive, with a print in place of the purge     | `python -m storage.recovery.walg.restore_drill` |
 
 The docstring of each module gives its options and its exit status. Read it before step 2.
+
+The tools live in the IHV checkout, and `coder` and `mcp` sit beside it. Run them from IHV for
+a workload of any of the three. IHV runs in `ihv-cenic` and `nrp-thingsboard`, `mcp` in
+`ihv-cenic`, and `coder` in `ihv-cenic-coder`. Give `-n` for a namespace other than
+`ihv-cenic`.
 
 ## Steps
 
@@ -61,7 +66,8 @@ The docstring of each module gives its options and its exit status. Read it befo
   utilization is too low". Wait for runs to end, or read through `kubectl exec` in a workload
   that runs. Never route around the webhook with a wrapper Job.
 - `derived_job` and `restore_drill` read the source with `git show REV:PATH`. Commit an edit of
-  the source first, or give `--ref`.
+  the source first, or give `--ref`. `derived_job` reads the IHV repository only, so it cannot
+  copy a workload of `mcp` or `coder` yet.
 - Only `follow_job --delete-on-success` deletes a Job, after a success with no failed read and
   no failed Pod. Keep each other Job: the failed-Job archive saves the bundle of a failed Job
   below `s3://ihv-cenic/_logs/job/`, and `python3 -m k8s.failure_logging.read_bundles` reads

@@ -1,10 +1,10 @@
 ---
 name: alert-audit
 description:
-  Audit the alerts and the services of the IHV namespaces. Take a health snapshot, and sort
-  each finding into a known cause or a new one. Read the evidence of each new one, fix what is
-  ours, and record the result. Use when we ask to audit alerts or check the health of services,
-  and when an alert email or a Slack post names a fault.
+  Audit the alerts and the services of our namespaces, for IHV, coder, and mcp. Take a health
+  snapshot, and sort each finding into a known cause or a new one. Read the evidence of each
+  new one, fix what is ours, and record the result. Use when we ask to audit alerts or check
+  the health of services, and when an alert email or a Slack post names a fault.
 ---
 
 # Audit alerts and services
@@ -13,14 +13,20 @@ Each audit reads first and changes the cluster only for a fix. Each read has a t
 section Cluster reads of `k8s/README.md`. Write the record in
 `tmp/tasks/dev/alert-audit-<MMDD>/README.md`, with times in UTC.
 
+The tools live in the IHV checkout, and `coder` and `mcp` sit beside it. IHV runs in
+`ihv-cenic` and `nrp-thingsboard`, `mcp` in `ihv-cenic`, and `coder` in `ihv-cenic-coder`.
+
 ## Steps
 
 1. **Snapshot.** Run
-   `python3 -m k8s.dev.health_snapshot --out tmp/tasks/dev/alert-audit-<MMDD>/<HHMM>`. Done
-   when `summary.md` exists. Exit status 1 only means that a section has a finding.
-2. **Sort.** For each finding, search `TODO.md` and the last audit record for its alert,
-   object, or node. A finding with a TODO item or a record is known. Link it, and add new facts
-   to that item. Each other finding is new. Done when each finding is known or new.
+   `python3 -m k8s.dev.health_snapshot --out tmp/tasks/dev/alert-audit-<MMDD>/<HHMM>` with
+   `--namespace` for each of the three namespaces. A `--namespace` option replaces the default
+   list, which leaves out `ihv-cenic-coder`. Done when `summary.md` exists. Exit status 1 only
+   means that a section has a finding.
+2. **Sort.** For each finding, search the `TODO.md` of IHV and of `mcp`, and the last audit
+   record, for its alert, object, or node. A finding with a TODO item or a record is known.
+   Link it, and add new facts to that item. Each other finding is new. Done when each finding
+   is known or new.
 3. **Read.** For each new finding, read its evidence before any change:
    - A failed Job: its saved Job, Pods, and logs in `<HHMM>/jobs/`. When the Pods are gone, run
      `python3 -m k8s.failure_logging.read_bundles` for the Job or its CronJob.
@@ -30,11 +36,11 @@ section Cluster reads of `k8s/README.md`. Write the record in
    - A node: `node_state`, and the node registry with
      `python3 -m k8s.nodes.review_time_rule --due DATE --state`. Done when each new finding has
      a cause, or a note that the evidence is gone.
-4. **Fix.** Fix a fault of our code or manifests in a commit, with the skill `land`. Roll an
-   image out with the skill `rollout`, and run a probe with the skill `run-job`. Each other
-   cause becomes a TODO item with its evidence: a fault outside our namespace, a transient
-   fault that did not repeat, or a change that needs our approval. Done when each new cause has
-   a commit or a TODO item.
+4. **Fix.** Fix a fault of our code or manifests in a commit to its repository, with the skill
+   `land`. Roll an image out with the skill `rollout`, and run a probe with the skill
+   `run-job`. Each other cause becomes a TODO item with its evidence: a fault outside our
+   namespace, a transient fault that did not repeat, or a change that needs our approval. Done
+   when each new cause has a commit or a TODO item.
 5. **Record.** Write the record: the snapshot time, the known causes with links, the new
    causes, what we saved and deleted, and what we left in place. Done when the record links
    each finding.

@@ -1,10 +1,10 @@
 ---
 name: node-review
 description:
-  Review the due records of the IHV node exclusion registry. Read the node state and the time
-  rule, probe each hold, record keep, trim, or release, publish, and set the live hostname
-  lists. Use when a node record is due, when the weekly review CronJob fails, or when we add or
-  release an excluded node.
+  Review the due records of our node exclusion registry, which keeps the workloads of IHV and
+  mcp off failed nodes. Read the node state and the time rule, probe each hold, record keep,
+  trim, or release, publish, and set the live hostname lists. Use when a node record is due,
+  when the weekly review CronJob fails, or when we add or release an excluded node.
 ---
 
 # Node review
@@ -14,6 +14,10 @@ record names its holds, the profiles that exclude the node, and a `review_due` d
 decides each due record from evidence. Then the decision goes to the manifests, to the
 published ConfigMap `ihv-node-exclusions`, and to the live objects. The section Weekly review
 of `k8s/config/README.md` gives the rules of evidence and each tool. Read it before step 1.
+
+The registry lives in the IHV checkout, and `mcp` sits beside it as `../mcp`. The script
+`../mcp/scripts/check_node_policy.py` renders the lists of the `mcp` manifests from the
+registry, and the lint of `mcp` fails while they differ. `coder` takes no lists.
 
 The evidence goes in `tmp/tasks/dev/node-review-MMDD/README.md`, with times in UTC. Git tracks
 nothing under `tmp/`.
@@ -39,9 +43,13 @@ nothing under `tmp/`.
    run it again with `--write`. Then run `make cluster-nodes-sync`,
    `python -m k8s.nodes.cluster_node_exclusions check`, and
    `.venv/bin/python -m pytest tests/k8s/nodes tests/k8s/monitoring`. A test that names a
-   released host gets the new list. Done when the check and the tests pass.
+   released host gets the new list. For `mcp`, run
+   `PYTHONPATH=. .venv/bin/python ../mcp/scripts/check_node_policy.py --write`, and update each
+   `mcp` test that names a released host. Done when the check and the tests pass, and the
+   script without `--write` exits 0.
 5. **Land.** Land the registry, the synced manifests, the tests, and our `TODO.md` and
-   `CHANGELOG.md` hunks with the `land` skill. Done when the commit is on `origin/main`.
+   `CHANGELOG.md` hunks with the `land` skill. Land the `mcp` manifests and tests that changed
+   in `mcp` the same way. Done when each commit is on `origin/main`.
 6. **Publish.** Confirm that `git diff HEAD -- k8s/config/cluster-node-exclusions.json` is
    empty, then run `k8s/nodes/publish_node_exclusions.sh`. It writes the ConfigMap in
    `ihv-cenic` and `nrp-thingsboard`. Done when it exits 0 and the record keeps its output.

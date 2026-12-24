@@ -1190,6 +1190,17 @@ done.
     and `trial_job.py` in [map/TODO.md](map/TODO.md). A skill can point only at a tool that
     exists.
 
+- [ ] Let the tools that our project skills name act on `coder` and `mcp` as they act on IHV.
+      The skills serve all three repositories, and each tool below stops at IHV. When a tool
+      lands, remove its note from the skill that names it.
+  - [ ] `dev.tools.check_commit --repo`: set `IHV_DIR` for `mcp`, and the Prettier,
+        markdownlint, and Python paths for `coder`, so a check runs in a worktree of their
+        commit. Until then, `land` checks them in place.
+  - [ ] `k8s.jobs.derived_job`: read the manifest of a workload of `mcp` or `coder`.
+  - [ ] `k8s.dev.health_snapshot`: add `ihv-cenic-coder` to the default namespaces.
+  - [ ] `dev.tools.pipeline`: wait for a pipeline of `mcp`, which starts from its Run pipeline
+        form.
+
 ### Maintenance
 
 - [x] Review [REORG.md](REORG.md) and recommend changes to the migration plan.

@@ -1,17 +1,21 @@
 ---
 name: land
 description:
-  Land a change in the shared IHV checkout. Commit our paths and record hunks from a private
-  index, check the commit in a clean worktree, push to main, follow its pipeline, and
-  fast-forward the Mac Studio clone. Use for every commit or push in this repository, and when
-  a check or pipeline fails after a push.
+  Land a change in a shared checkout of IHV, coder, or mcp. Commit our paths and record hunks
+  from a private index, check the commit, push to main, follow its pipeline, and fast-forward
+  the Mac Studio clone. Use for every commit or push in these repositories, and when a check or
+  pipeline fails after a push.
 ---
 
 # Land a change
 
-Other sessions edit, stage, commit, and push in this checkout at the same time. Each step keeps
-their work out of our commit. Treat a local commit as published: the next push of any session
-carries it to `origin/main`.
+Other sessions edit, stage, commit, and push in these checkouts at the same time. Each step
+keeps their work out of our commit. Treat a local commit as published: the next push of any
+session carries it to `origin/main`.
+
+Our repositories IHV, `coder`, and `mcp` sit side by side, and the IHV checkout holds the
+tools. The steps are for IHV. The section coder and mcp gives each difference for the other
+two.
 
 ## Steps
 
@@ -53,6 +57,23 @@ carries it to `origin/main`.
    `ssh ihv-mac-studio 'cd ~/ihv && GIT_TERMINAL_PROMPT=0 git fetch -q origin && git merge --ff-only origin/main'`.
    Done when the clone holds our commit. When it cannot fast-forward, stop and report it. The
    clone stays on `main`.
+
+## coder and mcp
+
+Run each tool from the IHV checkout, `../ihv` from the other two. Each step keeps its done
+condition:
+
+- **Records.** `mcp` has a `TODO.md` and a `CHANGELOG.md`, and `coder` has a `CHANGELOG.md`.
+- **Format.** Run the IHV `ruff format` and Prettier on our paths there. Prettier reads the
+  settings of the repository of each file.
+- **Commit.** Give `shared_commit` the option `--repo ../mcp` or `--repo ../coder`.
+- **Check.** `check_commit` does not check these repositories yet. Run `make lint test` in the
+  `mcp` checkout. `coder` has no `node_modules` or `.venv`, so give its `make lint test` the
+  IHV tools: `PRETTIER=`, `MARKDOWNLINT=`, and `PYTHON=` with their paths in `../ihv`. A check
+  in place also reads uncommitted edits, so first confirm that `git status` shows only ours.
+- **Push.** Push from that checkout. A push to `mcp` starts no pipeline: its publish job runs
+  from the Run pipeline form, as the skill `rollout` says. `coder` has no CI.
+- **Pipeline and Mac Studio.** Skip steps 6 and 7. The Mac Studio holds only the IHV clone.
 
 ## Gotchas
 

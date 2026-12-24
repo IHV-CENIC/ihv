@@ -13,7 +13,9 @@ description:
 A rollout changes live workloads, so each stage keeps its evidence in
 `tmp/tasks/<area>/<task>/`, with times in UTC. The catalog
 `k8s/images/native-image-catalog.tsv` names each image, and its `review_key` column is the
-matrix name of `.gitlab-ci.yml`. Read the docstring of each tool before its step.
+matrix name of `.gitlab-ci.yml`. Read the docstring of each tool before its step. The tools
+live in the IHV checkout. Of the repositories beside it, `mcp` pins our images, and `coder`
+pins none.
 
 ## Steps
 

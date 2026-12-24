@@ -146,11 +146,19 @@ is a `glab api` call. [GIT.md](../GIT.md#push) shows when.
 ## Project skills
 
 Claude Code loads our project skills from `.claude/skills/<name>/SKILL.md` in each session in
-this checkout. The `skills/ihv/` folder of our skills repository,
-`gitlab.nrp-nautilus.io/ordingj/joe-skills`, keeps a copy of each one. Change a skill here
-first. Then copy its folder there, and run `npm run check` in that repository. In a skill, name
-a file of this repository as a path in a code span, such as `TESTING.md`. That check fails on a
-relative link, because the link does not resolve in that repository.
+this checkout. The skills serve `coder` and `mcp` as much as this repository. Each of them
+tracks the link `.claude/skills` to `../../ihv/.claude/skills`, so a session there loads the
+same files from this checkout. A session that adds the other folders lists each skill once. A
+skill names each repository that it acts on, and runs its tools from this checkout.
+
+We keep these skills out of `~/.claude/skills`. A personal skill takes precedence over a
+project skill with the same name, so a personal copy would hide each edit here.
+
+The `skills/ihv/` folder of our skills repository, `gitlab.nrp-nautilus.io/ordingj/joe-skills`,
+keeps a copy of each one. Change a skill here first. Then copy its folder there, and run
+`npm run check` in that repository. In a skill, name a file of this repository as a path in a
+code span, such as `TESTING.md`. That check fails on a relative link, because the link does not
+resolve in that repository.
 
 ## Code index and orphan report
 

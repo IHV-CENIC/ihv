@@ -1,17 +1,18 @@
 ---
 name: s3-read
 description:
-  Read the IHV bucket from inside the cluster with the read-only keys. List a prefix, read the
-  metadata or the versions of an object, fetch a file, or fetch the failure bundles of a Job.
-  Use when a task needs a fact from S3, such as a receipt, a backup, a bundle, a media listing,
-  or the versions of a key.
+  Read the `ihv-cenic` bucket from inside the cluster with the read-only keys, for a task of
+  IHV, coder, or mcp. List a prefix, read the metadata or the versions of an object, fetch a
+  file, or fetch the failure bundles of a Job. Use when a task needs a fact from S3, such as a
+  receipt, a backup, a bundle, a media listing, or the versions of a key.
 ---
 
 # Read S3
 
 Each read runs in a Pod of the cluster, which gets the S3 keys from a Secret. Our computer
 never holds the keys. Save each script and its output in `tmp/tasks/<area>/<task>/`, with times
-in UTC. Pick the tool by the read:
+in UTC. The tools live in the IHV checkout: run them from there, also for a task of `coder` or
+`mcp`, which sit beside it. Pick the tool by the read:
 
 | Read                                                            | Tool                                                          |
 | --------------------------------------------------------------- | ------------------------------------------------------------- |
