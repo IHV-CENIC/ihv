@@ -18,7 +18,6 @@ storage/recovery/protection/cvat_backend_publication.py
 storage/recovery/protection/cvat_cloud_copy.py
 storage/recovery/protection/cvat_coordinated_backup.py
 storage/recovery/protection/odm_state_backup.py
-storage/recovery/protection/wal_archive_receipt_check.py
 storage/recovery/s3_exact_version.py
 storage/recovery/s3_version_copy.py
 storage/scripts/chirpstack_readback/archive_readback.py

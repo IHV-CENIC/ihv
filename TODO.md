@@ -956,10 +956,11 @@ done.
           succeeded, each receiver stored the next segment, and the six checks passed at 11:41
           UTC. The old barman objects stay.
           [Barman removal](tmp/tasks/dev/walg-archiver-1222/README.md#barman-removal)
-    - [WAIT] Remove `storage/recovery/protection/wal_archive_receipt_check.py`, its tests, and
-      its entry in `common/README.md` at the next build of the alert-audit-backup image, which
-      still ships the module. Its CronJob retired on December 22. Wait: the next
-      alert-audit-backup image build.
+    - [x] Remove `storage/recovery/protection/wal_archive_receipt_check.py`, its tests, and its
+          entry in `common/README.md` at the next build of the alert-audit-backup image. Its
+          CronJob retired on December 22. Done December 24: the module, its test, its line in
+          the source list, and its import in the image check are gone. The `common/README.md`
+          entry was gone already. The next build drops it from the image.
     - [WAIT] Choose whether to keep the old barman objects under `IHV/BACKUPS/cnpg-wal/` and
       `IHV/BACKUPS/cnpg-wal-trial/`, and the barman-cloud tools in the database images. Each S3
       prefix needs our approval before a delete. Wait: January 21, 2027, when each

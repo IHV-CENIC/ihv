@@ -2,6 +2,9 @@
 
 ## 2026-12-23
 
+- Removed `storage/recovery/protection/wal_archive_receipt_check.py` and its test. Its CronJob
+  retired on December 22, when the WAL-G archives replaced the barman WAL receipts. The
+  alert-audit backup image no longer lists or imports it.
 - `qualify_runtime run` also runs two copies of committed consumers with the new runtime: the
   Bash wrapper Job `failure-log-validation-restart`, whose command fails with 29, and the
   CronJob `ihv-failed-job-archive`. The Bash copy keeps its sender on with each channel off,
