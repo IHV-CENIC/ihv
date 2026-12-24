@@ -2,6 +2,12 @@
 
 ## 2026-12-23
 
+- `watch_first_runs` now ends a CronJob as `unpinned` at its first read when its job template
+  names the new image in no container, for example only in an environment variable. No run of
+  such a CronJob can show the new image. Before, its watch waited until the 48-hour timeout. A
+  stage of only such CronJobs still exits 1.
+  [Record](tmp/tasks/k8s/first-run-watch-1223/README.md#unpinned-cronjobs)
+
 - A staged image rollout now has two tools. `apply_image_pin --only NAMESPACE/NAME` applies one
   stage and skips each other object as `later`. An `--only` object that the pin does not name
   holds the run. `--applied FILE` lists each applied object with the new image and the UTC time

@@ -35,16 +35,32 @@ FORBIDDEN = KubectlError(1, ["kubectl"], stderr="Error from server (Forbidden): 
 
 
 def cronjob(
-    name: str, *, active: tuple[str, ...] = (), last: str = "", suspend: bool = False
+    name: str,
+    *,
+    active: tuple[str, ...] = (),
+    last: str = "",
+    suspend: bool = False,
+    pinned: bool = True,
 ) -> dict[str, Any]:
-    """Return a CronJob with these running Jobs and this last scheduled time."""
+    """Return a CronJob with these running Jobs and this last scheduled time.
+
+    Its job template names the new image in the init container. Without ``pinned``, it names
+    the image only in an environment variable.
+    """
 
     status: dict[str, Any] = {"active": [{"kind": "Job", "name": job} for job in active]}
     if last:
         status["lastScheduleTime"] = last
+    init: dict[str, Any] = {
+        "name": "install-runtime-scripts",
+        "image": IMAGE if pinned else OLD_IMAGE,
+    }
+    if not pinned:
+        init["env"] = [{"name": "RUNTIME_IMAGE", "value": IMAGE}]
+    template = {"spec": {"template": {"spec": {"initContainers": [init]}}}}
     return {
         "metadata": {"name": name, "uid": f"{name}-uid"},
-        "spec": {"suspend": suspend, "schedule": "*/30 * * * *"},
+        "spec": {"suspend": suspend, "schedule": "*/30 * * * *", "jobTemplate": template},
         "status": status,
     }
 
@@ -686,3 +702,71 @@ def test_a_row_without_an_image_warns_and_counts_by_time_only(
     assert summary["cronjobs"][0]["since"] == APPLIED_AT
     out = capsys.readouterr().out
     assert f"CronJob {NAMESPACE}/alpha: no image given, so only the time decides" in out
+
+
+def test_a_cronjob_without_the_image_in_a_container_ends_as_unpinned(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """No run can show an image outside each container, so the watch ends at its first read."""
+
+    cluster = Cluster()
+    cluster.cronjobs[(NAMESPACE, "probe")] = [cronjob("probe", pinned=False)]
+    cluster.cronjobs[(NAMESPACE, "alpha")] = [cronjob("alpha", active=("a1",))]
+    cluster.jobs[(NAMESPACE, "a1")] = [job("a1", "alpha", "2026-12-23T10:05:00Z", "Complete")]
+    applied = applied_file(tmp_path, ("CronJob", "probe"), ("CronJob", "alpha"))
+
+    status, summary, clock = launch(monkeypatch, tmp_path, cluster, "--applied", str(applied))
+
+    assert (status, outcomes(summary)) == (
+        0,
+        {"probe": ("unpinned", None), "alpha": ("succeeded", "a1")},
+    )
+    assert cluster.order == ["probe", "alpha"]
+    assert clock.sleeps == []
+    out = capsys.readouterr().out
+    assert f"CronJob {NAMESPACE}/probe: its job template names {IMAGE} in no container." in out
+
+
+def test_a_stage_of_unpinned_cronjobs_exits_1(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """An unpinned CronJob proves no new image, so it alone cannot pass the stage."""
+
+    cluster = Cluster()
+    cluster.cronjobs[(NAMESPACE, "probe")] = [cronjob("probe", pinned=False)]
+    applied = applied_file(tmp_path, ("CronJob", "probe"))
+
+    status, summary, _ = launch(monkeypatch, tmp_path, cluster, "--applied", str(applied))
+
+    assert (status, outcomes(summary)) == (1, {"probe": ("unpinned", None)})
+
+
+def test_a_failed_first_read_does_not_count_as_unpinned(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Before a good read, the watch knows no job template, so it waits for one."""
+
+    cluster = Cluster()
+    error = KubectlError(1, ["kubectl"], stderr="Unable to connect to the server")
+    cluster.cronjobs[(NAMESPACE, "alpha")] = [error, cronjob("alpha", active=("a1",))]
+    cluster.jobs[(NAMESPACE, "a1")] = [job("a1", "alpha", "2026-12-23T10:05:00Z", "Complete")]
+    applied = applied_file(tmp_path, ("CronJob", "alpha"))
+
+    status, summary, _ = launch(monkeypatch, tmp_path, cluster, "--applied", str(applied))
+
+    assert (status, outcomes(summary)) == (0, {"alpha": ("succeeded", "a1")})
+
+
+def test_without_an_image_the_job_template_is_not_checked(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A row without an image cannot be unpinned, and the time alone picks the run."""
+
+    cluster = Cluster()
+    cluster.cronjobs[(NAMESPACE, "probe")] = [cronjob("probe", pinned=False, active=("p1",))]
+    cluster.jobs[(NAMESPACE, "p1")] = [job("p1", "probe", "2026-12-23T10:05:00Z", "Complete")]
+    applied = applied_file(tmp_path, ("CronJob", "probe"), image=None)
+
+    status, summary, _ = launch(monkeypatch, tmp_path, cluster, "--applied", str(applied))
+
+    assert (status, outcomes(summary)) == (0, {"probe": ("succeeded", "p1")})

@@ -533,6 +533,7 @@ class RunWatch:
         errors: Reads that failed, in order.
         suspended: Whether the last read found the CronJob suspended.
         schedule: Cron schedule of the CronJob, from the last read.
+        job_template: Job template of the CronJob, from the last read.
         failing_since: Clock time of the first failed read of the CronJob in a row.
     """
 
@@ -544,6 +545,7 @@ class RunWatch:
     errors: list[str] = field(default_factory=list)
     suspended: bool = False
     schedule: str = ""
+    job_template: dict[str, Any] = field(default_factory=dict)
     failing_since: float | None = None
 
     def poll(self, now: float) -> dict[str, Any] | Outcome | None:
@@ -577,6 +579,7 @@ class RunWatch:
             raise LookupError(self.cronjob)
         self.suspended = bool(live.get("spec", {}).get("suspend"))
         self.schedule = str(live.get("spec", {}).get("schedule") or "")
+        self.job_template = live.get("spec", {}).get("jobTemplate") or {}
         if self.owner is None and self.suspended:
             print(f"CronJob {self.cronjob} is suspended, so no scheduled run starts.")
         self.owner = uid

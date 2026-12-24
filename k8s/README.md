@@ -152,11 +152,12 @@ outside this directory.
   writes FILE, with the image and the time of each apply. A run counts when its Job was made at
   most 5 seconds before that time and its Pod template names the image. Each run gets the
   evidence of `follow_job.py` in `FOLDER/<namespace>/<cronjob>/`, and `FOLDER/summary.json`
-  gives each outcome. A suspended CronJob without a run since the apply ends as `suspended`.
-  `--timeout` (default: 48 hours) ends each open watch as `running`. The exit status is 0 only
-  when a run succeeded and none failed. A staged rollout has three steps. Apply the first stage
-  with `apply_image_pin --only NAMESPACE/NAME`. Watch it. Apply the rest only when the watch
-  exits 0. Pick a first stage that runs within `--timeout`.
+  gives each outcome. A suspended CronJob without a run since the apply ends as `suspended`. A
+  CronJob whose job template names the image in no container ends as `unpinned` at its first
+  read. `--timeout` (default: 48 hours) ends each open watch as `running`. The exit status is 0
+  only when a run succeeded and none failed. A staged rollout has three steps. Apply the first
+  stage with `apply_image_pin --only NAMESPACE/NAME`. Watch it. Apply the rest only when the
+  watch exits 0. Pick a first stage that runs within `--timeout`.
   `--cronjob NAMESPACE/NAME --since TIME [--image REF]` watches without a FILE.
 
 - `derived_job.py`: makes a one-off Job from a committed `CronJob`, `Job`, or `Deployment`, for

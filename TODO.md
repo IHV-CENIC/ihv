@@ -1025,10 +1025,10 @@ done.
         one stage, and `--applied FILE` lists each applied object with its time.
         `k8s/jobs/watch_first_runs.py` follows the first scheduled run of each CronJob in that
         file, in one loop. [Record](tmp/tasks/k8s/first-run-watch-1223/README.md)
-  - [ ] Rollouts: end a first-run watch at its first read when the job template of the CronJob
-        names the new image in no container. Today such a watch ends as `running` at the
-        timeout.
-        [Record](tmp/tasks/k8s/first-run-watch-1223/README.md#review-of-december-23-second-round)
+  - [x] Rollouts: end a first-run watch at its first read when the job template of the CronJob
+        names the new image in no container. Such a watch now ends as `unpinned`, with status 0
+        like `suspended`.
+        [Record](tmp/tasks/k8s/first-run-watch-1223/README.md#unpinned-cronjobs)
   - [ ] Rollouts: add `dev/tools/pipeline.py` to wait for a pipeline, trace a failed job, and
         print the image digests. It replaces 17 pipeline watchers.
   - [ ] Rollouts: add `k8s/images/verify_image.py`. It replaces 96 new-image smoke Jobs.

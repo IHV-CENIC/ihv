@@ -29,10 +29,13 @@ the outcome, the schedule, and the skipped Jobs of each CronJob. An outcome is o
 - ``gone``: the CronJob does not exist, or the Job of its run was made again.
 - ``unread``: the watch cannot read the CronJob.
 - ``suspended``: the CronJob is suspended, and no run started since the apply.
+- ``unpinned``: the job template of the CronJob names the image in no container, for example
+  only in an environment variable. No run can show the new image, so the watch ends at its
+  first read.
 
 The exit status is the highest status of the outcomes, in the classes of ``follow_job``:
 
-- 0: each run succeeded, or its CronJob is suspended.
+- 0: each run succeeded, or its CronJob is suspended or unpinned.
 - 1: a run did not start or end, or no run succeeded.
 - 2: a run failed, or a usage error.
 - 3: a CronJob does not exist.
@@ -70,11 +73,12 @@ from k8s.jobs.follow_job import (
 )
 from k8s.jobs.job_evidence import Evidence, dns_label, new_folder, object_option
 
-WatchOutcome = Outcome | Literal["suspended"]
+WatchOutcome = Outcome | Literal["suspended", "unpinned"]
 WATCH_STATUS: dict[WatchOutcome, int] = {
     outcome: status for outcome, status in EXIT_STATUS.items()
 }
 WATCH_STATUS["suspended"] = 0
+WATCH_STATUS["unpinned"] = 0
 
 
 def images_of(job: Mapping[str, Any]) -> list[str]:
@@ -111,6 +115,10 @@ class CronJobWatch:
             if isinstance(found, str):
                 self.outcome = found
                 return
+            if self.unpinned():
+                self.outcome = "unpinned"
+                print(f"{self.label}: its job template names {self.image} in no container.")
+                return
             if found is None:
                 if self.run_watch.suspended:
                     self.outcome = "suspended"
@@ -132,6 +140,13 @@ class CronJobWatch:
         if outcome != "running":
             self.follower.finish(outcome)
             self.outcome = outcome
+
+    def unpinned(self) -> bool:
+        """Return whether a read found a job template that names the image in no container."""
+
+        if self.image is None or self.run_watch.owner is None:
+            return False
+        return self.image not in images_of(self.run_watch.job_template)
 
     @property
     def label(self) -> str:
