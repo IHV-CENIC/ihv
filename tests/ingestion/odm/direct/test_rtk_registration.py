@@ -34,7 +34,7 @@ def test_observed_position_conflict_still_holds_publication(
         "_verify_public_cog",
         lambda *_args: {"status": "verified", "spatial_metadata": {}},
     )
-    monkeypatch.setattr(batch_registration, "_gate_cog_coverage", lambda *_args: True)
+    monkeypatch.setattr(batch_registration, "_gate_cog_coverage", lambda *_a, **_k: True)
     monkeypatch.setattr(
         batch_registration,
         "_catalog_store",

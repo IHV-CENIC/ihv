@@ -1,7 +1,9 @@
 """Measure valid COG pixels inside the product's current catalog boundary.
 
 This is a coarse publication screen. It does not establish row geometry, band
-alignment, or absolute position accuracy.
+alignment, or absolute position accuracy. A rerun is held to the map that it replaces,
+measured with the same code on the same boundaries, because a set that maps part of its
+block can never reach the floor.
 """
 
 from __future__ import annotations
@@ -25,6 +27,15 @@ _GRID_SIZE = 2048
 # combines partial sets, such as Cd on 2025-12-17 at about 93%, can then publish. A broken
 # run still fails.
 _MIN_VALID_FRACTION = 0.90
+# A rerun passes when it covers each boundary at least as well as the map that it replaces,
+# less this share of the old fraction, or when it reaches the floor. The share is relative,
+# so a rerun of a set that maps 2.5% of its block still fails at half of that. On December
+# 24, 2026 the grid of this review moved the fraction of the four real COGs of H5 2025-12-16
+# _010 and Cd 2025-12-17 _015 by at most 0.2% across grids of 1024 to 3072 cells. The rest
+# allows for shots that a rerun leaves out: the home-shot step leaves out up to 6 of the 107
+# captures of H2 2025-08-28 _003, at the ends of the flight. Both reruns covered more than
+# the maps that they replace: 0.280 against 0.200 of H5, and 0.0244 against 0.0218 of Cd.
+_RERUN_TOLERANCE = 0.05
 _MIN_BOUNDARY_CELLS = 1000
 
 
@@ -133,8 +144,21 @@ def _polygon_area(geometry: Mapping[str, Any]) -> float:
     return area
 
 
-def review_cog_coverage(product: Mapping[str, Any]) -> dict[str, Any]:
-    """Read public COG alpha coverage within every declared live boundary."""
+def review_cog_coverage(
+    product: Mapping[str, Any], replaced_map: Mapping[str, Any] | None = None
+) -> dict[str, Any]:
+    """Read public COG alpha coverage within every declared live boundary.
+
+    Args:
+        product: Planned orthomosaic product with its public COG URL.
+        replaced_map: ``published_map`` of a rerun entry, with the public COG URL of the map
+            that the rerun replaces. A survey product keeps its own rule.
+
+    Returns:
+        The policy, the targets, each measurement, and ``passed``, ``failed``, or
+        ``unavailable`` with a reason. A rerun review also has ``replaced_map``, and each of
+        its measurements has the old fraction and the fraction that the rerun needs.
+    """
 
     uri = str(product.get("public_asset_uri") or "")
     candidates = _boundary_candidates(product)
@@ -165,6 +189,7 @@ def review_cog_coverage(product: Mapping[str, Any]) -> dict[str, Any]:
             "grid_size": _GRID_SIZE,
             "fraction_method": "sampled_valid_pixel_area_over_boundary_polygon_area",
             "min_valid_fraction": _MIN_VALID_FRACTION,
+            "rerun_tolerance": _RERUN_TOLERANCE,
             "min_boundary_cells": _MIN_BOUNDARY_CELLS,
         },
         "boundary_targets": [
@@ -183,6 +208,69 @@ def review_cog_coverage(product: Mapping[str, Any]) -> dict[str, Any]:
         return {**result, "status": "failed", "reason": "cog_boundary_not_found"}
     result["boundary_ids"] = ids
     boundaries = {str(record["boundary_id"]): record["geometry"] for record in records}
+    measured = _measure_cog(uri, ids, boundaries, survey=bool(survey))
+    if "status" in measured:
+        return {**result, **measured}
+    result.update(measured)
+    measurements = measured["measurements"]
+    if survey:
+        names = {str(record["boundary_id"]): record["boundary_name"] for record in records}
+        field_ids = set(
+            _boundary_ids([(t, n) for t, n in candidates if t == "vineyard_block"], records)
+        )
+        complete = [
+            m
+            for m in measurements
+            if m["boundary_id"] in field_ids and m["valid_fraction"] >= _MIN_VALID_FRACTION
+        ]
+        result["complete_fields"] = [names[m["boundary_id"]] for m in complete]
+        result["survey_coverage"] = (
+            "complete"
+            if all(
+                m["valid_fraction"] >= _MIN_VALID_FRACTION
+                for m in measurements
+                if m["boundary_id"] not in field_ids
+            )
+            else "partial"
+        )
+        result["policy"]["survey_requirement"] = "at_least_one_declared_field_complete"
+        if not complete:
+            return {**result, "status": "failed", "reason": "cog_boundary_coverage_incomplete"}
+        result["map_sample_point"] = complete[0]["sample_point"]
+        return {**result, "status": "passed"}
+    if replaced_map:
+        _hold_to_replaced_map(result, replaced_map, ids, boundaries)
+    short = [
+        item
+        for item in measurements
+        if item["valid_fraction"] < item.get("required_valid_fraction", _MIN_VALID_FRACTION)
+    ]
+    if short and result.get("replaced_map", {}).get("status") == "unavailable":
+        return {**result, "status": "unavailable", "reason": "cog_replaced_map_read_error"}
+    if short:
+        return {**result, "status": "failed", "reason": "cog_boundary_coverage_incomplete"}
+    return {**result, "status": "passed"}
+
+
+def _measure_cog(
+    uri: str,
+    ids: list[str],
+    boundaries: Mapping[str, Any],
+    *,
+    survey: bool,
+) -> dict[str, Any]:
+    """Measure the valid fraction of one COG in each boundary on the review grid.
+
+    Args:
+        uri: COG URL or path.
+        ids: Live boundary IDs to measure, in target order.
+        boundaries: WGS84 geometry by boundary ID.
+        survey: Whether a boundary too small to sample counts as empty instead of failing.
+
+    Returns:
+        ``mask_source`` and ``measurements``, or a ``status`` and ``reason`` when the COG
+        cannot be measured.
+    """
 
     try:
         from affine import Affine
@@ -231,7 +319,6 @@ def review_cog_coverage(product: Mapping[str, Any]) -> dict[str, Any]:
                     )
                 else:
                     return {
-                        **result,
                         "status": "failed",
                         "reason": "cog_validity_mask_missing",
                     }
@@ -240,7 +327,7 @@ def review_cog_coverage(product: Mapping[str, Any]) -> dict[str, Any]:
                 )
                 pixel_area = abs(transform.a * transform.e - transform.b * transform.d)
                 if not math.isfinite(pixel_area) or pixel_area <= 0:
-                    return {**result, "status": "failed", "reason": "cog_pixel_area_invalid"}
+                    return {"status": "failed", "reason": "cog_pixel_area_invalid"}
                 for boundary_id in ids:
                     geometry = transform_geom("EPSG:4326", cog.crs, boundaries[boundary_id])
                     boundary_area = _polygon_area(geometry)
@@ -264,7 +351,6 @@ def review_cog_coverage(product: Mapping[str, Any]) -> dict[str, Any]:
                             )
                             continue
                         return {
-                            **result,
                             "status": "failed",
                             "reason": "cog_boundary_sample_too_small",
                             "boundary_id": boundary_id,
@@ -292,41 +378,44 @@ def review_cog_coverage(product: Mapping[str, Any]) -> dict[str, Any]:
                         measurements[-1]["sample_point"] = [longitudes[0], latitudes[0]]
     except (ImportError, OSError, ValueError, TypeError) as exc:
         return {
-            **result,
             "status": "unavailable",
             "reason": "cog_coverage_read_error",
             "error_type": type(exc).__name__,
         }
-    result["mask_source"] = mask_source
-    result["measurements"] = measurements
-    if survey:
-        names = {str(record["boundary_id"]): record["boundary_name"] for record in records}
-        field_ids = set(
-            _boundary_ids([(t, n) for t, n in candidates if t == "vineyard_block"], records)
+    return {"mask_source": mask_source, "measurements": measurements}
+
+
+def _hold_to_replaced_map(
+    result: dict[str, Any],
+    replaced_map: Mapping[str, Any],
+    ids: list[str],
+    boundaries: Mapping[str, Any],
+) -> None:
+    """Measure the replaced map, and set the fraction that each boundary of the rerun needs.
+
+    A boundary needs the floor, or the old fraction less the tolerance when that is lower. A
+    boundary that the old map could not measure needs the floor.
+    """
+
+    uri = str(replaced_map["public_asset_uri"])
+    old = _measure_cog(uri, ids, boundaries, survey=False)
+    result["replaced_map"] = {
+        "dataset_id": replaced_map.get("dataset_id"),
+        "public_asset_uri": uri,
+        **old,
+    }
+    fractions = {
+        item["boundary_id"]: float(item["valid_fraction"])
+        for item in old.get("measurements", [])
+    }
+    for item in result["measurements"]:
+        replaced = fractions.get(item["boundary_id"])
+        item["replaced_valid_fraction"] = replaced
+        item["required_valid_fraction"] = (
+            _MIN_VALID_FRACTION
+            if replaced is None
+            else min(_MIN_VALID_FRACTION, replaced * (1 - _RERUN_TOLERANCE))
         )
-        complete = [
-            m
-            for m in measurements
-            if m["boundary_id"] in field_ids and m["valid_fraction"] >= _MIN_VALID_FRACTION
-        ]
-        result["complete_fields"] = [names[m["boundary_id"]] for m in complete]
-        result["survey_coverage"] = (
-            "complete"
-            if all(
-                m["valid_fraction"] >= _MIN_VALID_FRACTION
-                for m in measurements
-                if m["boundary_id"] not in field_ids
-            )
-            else "partial"
-        )
-        result["policy"]["survey_requirement"] = "at_least_one_declared_field_complete"
-        if not complete:
-            return {**result, "status": "failed", "reason": "cog_boundary_coverage_incomplete"}
-        result["map_sample_point"] = complete[0]["sample_point"]
-        return {**result, "status": "passed"}
-    if any(float(item["valid_fraction"]) < _MIN_VALID_FRACTION for item in measurements):
-        return {**result, "status": "failed", "reason": "cog_boundary_coverage_incomplete"}
-    return {**result, "status": "passed"}
 
 
 def gate_cog_coverage(
@@ -334,10 +423,23 @@ def gate_cog_coverage(
     execution: dict[str, Any],
     report_directory: Path,
     dataset_id: str,
+    *,
+    replaced_map: Mapping[str, Any] | None = None,
 ) -> bool:
-    """Persist measured coverage and block catalog registration unless it passes."""
+    """Persist measured coverage and block catalog registration unless it passes.
 
-    review = review_cog_coverage(product)
+    Args:
+        product: Planned orthomosaic product with its public COG URL.
+        execution: Mutable execution record of the entry.
+        report_directory: Root of the durable reports.
+        dataset_id: Entry ID that names the report.
+        replaced_map: ``published_map`` of a rerun entry, which the rerun is held to.
+
+    Returns:
+        Whether registration may go on. A failed review also fails the entry.
+    """
+
+    review = review_cog_coverage(product, replaced_map)
     path = report_directory / "direct-odm-batch" / f"{dataset_id}-cog-coverage-review.json"
     write_json_object_atomically(path, review)
     execution.setdefault("report_paths", {})["cog_coverage_review"] = str(path)

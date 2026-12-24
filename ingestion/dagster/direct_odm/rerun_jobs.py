@@ -7,8 +7,10 @@ the others, and the run fails when any request was refused, so we see it. The ba
 runs each entry. It promotes an entry with
 ``auto_promote: true`` after a clean quality review. ``map_direct_odm_promote_job`` promotes
 one rerun by hand, for example after we review a flagged map.
+``map_direct_odm_requeue_publication_job`` sends entries that the coverage review failed back
+to registration, so the next tick reviews their finished COGs again with no new ODM run.
 
-Both jobs carry the manifest run tag of the batch job. The run coordinator admits one run with
+Each job carries the manifest run tag of the batch job. The run coordinator admits one run with
 that tag at a time, so no two of these runs write the manifest together. Each job still checks
 for another started manifest run before it writes.
 """
@@ -24,6 +26,7 @@ from ingestion.dagster.direct_odm.batch_config import (
 )
 from ingestion.dagster.direct_odm.run_tags import DIRECT_ODM_RUN_TAGS, MANIFEST_RUN_TAG
 from ingestion.odm.direct.batch_reruns import RerunCatalog, add_rerun_requests
+from ingestion.odm.direct.publication_requeue import requeue_publications
 from ingestion.odm.direct.rerun_promotion import promote_manifest_entry
 
 from dagster import (  # type: ignore[import-not-found]
@@ -198,6 +201,52 @@ def promote_direct_odm_rerun(context) -> Output[dict[str, Any]]:
     return Output(result, metadata={"promotion": MetadataValue.json(_summary(result))})
 
 
+@op(
+    name="requeue_direct_odm_publications",
+    config_schema={
+        "dataset_ids": Field([String], description="IDs of the entries to requeue."),
+        "approved_by": Field(String, description="Who approves the requeue."),
+        "reason": Field(String, description="Why we requeue the entries."),
+        "approval_manifest_path": _MANIFEST_FIELDS["approval_manifest_path"],
+        "report_root": _MANIFEST_FIELDS["report_root"],
+    },
+    out=Out(dict),
+)
+def requeue_direct_odm_publications(context) -> Output[dict[str, Any]]:
+    """Send each entry that the coverage review failed back to registration.
+
+    Args:
+        context: Dagster op context with the entry IDs in its config.
+
+    Returns:
+        The requeued entries and the refusals, also as op metadata.
+
+    Raises:
+        Failure: If another manifest run has started, or an entry was refused. Each other
+            entry is requeued.
+    """
+
+    config = context.op_config
+    try:
+        summary = requeue_publications(
+            config["dataset_ids"],
+            approval_manifest_path=config["approval_manifest_path"],
+            report_root=config["report_root"],
+            approved_by=config["approved_by"],
+            reason=config["reason"],
+            active_runs=lambda: other_manifest_runs(context.instance, context.run_id),
+        )
+    except ValueError as error:
+        raise Failure(description=str(error)) from error
+    metadata = {name: MetadataValue.json(rows) for name, rows in summary.items()}
+    if summary["refused"]:
+        raise Failure(
+            description=f"{len(summary['refused'])} of {len(config['dataset_ids'])} refused",
+            metadata=metadata,
+        )
+    return Output(summary, metadata=metadata)
+
+
 def _close(store: Any) -> None:
     """Close a catalog backend that holds a connection."""
 
@@ -234,10 +283,23 @@ def map_direct_odm_promote_job() -> None:
     promote_direct_odm_rerun()
 
 
+@job(
+    name="map_direct_odm_requeue_publication_job",
+    tags=DIRECT_ODM_RUN_TAGS,
+    description="Send entries that the coverage review failed back to registration.",
+)
+def map_direct_odm_requeue_publication_job() -> None:
+    """Requeue the publication of the entries of the run config."""
+
+    requeue_direct_odm_publications()
+
+
 __all__ = [
     "add_direct_odm_reruns",
     "map_direct_odm_promote_job",
+    "map_direct_odm_requeue_publication_job",
     "map_direct_odm_rerun_job",
     "other_manifest_runs",
     "promote_direct_odm_rerun",
+    "requeue_direct_odm_publications",
 ]

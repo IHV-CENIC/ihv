@@ -820,11 +820,13 @@ done.
   source also has a `-alternate` map, and a rerun now replaces both maps. The 12 added reruns
   then stopped at the metadata step, because each capture also has an RGB JPG and no entry had
   the four-band selection. A rerun now downloads only the band TIFFs, with the count from the
-  report's file rows. Next: when the 12 entries of the second launch have failed, launch them
-  again under new tokens (`pose-1224b`, `recipe-1224b`, `staged-1224b`), and the three
-  alternate sets too, then review each held one.
-  [Relaunch config](../tmp/tasks/map/reruns-1224/relaunch-config.json),
-  [alternates](../tmp/tasks/map/reruns-1224/relaunch-alternates-config.json),
+  report's file rows, and run 999473a0 added all 15 again under new tokens. H5 2025-12-16
+  `_010` and Cd 2025-12-17 `_015` then failed the 90% coverage floor, because they map part of
+  their blocks, as do the maps that they replace. Now a rerun is held to the map that it
+  replaces, less 5% of the old fraction. Next: when that review is live, launch
+  `map_direct_odm_requeue_publication_job` for those two entries, and for Cd `_012`, `_013`,
+  `_014` and E 2025-12-13 `_002` if the floor fails them first, then review each held one.
+  [Requeue config](../tmp/tasks/map/reruns-1224/requeue-coverage-config.json),
   [Reruns](../tmp/tasks/map/reruns-1224/)
   [Catalog survey](../tmp/tasks/map/catalog-heading-survey-1221/README.md),
   [trials](../tmp/tasks/map/catalog-pose-trial-1221/README.md),

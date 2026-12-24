@@ -2,6 +2,17 @@
 
 ## 2026-12-24
 
+- A rerun meets the COG coverage review against the map that it replaces. H5 2025-12-16 `_010`
+  and Cd 2025-12-17 `_015` (`pose-1224b`) failed the 90% floor at 28% and 2.4% of their blocks,
+  because these sets map part of their blocks, as do the maps that they replace. Now the review
+  measures the old COG of `published_map` with the same code, grid, and boundaries, and each
+  boundary needs the old fraction less 5% of it, or the floor when that is lower. A broken
+  rerun at half the old coverage still fails, and a first product keeps the floor. On the real
+  COGs H5 passes at 0.2800 against 0.1997 and Cd at 0.0244 against 0.0218. Grids of 1024 to
+  3072 cells moved these fractions by at most 0.2%. The report records both fractions.
+  `map_direct_odm_requeue_publication_job` sends entries that the coverage review failed back
+  to `awaiting_public_cog`, so the next tick registers their finished COGs with no new ODM run.
+  [Quality](map/ODM_QUALITY.md#validation-and-limits)
 - The home-shot rule leaves the survey of a home block in ODM. In H4 2025-12-16 `_008` each
   capture lies in or near H4, so the walk from the first capture covered the whole flight and
   took 75 of 341 captures out: hovers at the ends of lines, and a line flown under 0.5 m

@@ -443,6 +443,29 @@ holds products with less than 90% sampled boundary coverage (99% until December 
 is deployed but still needs an admitted-job check, and it does not measure row geometry or
 cross-band alignment. These checks remain open in `TODO.md`.
 
+A set that maps part of its block can never reach the floor, and nor can a rerun of it. So
+since December 24, 2026 a rerun entry, one with `published_map`, is held to the map that it
+replaces. The review measures the old COG with the same code, grid, and live boundaries. Each
+boundary needs the old fraction less 5% of it, or the floor when that is lower. The tolerance
+is relative, so a rerun of a set that maps 2.5% of its block still fails at half of that. A
+survey product keeps its own rule, and a first product keeps the floor. The report records the
+old measurement as `replaced_map`, and each new measurement has `replaced_valid_fraction` and
+`required_valid_fraction`. When the old COG does not read, a rerun under the floor waits as
+`cog_replaced_map_read_error` and does not fail.
+
+We measured the 5% on December 24. Grids of 1024 to 3072 cells moved the fractions of four real
+COGs by at most 0.2%. The rest allows for shots that a rerun leaves out, such as the 6 of 107
+captures that the home-shot step leaves out of H2 2025-08-28 `_003`. The two finished reruns of
+partial sets covered more than their old maps.
+
+| Set               | Old map | Rerun  | Needed |
+| ----------------- | ------- | ------ | ------ |
+| H5 2025-12-16 010 | 0.1997  | 0.2800 | 0.1897 |
+| Cd 2025-12-17 015 | 0.0218  | 0.0244 | 0.0207 |
+
+The rerun entries that the floor failed go back to registration through
+`map_direct_odm_requeue_publication_job` ([SCALEODM.md](SCALEODM.md#rerun-a-published-set)).
+
 After a COG Job succeeds, the batch submits an orthophoto review Job
 (`ingestion/odm/direct/orthophoto_quality_review.py`). It writes `*.quality-review.json` next
 to the COG. It counts enclosed holes inside each live vineyard block and reports holes outside

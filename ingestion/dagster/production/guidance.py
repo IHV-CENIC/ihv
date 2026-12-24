@@ -102,6 +102,14 @@ STANDALONE_DAGSTER_SURFACES: tuple[dict[str, str], ...] = (
         "when": "Launch after we review a rerun that the batch tick held.",
         "writes": "Catalog listings, archive STAC items, the entry promotion, and an audit.",
     },
+    {
+        "group": "direct_odm_batch",
+        "job": "map_direct_odm_requeue_publication_job",
+        "label": "Requeue failed publications",
+        "purpose": "Send entries that the coverage review failed back to registration.",
+        "when": "Launch after a change to the review, for entries with finished COGs.",
+        "writes": "The entry state and requeue record, and one audit for each entry.",
+    },
 )
 
 

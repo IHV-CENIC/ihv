@@ -295,10 +295,14 @@ review. A promotion lists the rerun and leaves each earlier record of the set un
 and marked `superseded_by`. Each earlier STAC item first gets an archive copy in
 `<collection>-superseded` from `archive_item`, with the helpers of `catalog/stac/archive.py`.
 `set_dataset_listing` in `workflows/pipeline.py` then makes each change, and the backend
-removes an unlisted live item only when its archive copy exists. The batch job and both rerun
-jobs carry the run tag `map/direct-odm-manifest` from `dagster/direct_odm/run_tags.py`, and the
-run coordinator admits one such run at a time. The command
-`python -m ingestion.odm.direct.rerun_batch` is a fallback for a recovery. See
+removes an unlisted live item only when its archive copy exists. A rerun meets the COG coverage
+review against its `published_map` (`odm/direct/cog_coverage_review.py`).
+`requeue_publications` in `odm/direct/publication_requeue.py`, through
+`map_direct_odm_requeue_publication_job`, sends entries that the coverage review failed back to
+`awaiting_public_cog`, so the next tick registers their finished COGs. The batch job and the
+rerun, promote, and requeue jobs carry the run tag `map/direct-odm-manifest` from
+`dagster/direct_odm/run_tags.py`, and the run coordinator admits one such run at a time. The
+command `python -m ingestion.odm.direct.rerun_batch` is a fallback for a recovery. See
 [Rerun a published set](../map/SCALEODM.md#rerun-a-published-set).
 
 ## Sensor schema deployment

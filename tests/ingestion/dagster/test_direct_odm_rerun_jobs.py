@@ -1,4 +1,4 @@
-"""Run the Dagster jobs that rerun a published direct-ODM set and promote its map."""
+"""Run the Dagster jobs that rerun a published direct-ODM set, promote its map, and requeue."""
 
 from __future__ import annotations
 
@@ -37,13 +37,14 @@ LIMIT = {"key": MANIFEST_RUN_TAG, "limit": 1}
 
 
 def test_each_manifest_job_carries_the_manifest_tag() -> None:
-    """The batch, rerun, and promote jobs share the tag of the concurrency limit."""
+    """The batch, rerun, promote, and requeue jobs share the tag of the concurrency limit."""
     definitions = load_optional_dagster_definitions()
     assert definitions is not None
     for name in (
         "map_direct_odm_batch_job",
         "map_direct_odm_rerun_job",
         "map_direct_odm_promote_job",
+        "map_direct_odm_requeue_publication_job",
     ):
         assert definitions.resolve_job_def(name).tags[MANIFEST_RUN_TAG] == "true"
 
@@ -228,3 +229,73 @@ def test_the_promote_job_waits_for_a_started_manifest_run(
     assert manifest.read_text() == before
     assert json.loads(before)["candidates"]
     assert store.dataset_queries.load(PUBLISHED_ID).stac_listed is True
+
+
+def _requeue_case(tmp_path: Path) -> tuple[Path, dict]:
+    """Write a manifest with one rerun that the coverage review failed, and its run config."""
+    review = tmp_path / "direct-odm-batch" / f"{RERUN_ID}-cog-coverage-review.json"
+    review.parent.mkdir(parents=True)
+    review.write_text(
+        json.dumps({"status": "failed", "reason": "cog_boundary_coverage_incomplete"})
+    )
+    execution = {
+        "state": "failed",
+        "reason": "cog_boundary_coverage_incomplete",
+        "report_paths": {"cog_coverage_review": str(review)},
+    }
+    manifest = tmp_path / "manifest.json"
+    manifest.write_text(
+        json.dumps({"candidates": [{"dataset_id": RERUN_ID, "execution": execution}]})
+    )
+    config = {
+        "dataset_ids": [RERUN_ID, "missing"],
+        "approved_by": "operator",
+        "reason": "the review now holds a rerun to its published map",
+        "approval_manifest_path": str(manifest),
+        "report_root": str(tmp_path),
+    }
+    return manifest, {"ops": {"requeue_direct_odm_publications": {"config": config}}}
+
+
+def test_the_requeue_job_sends_a_failed_publication_back_and_fails_on_a_refusal(
+    tmp_path: Path,
+) -> None:
+    """The failed rerun waits for registration, and the unknown ID fails the run."""
+    manifest, run_config = _requeue_case(tmp_path)
+
+    with DagsterInstance.ephemeral() as instance:
+        result = rerun_jobs.map_direct_odm_requeue_publication_job.execute_in_process(
+            run_config=run_config, instance=instance, raise_on_error=False
+        )
+
+    assert not result.success
+    failure = result.failure_data_for_node("requeue_direct_odm_publications")
+    assert "1 of 2 refused" in failure.user_failure_data.description
+    metadata = failure.user_failure_data.metadata
+    assert [item["dataset_id"] for item in metadata["requeued"].data] == [RERUN_ID]
+    assert manifest_entries(manifest)[RERUN_ID]["execution"]["state"] == "awaiting_public_cog"
+    assert result.dagster_run.tags[MANIFEST_RUN_TAG] == "true"
+
+
+def test_the_requeue_job_waits_for_a_started_manifest_run(tmp_path: Path) -> None:
+    """A started batch run fails the requeue run before it writes the manifest."""
+    manifest, run_config = _requeue_case(tmp_path)
+    before = manifest.read_text()
+
+    with DagsterInstance.ephemeral() as instance:
+        instance.add_run(
+            DagsterRun(
+                job_name="map_direct_odm_batch_job",
+                run_id="batch-run",
+                status=DagsterRunStatus.STARTED,
+                tags={MANIFEST_RUN_TAG: "true"},
+            )
+        )
+        result = rerun_jobs.map_direct_odm_requeue_publication_job.execute_in_process(
+            run_config=run_config, instance=instance, raise_on_error=False
+        )
+
+    assert not result.success
+    failure = result.failure_data_for_node("requeue_direct_odm_publications")
+    assert "batch-run" in failure.user_failure_data.description
+    assert manifest.read_text() == before

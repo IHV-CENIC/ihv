@@ -307,7 +307,7 @@ def test_new_odm_product_waits_for_bound_source_rtk_summary(monkeypatch, tmp_pat
         "_verify_public_cog",
         lambda *_args: {"status": "verified", "spatial_metadata": {}},
     )
-    monkeypatch.setattr(batch_registration, "_gate_cog_coverage", lambda *_args: True)
+    monkeypatch.setattr(batch_registration, "_gate_cog_coverage", lambda *_a, **_k: True)
 
     def missing_summary(_plan):
         raise SourceRtkSummaryError("missing")

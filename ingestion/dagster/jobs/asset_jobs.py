@@ -18,6 +18,7 @@ from ingestion.dagster.direct_odm.batch_config import (
 )
 from ingestion.dagster.direct_odm.rerun_jobs import (
     map_direct_odm_promote_job as _map_direct_odm_promote_job,
+    map_direct_odm_requeue_publication_job as _map_direct_odm_requeue_publication_job,
 )
 from ingestion.dagster.direct_odm.rerun_jobs import (
     map_direct_odm_rerun_job as _map_direct_odm_rerun_job,
@@ -204,6 +205,7 @@ def build_dagster_asset_jobs(
     by_name["standalone_sorted_media_metadata_report_job"] = _standalone_sorted_media_job
     by_name["map_direct_odm_rerun_job"] = _map_direct_odm_rerun_job
     by_name["map_direct_odm_promote_job"] = _map_direct_odm_promote_job
+    by_name["map_direct_odm_requeue_publication_job"] = _map_direct_odm_requeue_publication_job
     job_order = (
         "operator_review_table_job",
         "operator_review_actions_job",
@@ -218,6 +220,7 @@ def build_dagster_asset_jobs(
         "map_orthophoto_review_backfill_job",
         "map_direct_odm_rerun_job",
         "map_direct_odm_promote_job",
+        "map_direct_odm_requeue_publication_job",
         "map_reflectance_scale_job",
         "map_reflectance_verify_job",
         "map_splat_workflow_job",

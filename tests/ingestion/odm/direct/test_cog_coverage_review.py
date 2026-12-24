@@ -480,3 +480,159 @@ def test_survey_identity_needs_its_area_in_its_published_folder(monkeypatch, fol
         "status": "failed",
         "reason": "cog_survey_identity_invalid",
     }
+
+
+RERUN_PREFIX = "IHV/PUBLISHED/BLOCKS/H4/2025-12-16/m3m/DJI_008/derivatives/odm-pose-1224b/"
+
+
+def _rerun_gate(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, new: float, old: float | None
+) -> tuple[bool, dict[str, object], dict[str, object]]:
+    """Gate a rerun COG that covers ``new`` of its block against a map that covers ``old``.
+
+    Each COG lies inside the block, so its width is its valid fraction. ``old`` None is a
+    first product, with no map to replace.
+    """
+
+    _cog(tmp_path / "new.tif", gap_rows=0, footprint_width=new)
+    replaced = None
+    if old is not None:
+        _cog(tmp_path / "old.tif", gap_rows=0, footprint_width=old)
+        replaced = {
+            "dataset_id": "derived-odm-h4-202512161357-008",
+            "public_asset_uri": str(tmp_path / "old.tif"),
+            "storage_uri": "s3://ihv-cenic/old.tif",
+            "alternate_maps": [],
+        }
+    monkeypatch.setattr(coverage, "_GRID_SIZE", 128)
+    monkeypatch.setattr(coverage, "load_postgis_boundary_records", lambda: [_record()])
+    product = {
+        "public_asset_uri": str(tmp_path / "new.tif"),
+        "ihv_storage_prefix": RERUN_PREFIX,
+    }
+    execution: dict[str, object] = {"state": "awaiting_public_cog", "report_paths": {}}
+    accepted = coverage.gate_cog_coverage(
+        product, execution, tmp_path, "rerun", replaced_map=replaced
+    )
+    report = json.loads(
+        Path(str(execution["report_paths"]["cog_coverage_review"])).read_text()
+    )
+    return accepted, execution, report
+
+
+@pytest.mark.parametrize(
+    ("new", "old", "expected"),
+    [
+        pytest.param(0.28, 0.28, "passed", id="h5-as-before"),
+        pytest.param(0.024, 0.025, "passed", id="cd-a-little-less"),
+        pytest.param(0.28, 0.20, "passed", id="h5-more-than-before"),
+        pytest.param(0.14, 0.28, "failed", id="h5-broken-at-half"),
+        pytest.param(0.0125, 0.025, "failed", id="cd-broken-at-half"),
+        pytest.param(0.25, 0.28, "failed", id="h5-past-the-tolerance"),
+        pytest.param(0.92, 1.0, "passed", id="full-block-at-the-floor"),
+        pytest.param(0.85, 1.0, "failed", id="full-block-under-the-floor"),
+    ],
+)
+def test_a_rerun_is_held_to_the_map_that_it_replaces(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, new: float, old: float, expected: str
+) -> None:
+    """A rerun of a partial set passes at the old coverage less 5%, or at the 90% floor."""
+
+    accepted, execution, report = _rerun_gate(tmp_path, monkeypatch, new, old)
+
+    assert accepted is (expected == "passed")
+    assert report["status"] == expected
+    assert execution["state"] == ("failed" if expected == "failed" else "awaiting_public_cog")
+    assert report["policy"]["rerun_tolerance"] == 0.05
+    measurement = report["measurements"][0]
+    assert measurement["valid_fraction"] == pytest.approx(new)
+    assert measurement["replaced_valid_fraction"] == pytest.approx(old)
+    assert measurement["required_valid_fraction"] == pytest.approx(min(0.90, old * 0.95))
+    replaced = report["replaced_map"]
+    assert replaced["dataset_id"] == "derived-odm-h4-202512161357-008"
+    assert replaced["mask_source"] == "alpha"
+    assert replaced["measurements"][0]["boundary_id"] == "vineyard_block:h4"
+    assert replaced["measurements"][0]["valid_fraction"] == pytest.approx(old)
+
+
+def test_a_first_product_keeps_the_floor(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A product that replaces no map fails at half of its block, with no old map measured."""
+
+    accepted, execution, report = _rerun_gate(tmp_path, monkeypatch, 0.5, None)
+
+    assert accepted is False
+    assert (execution["state"], execution["reason"]) == (
+        "failed",
+        "cog_boundary_coverage_incomplete",
+    )
+    assert report["measurements"][0]["valid_fraction"] == pytest.approx(0.5)
+    assert "replaced_map" not in report
+    assert "required_valid_fraction" not in report["measurements"][0]
+
+
+@pytest.mark.parametrize(("new", "expected"), [(0.28, "unavailable"), (0.95, "passed")])
+def test_a_rerun_waits_when_the_old_map_does_not_read(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, new: float, expected: str
+) -> None:
+    """An old map that does not read holds a short rerun for a later tick, and fails none."""
+
+    _cog(tmp_path / "new.tif", gap_rows=0, footprint_width=new)
+    monkeypatch.setattr(coverage, "_GRID_SIZE", 128)
+    monkeypatch.setattr(coverage, "load_postgis_boundary_records", lambda: [_record()])
+    product = {
+        "public_asset_uri": str(tmp_path / "new.tif"),
+        "ihv_storage_prefix": RERUN_PREFIX,
+    }
+    execution: dict[str, object] = {"state": "awaiting_public_cog", "report_paths": {}}
+    replaced = {"dataset_id": "old", "public_asset_uri": str(tmp_path / "gone.tif")}
+
+    accepted = coverage.gate_cog_coverage(
+        product, execution, tmp_path, "rerun", replaced_map=replaced
+    )
+
+    assert accepted is (expected == "passed")
+    assert execution["state"] == "awaiting_public_cog"
+    report = json.loads(
+        Path(str(execution["report_paths"]["cog_coverage_review"])).read_text()
+    )
+    assert report["status"] == expected
+    assert report["replaced_map"]["reason"] == "cog_coverage_read_error"
+    assert report["measurements"][0]["required_valid_fraction"] == 0.90
+    if expected == "unavailable":
+        assert execution["reason"] == "cog_replaced_map_read_error"
+
+
+def test_registration_holds_a_rerun_to_its_published_map(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The registration owner gives the gate the ``published_map`` of the entry."""
+
+    seen: list[object] = []
+
+    def gate(*_args: object, replaced_map: object = None) -> bool:
+        seen.append(replaced_map)
+        return False
+
+    monkeypatch.setattr(registration, "_public_asset_is_available", lambda _uri: True)
+    monkeypatch.setattr(registration, "_gate_odm_geometry", lambda *_args: True)
+    monkeypatch.setattr(
+        registration,
+        "_verify_public_cog",
+        lambda *_args: {"status": "verified", "spatial_metadata": {}},
+    )
+    monkeypatch.setattr(registration, "_gate_cog_coverage", gate)
+    published = {"dataset_id": "derived-odm-h4-202512161357-008", "public_asset_uri": "old"}
+    transition = SimpleNamespace(
+        entry={"dataset_id": "rerun", "published_map": published},
+        execution={"state": "awaiting_public_cog", "report_paths": {}},
+        product={"public_asset_uri": "new"},
+        context=SimpleNamespace(report_directory=tmp_path, titiler_url=""),
+        dataset_id="rerun",
+        result=lambda: {"dataset_id": "rerun", "state": "awaiting_public_cog"},
+    )
+
+    registration.register_publication(transition)
+
+    assert seen == [published]

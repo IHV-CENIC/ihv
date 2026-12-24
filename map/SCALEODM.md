@@ -286,6 +286,30 @@ with `superseded_by`, so the map frontend with that filter must be live before o
 promotion. The orthophoto review takes no unlisted map, and no rerun that we have not promoted,
 as a reference.
 
+A rerun meets the COG coverage review against the map that it replaces. The review measures the
+old COG with the same code, grid, and boundaries, and each boundary needs the old fraction less
+5% of it, or the floor of 90% when that is lower. So a rerun of a set that maps part of its
+block passes at its old coverage, and a broken run at half of it still fails. A first product
+keeps the floor. The report records both fractions. See
+[the coverage screen](ODM_QUALITY.md#validation-and-limits).
+
+`map_direct_odm_requeue_publication_job` sends entries that the coverage review failed back to
+registration after we change the review. It sets each named entry from `failed` to
+`awaiting_public_cog` when its coverage review report failed with the same reason. The next
+batch tick then reads the public COG, the geometry, and the coverage again, and registers the
+map. No ODM, upload, or COG Job runs again, and no object is deleted. The job refuses an entry
+that failed for another reason, and fails the run when it refuses one.
+
+```yaml
+ops:
+  requeue_direct_odm_publications:
+    config:
+      approved_by: <name>
+      reason: <why>
+      dataset_ids:
+        - <source-dataset-id>-<token>
+```
+
 #### Command line fallback
 
 `python -m ingestion.odm.direct.rerun_batch` does the same steps without Dagster, for a

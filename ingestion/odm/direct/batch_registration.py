@@ -73,6 +73,7 @@ def register_publication(
         transition.execution,
         transition.context.report_directory,
         transition.dataset_id,
+        replaced_map=transition.entry.get("published_map"),
     ):
         return transition.result()
     plan = transition.plan
