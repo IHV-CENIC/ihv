@@ -70,6 +70,12 @@
   copy of landed files. Two tests run the copy and the move with the real rclone.
   [Record](tmp/tasks/sensors/nextcloud-files-from-raw-1225/README.md)
 
+- The Mac watchdog check `media-sidecars` pairs an Insta360 preview with a video that has a
+  part suffix, as in `VID_20260609_125239_00_033-004.insv`. The sorter already keyed the
+  capture on the name before the suffix. Before the fix, two restored June 9 captures counted
+  as `missing` and turned the critical watchdog alert on, although each video sat beside its
+  preview. [Record](tmp/tasks/storage/media-sidecar-part-suffix-1225/README.md)
+
 - Removed 8 duplicate files from Nextcloud (153.9 GB). They are the 7 copies that the push held
   on December 24 and the 15 GB timeout test copy. Each had the same size and SHA-1 as its twin
   in the `IHV` share. The script checked each pair again just before the delete. The files are

@@ -28,7 +28,9 @@ from storage.scripts.nextcloud_temp_files import is_nextcloud_temporary_file
 
 NAME = "media-sidecars"
 _LRV = re.compile(r"^LRV_(\d{8}_\d{6})_\d+_(\d+)\.lrv$", re.IGNORECASE)
-_VID = re.compile(r"^VID_(\d{8}_\d{6})_\d+_(\d+)\.insv$", re.IGNORECASE)
+# A video can carry a part suffix, as in VID_20260609_125239_00_033-004.insv. The sorter keys
+# the capture on the name before it (ingestion/sorter/scan/discovery_i360.py).
+_VID = re.compile(r"^VID_(\d{8}_\d{6})_\d+_(\d+)(?:-\d+)?\.insv$", re.IGNORECASE)
 # One findings-doc table row: | missing | `IHV-UPLOAD/path/to/sidecar.SRT` | note |
 _DOC_ROW = re.compile(r"^\|\s*(missing|split)\s*\|\s*`([^`]+)`\s*\|", re.MULTILINE)
 

@@ -50,6 +50,30 @@ def test_sidecars_pair_with_their_media_in_the_same_folder(tmp_path: Path) -> No
     assert _findings(tree) == []
 
 
+def test_an_insta360_preview_pairs_with_a_video_that_has_a_part_suffix(tmp_path: Path) -> None:
+    """Pair an Insta360 preview with a ``VID_..._00_033-004.insv`` video in any tree.
+
+    The sorter keys the capture on the name before the part suffix. On December 25 the check
+    did not, and two restored June 9 captures failed the watchdog.
+    """
+
+    upload = tmp_path / "IHV-UPLOAD"
+    sorted_tree = tmp_path / "IHV"
+    _touch(
+        upload,
+        "NO_GPS/2026-06-09/i360/LRV_20260609_125239_01_033.lrv",
+        "NO_GPS/2026-06-09/i360/VID_20260609_125239_00_033-004.insv",
+        "_quarantine/I360/LRV_20260107_120100_01_023.lrv",
+    )
+    _touch(sorted_tree, "SORTED/H5/VID_20260107_120100_00_023-002.insv")
+
+    assert _findings(upload, sorted_tree) == [
+        SidecarFinding(
+            "IHV-UPLOAD", "_quarantine/I360/LRV_20260107_120100_01_023.lrv", "split"
+        )
+    ]
+
+
 def test_lone_sidecars_are_missing_and_chunks_do_not_count_as_media(tmp_path: Path) -> None:
     """Report each sidecar whose media is in no tree, even beside its Nextcloud chunk."""
 

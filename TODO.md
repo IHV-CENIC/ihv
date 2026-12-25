@@ -98,14 +98,25 @@ done.
       videos. That is 507 files (45.3 GiB). The copy replaced no file, and each file has the S3
       size. [Record](tmp/tasks/storage/ext-archive-parity-1224/README.md)
 
-- [WAIT] Deploy the fix of the Nextcloud push of listed files to the Mac Studio. Since 01:08
-  UTC on December 25 each run fails with `--files-from-raw overrides all other filters`, so the
-  critical watchdog alert of `nextcloud-push` is on again. rclone 1.76 refuses `--exclude` next
-  to a file list, and the landed-file copy and the server-side move added both. The fix in
-  `main` leaves the excluded names out of each list, and a test runs both commands with the
-  real rclone. The hold rules stay as they are.
-  [Record](tmp/tasks/sensors/nextcloud-files-from-raw-1225/README.md) Wait: our approval to run
-  `storage/macos/install.sh --only-nextcloud-push` on the Mac Studio.
+- [WAIT] Deploy the fix of the media-sidecar check to the Mac Studio. Since the restore of
+  December 25 the critical watchdog alert of `media-sidecars` is on. Two June 9 Insta360
+  previews in `IHV-UPLOAD/_unsorted/NO_GPS/2026-06-09/i360/` count as `missing`, but their
+  videos sit beside them on both drives. The videos have a part suffix, as in
+  `VID_20260609_125239_00_033-004.insv`, and the check did not accept it. The sorter does. The
+  fix accepts the suffix, and a test covers it. After the deploy the alert clears at the next
+  tree audit, within 6 hours.
+  [Record](tmp/tasks/storage/media-sidecar-part-suffix-1225/README.md) Wait: our approval to
+  run `storage/macos/deploy_mac_watchdog.sh` on the Mac Studio.
+
+- [x] Deploy the fix of the Nextcloud push of listed files to the Mac Studio. From 01:08 UTC on
+      December 25 each run failed with `--files-from-raw overrides all other filters`, so the
+      critical watchdog alert of `nextcloud-push` was on again. rclone 1.76 refuses `--exclude`
+      next to a file list, and the landed-file copy and the server-side move added both. The
+      fix leaves the excluded names out of each list, and a test runs both commands with the
+      real rclone. The old daily run ended at 06:06 UTC, and we installed the fix with
+      `storage/macos/install.sh --only-nextcloud-push`. The first run under the fix passed at
+      06:18 UTC and pushed 501 files with no error.
+      [Record](tmp/tasks/sensors/nextcloud-files-from-raw-1225/README.md)
 
 - [x] Fix the Nextcloud push loop of large uploads, which kept the critical Mac watchdog alert
       of the check `nextcloud-push` on for 15 hours on December 24. The December 22 sort moved
