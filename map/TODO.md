@@ -1211,11 +1211,12 @@ done.
         `buildctx/ihv-map-i360-media-sdk-20261224-i360-mediasdk-3.2.0.tgz`.
   - [ ] Run the three stitch stages as a Dagster job, as our other operator actions on
         production data do. The `i360-stitch-jobs` CLI stays as the recovery path.
-  - [ ] At the next rebuild of the processor image, run its `RUN` steps in bash with
-        `pipefail`, so that an `ldd` error fails the library check. Keep only the first package
-        of a `Depends` alternative, and give `_model_args` its Args, Returns, and Raises
-        sections. Try the CUDA 11.7.1 `-base-` image after a GPU run shows which libraries the
-        SDK loads at run time.
+  - [ ] At the next rebuild of the processor image, let an `ldd` error fail the library check.
+        Its `|| true` now hides one, although the `RUN` steps use bash with `pipefail`. The
+        published image predates that `SHELL` line, which changes no successful step. Keep only
+        the first package of a `Depends` alternative, and give `_model_args` its Args, Returns,
+        and Raises sections. Try the CUDA 11.7.1 `-base-` image after a GPU run shows which
+        libraries the SDK loads at run time.
   - [ ] Use the GPU in the stitch. The 3.2.0 proof used 0% of its TITAN Xp and encoded the
         `7680x3840` output with x265 on the CPU at 1.37 frames per second. The CUDA base gives
         the container only the `compute` and `utility` driver capabilities. Add `video` and

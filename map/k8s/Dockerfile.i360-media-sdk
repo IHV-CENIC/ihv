@@ -2,6 +2,8 @@
 # libraries. Both stages use the CUDA 11.7 runtime base on Ubuntu 22.04 for that reason.
 FROM nvidia/cuda:11.7.1-runtime-ubuntu22.04@sha256:07804eb7002b8411f3ec1f8b17e707fb6f8fa50572923787c3966a0af1ef4b92 AS sdk
 
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+
 ENV DEBIAN_FRONTEND=noninteractive
 
 RUN apt-get update \
@@ -48,6 +50,8 @@ RUN set -eux; \
     rm -rf /tmp/mediasdk /tmp/mediasdk-build
 
 FROM nvidia/cuda:11.7.1-runtime-ubuntu22.04@sha256:07804eb7002b8411f3ec1f8b17e707fb6f8fa50572923787c3966a0af1ef4b92
+
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
 ENV DEBIAN_FRONTEND=noninteractive \
     I360_MEDIASDK_MODEL_ROOT=/opt/insta360/mediasdk/bin/models/ \
