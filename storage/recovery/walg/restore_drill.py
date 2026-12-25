@@ -301,4 +301,5 @@ def main(argv: Sequence[str] | None = None, *, now: datetime | None = None) -> i
 
 
 if __name__ == "__main__":
+    kubectl.enable_access()
     raise SystemExit(main())

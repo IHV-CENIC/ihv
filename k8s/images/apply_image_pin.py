@@ -25,7 +25,8 @@ Deployment, StatefulSet, or DaemonSet is skipped as ``later``. An ``--only`` obj
 pin does not name is ``MISSING`` and counts as held.
 
 ``--applied FILE`` writes a JSON list for ``python3 -m k8s.jobs.watch_first_runs``. Each row
-names an object that the command applied, the new image, and the UTC time before the apply.
+names an object that the command applied, its pinned context fingerprint, the new image and
+the UTC time before the apply.
 FILE must be new. The command writes it also when it stops early, so no apply time is lost.
 """
 
@@ -38,11 +39,14 @@ from datetime import UTC, datetime
 import json
 from pathlib import Path
 import re
+import subprocess
 import sys
 from typing import Any
 
 import yaml
 
+from common.io import kubectl
+from common.io.cluster_access import AccessRequest, operator_access
 from k8s.dev.apply_committed import NotCommitted, Runner, run_command, show
 from k8s.jobs.job_evidence import object_option
 
@@ -69,7 +73,7 @@ class _Tally:
     skipped: int = 0
     failed: int = 0
     lines: list[str] = field(default_factory=list)
-    applied_objects: list[dict[str, str]] = field(default_factory=list)
+    applied_objects: list[dict[str, str | None]] = field(default_factory=list)
 
     def summary(self) -> str:
         """Return the count line printed last."""
@@ -201,6 +205,7 @@ def _apply_document(
                 "path": path,
                 "image": reference,
                 "applied_at": applied_at,
+                "context_id": kubectl.active_context(),
             }
         )
     else:
@@ -246,7 +251,37 @@ def _parse_args(argv: Sequence[str]) -> argparse.Namespace:
     return args
 
 
-def main(argv: Sequence[str] | None = None, *, run: Runner = run_command) -> int:
+def run_pinned(args: Sequence[str], body: str | None) -> subprocess.CompletedProcess[str]:
+    """Check the named rollout object before diff or apply. Keep Git reads offline."""
+
+    if args[0] != "kubectl":
+        return run_command(args, body)
+    doc = yaml.safe_load(body or "")
+    kind = doc["kind"]
+    group = "apps" if kind == "Deployment" else "batch"
+    meta = doc["metadata"]
+    kubectl.enable_access()
+    client = operator_access()
+    requests = [
+        AccessRequest(verb, kind.lower() + "s", meta["namespace"], group, meta["name"])
+        for verb in ("get", "patch")
+    ]
+    for request in requests:
+        if client.check(request) == "denied":
+            # Exit 1 means a successful diff with changes.
+            return subprocess.CompletedProcess(
+                args,
+                2,
+                "",
+                f"Access denied for {request.verb} {kind}. Recheck with --refresh.",
+            )
+    result = run_command(["kubectl", *client.prefix, *args[1:]], body)
+    if result.returncode and not (args[1] == "diff" and result.returncode == 1):
+        client.learn(requests, result.stderr)
+    return result
+
+
+def main(argv: Sequence[str] | None = None, *, run: Runner = run_pinned) -> int:
     """Report or apply each object of the commit that names the new reference.
 
     Args:

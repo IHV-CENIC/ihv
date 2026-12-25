@@ -44,6 +44,8 @@ from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from datetime import datetime
 import json
+import os
+import tempfile
 from pathlib import Path
 import re
 from typing import Any, Literal
@@ -209,20 +211,32 @@ def containers(pod: Mapping[str, Any]) -> list[Container]:
     return found
 
 
-def inventory_gaps(job: Mapping[str, Any], pods: Collection[Mapping[str, Any]]) -> list[str]:
-    """Return missing Pod attempts and container statuses for a Job.
+@dataclass(frozen=True)
+class Finding:
+    """One gap in a capture. Unknown Pod UIDs and time ranges stay unset."""
 
-    The terminal counts can outlive the Pods. Check both init and work containers.
-    A Pod without a status cannot establish coverage, even with an empty spec.
-    """
+    reason: str
+    artifact: str
+    pod_uid: str | None = None
+    container: str | None = None
+    interval: str | None = None
+    resolution: str = "pending"
 
-    gaps: list[str] = []
+
+def inventory_findings(
+    job: Mapping[str, Any], pods: Collection[Mapping[str, Any]]
+) -> list[Finding]:
+    """Match Pod attempts and container statuses to the records still available."""
+
+    gaps: list[Finding] = []
     status = job.get("status") or {}
     expected = max(1, int(status.get("succeeded") or 0) + int(status.get("failed") or 0))
     if len(pods) < expected:
-        gaps.append(f"Pod evidence: saw {len(pods)}, expected {expected}")
+        gaps.append(Finding(f"Pod evidence: saw {len(pods)}, expected {expected}", "pods/"))
     for pod in pods:
         name = pod["metadata"]["name"]
+        uid = pod["metadata"].get("uid")
+        artifact = f"pods/{name}.json"
         observed = {row.name for row in containers(pod)}
         declared = {
             item["name"]
@@ -230,10 +244,17 @@ def inventory_gaps(job: Mapping[str, Any], pods: Collection[Mapping[str, Any]]) 
             for item in _items(pod.get("spec"), key)
         }
         if not observed and not declared:
-            gaps.append(f"{name}: no container status")
+            gaps.append(Finding(f"{name}: no container status", artifact, uid))
         for missing in sorted(declared - observed):
-            gaps.append(f"{name}/{missing}: no container status")
+            gaps.append(
+                Finding(f"{name}/{missing}: no container status", artifact, uid, missing)
+            )
     return gaps
+
+
+def inventory_gaps(job: Mapping[str, Any], pods: Collection[Mapping[str, Any]]) -> list[str]:
+    """Return the missing Pod and container descriptions for health snapshots."""
+    return [finding.reason for finding in inventory_findings(job, pods)]
 
 
 def pod_summary(pod: Mapping[str, Any]) -> dict[str, str]:
@@ -441,12 +462,25 @@ class Evidence:
         self.folder = folder
         folder.mkdir(parents=True, exist_ok=True)
 
-    def write_json(self, name: str, value: object) -> Path:
-        """Write a JSON file below the folder, and return its path."""
+    def write_json(self, name: str, value: object, *, exclusive: bool = False) -> Path:
+        """Atomically save redacted JSON. An exclusive write must create a new file."""
 
         path = self.folder / name
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(scrub(value), indent=1, sort_keys=True) + "\n")
+        payload = json.dumps(scrub(value), indent=1, sort_keys=True) + "\n"
+        fd, temporary = tempfile.mkstemp(dir=path.parent)
+        pending = Path(temporary)
+        try:
+            with os.fdopen(fd, "w") as handle:
+                handle.write(payload)
+                handle.flush()
+                os.fsync(handle.fileno())
+            if exclusive:
+                os.link(pending, path)
+            else:
+                pending.replace(path)
+        finally:
+            pending.unlink(missing_ok=True)
         return path
 
     def log_path(self, container: Container, run: int) -> Path:

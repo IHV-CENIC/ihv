@@ -19,7 +19,9 @@ in UTC. The tools live in the IHV checkout: run them from there, also for a task
 | The failure bundles of a Job, or of the Jobs of a CronJob       | `python3 -m k8s.failure_logging.read_bundles`                 |
 | A listing, the metadata or the versions of an object, or a file | `python3 -m k8s.jobs.reader_pod` with `--profile rclone --s3` |
 
-The docstring of each module gives its options and its exit status.
+Set `NRP_CONTEXT` to the approved context. Use the tenant account and the namespace of the
+reader. Check Cluster access in `k8s/README.md`. Stop on a denial. Keep the start receipts
+`context.json` and `created.json` in the original reader folder.
 
 ## Steps
 
@@ -28,8 +30,8 @@ The docstring of each module gives its options and its exit status.
    `--s3` alone gives the keys of `s3-readonly-credentials`, which only read. Done when it
    prints that the Pod runs.
 2. **Read.** Write a short `sh` script in `FOLDER`, and run
-   `python3 -m k8s.jobs.reader_pod exec NAME --script FOLDER/read.sh > FOLDER/read.out`. The
-   remote is `s3:` and the bucket is `ihv-cenic`:
+   `python3 -m k8s.jobs.reader_pod exec NAME --out FOLDER/reader --script FOLDER/read.sh > FOLDER/read.out`.
+   The remote is `s3:` and the bucket is `ihv-cenic`:
    - `rclone lsf --format pst --separator ';' -R --files-only s3:ihv-cenic/PREFIX/` lists the
      path, size, and time of each object.
    - `rclone lsjson -M --stat s3:ihv-cenic/KEY` gives the metadata of one object.
@@ -40,12 +42,15 @@ The docstring of each module gives its options and its exit status.
    Done when the output file holds the answer.
 
 3. **Fetch.** For a file, copy it in the Pod with `rclone copyto s3:ihv-cenic/KEY /tmp/NAME`,
-   then run `python3 -m k8s.jobs.reader_pod fetch NAME /tmp/NAME FOLDER/NAME`. Done when it
-   prints `Fetched` with the size and the SHA-256, which it prints only when both agree.
+   then run
+   `python3 -m k8s.jobs.reader_pod fetch NAME --out FOLDER/reader /tmp/NAME FOLDER/NAME`. Done
+   when it prints `Fetched` with the size and the SHA-256, which it prints only when both
+   agree.
 4. **Stop.** Run `python3 -m k8s.jobs.reader_pod stop NAME --out FOLDER/reader`. Done when it
-   prints that it deleted the Pod. Run cleanup even after a timeout or interrupted transfer.
-   Check ownership and the UID from `created.json` first. Leave a replacement Pod untouched.
-   Preserve existing local files. Retry into a fresh path after checking the reader.
+   confirms deletion or absence. Stop an accepted reader even after a timeout or interruption.
+   Check the context, namespace and accepted UID first. Leave a replacement Pod untouched.
+   Report an uncertain create or unconfirmed cleanup. Preserve existing local files. Retry into
+   a fresh path after checking the reader.
 
 For bundles, run `read_bundles` with `--job` or with `--cronjob` and `--since`, in place of
 steps 1 to 4. It starts and stops its own reader.

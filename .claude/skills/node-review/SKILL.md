@@ -22,6 +22,13 @@ registry, and the lint of `mcp` fails while they differ. `coder` takes no lists.
 The evidence goes in `tmp/tasks/dev/node-review-MMDD/README.md`, with times in UTC. Git tracks
 nothing under `tmp/`.
 
+Use the tenant account. Check Cluster access in `k8s/README.md`. Set `NRP_CONTEXT` and verify
+that the current kubectl context matches it before each live step. Check permissions for each
+target first. For example, use
+`python3 -m common.io.cluster_access patch configmaps -n NS --name ihv-node-exclusions` before
+a patch. Keep the hold if a required check fails. A denial does not establish node failure or
+authorize a change to cluster policy.
+
 ## Steps
 
 1. **Scope.** Run

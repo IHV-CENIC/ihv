@@ -22,6 +22,19 @@ These options start, find, or delete the Job:
   saved first. The Job UID must match. Failed Pods, failed reads and unresolved evidence
   block cleanup. Use ``--investigation-open`` to keep the Job even with complete logs.
   A known capture limit alone does not block cleanup.
+  For an existing or scheduled Job, also pass ``--cleanup-uid UID`` from the approved run.
+  A manual creation in this command uses the UID of its create response.
+
+Before a manual create, ``launch.json`` records uncertainty. Only the create reply
+can supply its UID. Check this record after an interrupted create or scheduled wait.
+The follower writes an atomic summary after each poll. An interruption leaves the
+investigation open. Check the cleanup state before taking any further action.
+To resolve a finding without changing the capture or contacting the cluster, use
+``review OUT --finding ID --resolution pending|permanent|recovered --reason TEXT``.
+Use ``--pod-uid UID`` and ``--interval TEXT`` for additional evidence. Use
+``review OUT --close --reason TEXT`` after resolving all pending findings, or
+``review OUT --open --reason TEXT`` to reopen. Each change adds a numbered file in
+``reviews/``. The last file holds the current review. None of these actions deletes a Job.
 
 The summary separates the Job outcome, investigation flag and capture status. A capture is
 ``limited`` when the restart count proves that older runs are beyond the previous log.
@@ -53,7 +66,7 @@ with a failed Pod, in ``ihv-cenic`` or ``nrp-thingsboard``, else ``None``. The f
 archive (``k8s/failure_logging/archive_failed_jobs.py``) writes it at its next run, within 5
 minutes. It cannot write the folder of a Job that something deletes before that run.
 
-The exit status has the classes of ``k8s/jobs/check_job.sh``, and one more:
+The exit status has the classes of ``k8s/jobs/check_job.sh``, and two more:
 
 - 0: the Job succeeded.
 - 1: the Job still runs at ``--timeout``, or no run of the CronJob started.
@@ -62,6 +75,7 @@ The exit status has the classes of ``k8s/jobs/check_job.sh``, and one more:
   follow.
 - 4: the create is uncertain or the Job is unreadable. Kubectl lacks access or each read
   fails for 30 minutes.
+- 5: the Job succeeded, but the requested deletion failed or could not be confirmed.
 
 A usage error, such as an ``--out`` folder that holds files, exits 2, as in ``check_job.sh``.
 """
@@ -72,7 +86,9 @@ import argparse
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime, timedelta
+import hashlib
 import json
+import signal
 from pathlib import Path
 import re
 import subprocess
@@ -94,12 +110,13 @@ from k8s.jobs.job_evidence import (
     REQUEST_SECONDS,
     Container,
     Evidence,
+    Finding,
     JobState,
     LogCursor,
     containers,
     event_time,
     first_line_time,
-    inventory_gaps,
+    inventory_findings,
     job_state,
     pod_summary,
     read_cronjob,
@@ -224,6 +241,9 @@ class Follower:
             or at a late start.
         delete_on_success: Whether the follow deletes the Job after a full success: no
             failed read and no failed Pod. It deletes the Job after it saves the evidence.
+        cleanup_uid: Job UID accepted on create or approved before observation.
+        read_findings: File and Pod identities of read failures, by error index.
+        cleanup: Result of the requested cleanup, separate from the Job outcome.
         investigation_open: Keep the Job for active diagnosis, even after success.
         began: Time at which the follow began.
         job: Last Job object, else ``None``.
@@ -246,6 +266,9 @@ class Follower:
     errors: list[str] = field(default_factory=list)
     gaps: list[str] = field(default_factory=list)
     delete_on_success: bool = False
+    cleanup_uid: str | None = None
+    cleanup: str = "disabled"
+    read_findings: dict[int, Finding] = field(default_factory=dict)
     began: datetime = field(default_factory=lambda: datetime.now(UTC))
     job: dict[str, Any] | None = None
     mixed: list[str] = field(default_factory=list)
@@ -349,7 +372,14 @@ class Follower:
         try:
             text = read_log(self.namespace, container, previous=previous, since=cursor.since)
         except READ_ERRORS as error:
-            self.errors.append(f"log of {container.pod}/{container.name}: {error}")
+            detail = f"log of {container.pod}/{container.name}: {error}"
+            self.read_findings[len(self.errors)] = Finding(
+                detail,
+                self.evidence.relative(cursor.path),
+                uid_of(self.pods.get(container.pod)),
+                container.name,
+            )
+            self.errors.append(detail)
             return
         first_read = cursor.last is None
         new, gap = cursor.take(text, ended=ended)
@@ -406,7 +436,11 @@ class Follower:
             try:
                 listed = read_events(self.namespace, name)
             except READ_ERRORS as error:
-                self.errors.append(f"events of {name}: {error}")
+                detail = f"events of {name}: {error}"
+                self.read_findings[len(self.errors)] = Finding(
+                    detail, "events.json", uid_of(self.pods.get(name))
+                )
+                self.errors.append(detail)
                 continue
             for event in listed:
                 if event.get("involvedObject", {}).get("uid") in uids:
@@ -414,34 +448,52 @@ class Follower:
         self.events_at = self.clock()
         self.evidence.write_json("events.json", sorted(self.events.values(), key=event_time))
 
-    def capture_status(self) -> tuple[list[str], list[str]]:
-        """Separate known log history limits from evidence that still needs review.
+    def capture_findings(self) -> list[Finding]:
+        """Return each artifact with a known limit or a gap that still needs review."""
 
-        Return the capture limits and unresolved findings. A restart count includes
-        earlier runs. A waiting container has no current run to count.
-        """
-
-        limits: list[str] = []
-        unresolved = inventory_gaps(self.job or {}, self.pods.values())
-        if self.errors:
-            unresolved.append("Read failures need review")
-        if self.gaps or self.mixed:
-            unresolved.append("Check the gaps and mixed logs")
-        for name, pod in self.pods.items():
+        findings = inventory_findings(self.job or {}, self.pods.values())
+        findings.extend(
+            dict.fromkeys(
+                self.read_findings.get(i, Finding(error, "read"))
+                for i, error in enumerate(self.errors)
+            )
+        )
+        for pod in self.pods.values():
             for row in containers(pod):
-                label = f"{name}/{row.name}"
-                runs = self.runs.get(row.key, {})
-                if row.state == "waiting" or not row.run_id:
-                    unresolved.append(f"{label}: missing container ID")
-                missing = row.restarts + bool(row.run_id) - len(runs)
-                if missing > 0:
-                    if row.last_run_id and row.last_run_id in runs:
-                        limits.append(f"{label}: {missing} earlier runs unavailable")
-                    else:
-                        unresolved.append(f"{label}: previous run unknown")
-                if any(not cursor.done for cursor in runs.values()):
-                    unresolved.append(f"{label}: final log read missing")
-        return limits, unresolved
+                findings.extend(self.container_findings(row, uid_of(pod)))
+        for paths, reason in [(self.gaps, "possible gap"), (self.mixed, "mixed runs")]:
+            for path in dict.fromkeys(paths):
+                pod_name = Path(path).parent.name
+                uid = uid_of(self.pods.get(pod_name))
+                findings.append(Finding(f"{path}: {reason}", path, uid))
+        return findings
+
+    def container_findings(self, row: Container, uid: str | None) -> list[Finding]:
+        """Count runs missing from this Pod and report each unfinished read."""
+
+        label = f"{row.pod}/{row.name}"
+        runs = self.runs.get(row.key, {})
+        findings = []
+        if row.state == "waiting" or not row.run_id:
+            reason = f"{label}: missing container ID"
+            findings.append(Finding(reason, f"pods/{row.pod}.json", uid, row.name))
+        missing = row.restarts + bool(row.run_id) - len(runs)
+        if missing > 0:
+            if row.last_run_id and row.last_run_id in runs:
+                reason = f"{label}: {missing} earlier runs unavailable"
+                interval = f"before {row.last_started}" if row.last_started else None
+                findings.append(
+                    Finding(reason, f"logs/{label}", uid, row.name, interval, "permanent")
+                )
+            else:
+                reason = f"{label}: previous run unknown"
+                findings.append(Finding(reason, f"logs/{label}", uid, row.name))
+        for cursor in runs.values():
+            if not cursor.done:
+                reason = f"{label}: final log read missing"
+                path = self.evidence.relative(cursor.path)
+                findings.append(Finding(reason, path, uid, row.name))
+        return findings
 
     def finish(self, outcome: Outcome) -> dict[str, Any]:
         """Read the open logs and the events once more, save the summary, and return it.
@@ -458,10 +510,29 @@ class Follower:
             for cursor in runs.values():
                 if cursor.pending and not cursor.done:
                     self.evidence.append_log(cursor.path, cursor.pending)
+        if self.delete_on_success:
+            self.cleanup = "pending"
+        summary = self.checkpoint(outcome, "finished")
+        if self.delete_on_success:
+            summary["deletion"] = self.delete(
+                outcome, summary["bundle"], summary["unresolved"]
+            )
+            summary["cleanup"] = self.cleanup
+            self.evidence.write_json("summary.json", summary)
+        return summary
+
+    def checkpoint(self, outcome: Outcome, phase: str) -> dict[str, Any]:
+        """Save only the evidence in memory. Never read the cluster or delete a Job."""
+
         final = outcome in ("succeeded", "failed")
         bundle = bundle_folder(self.namespace, self.job) if final else None
-        limits, unresolved = self.capture_status()
-        summary = {
+        findings = self.capture_findings()
+        unresolved = [g.reason for g in findings if g.resolution == "pending"]
+        limits = [g.reason for g in findings if g.resolution == "permanent"]
+        summary: dict[str, Any] = {
+            "phase": phase,
+            "cleanup": self.cleanup,
+            "findings": [{"id": i, **asdict(item)} for i, item in enumerate(findings, 1)],
             "capture": "unverified" if unresolved else "limited" if limits else "complete",
             "capture_limits": limits,
             "unresolved": unresolved,
@@ -469,6 +540,7 @@ class Follower:
             "namespace": self.namespace,
             "job": self.name,
             "uid": self.uid,
+            "context_id": kubectl.active_context(),
             "outcome": outcome,
             "saved_at": datetime.now(UTC).isoformat(timespec="seconds"),
             "pods": [
@@ -479,12 +551,9 @@ class Follower:
             "gaps": self.gaps,
             "mixed": self.mixed,
             "bundle": bundle,
-            "deletion": "pending" if self.delete_on_success else None,
+            "deletion": self.cleanup if self.delete_on_success else None,
         }
-        saved = self.evidence.write_json("summary.json", summary)
-        if self.delete_on_success:
-            summary["deletion"] = self.delete(outcome, bundle, unresolved)
-            self.evidence.write_json("summary.next", summary).replace(saved)
+        self.evidence.write_json("summary.json", summary)
         return summary
 
     def delete(self, outcome: Outcome, bundle: str | None, unresolved: list[str]) -> str:
@@ -496,6 +565,9 @@ class Follower:
         Pods go in the background.
         """
 
+        self.cleanup = "held"
+        if not self.cleanup_uid or self.uid != self.cleanup_uid:
+            return "not deleted: Job UID does not match the approved UID"
         if outcome != "succeeded":
             return f"not deleted: the outcome is {outcome}"
         if self.errors:
@@ -516,6 +588,7 @@ class Follower:
             "preconditions": {"uid": self.uid},
             "propagationPolicy": "Background",
         }
+        self.cleanup = "unconfirmed"
         try:
             kubectl.run(
                 "delete",
@@ -532,6 +605,7 @@ class Follower:
                 return "not deleted: the Job is gone, or it has a new UID"
             self.errors.append(f"delete of the Job: {error}")
             return "not confirmed: the delete failed, so the Job can still exist"
+        self.cleanup = "deleted"
         return "deleted"
 
     def container_rows(self, pod_name: str) -> list[dict[str, Any]]:
@@ -725,7 +799,7 @@ class Launch:
     error: str = ""
 
 
-def start_run(namespace: str, name: str, cronjob: str) -> Launch:
+def start_run(namespace: str, name: str, cronjob: str, folder: Path) -> Launch:
     """Make Job ``name`` from a CronJob, and return ``running`` with the UID of the Job.
 
     A clear refusal of the create gives ``failed``. Another failure, such as a timeout, can
@@ -736,21 +810,36 @@ def start_run(namespace: str, name: str, cronjob: str) -> Launch:
         The launch result, with the original error on failure.
     """
 
+    target = f"Job {namespace}/{name}"
     try:
         if read_job(namespace, name) is not None:
             return Launch(
                 "conflict", "failed", error="the Job exists already. Give a new name."
             )
+    except KeyboardInterrupt:
+        save_launch(folder, "preflight", "unread", target, ["Interrupted before creation."])
+        raise
     except READ_ERRORS as error:
         return Launch("preflight", "unread", error=f"the read of the Job failed: {error}")
+    # The API can accept a create even when the caller never receives the reply.
+    save_launch(
+        folder,
+        "uncertain",
+        "unread",
+        target,
+        [f"No receipt for create from CronJob {cronjob}. Check ownership before retrying."],
+    )
     try:
-        return Launch("created", "running", uid=uid_of(create_job(namespace, name, cronjob)))
+        uid = uid_of(create_job(namespace, name, cronjob))
     except READ_ERRORS as error:
         failure = f"kubectl create job --from=cronjob/{cronjob} failed: {error}"
         if "(AlreadyExists)" in str(error):
             return Launch("conflict", "failed", error=failure)
         if REFUSED.search(str(error)):
             return Launch("refused", "failed", error=failure)
+    else:
+        save_launch(folder, "created", "running", target, [], uid=uid)
+        return Launch("created", "running", uid=uid)
     try:
         job = read_job(namespace, name)
     except READ_ERRORS as error:
@@ -788,13 +877,51 @@ def follow(
     """Poll the Job until it ends, disappears, or ``timeout`` passes, then save the summary."""
 
     deadline = follower.clock() + timeout
-    while True:
-        outcome = follower.poll()
-        if outcome != "running" or follower.clock() >= deadline:
-            break
-        sleep(poll_seconds)
-    follower.finish(outcome)
+    outcome: Outcome = "running"
+    if follower.delete_on_success:
+        follower.cleanup = "held"
+    try:
+        while True:
+            outcome = follower.poll()
+            if outcome != "running" or follower.clock() >= deadline:
+                break
+            follower.checkpoint(outcome, "following")
+            sleep(poll_seconds)
+        follower.finish(outcome)
+    except KeyboardInterrupt:
+        follower.investigation_open = True
+        # An interrupt during the delete can leave its result unknown.
+        if follower.cleanup == "pending":
+            follower.cleanup = "unconfirmed"
+        elif follower.cleanup not in ("deleted", "unconfirmed"):
+            follower.cleanup = "held" if follower.delete_on_success else "disabled"
+        follower.checkpoint(outcome, "interrupted")
+        raise
     return outcome
+
+
+def save_launch(
+    folder: Path,
+    phase: LaunchPhase,
+    outcome: Outcome,
+    target: str,
+    errors: list[str],
+    *,
+    uid: str | None = None,
+) -> None:
+    """Save a launch checkpoint separately from any subsequent Job outcome."""
+
+    record: dict[str, Any] = {
+        "phase": phase,
+        "target": target,
+        "outcome": outcome,
+        "errors": errors,
+        "uid": uid,
+        "context_id": kubectl.active_context(),
+    }
+    if outcome == "unread":
+        record.update(investigation_open=True, cleanup="held")
+    Evidence(folder).write_json("launch.json", record)
 
 
 def launch_failure(
@@ -802,19 +929,82 @@ def launch_failure(
 ) -> int:
     """Record an unsuccessful launch without reporting it as a failed workload."""
 
-    Evidence(folder).write_json(
-        "launch.json",
-        {
-            "phase": phase,
-            "target": target,
-            "outcome": outcome,
-            "errors": errors,
-        },
-    )
+    save_launch(folder, phase, outcome, target, errors)
     print(
         redact(f"{target}: {errors[-1]}"), file=sys.stdout if phase == "wait" else sys.stderr
     )
     return EXIT_STATUS[outcome]
+
+
+def review(argv: Sequence[str]) -> int:
+    """Review a saved capture offline. Each action adds one immutable record."""
+
+    parser = argparse.ArgumentParser(
+        prog="review", description="Review a final or interrupted capture offline."
+    )
+    parser.add_argument("folder", type=Path)
+    action = parser.add_mutually_exclusive_group(required=True)
+    action.add_argument("--finding", type=int)
+    action.add_argument("--close", action="store_true")
+    action.add_argument("--open", action="store_true")
+    parser.add_argument("--resolution", choices=["pending", "permanent", "recovered"])
+    parser.add_argument("--reason", required=True)
+    parser.add_argument("--pod-uid")
+    parser.add_argument("--interval", help="Lost time range or run numbers, when known")
+    args = parser.parse_args(argv)
+    if not args.reason.strip():
+        parser.error("Give a review reason.")
+    if args.finding is None and (args.resolution or args.pod_uid or args.interval):
+        parser.error("Use --resolution, --pod-uid and --interval only with --finding.")
+    if args.finding is not None and not args.resolution:
+        parser.error("--finding needs --resolution.")
+    try:
+        saved = (args.folder / "summary.json").read_bytes()
+        capture = json.loads(saved)
+        if (
+            capture["phase"] not in ("finished", "interrupted")
+            or capture["cleanup"] == "pending"
+        ):
+            parser.error("Wait for the follow to finish before reviewing it.")
+        digest = hashlib.sha256(saved).hexdigest()
+        entries = sorted((args.folder / "reviews").glob("*.json"))
+        current = capture
+        if entries:
+            current = json.loads(entries[-1].read_bytes())
+            if current["summary_sha256"] != digest:
+                parser.error("The saved summary changed after review.")
+        findings = current["findings"]
+        opened = current["investigation_open"]
+        if args.finding is not None:
+            item = next((f for f in findings if f["id"] == args.finding), None)
+            if item is None:
+                parser.error("Select a finding ID from the summary.")
+            if args.pod_uid and item["pod_uid"] and item["pod_uid"] != args.pod_uid:
+                parser.error("The evidence identifies a different Pod UID.")
+            item["resolution"] = args.resolution
+            item["pod_uid"] = args.pod_uid or item["pod_uid"]
+            item["interval"] = args.interval or item["interval"]
+            item["resolution_reason"] = args.reason
+        else:
+            if args.close and any(f["resolution"] == "pending" for f in findings):
+                parser.error("Resolve each pending finding before closing the investigation.")
+            opened = args.open
+        record = {
+            "summary_sha256": digest,
+            "job_uid": capture["uid"],
+            "reviewed_at": datetime.now(UTC).isoformat(timespec="seconds"),
+            "reason": args.reason,
+            "finding": args.finding,
+            "findings": findings,
+            "investigation_open": opened,
+        }
+        path = Evidence(args.folder).write_json(
+            f"reviews/{len(entries) + 1:08d}.json", record, exclusive=True
+        )
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        parser.error(redact(f"Cannot record review: {error}"))
+    print(f"Review saved to {path}. No cluster action.")
+    return 0
 
 
 def main(
@@ -825,6 +1015,9 @@ def main(
 ) -> int:
     """Follow the Job of the command line, print the outcome, and return the exit status."""
 
+    arguments = sys.argv[1:] if argv is None else argv
+    if arguments and arguments[0] == "review":
+        return review(arguments[1:])
     parser = argparse.ArgumentParser(
         prog="python -m k8s.jobs.follow_job",
         description="Follow a Job to its end and save its logs, Pods, events, and summary.",
@@ -848,6 +1041,10 @@ def main(
         help="delete the Job after a success with no failed read, after it saves the evidence",
     )
     parser.add_argument(
+        "--cleanup-uid",
+        help="approved Job UID for cleanup of an existing or scheduled run",
+    )
+    parser.add_argument(
         "--investigation-open",
         action="store_true",
         help="keep the Job while diagnosis is open, even after success",
@@ -864,7 +1061,15 @@ def main(
         default=300,
         help="seconds between two log and event reads of a running Job",
     )
-    args = parser.parse_args(sys.argv[1:] if argv is None else argv)
+    args = parser.parse_args(arguments)
+    if args.cleanup_uid is not None and (
+        not args.cleanup_uid.strip() or not args.delete_on_success or args.from_cronjob
+    ):
+        parser.error("--cleanup-uid requires cleanup of an existing or scheduled Job.")
+    if args.delete_on_success and not (args.from_cronjob or args.cleanup_uid):
+        parser.error(
+            "Cleanup of an observed Job requires its previously approved --cleanup-uid."
+        )
     if args.from_cronjob and not args.job:
         parser.error("--from-cronjob needs --job, the name of the new Job.")
     if args.since and not args.cronjob:
@@ -872,16 +1077,26 @@ def main(
     if args.out.exists() and (not args.out.is_dir() or any(args.out.iterdir())):
         parser.error(f"--out {args.out} is a file or holds files already. Give a new folder.")
     namespace = args.namespace
-    name, uid = args.job, None
+    name, uid = args.job, args.cleanup_uid
     errors: list[str] = []
     if args.cronjob:
         default_since = datetime.now(UTC) - timedelta(seconds=SKEW_SECONDS)
         since = (args.since or default_since).replace(microsecond=0)
         watch = RunWatch(namespace, args.cronjob, since)
         deadline = clock() + args.timeout
-        run = wait_for_run(
-            watch, deadline=deadline, poll_seconds=args.poll, clock=clock, sleep=sleep
-        )
+        try:
+            run = wait_for_run(
+                watch, deadline=deadline, poll_seconds=args.poll, clock=clock, sleep=sleep
+            )
+        except KeyboardInterrupt:
+            save_launch(
+                args.out,
+                "wait",
+                "unread",
+                f"CronJob {namespace}/{args.cronjob}",
+                [*watch.errors, "Interrupted while waiting for a scheduled run."],
+            )
+            raise
         if isinstance(run, str):
             return launch_failure(
                 args.out,
@@ -891,10 +1106,19 @@ def main(
                 [WAIT_TEXT[run], *watch.errors],
             )
         errors = watch.errors
-        name, uid = run["metadata"]["name"], uid_of(run)
+        name = run["metadata"]["name"]
+        if args.cleanup_uid and args.cleanup_uid != uid_of(run):
+            return launch_failure(
+                args.out,
+                "wait",
+                "gone",
+                f"Job {namespace}/{name}",
+                ["The scheduled Job UID differs from the approved UID."],
+            )
+        uid = uid_of(run)
         print(f"CronJob {namespace}/{args.cronjob}: following its run {name}.")
     elif args.from_cronjob:
-        launch = start_run(namespace, name, args.from_cronjob)
+        launch = start_run(namespace, name, args.from_cronjob, args.out)
         if launch.outcome != "running":
             return launch_failure(
                 args.out,
@@ -913,6 +1137,7 @@ def main(
         clock=clock,
         uid=uid,
         delete_on_success=args.delete_on_success,
+        cleanup_uid=uid if args.delete_on_success else None,
         investigation_open=args.investigation_open,
         errors=errors,
     )
@@ -920,11 +1145,20 @@ def main(
     logs = sum(len(runs) for runs in follower.runs.values())
     print(
         f"Job {namespace}/{name}: {outcome}. Pods: {len(follower.pods)}, "
-        f"logs: {logs}, read errors: {len(follower.errors)}, log gaps: {len(follower.gaps)}. "
+        f"logs: {logs}, errors: {len(follower.errors)}, log gaps: {len(follower.gaps)}. "
         f"Evidence: {args.out}"
     )
+    if follower.cleanup != "disabled":
+        print(
+            f"Job cleanup: {follower.cleanup}. See {args.out / 'summary.json'}.",
+            file=sys.stderr if follower.cleanup == "unconfirmed" else sys.stdout,
+        )
+    if outcome == "succeeded" and follower.cleanup == "unconfirmed":
+        return 5
     return EXIT_STATUS[outcome]
 
 
 if __name__ == "__main__":
+    kubectl.enable_access()
+    signal.signal(signal.SIGTERM, signal.default_int_handler)
     raise SystemExit(main())

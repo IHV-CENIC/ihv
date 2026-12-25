@@ -2,6 +2,11 @@
 
 ## 2026-12-24
 
+- The operator tools now pin the Kubernetes context and remember denied requests for each
+  caller and target. Job followers save progress and report cleanup separately. Keep later
+  reviews with the original evidence. Reader commands check the creation record, context and
+  Pod UID before use. The Git examples work in both Bash and Zsh.
+
 - The IHV skills now pin checks and rollouts to a commit, verify push destinations and classify
   write effects. The pipeline tool follows the remote of main. Job reports separate active
   investigations from log history limits. They preserve read failures before cleanup. Health

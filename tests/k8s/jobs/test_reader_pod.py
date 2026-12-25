@@ -42,7 +42,7 @@ def pod(phase: str = "Running", uid: str = "uid-1", profile: str = "aws") -> dic
         reader_pod.PROFILE_LABEL: f"reader-{profile}",
     }
     return {
-        "metadata": {"name": "rdr", "uid": uid, "labels": labels},
+        "metadata": {"name": "rdr", "namespace": "ihv-cenic", "uid": uid, "labels": labels},
         "spec": {"nodeName": "node-a"},
         "status": {
             "phase": phase,
@@ -119,9 +119,18 @@ def fake(monkeypatch: pytest.MonkeyPatch) -> FakeKubectl:
     """Put a fake kubectl with a running aws reader in place of the real one."""
 
     stand_in = FakeKubectl([pod()])
+    monkeypatch.setattr(kubectl, "context_id", lambda: "cluster-a")
     monkeypatch.setattr(kubectl, "run", stand_in.run)
     monkeypatch.setattr(kubectl, "run_json", stand_in.run_json)
     return stand_in
+
+
+def receipt(folder: Path, uid: str = "uid-1") -> Path:
+    """Record the original reader, as the start command does."""
+
+    (folder / "context.json").write_text(json.dumps({"id": "cluster-a"}))
+    (folder / "created.json").write_text(json.dumps(pod(uid=uid)))
+    return folder
 
 
 def request(**changes: Any) -> reader_pod.Request:
@@ -227,7 +236,10 @@ def test_a_reader_mounts_its_claim_read_only_avoids_held_nodes_and_prefers_west(
     assert container["volumeMounts"] == [
         {"name": "claim", "mountPath": "/data", "readOnly": True}
     ]
-    assert "envFrom" not in container and "env" not in container
+    assert "envFrom" not in container
+    assert container["env"] == [
+        {"name": "IHV_READER_UID", "valueFrom": {"fieldRef": {"fieldPath": "metadata.uid"}}}
+    ]
     labels = rendered["metadata"]["labels"]
     assert labels[reader_pod.MANAGER_LABEL] == reader_pod.MANAGER
     assert labels[reader_pod.PROFILE_LABEL] == "reader-aws"
@@ -259,7 +271,8 @@ def test_a_writable_s3_reader_that_requires_west_gets_the_keys_and_a_west_rule()
     assert container["envFrom"] == [{"secretRef": {"name": "s3-credentials"}}]
     read_only = reader_pod.render_pod(request(s3="read"))["spec"]["containers"][0]
     assert read_only["envFrom"] == [{"secretRef": {"name": "s3-readonly-credentials"}}]
-    env = {row["name"]: row["value"] for row in container["env"]}
+    assert container["env"][0]["valueFrom"]["fieldRef"]["fieldPath"] == "metadata.uid"
+    env = {row["name"]: row["value"] for row in container["env"][1:]}
     assert env == dict(reader_pod.PROFILES["rclone"].s3_env)
     assert env["RCLONE_CONFIG_S3_ENDPOINT"] == "$(S3_ENDPOINT_URL)"
     rules = node_rules(rendered)
@@ -348,12 +361,14 @@ def test_a_pod_that_does_not_run_exits_1_with_its_state(
 
 
 def test_exec_runs_the_script_from_stdin_with_the_profile_shell_and_redacts(
-    fake: FakeKubectl, capsys: pytest.CaptureFixture[str]
+    fake: FakeKubectl, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """The script goes on stdin, the profile shell runs it, and the output is redacted."""
 
     fake.exec_replies = ["token=xyz\n"]
-    status = reader_pod.run_script("ihv-cenic", "rdr", "echo hi\n", ["a b", "c"])
+    status = reader_pod.run_script(
+        "ihv-cenic", "rdr", "echo hi\n", ["a b", "c"], out=receipt(tmp_path)
+    )
     assert status == 0
     ((args, options),) = fake.named("exec")
     assert args[:5] == ("exec", "-i", "rdr", "-c", reader_pod.CONTAINER)
@@ -361,8 +376,9 @@ def test_exec_runs_the_script_from_stdin_with_the_profile_shell_and_redacts(
         "--",
         "sh",
         "-c",
-        reader_pod.EXEC_WRAPPER,
+        reader_pod.CHECK_UID + reader_pod.EXEC_WRAPPER,
         "reader",
+        "uid-1",
         "bash",
         "a b",
         "c",
@@ -372,15 +388,17 @@ def test_exec_runs_the_script_from_stdin_with_the_profile_shell_and_redacts(
 
 
 def test_exec_returns_the_status_of_the_script_and_takes_an_interpreter(
-    fake: FakeKubectl, capsys: pytest.CaptureFixture[str]
+    fake: FakeKubectl, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """A failed script gives its own exit status, and ``--interpreter`` replaces the shell."""
 
     fake.exec_replies = [error("command terminated with exit code 3", 3, "password: x\n")]
-    status = reader_pod.run_script("ihv-cenic", "rdr", "", [], interpreter="python3")
+    status = reader_pod.run_script(
+        "ihv-cenic", "rdr", "", [], out=receipt(tmp_path), interpreter="python3"
+    )
     assert status == 3
     ((args, _),) = fake.named("exec")
-    assert args[10] == "python3"
+    assert args[11] == "python3"
     captured = capsys.readouterr()
     assert captured.out == "password: [REDACTED]\n"
     assert "exit code 3" in captured.err
@@ -393,11 +411,12 @@ def test_exec_fetch_and_stop_refuse_a_pod_that_is_not_a_reader(
     """Only a Pod with the reader label takes an exec, a fetch, or a delete."""
 
     fake.pods = [found]
+    receipt(tmp_path)
     with pytest.raises(LookupError):
-        reader_pod.run_script("ihv-cenic", "rdr", "", [])
+        reader_pod.run_script("ihv-cenic", "rdr", "", [], out=tmp_path)
     with pytest.raises(LookupError):
-        reader_pod.fetch("ihv-cenic", "rdr", "/f", tmp_path / "f")
-    assert reader_pod.stop("ihv-cenic", "rdr", tmp_path / "out") == (0 if found is None else 1)
+        reader_pod.fetch("ihv-cenic", "rdr", "/f", tmp_path / "f", out=tmp_path)
+    assert reader_pod.stop("ihv-cenic", "rdr", tmp_path) == (0 if found is None else 1)
     assert fake.named("exec") == [] and fake.named("delete") == []
 
 
@@ -418,12 +437,19 @@ def test_fetch_reads_pieces_and_renames_the_file_when_the_hash_agrees(
     data = bytes(range(256)) * (reader_pod.CHUNK_MIB * reader_pod.MIB // 256) + b"tail!"
     fake.exec_replies = remote_file(data)
     target = tmp_path / "copy.bin"
-    size, digest = reader_pod.fetch("ihv-cenic", "rdr", "/w/f.bin", target)
+    size, digest = reader_pod.fetch(
+        "ihv-cenic", "rdr", "/w/f.bin", target, out=receipt(tmp_path)
+    )
     assert (size, digest) == (len(data), hashlib.sha256(data).hexdigest())
     assert target.read_bytes() == data
     assert not (tmp_path / "copy.bin.part").exists()
     calls = [args for args, _ in fake.named("exec")]
-    assert calls[0][-3:] == (reader_pod.STAT_SCRIPT, "reader", "/w/f.bin")
+    assert calls[0][-4:] == (
+        reader_pod.CHECK_UID + reader_pod.STAT_SCRIPT,
+        "reader",
+        "uid-1",
+        "/w/f.bin",
+    )
     assert fake.named("exec")[0][1]["timeout"] == reader_pod.HASH_SECONDS
     assert [call[-2:] for call in calls[1:]] == [("0", "8"), ("8", "8")]
 
@@ -432,7 +458,7 @@ def test_fetch_of_an_empty_file_reads_no_piece(fake: FakeKubectl, tmp_path: Path
     """An empty file gives an empty copy after the size and hash read alone."""
 
     fake.exec_replies = remote_file(b"")
-    reader_pod.fetch("ihv-cenic", "rdr", "/w/empty", tmp_path / "empty")
+    reader_pod.fetch("ihv-cenic", "rdr", "/w/empty", tmp_path / "empty", out=receipt(tmp_path))
     assert (tmp_path / "empty").read_bytes() == b""
     assert len(fake.named("exec")) == 1
 
@@ -453,7 +479,7 @@ def test_a_fetch_that_does_not_match_leaves_no_copy(
         fault
     )
     with pytest.raises((ValueError, subprocess.TimeoutExpired), match=text):
-        reader_pod.fetch("ihv-cenic", "rdr", "/w/f", tmp_path / "f")
+        reader_pod.fetch("ihv-cenic", "rdr", "/w/f", tmp_path / "f", out=receipt(tmp_path))
     assert not (tmp_path / "f").exists()
     assert not (tmp_path / "f.part").exists()
 
@@ -467,7 +493,7 @@ def test_fetch_never_writes_over_or_deletes_a_local_file_that_it_did_not_make(
     (tmp_path / existing).write_text("keep")
     fake.exec_replies = remote_file(b"abcdef")
     with pytest.raises(FileExistsError):
-        reader_pod.fetch("ihv-cenic", "rdr", "/w/f", tmp_path / "f")
+        reader_pod.fetch("ihv-cenic", "rdr", "/w/f", tmp_path / "f", out=receipt(tmp_path))
     assert (tmp_path / existing).read_text() == "keep"
     assert (fake.calls == []) == (existing == "f")
 
@@ -487,7 +513,7 @@ def test_a_target_that_appears_during_the_fetch_stays(
 
     fake.exec_replies = [replies[0], appear]
     with pytest.raises(FileExistsError):
-        reader_pod.fetch("ihv-cenic", "rdr", "/w/f", target)
+        reader_pod.fetch("ihv-cenic", "rdr", "/w/f", target, out=receipt(tmp_path))
     assert target.read_text() == "other"
     assert not (tmp_path / "f.part").exists()
 
@@ -497,7 +523,7 @@ def test_stop_saves_the_state_and_log_then_deletes_with_the_uid(
 ) -> None:
     """The final Pod and its redacted log are saved before a delete with a UID precondition."""
 
-    (tmp_path / "created.json").write_text(json.dumps(pod()))
+    receipt(tmp_path)
     assert reader_pod.stop("ihv-cenic", "rdr", tmp_path) == 0
     assert json.loads((tmp_path / "final.json").read_text())["metadata"]["uid"] == "uid-1"
     assert (tmp_path / "reader.log").read_text() == "AWS_SECRET_ACCESS_KEY=[REDACTED]\n"
@@ -518,7 +544,7 @@ def test_stop_deletes_a_pod_whose_container_never_started(
 
     fake.pods = [pod("Pending")]
     fake.log = error('container "reader" is waiting to start: ContainerCreating (BadRequest)')
-    (tmp_path / "created.json").write_text(json.dumps(pod()))
+    receipt(tmp_path)
     assert reader_pod.stop("ihv-cenic", "rdr", tmp_path) == 0
     assert (tmp_path / "reader.log").read_text().startswith("[reader_pod: no log:")
     assert len(fake.named("delete")) == 1
@@ -534,7 +560,7 @@ def test_a_delete_of_a_new_pod_is_refused_and_another_failure_fails(
     """A UID conflict means the reader is gone. Another delete failure exits 1."""
 
     fake.delete_error = failure
-    (tmp_path / "created.json").write_text(json.dumps(pod()))
+    receipt(tmp_path)
     assert reader_pod.main(["stop", "rdr", "--out", str(tmp_path)]) == status
 
 
@@ -588,6 +614,7 @@ def test_stop_requires_proof_of_the_original_reader(
 ) -> None:
     """An empty folder, a render or a different Pod cannot identify the task's reader."""
 
+    (tmp_path / "context.json").write_text(json.dumps({"id": "cluster-a"}))
     if receipt == "wrong":
         (tmp_path / "created.json").write_text(json.dumps(pod(uid="original")))
     elif receipt == "render":
@@ -597,3 +624,99 @@ def test_stop_requires_proof_of_the_original_reader(
     assert reader_pod.stop("ihv-cenic", "rdr", tmp_path) == 1
     assert not fake.named("delete")
     assert not fake.named("logs")
+
+
+@pytest.mark.parametrize("verb", ["exec", "fetch", "stop"])
+@pytest.mark.parametrize(
+    "change", ["replacement", "wrong-context", "missing", "wrong-namespace"]
+)
+def test_reader_refuses_an_unverified_identity(
+    fake: FakeKubectl, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, verb: str, change: str
+) -> None:
+    """Even a labeled reader needs a create receipt from the same Pod and context."""
+
+    out = tmp_path / "receipt"
+    assert reader_pod.start(request(), out) == 0
+    fake.calls.clear()
+    if change == "replacement":
+        fake.pods = [pod(uid="other")]
+    elif change == "wrong-context":
+        monkeypatch.setattr(kubectl, "context_id", lambda: "other-context")
+    elif change == "wrong-namespace":
+        receipt = json.loads((out / "created.json").read_text())
+        receipt["metadata"]["namespace"] = "other"
+        (out / "created.json").write_text(json.dumps(receipt))
+    else:
+        (out / "created.json").unlink()
+    script = tmp_path / "script"
+    script.write_text("echo ready")
+    local = tmp_path / "copy"
+    options = {"exec": ["--script", str(script)], "fetch": ["/file", str(local)], "stop": []}
+    assert reader_pod.main([verb, "rdr", "--out", str(out), *options[verb]]) == 1
+    assert not fake.named("exec")
+    assert not fake.named("delete")
+    assert not fake.named("logs")
+    assert not local.exists()
+    if change != "replacement":
+        assert not fake.named("get")
+
+
+@pytest.mark.parametrize("verb", ["exec", "fetch"])
+def test_reader_needs_start_folder_before_contacting_the_pod(
+    fake: FakeKubectl, tmp_path: Path, verb: str
+) -> None:
+    """No remote command can run without a receipt."""
+
+    script = tmp_path / "script"
+    script.write_text("echo ready")
+    args = ["--script", str(script)] if verb == "exec" else ["/file", str(tmp_path / "copy")]
+    fake.exec_replies = ["accepted"] if verb == "exec" else remote_file(b"data")
+    with pytest.raises(SystemExit) as stopped:
+        reader_pod.main([verb, "rdr", *args])
+    assert stopped.value.code == 2
+    assert not fake.calls
+
+
+@pytest.mark.parametrize("uid", ["uid-1", "uid-2", ""])
+def test_remote_checks_reader_uid_before_running_any_script(
+    fake: FakeKubectl, tmp_path: Path, uid: str
+) -> None:
+    """A replacement between the lookup and exec must not run the script or read a file."""
+
+    data = tmp_path / "fixture"
+    data.write_text("test")
+    script = 'printf "%s" "$1"'
+    fake.exec_replies = ["", *remote_file(data.read_bytes())]
+    folder = receipt(tmp_path)
+    assert reader_pod.run_script("ihv-cenic", "rdr", script, ["hello"], out=folder) == 0
+    reader_pod.fetch("ihv-cenic", "rdr", str(data), tmp_path / "copy", out=folder)
+    calls = fake.named("exec")
+    assert len(calls) == 3
+    for i, (args, options) in enumerate(calls):
+        result = subprocess.run(
+            args[args.index("--") + 1 :],
+            env={
+                "IHV_READER_UID": uid,
+                "TMPDIR": str(tmp_path),
+                "PATH": "/bin:/usr/bin:/sbin:/usr/sbin",
+            },
+            input=options.get("input_text"),
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+        if uid == "uid-1":
+            assert result.returncode == 0, result.stderr
+            if i == 0:
+                assert result.stdout == "hello"
+            elif i == 1:
+                assert result.stdout.split() == [
+                    "4",
+                    hashlib.sha256(data.read_bytes()).hexdigest(),
+                    "-",
+                ]
+            else:
+                assert base64.b64decode(result.stdout) == data.read_bytes()
+        else:
+            assert result.returncode == 125 and not result.stdout
+            assert "UID" in result.stderr

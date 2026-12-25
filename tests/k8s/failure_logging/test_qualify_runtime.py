@@ -11,9 +11,11 @@ import signal
 import subprocess
 import time
 from typing import Any
+from unittest.mock import Mock
 
 import pytest
 
+from common.io.cluster_access import AccessRequest
 from common.io.kubectl import KubectlError
 from k8s.failure_logging import qualify_runtime
 from k8s.failure_logging.qualify_runtime import (
@@ -116,8 +118,7 @@ class FakeCluster:
     ) -> None:
         """Keep the answers. Logs and bundles are by sender, and consumer logs by consumer.
 
-        ``broken`` names the calls that fail: ``follow``, ``delete``, ``timeout`` for the
-        create, ``readback``, ``reader-refused``, and ``listing``. ``refuse`` can also name a
+        ``broken`` selects failed calls or mismatched identities. ``refuse`` can also name a
         consumer. ``outcomes`` gives the follow outcome of a consumer, else the passing one.
         """
 
@@ -152,15 +153,22 @@ class FakeCluster:
                 "",
                 'admission webhook "pods.nrp" denied the request: utilization is too low',
             )
+        if "interrupt-create" in self.broken:
+            raise KeyboardInterrupt
         if "timeout" in self.broken:
             raise subprocess.TimeoutExpired(["kubectl"], 60)
-        return pod
+        if "missing-uid" in self.broken:
+            return pod
+        return {**pod, "metadata": {**pod["metadata"], "uid": f"pod-{name}"}}
 
     def wait_running(self, namespace: str, name: str) -> dict[str, Any] | None:
         """Return a running Pod, or ``None`` for the senders in ``stuck``."""
 
         self.calls.append(("wait", name))
-        return None if self.sender(name) in self.stuck else {"spec": {"nodeName": "node-1"}}
+        if self.sender(name) in self.stuck:
+            return None
+        uid = "replacement" if "replace" in self.broken else f"pod-{name}"
+        return {"metadata": {"uid": uid}, "spec": {"nodeName": "node-1"}}
 
     def follow(
         self, namespace: str, name: str, container: str, path: Path
@@ -180,9 +188,10 @@ class FakeCluster:
 
         return end
 
-    def delete(self, namespace: str, name: str) -> float:
+    def delete(self, namespace: str, name: str, uid: str) -> float:
         """Record the delete, and fail it as set."""
 
+        assert uid == f"pod-{name}"
         self.calls.append(("delete", name))
         if "delete" in self.broken:
             raise KubectlError(
@@ -190,7 +199,7 @@ class FakeCluster:
             )
         return 12.0
 
-    def save(self, namespace: str, name: str, folder: Path) -> None:
+    def save(self, namespace: str, name: str, uid: str, folder: Path) -> None:
         """Record the save."""
 
         self.calls.append(("save", name))
@@ -218,7 +227,12 @@ class FakeCluster:
             return STATUS["failed"]
         if dry_run:
             return 0
-        (folder / "created.json").write_text("{}\n")
+        receipt = json.loads(text)
+        if "missing-job-uid" not in self.broken:
+            receipt["metadata"]["uid"] = f"job-{name}"
+        if "different-job" in self.broken:
+            receipt["metadata"]["name"] = "other"
+        (folder / "created.json").write_text(json.dumps(receipt))
         logs = folder / "follow" / "logs" / f"{name}-abcde"
         logs.mkdir(parents=True)
         (logs / f"{CONSUMERS[consumer].container}.log").write_text(
@@ -234,9 +248,10 @@ class FakeCluster:
             raise RuntimeError("read_bundles exited with 1.")
         return self.listing
 
-    def delete_job(self, namespace: str, name: str) -> None:
+    def delete_job(self, namespace: str, name: str, uid: str) -> None:
         """Record the delete of a Job, and fail it as set."""
 
+        assert uid == f"job-{name}"
         self.calls.append(("delete-job", name))
         if "delete-job" in self.broken:
             raise KubectlError(
@@ -368,6 +383,8 @@ def test_run_passes_when_each_log_and_bundle_has_its_lines(
     }
     assert rows["python"]["node"] == "node-1"
     assert rows["python"]["delete_seconds"] == 12.0
+    receipt = json.loads((tmp_path / "out/python/created.json").read_text())
+    assert receipt["metadata"]["uid"] == f"pod-{NAMES[0]}"
     assert rows["python"]["created"] == "20261224T030500Z"
     assert (tmp_path / "out/python/probe.log").read_text() == LOGS["python"]
     assert f"python {NAMES[0]} Pass" in capsys.readouterr().out
@@ -458,15 +475,91 @@ def test_a_refused_create_is_refused_and_the_other_sender_still_runs(tmp_path: P
     assert ("delete", NAMES[0]) not in cluster.calls
 
 
-def test_a_create_that_times_out_deletes_a_pod_that_the_server_made(tmp_path: Path) -> None:
-    """The server can make the Pod after kubectl stops, so the command deletes the name."""
+@pytest.mark.parametrize("failure", ["timeout", "missing-uid"])
+def test_uncertain_probe_creation_never_deletes_a_namesake(
+    tmp_path: Path, failure: str
+) -> None:
+    """An uncertain create leaves evidence and no authority to delete a Pod by name."""
 
-    cluster = FakeCluster(broken=["timeout"])
+    cluster = FakeCluster(broken=[failure])
 
     assert launch(tmp_path, cluster, "--senders", "rclone") == 1
 
     assert results(tmp_path)["rclone"]["failed"] == ["create"]
-    assert cluster.calls == [("create", NAMES[1], False), ("delete", NAMES[1])]
+    assert cluster.calls == [("create", NAMES[1], False)]
+    launch_record = json.loads((tmp_path / "out/rclone/launch.json").read_text())
+    assert launch_record["phase"] == "uncertain"
+    assert launch_record["name"] == NAMES[1]
+    assert not (tmp_path / "out/rclone/created.json").exists()
+
+
+def test_probe_interrupt_leaves_the_create_unconfirmed(tmp_path: Path) -> None:
+    """Keep the name for reconciliation when the create response never arrived."""
+
+    cluster = FakeCluster(broken=["interrupt-create"])
+    with pytest.raises(KeyboardInterrupt):
+        launch(tmp_path, cluster, "--senders", "rclone")
+    assert cluster.calls == [("create", NAMES[1], False)]
+    receipt = json.loads((tmp_path / "out/rclone/launch.json").read_text())
+    assert receipt["phase"] == "uncertain" and receipt["name"] == NAMES[1]
+    assert not (tmp_path / "out/rclone/created.json").exists()
+
+
+def test_replaced_probe_never_starts_a_log_stream(tmp_path: Path) -> None:
+    """Never use a replacement as evidence for the accepted Pod."""
+
+    cluster = FakeCluster(broken=["replace"])
+    assert launch(tmp_path, cluster, "--senders", "rclone") == 1
+    assert results(tmp_path)["rclone"]["failed"] == ["probe"]
+    assert not any(call[0] == "follow" for call in cluster.calls)
+
+
+@pytest.mark.parametrize("case", ["missing-job-uid", "different-job"])
+def test_bash_cleanup_requires_the_job_receipt(tmp_path: Path, case: str) -> None:
+    """A missing UID or different Job name must prevent deletion."""
+
+    cluster = FakeCluster(broken=[case])
+    assert launch(tmp_path, cluster, "--consumers", "bash") == 1
+    assert results(tmp_path)["bash"]["failed"] == ["create"]
+    assert not any(call[0] == "delete-job" for call in cluster.calls)
+
+
+@pytest.mark.parametrize("decision", ["allowed", "denied", "unknown"])
+def test_log_stream_checks_exact_access_and_pins_context(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, decision: str
+) -> None:
+    """Ask for logs of this Pod only. Do not open the file or spawn on a denial."""
+
+    client = Mock(prefix=["--context", "fixture"])
+    client.check.return_value = decision
+    monkeypatch.setattr(qualify_runtime, "operator_access", lambda: client)
+    popen = Mock()
+    monkeypatch.setattr(subprocess, "Popen", popen)
+    path = tmp_path / "probe.log"
+    cluster = qualify_runtime.Kubectl()
+    if decision == "denied":
+        with pytest.raises(KubectlError, match="denied"):
+            cluster.follow("ns", "probe", "backup", path)
+        popen.assert_not_called()
+        assert not path.exists()
+    else:
+        end = cluster.follow("ns", "probe", "backup", path)
+        end()
+        assert popen.call_args.args[0] == [
+            "kubectl",
+            "--context",
+            "fixture",
+            "-n",
+            "ns",
+            "logs",
+            "-f",
+            "probe",
+            "-c",
+            "backup",
+        ]
+    client.check.assert_called_once_with(
+        AccessRequest("get", "pods", "ns", name="probe", subresource="log")
+    )
 
 
 def test_a_probe_that_does_not_run_keeps_its_evidence_and_is_deleted(tmp_path: Path) -> None:
@@ -609,7 +702,7 @@ def test_bundle_files_reads_the_folder_and_files_of_each_probe() -> None:
 def test_kubectl_create_and_delete_send_the_expected_commands(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The real calls create from standard input and delete the name with its grace period."""
+    """A probe delete must specify the UID and preserve the Pod grace period."""
 
     calls: list[tuple[tuple[str, ...], dict[str, Any]]] = []
 
@@ -624,13 +717,16 @@ def test_kubectl_create_and_delete_send_the_expected_commands(
     pod = {"metadata": {"name": "p", "namespace": "ihv-cenic"}}
 
     assert cluster.create(pod, dry_run=True) == {"metadata": {"uid": "u"}}
-    cluster.delete("ihv-cenic", "p")
+    monkeypatch.setattr(qualify_runtime.kubectl, "run_json", lambda *args, **kwargs: None)
+    cluster.delete("ihv-cenic", "p", "u")
 
-    (create_args, create_options), (delete_args, _) = calls
+    (create_args, create_options), (delete_args, delete_options) = calls
     assert create_args == ("create", "--dry-run=server", "-f", "-", "-o", "json")
     assert json.loads(create_options["input_text"]) == pod
-    assert delete_args[:3] == ("delete", "pod", "p")
-    assert "--ignore-not-found" in delete_args
+    assert delete_args == ("delete", "--raw", "/api/v1/namespaces/ihv-cenic/pods/p", "-f", "-")
+    body = json.loads(delete_options["input_text"])
+    assert body["preconditions"] == {"uid": "u"}
+    assert "gracePeriodSeconds" not in body
 
 
 @pytest.mark.parametrize(("started", "stopped"), [(1, True), (2, False)])
@@ -648,7 +744,14 @@ def test_kubectl_readback_stops_a_reader_that_does_not_run(
         return 0
 
     monkeypatch.setattr(reader_pod, "head_text", lambda path: f"image: {RCLONE}\n")
-    monkeypatch.setattr(reader_pod, "start", lambda request, folder: started)
+
+    def start(request: reader_pod.Request, folder: Path) -> int:
+        if started != 2:
+            folder.mkdir()
+            (folder / "created.json").write_text("{}")
+        return started
+
+    monkeypatch.setattr(reader_pod, "start", start)
     monkeypatch.setattr(reader_pod, "stop", stop)
     expected = qualify_runtime.ReaderRefused if started == 2 else RuntimeError
 
@@ -974,8 +1077,83 @@ def test_delete_job_waits_for_the_job_and_its_pods(monkeypatch) -> None:
 
     monkeypatch.setattr(qualify_runtime.kubectl, "run", run)
 
-    qualify_runtime.Kubectl().delete_job("ihv-cenic", JOBS["bash"])
+    get = Mock(side_effect=[{"metadata": {"uid": "accepted"}}, {"metadata": {"uid": "other"}}])
+    monkeypatch.setattr(qualify_runtime.kubectl, "run_json", get)
+    sleep = Mock()
+    qualify_runtime.Kubectl(sleep=sleep).delete_job("ihv-cenic", JOBS["bash"], "accepted")
     ((args, options),) = calls
-    assert args[:3] == ("delete", "job", JOBS["bash"])
-    assert "--wait=true" in args
-    assert options["namespace"] == "ihv-cenic"
+    path = f"/apis/batch/v1/namespaces/ihv-cenic/jobs/{JOBS['bash']}"
+    assert args == ("delete", "--raw", path, "-f", "-")
+    body = json.loads(options["input_text"])
+    assert body["preconditions"] == {"uid": "accepted"}
+    assert body["propagationPolicy"] == "Foreground"
+    assert get.call_count == 2
+    sleep.assert_called_once()
+
+
+def test_null_create_reply_keeps_the_probe_unconfirmed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A malformed success response does not prove that this run owns a Pod."""
+
+    monkeypatch.setattr(qualify_runtime.kubectl, "run", lambda *args, **kwargs: "null")
+    with pytest.raises(ValueError, match="create"):
+        qualify_runtime.Kubectl().create({"metadata": {"namespace": "ns"}}, dry_run=False)
+
+
+def test_probe_delete_requires_a_uid_and_stops_waiting(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Do not repeat a delete when the same UID remains after the timeout."""
+
+    run = Mock(return_value="")
+    monkeypatch.setattr(qualify_runtime.kubectl, "run", run)
+    monkeypatch.setattr(
+        qualify_runtime.kubectl, "run_json", lambda *args, **kwargs: {"metadata": {"uid": "u"}}
+    )
+    monkeypatch.setattr(qualify_runtime, "DELETE_SECONDS", 0)
+    cluster = qualify_runtime.Kubectl()
+    with pytest.raises(ValueError, match="UID"):
+        cluster.delete("ns", "p", "")
+    run.assert_not_called()
+    with pytest.raises(subprocess.TimeoutExpired):
+        cluster.delete("ns", "p", "u")
+    run.assert_called_once()
+
+
+@pytest.mark.parametrize("case", ["accepted", "interrupted", "failed-stop"])
+def test_readback_uses_the_start_folder_and_reports_cleanup(
+    case: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Each readback uses the original receipt, even after an interrupted start."""
+
+    folder = tmp_path / "reader"
+    cleanup: list[Path] = []
+
+    def start(request: reader_pod.Request, out: Path) -> int:
+        out.mkdir()
+        (out / "created.json").write_text("{}")
+        if case == "interrupted":
+            raise KeyboardInterrupt
+        return 0
+
+    def run(*args: Any, out: Path) -> int:
+        assert out == folder
+        print("verified")
+        return 0
+
+    def stop(namespace: str, name: str, out: Path) -> int:
+        cleanup.append(out)
+        return int(case == "failed-stop")
+
+    monkeypatch.setattr(reader_pod, "head_text", lambda path: f"image: {RCLONE}\n")
+    monkeypatch.setattr(reader_pod, "start", start)
+    monkeypatch.setattr(reader_pod, "run_script", run)
+    monkeypatch.setattr(reader_pod, "stop", stop)
+    cluster = qualify_runtime.Kubectl()
+    if case == "accepted":
+        assert cluster.readback("ihv-cenic", NAMES, tmp_path) == "verified\n"
+    else:
+        with pytest.raises(KeyboardInterrupt if case == "interrupted" else RuntimeError):
+            cluster.readback("ihv-cenic", NAMES, tmp_path)
+    assert cleanup == [folder]

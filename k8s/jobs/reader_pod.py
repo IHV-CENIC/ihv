@@ -5,8 +5,9 @@ Run it from the repository root::
     python -m k8s.jobs.reader_pod start NAME --profile PROFILE --out FOLDER [-n NAMESPACE]
         [--claim CLAIM] [--mount PATH] [--writable] [--s3 [write]] [--ttl 2h] [--require-west]
         [--cpu 500m] [--memory 1Gi] [--dry-run]
-    python -m k8s.jobs.reader_pod exec NAME --script FILE [--interpreter sh] [-- ARG ...]
-    python -m k8s.jobs.reader_pod fetch NAME REMOTE_PATH LOCAL_PATH
+    python -m k8s.jobs.reader_pod exec NAME --out FOLDER --script FILE
+        [--interpreter sh] [-- ARG ...]
+    python -m k8s.jobs.reader_pod fetch NAME --out FOLDER REMOTE_PATH LOCAL_PATH
     python -m k8s.jobs.reader_pod stop NAME --out FOLDER
 
 ``start`` makes one Pod whose container sleeps for ``--ttl``. Its image is the pin that a
@@ -40,13 +41,15 @@ size and the SHA-256 agree. Neither file may exist before, and a failed fetch de
 part file that it made. This replaces ``kubectl cp``, which cut files short on December 15,
 2026.
 
+Give ``exec``, ``fetch``, and ``stop`` the original start folder. Each command checks the
+context in ``context.json`` and the namespace, name and UID in ``created.json``. The live
+Pod must have the same UID and the label ``app.kubernetes.io/managed-by`` set to
+``k8s.jobs.reader_pod``. Each remote command checks the UID inside the reader again before
+it runs. A rendered Pod alone cannot prove that the server accepted it.
+
 ``stop`` saves the last state of the Pod in ``FOLDER/final.json`` and its log in
-``FOLDER/reader.log``, then deletes the Pod with its UID as a precondition. Use the original
-start folder. Deletion requires its ``created.json`` and the original UID. A rendered Pod
-alone cannot prove the create succeeded. ``exec``,
-``fetch``, and ``stop`` act only on a Pod with the label ``app.kubernetes.io/managed-by`` set
-to ``k8s.jobs.reader_pod``. The command deletes only its reader Pods and its own temporary
-files. It never deletes a claim, an S3 object, or a file in the Pod.
+``FOLDER/reader.log``. Then it deletes the Pod with its UID as a precondition. The command
+never deletes a claim, an S3 object, or a file in the Pod.
 
 Exit status: 0 for success. 1 when the Pod does not run, a file does not match, or a call
 fails. 2 for a usage error or a refused create. ``exec`` exits with the status of the script.
@@ -108,6 +111,11 @@ TAG_PART = r"(?::[A-Za-z0-9_][A-Za-z0-9_.-]{0,127})?"
 HASH_SECONDS = 3600
 TTL_UNITS = {"": 1, "s": 1, "m": 60, "h": 3600, "d": 86400}
 US_WEST = {"key": "topology.kubernetes.io/region", "operator": "In", "values": ["us-west"]}
+# A name can change hands between checking the Pod and executing in it.
+CHECK_UID = (
+    '[ -n "$1" ] && [ "$IHV_READER_UID" = "$1" ] || '
+    '{ echo "Reader UID mismatch" >&2; exit 125; }; shift; '
+)
 # The script goes to a file first, so a script that reads standard input cannot read itself.
 EXEC_WRAPPER = (
     'interpreter=$1; shift; script=$(mktemp) || exit 125; cat >"$script" || exit 125; '
@@ -243,6 +251,12 @@ def render_pod(request: Request) -> dict[str, Any]:
         "image": request.image,
         "imagePullPolicy": "IfNotPresent",
         "command": ["sleep", str(request.ttl)],
+        "env": [
+            {
+                "name": "IHV_READER_UID",
+                "valueFrom": {"fieldRef": {"fieldPath": "metadata.uid"}},
+            }
+        ],
         "resources": {"requests": dict(amounts), "limits": dict(amounts)},
         "securityContext": {"allowPrivilegeEscalation": False},
     }
@@ -257,7 +271,7 @@ def render_pod(request: Request) -> dict[str, Any]:
     if request.s3:
         container["envFrom"] = [{"secretRef": {"name": S3_SECRETS[request.s3]}}]
         s3_env = PROFILES[request.profile].s3_env
-        container["env"] = [{"name": key, "value": value} for key, value in s3_env]
+        container["env"].extend({"name": key, "value": value} for key, value in s3_env)
     if request.claim:
         read_only = not request.writable
         spec["volumes"] = [
@@ -315,20 +329,36 @@ class PodMissing(LookupError):
     """The reader Pod does not exist."""
 
 
-def owned_pod(namespace: str, name: str) -> dict[str, Any]:
-    """Return a reader Pod that this command made.
+def owned_pod(namespace: str, name: str, out: Path) -> dict[str, Any]:
+    """Check the accepted reader against the context and live Pod.
 
     Raises:
-        PodMissing: If the Pod does not exist.
-        LookupError: If the Pod has no reader label.
+        PodMissing: If the original reader no longer exists.
+        LookupError: If the receipt is absent, invalid or for a different reader.
     """
+
+    target = f"Pod {namespace}/{name}"
+    try:
+        context = json.loads((out / "context.json").read_text())["id"]
+        metadata = json.loads((out / "created.json").read_text())["metadata"]
+        uid = metadata["uid"]
+        identity = metadata["namespace"], metadata["name"]
+    except (OSError, ValueError, TypeError, KeyError):
+        raise LookupError(f"{target}: cannot verify the start receipt in {out}.") from None
+    if identity != (namespace, name) or not isinstance(uid, str) or not uid.strip():
+        raise LookupError(f"{target}: invalid reader identity in {out}.")
+    if not context or context != kubectl.context_id():
+        raise LookupError(f"{target}: use the original context recorded in {out}.")
 
     pod = read_pod(namespace, name)
     if pod is None:
-        raise PodMissing(f"Pod {namespace}/{name} does not exist.")
-    labels = pod["metadata"].get("labels") or {}
+        raise PodMissing(f"{target} does not exist.")
+    live = pod.get("metadata") or {}
+    labels = live.get("labels") or {}
     if labels.get(MANAGER_LABEL) != MANAGER:
-        raise LookupError(f"Pod {namespace}/{name} is not a reader Pod of this command.")
+        raise LookupError(f"{target} is not a reader Pod of this command.")
+    if live.get("uid") != uid:
+        raise LookupError(f"{target}: the UID differs from the start receipt in {out}.")
     return pod
 
 
@@ -362,6 +392,8 @@ def start(
     """Make the reader Pod, wait until it runs, and return the exit status."""
 
     out.mkdir(parents=True, exist_ok=True)
+    context = kubectl.context_id()
+    write_json(out / "context.json", {"id": context})
     text = json.dumps(render_pod(request), indent=1, sort_keys=True) + "\n"
     (out / "pod.json").write_text(text)
     target = f"Pod {request.namespace}/{request.name}"
@@ -415,6 +447,7 @@ def run_script(
     script: str,
     args: Sequence[str],
     *,
+    out: Path,
     interpreter: str | None = None,
     timeout: float = EXEC_SECONDS,
 ) -> int:
@@ -423,24 +456,18 @@ def run_script(
     Without ``interpreter``, the shell of the profile of the Pod runs the script.
     """
 
-    labels = owned_pod(namespace, name)["metadata"]["labels"]
+    metadata = owned_pod(namespace, name, out)["metadata"]
+    labels = metadata["labels"]
     profile = PROFILES.get(labels.get(PROFILE_LABEL, "").removeprefix("reader-"))
     interpreter = interpreter or (profile.shell if profile else "sh")
     try:
-        output = kubectl.run(
-            "exec",
-            "-i",
+        output = _remote(
+            namespace,
             name,
-            "-c",
-            CONTAINER,
-            "--",
-            "sh",
-            "-c",
+            metadata["uid"],
             EXEC_WRAPPER,
-            "reader",
             interpreter,
             *args,
-            namespace=namespace,
             input_text=script,
             timeout=timeout,
         )
@@ -452,28 +479,39 @@ def run_script(
     return 0
 
 
-def remote(
-    namespace: str, name: str, script: str, *args: str, timeout: float = PROCESS_SECONDS
+def _remote(
+    namespace: str,
+    name: str,
+    uid: str,
+    script: str,
+    *args: str,
+    input_text: str | None = None,
+    timeout: float = PROCESS_SECONDS,
 ) -> str:
-    """Run one fixed ``sh`` command in the reader with arguments, and return its output."""
+    """Check the UID inside the Pod before each script, size check and chunk read."""
 
     return kubectl.run(
         "exec",
+        *(["-i"] if input_text is not None else []),
         name,
         "-c",
         CONTAINER,
         "--",
         "sh",
         "-c",
-        script,
+        CHECK_UID + script,
         "reader",
+        uid,
         *args,
         namespace=namespace,
+        input_text=input_text,
         timeout=timeout,
     )
 
 
-def fetch(namespace: str, name: str, source: str, target: Path) -> tuple[int, str]:
+def fetch(
+    namespace: str, name: str, source: str, target: Path, *, out: Path
+) -> tuple[int, str]:
     """Copy a file of the reader to ``target``, and return its size and SHA-256.
 
     The part file is made with exclusive create, and a link names the copy, so the fetch never
@@ -488,8 +526,8 @@ def fetch(namespace: str, name: str, source: str, target: Path) -> tuple[int, st
     part = target.with_name(target.name + ".part")
     if target.exists():
         raise FileExistsError(f"{target} exists. Give a new local path.")
-    owned_pod(namespace, name)
-    stat = remote(namespace, name, STAT_SCRIPT, source, timeout=HASH_SECONDS)
+    uid = owned_pod(namespace, name, out)["metadata"]["uid"]
+    stat = _remote(namespace, name, uid, STAT_SCRIPT, source, timeout=HASH_SECONDS)
     size_line, hash_line = stat.split("\n")[:2]
     size, expected = int(size_line.strip()), hash_line.split()[0]
     digest = hashlib.sha256()
@@ -499,7 +537,7 @@ def fetch(namespace: str, name: str, source: str, target: Path) -> tuple[int, st
             for offset in range(0, size, CHUNK_MIB * MIB):
                 skip, count = str(offset // MIB), str(CHUNK_MIB)
                 piece = base64.b64decode(
-                    remote(namespace, name, CHUNK_SCRIPT, source, skip, count)
+                    _remote(namespace, name, uid, CHUNK_SCRIPT, source, skip, count)
                 )
                 if len(piece) != min(CHUNK_MIB * MIB, size - offset):
                     raise ValueError(f"The piece at byte {offset} has {len(piece)} bytes.")
@@ -518,21 +556,12 @@ def stop(namespace: str, name: str, out: Path) -> int:
 
     target = f"Pod {namespace}/{name}"
     try:
-        pod = owned_pod(namespace, name)
+        pod = owned_pod(namespace, name, out)
     except PodMissing as error:
         print(error, file=sys.stderr)
         return 0
     except LookupError as error:
         print(error, file=sys.stderr)
-        return 1
-    receipt = out / "created.json"
-    try:
-        uid = json.loads(receipt.read_text())["metadata"]["uid"]
-    except (OSError, ValueError, TypeError, KeyError):
-        print(f"{target}: cannot verify the original UID in {receipt}.", file=sys.stderr)
-        return 1
-    if not uid or uid != pod["metadata"]["uid"]:
-        print(f"{target}: the UID differs from {receipt}. Keeping the Pod.", file=sys.stderr)
         return 1
     write_json(out / "final.json", pod)
     try:
@@ -614,8 +643,8 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
         if command == "fetch":
             sub.add_argument("source", help="path in the Pod")
             sub.add_argument("target", type=Path, help="new local path")
-        if command == "stop":
-            sub.add_argument("--out", type=Path, required=True, help="evidence folder")
+        if command != "start":
+            sub.add_argument("--out", type=Path, required=True, help="original start folder")
     args = parser.parse_args(argv)
     if args.command == "start" and args.writable and not args.claim:
         parser.error("--writable needs --claim.")
@@ -656,11 +685,12 @@ def main(
                 name,
                 script,
                 args.args,
+                out=args.out,
                 interpreter=args.interpreter,
                 timeout=args.timeout,
             )
         if args.command == "fetch":
-            size, digest = fetch(namespace, name, args.source, args.target)
+            size, digest = fetch(namespace, name, args.source, args.target, out=args.out)
             print(f"Fetched {args.source} to {args.target}: {size} bytes, SHA-256 {digest}.")
             return 0
         return stop(namespace, name, args.out)
