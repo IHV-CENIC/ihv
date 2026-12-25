@@ -289,8 +289,10 @@ as a reference.
 A rerun meets the COG coverage review against the map that it replaces. The review measures the
 old COG with the same code, grid, and boundaries, and each boundary needs the old fraction less
 5% of it, or the floor of 90% when that is lower. So a rerun of a set that maps part of its
-block passes at its old coverage, and a broken run at half of it still fails. A first product
-keeps the floor. The report records both fractions. See
+block passes at its old coverage, and a broken run at half of it still fails. When the review
+cannot measure the old map, because it has no validity mask or no pixel area, the old map is
+broken. Then the rerun replaces it with any coverage of each boundary (our decision of December
+24). A first product keeps the floor. The report records both fractions. See
 [the coverage screen](ODM_QUALITY.md#validation-and-limits).
 
 `map_direct_odm_requeue_publication_job` sends entries that the coverage review failed back to

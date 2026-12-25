@@ -29,6 +29,12 @@
   missing from the archive. It found 853 S3 files (50.07 GiB) that no Mac drive holds, among
   them the i360 June 9 videos and the Ironhorse March 26 set. They reached S3 without passing
   through the Mac drives. [Record](tmp/tasks/storage/ext-archive-parity-1224/README.md)
+- A rerun now replaces a broken published map with any coverage of its blocks. An old map is
+  broken when the coverage review cannot measure it, because it has no validity mask or no
+  pixel area. A new map keeps the floor of 90%. A rerun of a measurable map keeps the old
+  coverage less 5%. A rerun with no coverage of a block now fails. The H4 2025-12-16 `_007`
+  rerun covers 77% of H4 with straight rows, and its old map has a 2.3 mm grid with no mask.
+  [Record](tmp/tasks/map/reruns-1224/README.md#results-of-the-evening-of-december-24)
 - An oblique set now needs 90% of its band images in the reconstruction. The pose gate and the
   heading check both apply this limit. A nadir set keeps the limit of 95%. Oblique flights keep
   away from the trees at the edges of a block, so their images overlap less. Each record gives

@@ -3,7 +3,8 @@
 This is a coarse publication screen. It does not establish row geometry, band
 alignment, or absolute position accuracy. A rerun is held to the map that it replaces,
 measured with the same code on the same boundaries, because a set that maps part of its
-block can never reach the floor.
+block can never reach the floor. A rerun of a broken map, which this review cannot measure,
+needs only some coverage of each boundary.
 """
 
 from __future__ import annotations
@@ -36,6 +37,10 @@ _MIN_VALID_FRACTION = 0.90
 # captures of H2 2025-08-28 _003, at the ends of the flight. Both reruns covered more than
 # the maps that they replace: 0.280 against 0.200 of H5, and 0.0244 against 0.0218 of Cd.
 _RERUN_TOLERANCE = 0.05
+# A map that this review cannot measure is broken: the map of H4 2025-12-16 _007 had a 2.3 mm
+# grid with no validity mask. On December 24, 2026 we decided that a rerun replaces such a map
+# with any coverage of its blocks. A new map keeps the floor.
+_BROKEN_MAP_REASONS = frozenset({"cog_validity_mask_missing", "cog_pixel_area_invalid"})
 _MIN_BOUNDARY_CELLS = 1000
 
 
@@ -190,6 +195,7 @@ def review_cog_coverage(
             "fraction_method": "sampled_valid_pixel_area_over_boundary_polygon_area",
             "min_valid_fraction": _MIN_VALID_FRACTION,
             "rerun_tolerance": _RERUN_TOLERANCE,
+            "broken_replaced_map_reasons": sorted(_BROKEN_MAP_REASONS),
             "min_boundary_cells": _MIN_BOUNDARY_CELLS,
         },
         "boundary_targets": [
@@ -243,7 +249,8 @@ def review_cog_coverage(
     short = [
         item
         for item in measurements
-        if item["valid_fraction"] < item.get("required_valid_fraction", _MIN_VALID_FRACTION)
+        if item["valid_fraction"] <= 0
+        or item["valid_fraction"] < item.get("required_valid_fraction", _MIN_VALID_FRACTION)
     ]
     if short and result.get("replaced_map", {}).get("status") == "unavailable":
         return {**result, "status": "unavailable", "reason": "cog_replaced_map_read_error"}
@@ -394,7 +401,8 @@ def _hold_to_replaced_map(
     """Measure the replaced map, and set the fraction that each boundary of the rerun needs.
 
     A boundary needs the floor, or the old fraction less the tolerance when that is lower. A
-    boundary that the old map could not measure needs the floor.
+    boundary that the old map could not measure needs the floor, unless the old map is broken:
+    then the rerun needs only some coverage of the boundary.
     """
 
     uri = str(replaced_map["public_asset_uri"])
@@ -408,14 +416,18 @@ def _hold_to_replaced_map(
         item["boundary_id"]: float(item["valid_fraction"])
         for item in old.get("measurements", [])
     }
+    broken = old.get("reason") in _BROKEN_MAP_REASONS
     for item in result["measurements"]:
         replaced = fractions.get(item["boundary_id"])
         item["replaced_valid_fraction"] = replaced
-        item["required_valid_fraction"] = (
-            _MIN_VALID_FRACTION
-            if replaced is None
-            else min(_MIN_VALID_FRACTION, replaced * (1 - _RERUN_TOLERANCE))
-        )
+        if broken:
+            item["required_valid_fraction"] = 0.0
+        elif replaced is None:
+            item["required_valid_fraction"] = _MIN_VALID_FRACTION
+        else:
+            item["required_valid_fraction"] = min(
+                _MIN_VALID_FRACTION, replaced * (1 - _RERUN_TOLERANCE)
+            )
 
 
 def gate_cog_coverage(
