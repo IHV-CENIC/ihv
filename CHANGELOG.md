@@ -110,6 +110,12 @@
   as `missing` and turned the critical watchdog alert on, although each video sat beside its
   preview. [Record](tmp/tasks/storage/media-sidecar-part-suffix-1225/README.md)
 
+- The December 25 node review released `k8s-haosu-07.sdsc.optiputer.net`. Pinned copies of
+  `map-postgis-tls-health`, `cvat-postgres-tls-health`, and `ihv-cephfs-free-space-health`
+  passed there, so the three CronJobs may use the node again. The other 10 due records stay
+  with new review dates from December 28 to January 8.
+  [Review](tmp/tasks/dev/node-review-1225/README.md#review-on-december-25)
+
 - Removed 8 duplicate files from Nextcloud (153.9 GB). They are the 7 copies that the push held
   on December 24 and the 15 GB timeout test copy. Each had the same size and SHA-1 as its twin
   in the `IHV` share. The script checked each pair again just before the delete. The files are

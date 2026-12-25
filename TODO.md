@@ -46,15 +46,18 @@ done.
   [December 11 run](tmp/tasks/dev/backup-retries-1210/README.md#cronjob-run-of-december-11)
   [Natural copy](tmp/tasks/dev/east-natural-copy-1205/README.md) Wait: NRP repair of the 5
   incomplete placement groups of `rook-pacific`.
-  - [WAIT] Track Job `ihv-data-mirror-pacific-29965573` through its 72-hour deadline on
-    December 25 at 17:50 UTC. The read-only and write probes passed, the original lock was free
-    and the Job started on the original claims with requests of one CPU and 2 GiB. The daily
-    schedule remains at 10:13 UTC with overlapping runs forbidden.
-    [Resumption record](tmp/ihv-health-evidence/ihv-pacific-resume-20261222-174837/README.md)
-    Since 18:11 UTC on December 22 its 8 checkers wait on the Pacific metadata server, which
-    still reports 5 incomplete placement groups and slow metadata I/O.
-    [Stall](tmp/tasks/dev/pacific-mirror-stall-1223/README.md) Wait: the NRP repair, which only
-    we can report. The deadline ends the Job at 17:50 UTC on December 25.
+  - [x] Track Job `ihv-data-mirror-pacific-29965573` through its 72-hour deadline on December
+        25 at 17:50 UTC. The read-only and write probes passed, the original lock was free and
+        the Job started on the original claims with requests of one CPU and 2 GiB. The daily
+        schedule remains at 10:13 UTC with overlapping runs forbidden.
+        [Resumption record](tmp/ihv-health-evidence/ihv-pacific-resume-20261222-174837/README.md)
+        Since 18:11 UTC on December 22 its 8 checkers wait on the Pacific metadata server,
+        which still reports 5 incomplete placement groups and slow metadata I/O.
+        [Stall](tmp/tasks/dev/pacific-mirror-stall-1223/README.md) The Job moved 0 B until the
+        deadline, and it failed with `DeadlineExceeded` at 17:51 UTC on December 25. Pacific
+        Ceph still had 5 incomplete placement groups. The next run at 10:13 UTC on December 26
+        will most likely stall the same way.
+        [Deadline](tmp/tasks/dev/pacific-mirror-stall-1223/README.md#deadline-on-december-25)
   - The previous retry expired on December 2. Pacific Ceph reported slow metadata I/O and five
     incomplete placement groups on December 3. The December 22 probes tested client access.
     [Retry end and health](tmp/tasks/dev/pacific-retry-end-1202-jHLagzzP/README.md),
@@ -822,11 +825,11 @@ done.
         autoscaler can use `k8s-haosu-11`. We applied it at 02:01 UTC on December 23, after
         `kubectl diff` showed only that host line. Routine node-review applies need no
         approval.
-  - [WAIT] Review the six records kept on December 23 on their dates: `hcc-chase-shor-c4709`,
-    `hcc-nrp-sec-c1109`, and `nrp-01.laccd.edu` after 17:32 UTC on December 25, `prp-gpu-2` on
-    December 26, `k8s-haosu-12` on December 29, and the three holds of `k8s-haosu-23` on
-    December 30. [Dates](tmp/tasks/dev/node-review-1223/README.md#time-rule) Wait: their review
-    dates.
+  - [WAIT] Review the three records kept on December 23 that remain on their dates: `prp-gpu-2`
+    on December 26, `k8s-haosu-12` on December 29, and the three holds of `k8s-haosu-23` on
+    December 30. The December 25 review kept `hcc-chase-shor-c4709`, `hcc-nrp-sec-c1109`, and
+    `nrp-01.laccd.edu`. [Dates](tmp/tasks/dev/node-review-1223/README.md#time-rule) Wait: their
+    review dates.
   - [WAIT] Recheck `patternlab.calit2.optiputer.net` with pinned probes of the archive dead-man
     and CVAT autoscaler. From 22:45 UTC on December 19 it could not pull the 17 MiB failure
     runtime image, and probes of both failed the same pull after 10 minutes. Its record moved
@@ -845,19 +848,36 @@ done.
         the new lists at 15:29 UTC. The services, databases, and copies keep their old lists
         until their next planned restart, and the placement alert covers them until then.
         [Decision](tmp/tasks/dev/data-protection-check-1222/README.md#decision-on-the-monitoring-and-core-services-profiles)
-  - [WAIT] Review the 11 records kept on December 18. Five nodes failed the time rule or had a
-    fault. The other six keep holds whose workloads have no safe copy, or the TLS holds of
-    `k8s-haosu-07`. [December 18 review](tmp/tasks/dev/node-review-1218/README.md) On December
-    20 three image pulls waited 7 to 10 minutes in the kubelet pull queue of `k8s-haosu-07`,
-    and a pinned copy passed at 04:33.
-    [Recheck](tmp/tasks/dev/alert-audit-1219/README.md#recheck-at-0426-on-december-20) On
-    December 23 three rounds of each TLS check passed on `k8s-haosu-07`, and a time rule
-    preview gave each record's earliest pass.
-    [Early evidence](tmp/tasks/dev/node-review-1225/README.md) On December 23 and 24 four runs
-    of the alert email bridge failed. Each waited 3 to 7 minutes in the pull queue of
-    `k8s-haosu-23`, `k8s-haosu-11`, or `k8s-haosu-07`.
-    [Bundles](tmp/tasks/k8s/read-bundles-1224/README.md#what-the-bundles-show) Wait: their
-    review date, December 25.
+  - [x] Review the 11 records kept on December 18. Five nodes failed the time rule or had a
+        fault. The other six keep holds whose workloads have no safe copy, or the TLS holds of
+        `k8s-haosu-07`. [December 18 review](tmp/tasks/dev/node-review-1218/README.md) On
+        December 20 three image pulls waited 7 to 10 minutes in the kubelet pull queue of
+        `k8s-haosu-07`, and a pinned copy passed at 04:33.
+        [Recheck](tmp/tasks/dev/alert-audit-1219/README.md#recheck-at-0426-on-december-20) On
+        December 23 three rounds of each TLS check passed on `k8s-haosu-07`, and a time rule
+        preview gave each record's earliest pass.
+        [Early evidence](tmp/tasks/dev/node-review-1225/README.md) On December 23 and 24 four
+        runs of the alert email bridge failed. Each waited 3 to 7 minutes in the pull queue of
+        `k8s-haosu-23`, `k8s-haosu-11`, or `k8s-haosu-07`.
+        [Bundles](tmp/tasks/k8s/read-bundles-1224/README.md#what-the-bundles-show) On December
+        25 `k8s-haosu-07` left the registry, after pinned copies of its three TLS and CephFS
+        checks passed. The other 10 records stay: seven had not-Ready minutes in the window,
+        `k8s-haosu-03` and `suncave-14` report fault conditions, and the Kafka hold of
+        `nautilus-it-cpu13` has no safe copy.
+        [December 25 review](tmp/tasks/dev/node-review-1225/README.md#review-on-december-25)
+  - [WAIT] Review the 10 records kept on December 25 on their dates: `k8s-haosu-09` on December
+    28, `hcc-chase-shor-c4709` on December 29, `nrp-01.laccd.edu` on December 30,
+    `k8s-chase-ci-07` and `ucm-fiona01` on December 31, `hcc-nrp-sec-c1109`, `k8s-haosu-03`,
+    and `suncave-14` on January 1, `ry-gpu-08` on January 2, and `nautilus-it-cpu13` on
+    January 8. [Review](tmp/tasks/dev/node-review-1225/README.md#review-on-december-25) Wait:
+    their review dates.
+  - [WAIT] Decide on an exclusion record for `starlightdtn108.scidmz.northwestern.edu`. The
+    December 18 review released it. Then cluster DNS failed there twice for the central
+    alert-audit backup, at 11:21 and 21:21 UTC on December 24, and runs on other nodes passed.
+    We recommend a `workload` record that holds the profile of the three alert-audit backups,
+    with a review within 14 days.
+    [Candidate](tmp/tasks/dev/node-review-1225/README.md#candidate-starlightdtn108scidmznorthwesternedu)
+    Wait: our decision.
   - [x] Review the 14 records kept on December 11. Done December 18. `bak-hpc1`,
         `hcc-prp-c5038` and `starlightdtn108` left the registry, and four more nodes left the
         profiles that their copies cleared. All 26 copies passed, and the Northwestern DNS
@@ -1380,7 +1400,13 @@ done.
   [Check](tmp/tasks/dev/data-protection-check-1223/README.md) The December 24 check at 17:25
   UTC found 1 failed Job. One central alert-audit backup lost cluster DNS on
   `starlightdtn108.scidmz.northwestern.edu`, and its next two runs passed.
-  [Check](tmp/tasks/dev/data-protection-check-1224/README.md) Wait: the December 25 run.
+  [Check](tmp/tasks/dev/data-protection-check-1224/README.md) The December 25 check at 17:54
+  UTC found 4 Jobs to review. Cluster DNS failed again for the central alert-audit backup on
+  `starlightdtn108.scidmz.northwestern.edu`, which makes the node a candidate for an exclusion
+  record. One alert-audit WAL-G check got a refused connection, and two Dagster reports changed
+  during one East artifact check. Later runs of each passed. The Pacific mirror Job ended at
+  its deadline. [Check](tmp/tasks/dev/data-protection-check-1225/README.md) Wait: the December
+  26 run.
 
 - [x] Deploy the bisync log change to the Mac Studio. From 12:15 to about 13:38 UTC on December
       20 one `IHV-UPLOAD` bisync run held the media-tree lock and changed no file. Media

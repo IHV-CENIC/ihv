@@ -205,7 +205,6 @@
       "hcc-chase-shor-c4709.unl.edu",
       "ucm-fiona01.ucmerced.edu",
       "k8s-haosu-03.sdsc.optiputer.net",
-      "k8s-haosu-07.sdsc.optiputer.net",
       "k8s-haosu-12.sdsc.optiputer.net",
       "k8s-haosu-23.sdsc.optiputer.net",
       "service-01.nrp.mghpcc.org",
@@ -351,7 +350,6 @@
     ],
     "cvat-tls-cephfs-health": [
       "prp-gpu-2.t2.ucsd.edu",
-      "k8s-haosu-07.sdsc.optiputer.net",
       "k8s-haosu-03.sdsc.optiputer.net",
       "service-01.nrp.mghpcc.org",
       "bw6600-01.ts.fresnostate.edu",
@@ -1475,7 +1473,7 @@
       "classes": ["unusable"]
     },
     "hcc-nrp-sec-c1109.unl.edu": {
-      "reason": "Retain after December 23 review. The node was not Ready for 8 minutes in seven days, the last at 07:49 UTC on December 22. Its first pass can come after 07:49 UTC on December 25. A release needs at most 10, none in the last 72 hours.",
+      "reason": "Retain after December 25 review. The node was not Ready for 77 minutes in seven days, the last at 20:13 UTC on December 24. Its first pass can come after 20:00 UTC on December 31. A release needs at most 10 not-Ready minutes in seven days, none in the last 72 hours.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
@@ -1492,10 +1490,11 @@
         "tmp/tasks/dev/node-review-1202-Kp3sWq8z/autoscaler-probes-m2c20y/README.md",
         "tmp/tasks/dev/node-review-1209/README.md",
         "tmp/tasks/dev/node-review-1216/README.md",
-        "tmp/tasks/dev/node-review-1223/README.md"
+        "tmp/tasks/dev/node-review-1223/README.md",
+        "tmp/tasks/dev/node-review-1225/README.md"
       ],
-      "last_reviewed": "2026-12-23",
-      "review_due": "2026-12-25",
+      "last_reviewed": "2026-12-25",
+      "review_due": "2027-01-01",
       "classes": ["unstable"]
     },
     "k8s-a100-01.suncorridor.org": {
@@ -1825,7 +1824,7 @@
       "classes": ["unusable"]
     },
     "hcc-chase-shor-c4709.unl.edu": {
-      "reason": "Retain after December 23 review. The node was not Ready for 17 minutes in seven days, the last at 12:35 UTC on December 21. Its first pass can come after 01:43 UTC on December 25, when enough December 18 minutes leave the window. A release needs at most 10, none in the last 72 hours.",
+      "reason": "Retain after December 25 review. The node was not Ready for 12 minutes in seven days, the last at 14:40 UTC on December 25. Its first pass can come after 14:40 UTC on December 28. A release needs at most 10 not-Ready minutes in seven days, none in the last 72 hours.",
       "evidence": [
         "k8s/monitoring/incidents/2026-09-10-platform-followup.md",
         "k8s/monitoring/README.md",
@@ -1841,10 +1840,11 @@
         "tmp/tasks/dev/node-review-1209/README.md",
         "tmp/tasks/dev/node-review-1216/README.md",
         "tmp/tasks/dev/node-review-1219/README.md",
-        "tmp/tasks/dev/node-review-1223/README.md"
+        "tmp/tasks/dev/node-review-1223/README.md",
+        "tmp/tasks/dev/node-review-1225/README.md"
       ],
-      "last_reviewed": "2026-12-23",
-      "review_due": "2026-12-25",
+      "last_reviewed": "2026-12-25",
+      "review_due": "2026-12-29",
       "classes": ["unstable"]
     },
     "k8s-haosu-15.sdsc.optiputer.net": {
@@ -1903,7 +1903,7 @@
       "classes": ["gpu"]
     },
     "nrp-01.laccd.edu": {
-      "reason": "Retain after December 23 review. The node was not Ready for 14 minutes in seven days, 4 of them on December 22, the last at 17:32 UTC. Its first pass can come after 17:32 UTC on December 25. A release needs at most 10, none in the last 72 hours.",
+      "reason": "Retain after December 25 review. The node was not Ready for 15 minutes in seven days, the last at 13:03 UTC on December 25. Its first pass can come after 06:04 UTC on December 29. A release needs at most 10 not-Ready minutes in seven days, none in the last 72 hours.",
       "evidence": [
         "tmp/tasks/k8s/monitoring/evidence/2026-10-05-admin-assistance.txt",
         "k8s/monitoring/incidents/2026-10-05-laccd-monitoring-placement.md",
@@ -1915,10 +1915,11 @@
         "tmp/tasks/dev/node-review-1215/README.md",
         "tmp/tasks/dev/node-review-1219/README.md",
         "tmp/tasks/dev/node-review-1220/README.md",
-        "tmp/tasks/dev/node-review-1223/README.md"
+        "tmp/tasks/dev/node-review-1223/README.md",
+        "tmp/tasks/dev/node-review-1225/README.md"
       ],
-      "last_reviewed": "2026-12-23",
-      "review_due": "2026-12-25",
+      "last_reviewed": "2026-12-25",
+      "review_due": "2026-12-30",
       "classes": ["unstable", "gpu"]
     },
     "patternlab.calit2.optiputer.net": {
@@ -2000,7 +2001,7 @@
       "classes": ["unusable"]
     },
     "k8s-chase-ci-07.calit2.optiputer.net": {
-      "reason": "Retain after December 18 review. The node had 38 not-Ready minutes in seven days, the last at 10:23 UTC on December 17. A release needs at most 10 not-Ready minutes in seven days, none in the last 72 hours.",
+      "reason": "Retain after December 25 review. The node was not Ready for 68 minutes in seven days, the last at 23:56 UTC on December 24. Its first pass can come after 17:09 UTC on December 30. A release needs at most 10 not-Ready minutes in seven days, none in the last 72 hours.",
       "evidence": [
         "k8s/monitoring/incidents/2026-10-08-health-alert-recovery.md",
         "storage/k8s/dagster-artifacts-east.yaml",
@@ -2011,10 +2012,11 @@
         "tmp/tasks/dev/haosu06-odm-review-2103-W3mfRU/README.md",
         "tmp/tasks/dev/node-review-1204/README.md",
         "tmp/tasks/dev/node-review-1211/README.md",
-        "tmp/tasks/dev/node-review-1218/README.md"
+        "tmp/tasks/dev/node-review-1218/README.md",
+        "tmp/tasks/dev/node-review-1225/README.md"
       ],
-      "last_reviewed": "2026-12-18",
-      "review_due": "2026-12-25",
+      "last_reviewed": "2026-12-25",
+      "review_due": "2026-12-31",
       "classes": ["unstable"]
     },
     "k8s-haosu-06.sdsc.optiputer.net": {
@@ -2101,21 +2103,22 @@
       "classes": ["unstable"]
     },
     "ucm-fiona01.ucmerced.edu": {
-      "reason": "Retain after December 18 review. The node had 34 not-Ready minutes in seven days, the last at 06:42 UTC on December 18. A release needs at most 10 not-Ready minutes in seven days, none in the last 72 hours.",
+      "reason": "Retain after December 25 review. The node was not Ready for 206 minutes in seven days, the last at 09:17 UTC on December 23. Its first pass can come after 09:07 UTC on December 30. A release needs at most 10 not-Ready minutes in seven days, none in the last 72 hours.",
       "evidence": [
         "tmp/tasks/dev/node-review-1204/README.md",
         "tmp/tasks/dev/health-review-1204/README.md",
         "tmp/tasks/dev/node-review-1204/ready-7d.json",
         "tmp/tasks/map/dagster-node-loss-1208/README.md",
         "tmp/tasks/dev/node-review-1211/README.md",
-        "tmp/tasks/dev/node-review-1218/README.md"
+        "tmp/tasks/dev/node-review-1218/README.md",
+        "tmp/tasks/dev/node-review-1225/README.md"
       ],
-      "last_reviewed": "2026-12-18",
-      "review_due": "2026-12-25",
+      "last_reviewed": "2026-12-25",
+      "review_due": "2026-12-31",
       "classes": ["unstable"]
     },
     "ry-gpu-08.sdsc.optiputer.net": {
-      "reason": "Retain after December 18 review. The node was not Ready at 09:27 UTC on December 18, with 116 not-Ready minutes in seven days, GPUFailed, NVRMRPCFailed and the unreachable and self-node-remediation taints. A release needs at most 10 not-Ready minutes in seven days, none in the last 72 hours.",
+      "reason": "Retain after December 25 review. The node was not Ready for 258 minutes in seven days, the last at 14:59 UTC on December 25. Its first pass can come after 00:35 UTC on January 1. A release needs at most 10 not-Ready minutes in seven days, none in the last 72 hours.",
       "evidence": [
         "tmp/tasks/dev/unstable-node-move-1204/README.md",
         "tmp/tasks/dev/unstable-node-move-1204/boots-7d.json",
@@ -2123,52 +2126,39 @@
         "tmp/tasks/dev/node-review-1211/README.md",
         "tmp/tasks/dev/followups-1212/dagster-deploy-1213.log",
         "tmp/tasks/dev/ry-gpu-08-pull-1213/README.md",
-        "tmp/tasks/dev/node-review-1218/README.md"
+        "tmp/tasks/dev/node-review-1218/README.md",
+        "tmp/tasks/dev/node-review-1225/README.md"
       ],
-      "last_reviewed": "2026-12-18",
-      "review_due": "2026-12-25",
+      "last_reviewed": "2026-12-25",
+      "review_due": "2027-01-02",
       "classes": ["unstable"]
     },
     "k8s-haosu-09.sdsc.optiputer.net": {
-      "reason": "Retain after December 18 review. The node had 4 not-Ready minutes in seven days, the last at 04:10 UTC on December 14. The Dagster services and the core-services databases have no copy without side effects.",
+      "reason": "Retain after December 25 review. The node was not Ready for 8 minutes in seven days, the last at 10:29 UTC on December 24. Its first pass can come after 10:29 UTC on December 27. A release needs at most 10 not-Ready minutes in seven days, none in the last 72 hours.",
       "evidence": [
         "tmp/tasks/dev/unstable-node-move-1204/README.md",
         "tmp/tasks/dev/unstable-node-move-1204/boots-7d.json",
         "tmp/tasks/dev/simplify-rebuild-1210/README.md",
         "tmp/tasks/dev/node-review-1211/README.md",
-        "tmp/tasks/dev/node-review-1218/README.md"
+        "tmp/tasks/dev/node-review-1218/README.md",
+        "tmp/tasks/dev/node-review-1225/README.md"
       ],
-      "last_reviewed": "2026-12-18",
-      "review_due": "2026-12-25",
+      "last_reviewed": "2026-12-25",
+      "review_due": "2026-12-28",
       "classes": ["unstable"]
     },
     "suncave-14": {
-      "reason": "Retain after December 18 review. The node reported CperHardwareErrorFatal. The core-services databases have no copy without side effects.",
+      "reason": "Retain after December 25 review. The node had no not-Ready minute in seven days but still reports CperHardwareErrorFatal. A node with a fault condition keeps its record.",
       "evidence": [
         "tmp/tasks/dev/unstable-node-move-1204/README.md",
         "tmp/tasks/dev/unstable-node-move-1204/boots-7d.json",
         "tmp/tasks/dev/node-review-1211/README.md",
-        "tmp/tasks/dev/node-review-1218/README.md"
+        "tmp/tasks/dev/node-review-1218/README.md",
+        "tmp/tasks/dev/node-review-1225/README.md"
       ],
-      "last_reviewed": "2026-12-18",
-      "review_due": "2026-12-25",
+      "last_reviewed": "2026-12-25",
+      "review_due": "2027-01-01",
       "classes": ["unstable"]
-    },
-    "k8s-haosu-07.sdsc.optiputer.net": {
-      "reason": "Retain after December 18 review. Native copies of both archive dead-men and the alert email bridge started in 1 to 4 seconds and completed, so it left the email-bridge and archive-deadman profiles. The CVAT TLS check stalled at container start on December 15, and the S3 to CephFS sync writes data and has no native copy, so cvat-tls-cephfs-health and map-tls-health stay for one more week.",
-      "evidence": [
-        "tmp/tasks/dev/haosu07-deadlines-1204/README.md",
-        "tmp/tasks/dev/haosu07-deadlines-1204/sender-stalls-0705.txt",
-        "tmp/tasks/dev/runtime-batch-qualify-1204/move/apply-0505/sender-deadline-bundles.txt",
-        "tmp/tasks/dev/node-review-1211/README.md",
-        "tmp/tasks/dev/data-protection-check-1216/README.md",
-        "tmp/tasks/dev/alert-audit-1216c/README.md",
-        "tmp/tasks/dev/node-review-1218/README.md"
-      ],
-      "last_reviewed": "2026-12-18",
-      "review_due": "2026-12-25",
-      "classes": ["workload"],
-      "holds": ["map-tls-health", "cvat-tls-cephfs-health"]
     },
     "k8s-haosu-12.sdsc.optiputer.net": {
       "reason": "Retain after December 23 review. The node was not Ready for 31 minutes on December 22, the last at 23:01 UTC. Its first pass can come after 00:44 UTC on December 29, when enough of those minutes leave the window. A release needs at most 10, none in the last 72 hours.",
@@ -2181,7 +2171,7 @@
       "classes": ["unstable"]
     },
     "k8s-haosu-03.sdsc.optiputer.net": {
-      "reason": "Retain after December 18 review. The node reported CPUFailed and had a not-Ready minute at 04:04 UTC on December 17. A release needs at most 10 not-Ready minutes in seven days, none in the last 72 hours.",
+      "reason": "Retain after December 25 review. The node had no not-Ready minute in seven days but still reports CPUFailed. A node with a fault condition keeps its record.",
       "evidence": [
         "tmp/tasks/dev/haosu07-deadlines-1204/README.md",
         "tmp/tasks/dev/haosu07-deadlines-1204/sender-stalls-0705.txt",
@@ -2189,10 +2179,11 @@
         "tmp/tasks/dev/node-review-1211/README.md",
         "tmp/tasks/dev/data-protection-check-1216/README.md",
         "tmp/tasks/dev/alert-audit-1216c/README.md",
-        "tmp/tasks/dev/node-review-1218/README.md"
+        "tmp/tasks/dev/node-review-1218/README.md",
+        "tmp/tasks/dev/node-review-1225/README.md"
       ],
-      "last_reviewed": "2026-12-18",
-      "review_due": "2026-12-25",
+      "last_reviewed": "2026-12-25",
+      "review_due": "2027-01-01",
       "classes": ["unstable"]
     },
     "ry-gpu-06.sdsc.optiputer.net": {
@@ -2206,10 +2197,13 @@
       "classes": ["unstable"]
     },
     "nautilus-it-cpu13.fullerton.edu": {
-      "reason": "Added December 18 for Kafka only. The node was 48% busy with SMT on. Kafka broker 0 ran there 40% CPU throttled at 1.13 cores, while brokers 1 and 2 used 0.26 and 0.45 cores for about equal request load. A broker 0 stall started KRaft elections at 12:02 UTC on December 18.",
-      "evidence": ["tmp/tasks/dev/kafka-broker0-load-1218/README.md"],
-      "last_reviewed": "2026-12-18",
-      "review_due": "2026-12-25",
+      "reason": "Retain after December 25 review. The hold covers the Kafka broker StatefulSet, which has no copy without side effects. The node passes the time rule. A release needs a broker that runs there without CPU throttling, which needs a broker restart.",
+      "evidence": [
+        "tmp/tasks/dev/kafka-broker0-load-1218/README.md",
+        "tmp/tasks/dev/node-review-1225/README.md"
+      ],
+      "last_reviewed": "2026-12-25",
+      "review_due": "2027-01-08",
       "classes": ["workload"],
       "holds": ["thingsboard-kafka"]
     },

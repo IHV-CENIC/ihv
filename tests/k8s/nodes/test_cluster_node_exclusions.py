@@ -170,7 +170,8 @@ def test_december_16_review_releases_probed_and_west_only_profiles():
     On December 16 the copies on ``gpn-fiona-mizzou-7`` and ``pas.hart2`` started in 14 to 72
     seconds. The CVAT autoscaler selects us-west nodes only, so its holds on these us-central
     and us-east nodes have no effect. Holds with no native copy stay. The CVAT TLS check
-    stalled at container start on ``k8s-haosu-03`` and ``k8s-haosu-07``, so it gains both.
+    stalled at container start on ``k8s-haosu-03`` and ``k8s-haosu-07``, so it gained both.
+    The December 25 review released ``k8s-haosu-07`` after its TLS probes passed.
     """
     data = load_manifest(MANIFEST)
 
@@ -192,9 +193,10 @@ def test_december_16_review_releases_probed_and_west_only_profiles():
     assert pod["nodeSelector"]["topology.kubernetes.io/region"] == "us-west"
 
     tls = (ROOT / "vision/cvat/k8s/cvat-postgres-tls-health.yaml").read_text()
-    for node in ("k8s-haosu-03.sdsc.optiputer.net", "k8s-haosu-07.sdsc.optiputer.net"):
-        assert node in data["profiles"]["cvat-tls-cephfs-health"]
-        assert node in tls
+    assert "k8s-haosu-03.sdsc.optiputer.net" in data["profiles"]["cvat-tls-cephfs-health"]
+    assert "k8s-haosu-03.sdsc.optiputer.net" in tls
+    assert "k8s-haosu-07.sdsc.optiputer.net" not in data["nodes"]
+    assert "k8s-haosu-07.sdsc.optiputer.net" not in tls
 
 
 def test_december_8_flapping_node_leaves_the_minute_level_jobs():
@@ -233,27 +235,27 @@ def test_minute_alert_senders_avoid_nodes_where_their_startup_stalled():
     # The sync check above keeps each sender manifest in step with these profiles.
     data = load_manifest(MANIFEST)
     senders = {"archive-deadman", "email-bridge", "cvat-tls-cephfs-health", "map-tls-health"}
-    # On December 18 alert sender copies passed on haosu-07, so only the TLS holds stay.
-    tls = {"cvat-tls-cephfs-health", "map-tls-health"}
+    # On December 18 alert sender copies passed on haosu-07, and on December 25 its TLS
+    # probes passed, so the node left the registry.
     haosu07 = "k8s-haosu-07.sdsc.optiputer.net"
-    assert data["nodes"][haosu07]["classes"] == ["workload"]
-    assert _node_profiles(data, haosu07) == tls
+    assert haosu07 not in data["nodes"]
+    assert not _node_profiles(data, haosu07)
     # haosu-03 reported CPUFailed, so it is Unstable, which covers each sender.
     haosu03 = _node_profiles(data, "k8s-haosu-03.sdsc.optiputer.net")
     assert senders | {"cvat-autoscaler"} <= haosu03
 
 
 def test_map_tls_check_avoids_the_haosu_hosts_where_its_start_stalled():
-    """Keep the map PostGIS TLS check off the four haosu hosts where TLS checks stalled.
+    """Keep the map PostGIS TLS check off the three haosu hosts where its start stalled.
 
     From December 12 to 16 its runs stalled at container start on ``k8s-haosu-03``, ``-12``,
-    and ``-23``. ``k8s-haosu-07`` stalled the CVAT TLS check. ``-03`` and ``-12`` are
-    Unstable, so the monitoring Jobs avoid them too. ``-07`` and ``-23`` hold only their
-    workloads.
+    and ``-23``. ``-03`` and ``-12`` are Unstable, so the monitoring Jobs avoid them too.
+    ``-23`` holds only its workloads. ``k8s-haosu-07`` had stalled the CVAT TLS check, and the
+    December 25 review released it after its TLS probes passed.
     """
     data = load_manifest(MANIFEST)
-    haosu = {f"k8s-haosu-{n}.sdsc.optiputer.net" for n in ("03", "07", "12", "23")}
-    held = {f"k8s-haosu-{n}.sdsc.optiputer.net" for n in ("07", "23")}
+    haosu = {f"k8s-haosu-{n}.sdsc.optiputer.net" for n in ("03", "12", "23")}
+    held = {"k8s-haosu-23.sdsc.optiputer.net"}
     tls_profile = set(data["profiles"]["map-tls-health"])
     assert set(data["profiles"]["monitoring"]) | held == tls_profile
     assert haosu <= tls_profile
