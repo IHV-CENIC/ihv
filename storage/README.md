@@ -140,6 +140,27 @@ It checks the upload of the folder just before it removes it, and it never touch
 keeps the folder of a run, and a failed entry keeps its folder for a resume. The approval
 covers no other folder, claim, or object.
 
+### Duplicate copies on the Mac
+
+`~/Library/Scripts/ihv/run-duplicate-removal.sh` removes duplicate copies from the Mac Studio
+drives. A duplicate is a copy that is neither the archive copy nor the NVMe mirror copy of an
+`IHV-UPLOAD` file. The tool has three steps:
+
+1. `pairs` pairs two trees with the same layout and writes each copy, its kept twin, and its S3
+   key.
+2. `plan` checks each pair. The copy and its twin must have the same size and SHA-256, and an
+   S3 listing must show the key with the same size and MD5. It refuses a copy in a mirrored
+   `IHV-UPLOAD` tree, a copy that a `--report` file names, and a folder that the plan empties
+   only in part. It writes the plan and prints its SHA-256 sum.
+3. `apply` takes that sum and holds the media-tree lock. It checks each entry again against a
+   new S3 listing. Before it removes a copy, it appends a line to the removal ledger,
+   `/Volumes/ihv-studio-ext/.ihv-removal-ledger/removals.jsonl`, and writes it to disk. At the
+   end it copies the ledger to `IHV/BACKUPS/mac-removal-ledger/removals.jsonl` in S3.
+
+The automations that act on a file that is missing on the Mac will read the ledger, so that a
+removed duplicate causes no hold and no delete. `--mirror` allows a duplicate inside the
+mirror. Use it only after the bisync guard reads the ledger.
+
 [GIT.md](../GIT.md#remove-a-worktree-or-a-clone) gives the checks before we delete a worktree
 or a clone. [Cleanup](../dev/TEMPORARY_FILES.md#cleanup) gives the rules for `tmp/`.
 
@@ -920,6 +941,7 @@ the folder.
 | `run-media-landing.sh`                              | Called by the media-landing LaunchAgent. Runs `storage.scripts.landing.media_landing`                                                           |
 | `run-nextcloud-push.sh`                             | Called by the nextcloud-push LaunchAgent. Runs `storage.scripts.landing.nextcloud_push`                                                         |
 | `run-checksum-audit.sh`                             | Called by the checksum-audit LaunchAgent. Runs `upload_ihv_data.sh` in audit mode and writes its state file                                     |
+| `run-duplicate-removal.sh`                          | Removes the copies of an approved duplicate plan from the Mac drives and writes the removal ledger. We run it by hand                           |
 | `run-chirpstack-database-backup.sh`                 | Dumps one ChirpStack database, `archive` or `core`, to encrypted local and West copies                                                          |
 | `run-chirpstack-service-state-backup.sh`            | Copies Redis and both MQTT persistence files to encrypted backups without stopping the services                                                 |
 | `run-mac-watchdog.sh`                               | Called by the watchdog and Nextcloud audit LaunchAgents. Starts a new agent log each month, then runs the agent module from the deployed bundle |

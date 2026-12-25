@@ -27,3 +27,5 @@ storage/scripts/preupload/preupload_reconcile_unsorted_execution.py
 storage/scripts/preupload/preupload_reconcile_unsorted_report.py
 storage/scripts/preupload/preupload_report_history.py
 storage/scripts/preupload/reconcile_backup_before_upload.py
+storage/scripts/removals/duplicate_removal.py
+storage/scripts/removals/removal_ledger.py

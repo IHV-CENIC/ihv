@@ -203,6 +203,7 @@ macos_install_nightly_payload() {
     "${MACOS_INSTALL_SCRIPTS_DIR}/upload-venv/bin/python3" -m pip install 'boto3>=1.43.74,<2'
     macos_install_copy_wrapper_script "run-nightly-upload.sh"
     macos_install_copy_wrapper_script "run-checksum-audit.sh"
+    macos_install_copy_wrapper_script "run-duplicate-removal.sh"
     cp "${MACOS_INSTALL_REPO_ROOT}/storage/scripts/nightly_upload/upload_ihv_data.sh" \
         "${MACOS_INSTALL_SCRIPTS_DIR}/upload_ihv_data.sh"
     chmod +x "${MACOS_INSTALL_SCRIPTS_DIR}/upload_ihv_data.sh"

@@ -8,6 +8,12 @@
   hard link to that copy. The new `preupload_report_history` command linked the 320 earlier
   repeats on the archive drive and freed 13.2 GiB. Each report path keeps its bytes.
   [Record](tmp/tasks/storage/mac-disk-dedup-1225/README.md)
+- `run-duplicate-removal.sh` removes duplicate copies from the Mac drives, one approved plan at
+  a time. Its plan step checks each copy against its kept twin on the Mac and against an S3
+  listing. Its apply step takes the SHA-256 sum of the plan, checks each entry again, and
+  writes a line to the removal ledger on the archive drive before each removal. It copies the
+  ledger to S3 at the end. The guards of the automations will read this ledger. No removal ran
+  yet. [Duplicate copies on the Mac](storage/README.md#duplicate-copies-on-the-mac)
 - The IHV-UPLOAD bisync brake is now 1 percent of the files of each tree, about 5,000 files.
   rclone bisync reads `--max-delete` as a percent, so the old value 10 allowed about 50,000
   deletes in one run. A test with the real rclone checks that 3 deletes of 200 files stop the

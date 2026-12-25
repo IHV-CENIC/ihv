@@ -61,7 +61,7 @@ done.
   never hide or remove another copy.
   [Plan](tmp/tasks/storage/mac-disk-dedup-1225/README.md#plan-for-automations-that-act-on-a-missing-mac-file)
   - [x] Lower the bisync brake to 1 percent of each tree, about 5,000 files.
-  - [ ] Add a removal ledger and a delete tool with plan and apply.
+  - [x] Add a removal ledger and a delete tool with plan and apply.
   - [ ] Bisync: dry run first, and stop on a delete that no ledger line or reconcile move
         explains.
   - [ ] Nextcloud push: hold only a server file that the ledger, a reconcile move, or a rename
