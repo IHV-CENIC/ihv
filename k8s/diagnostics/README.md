@@ -31,12 +31,15 @@ week ago returns no series.
 
 A query set is a TOML file in [query_sets/](query_sets/) that names a group of PromQL
 expressions. Its placeholders, such as `$selector`, take values from `--param NAME=VALUE`. The
-`[parameters]` table of the file gives defaults. The command stops before it contacts
-Prometheus when a placeholder has no value, or when a value names no placeholder.
+`[parameters]` table of the file gives defaults. Use one literal namespace name for
+`$namespace`. The optional `[fragments]` table names reusable PromQL expressions. The command
+inserts each referenced fragment once before it fills parameters. Fragments can refer to
+parameters only. An unknown or missing parameter stops the command before any request.
 
 | Query set               | Measures                                                                        | Parameters and defaults                                       |
 | ----------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------- |
 | `container_memory`      | Memory, file cache, CPU, disk I/O, and memory pressure                          | `selector`                                                    |
+| `pod_memory_policy`     | Pod RSS as a fraction of requested memory above 2 GiB                           | `namespace`                                                   |
 | `workload_usage`        | Average and peak CPU and memory of each container                               | `selector`, `window=72h`, `resolution=1m`                     |
 | `workload_limit_ratio`  | Use against the CPU and memory limits of each container                         | `selector`, `window=1h`, `resolution=5m`, `threshold=0.70`    |
 | `limit_ratio_episodes`  | Each run at or above 70% of the limits, for a range query                       | `selector`                                                    |
@@ -57,6 +60,29 @@ python -m k8s.diagnostics.prometheus_query --query-set limit_ratio_episodes \
   --param 'selector=namespace="nrp-thingsboard",pod="influxdb-standby-0",container="influxdb2"' \
   --since 72h --step 5m --output tmp/tasks/<area>/<task>/influx-standby-episodes.json
 ```
+
+## Check memory use against NRP policy
+
+Run one on-demand query for each approved namespace. Choose a window that covers the workload.
+
+```sh
+python -m k8s.diagnostics.prometheus_query --query-set pod_memory_policy \
+  --param namespace=ihv-cenic --since 6h --step 5m --output -
+```
+
+Compare each `rss_request_ratio` sample with the
+[NRP policy](https://nrp.ai/documentation/userdocs/start/policies/) range of 0.20 to 1.50.
+Check the portal for violations in the same window. Use
+[resident set size (RSS)](https://nrp.ai/documentation/userdocs/running/monitoring/) for this
+check. Keep total memory with file cache for sizing and working set for pressure near the
+limit.
+
+The query matches regular containers and running native sidecars by Pod UID and container name.
+It takes the maximum of duplicate scrapes per container before it divides total RSS by total
+requested bytes. It skips terminating Pods and requests of 2 GiB or less. Check the result
+against the running Pod inventory by namespace, name, UID and time. An absent sample for an
+eligible Pod means unknown coverage. Check for missing RSS, missing or zero requests and
+overlapping Pod UIDs. Verify replacements separately because the RSS series can lack a UID.
 
 ## Read one replica
 

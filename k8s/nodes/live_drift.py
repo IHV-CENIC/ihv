@@ -361,6 +361,19 @@ def live_drift(
     }
 
 
+def published_paths(registry: Path, consumers: Path) -> tuple[Path, Path]:
+    """Pin a mounted pair to one generation when publication races the second open."""
+
+    if (
+        registry.parent == consumers.parent
+        and registry.is_symlink()
+        and registry.readlink() == Path("current") / registry.name
+    ):
+        directory = (registry.parent / "current").resolve(strict=True)
+        return directory / registry.name, directory / consumers.name
+    return registry, consumers
+
+
 def main(argv: list[str] | None = None) -> int:
     """Print the consumer index, write the review Role names, or print the live drift report.
 
@@ -411,7 +424,8 @@ def main(argv: list[str] | None = None) -> int:
             raise UnreadableConsumer(f"{type(error).__name__}: {error}") from error
         return live
 
-    result = live_drift(load_manifest(args.manifest), read_json(args.consumers), read)
+    manifest, consumers = published_paths(args.manifest, args.consumers)
+    result = live_drift(load_manifest(manifest), read_json(consumers), read)
     print(json.dumps(result, indent=2))
     return int(bool(result["absent"] or result["unreadable"]))
 

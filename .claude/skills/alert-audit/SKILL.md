@@ -54,16 +54,29 @@ access.
 ## Resource checks
 
 Read `ihv:pod_cpu_request_use:ratio`, `ihv:pod_memory_request_use:ratio` and
-`ihv:pod_gpu_usage:ratio` with `prometheus_query --query`. Compare against running Pods in each
-namespace. For uncovered workloads, including coder, use `workload_usage` and `gpu_allocation`
-with `--param 'selector=namespace="NS"'`. Match use to requests by Pod. Check each allocated
-GPU. Check missing samples against another authorized source.
+`ihv:pod_gpu_usage:ratio` with `prometheus_query --query`. Add `{namespace="NS"}` to each
+expression. Compare against running Pods in each approved namespace. For uncovered workloads,
+including coder, use `workload_usage` and `gpu_allocation` with
+`--param 'selector=namespace="NS"'`. Match use to requests by Pod. Check each allocated GPU.
+Check missing samples against another authorized source.
+
+Check resident set size (RSS) separately for each approved namespace. Replace `NS` with the
+namespace and adjust the window to the workload.
+
+```sh
+python3 -m k8s.diagnostics.prometheus_query --query-set pod_memory_policy \
+  --param namespace=NS --since 6h --step 5m --output -
+```
+
+Match each `rss_request_ratio` to the Pod UID and time. Report gaps for eligible Pods as
+unknown. Verify replacements, sidecars and missing or zero requests. Keep the total memory
+ratio with file cache for sizing. Use working set for pressure near the limit.
 
 Follow the current `https://nrp.ai/documentation/userdocs/start/policies/` rules. For CPU
 requests above one core, check for 20% to 200% use of the request. For memory requests above 2
-GiB, check for 20% to 150% use. Apply each exemption separately. GPU use must exceed 40% with
-no size exemption. Check portal violations before attributing an admission failure to a
-workload.
+GiB, check for RSS at 20% to 150% of the request. Apply each exemption separately. GPU use must
+exceed 40% with no size exemption. Check portal violations before attributing an admission
+failure to a workload.
 
 ## Approvals
 

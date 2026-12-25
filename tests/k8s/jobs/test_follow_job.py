@@ -9,6 +9,7 @@ import json
 from pathlib import Path
 import re
 import subprocess
+import sys
 from typing import Any
 
 import pytest
@@ -1495,7 +1496,7 @@ def test_early_failures_leave_a_redacted_launch_record(
     error = KubectlError(1, ["kubectl"], stderr=f"{reason} password=privatevalue")
     if phase == "wait":
         fake.cronjobs = [error]
-        options = ("--cronjob", "nightly")
+        options: tuple[str, ...] = ("--cronjob", "nightly")
     else:
         fake.write_error = error
         options = FROM_CRONJOB
@@ -1555,3 +1556,60 @@ def test_cleanup_requires_proof_of_job_ownership(
     assert stop.value.code == 2
     assert fake.writes == []
     assert fake.options == []
+
+
+def test_watch_accepts_a_fragmented_event_without_waiting_for_eof() -> None:
+    """A watch is a stream. The first chunk can stop inside an event header."""
+
+    script = (
+        "import time\n"
+        "print('{', end='', flush=True)\n"
+        "time.sleep(.05)\n"
+        'print(\'"type":"DELETED","object":{}}\', flush=True)\n'
+        "time.sleep(10)"
+    )
+    assert follow_job.watch_stream([sys.executable, "-c", script], 3) == ("changed", "")
+
+
+def test_stalled_stream_ends_at_the_local_deadline() -> None:
+    """The local timeout also stops a kubectl process waiting for a server reply."""
+
+    command = [sys.executable, "-c", "import time; time.sleep(10)"]
+    assert follow_job.watch_stream(command, 0.1) == ("timeout", "")
+
+
+def test_scheduled_wait_watches_the_cronjob_and_rechecks_its_uid(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """An event wakes the GET. It does not approve the replacement's identity."""
+
+    first = cronjob()
+    first["metadata"]["resourceVersion"] = "21"
+    replacement = cronjob()
+    replacement["metadata"]["uid"] = "new"
+    replies = iter([first, replacement])
+    monkeypatch.setattr(follow_job, "read_cronjob", lambda *_: next(replies))
+    requests: list[Any] = []
+
+    class Client:
+        """Grant only the precise watch that is being checked."""
+
+        prefix = ["--context", "pinned"]
+
+        def check(self, request: Any) -> str:
+            """Record the scope of the access review."""
+
+            requests.append(request)
+            return "allowed"
+
+    monkeypatch.setattr(follow_job, "pinned_access", Client)
+    monkeypatch.setattr(follow_job, "watch_stream", lambda *_: ("changed", ""))
+    clock = Clock()
+    watch = follow_job.RunWatch("team", "nightly", datetime.now(UTC))
+    result = follow_job.wait_for_run(
+        watch, deadline=500, poll_seconds=None, clock=clock, sleep=clock.sleep
+    )
+    assert result == "gone" and clock.now == 0
+    assert requests == [
+        follow_job.AccessRequest("watch", "cronjobs", "team", "batch", "nightly")
+    ]

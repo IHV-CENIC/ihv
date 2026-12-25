@@ -159,5 +159,6 @@ spec:
               emptyDir: {}
             # The registry and its consumer index, which make cluster-nodes-deploy publishes.
             - name: node-exclusions
-              configMap:
-                name: ihv-node-exclusions
+              persistentVolumeClaim:
+                claimName: ihv-node-exclusions
+                readOnly: true

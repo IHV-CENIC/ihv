@@ -2,8 +2,8 @@
 # Purpose: Restart one workload, and set its hostname lists to the published node exclusion
 #   registry in the same patch. The restart then applies the current lists.
 # Usage: restart_with_current_exclusions.sh KIND/NAME, for example deployment/proxy
-# Inputs: POD_NAMESPACE; ConfigMap ihv-node-exclusions mounted at /registry; PYTHONPATH with
-#   the k8s package; kubectl, jq, and python3 on PATH. Each kubectl call goes through
+# Inputs: POD_NAMESPACE, claim ihv-node-exclusions mounted read-only at /registry, PYTHONPATH
+#   with the k8s package, and kubectl, jq and python3 on PATH. Each kubectl call goes through
 #   k8s/jobs/run_kubectl_with_retry.sh, as in the failure-logging wrapper.
 # Side effects: One JSON patch of the workload: each hostname list that differs from its
 #   profile, and the kubectl.kubernetes.io/restartedAt annotation of its Pod template. The

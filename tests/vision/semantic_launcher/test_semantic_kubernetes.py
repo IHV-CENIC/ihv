@@ -177,8 +177,8 @@ def test_gpu_jobs_avoid_the_hosts_that_the_published_list_names(
 ):
     """Read the sam3-gpu hosts from the published list at each GPU Job, not from the image.
 
-    The launcher Pod mounts the list from ConfigMap ihv-node-exclusions, so a list change
-    reaches the next GPU Job without an image build. A missing list stops the Job.
+    The launcher Pod mounts the ihv-node-exclusions claim. The next GPU Job reads a new
+    list without an image build. A missing list stops the Job.
     """
     from vision.cvat.semantic_launcher import jobs
 
@@ -222,7 +222,7 @@ def test_launcher_pod_reads_the_published_node_exclusion_list():
     assert_mounts_published_node_list(
         {item["name"]: item.get("value") for item in web["env"]},
         web["volumeMounts"],
-        {volume["name"]: volume.get("configMap") for volume in pod["volumes"]},
+        {volume["name"]: volume.get("persistentVolumeClaim") for volume in pod["volumes"]},
     )
 
 

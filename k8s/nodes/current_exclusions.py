@@ -5,8 +5,8 @@ some workloads every day or two. When a restart sends these operations in the sa
 its restart annotation, or while the workload has no Pods, the workload takes the current
 lists without another rollout.
 
-The registry and the consumer index come from ConfigMap ``ihv-node-exclusions``, which
-``make cluster-nodes-deploy`` publishes after it validates the registry. The index names the
+The Pod mounts the ``ihv-node-exclusions`` claim read-only at ``/registry``. The publisher
+switches the registry and consumer index together in that namespace. The index names the
 profiles of each object. Each list goes to the profile it matches or overlaps most, as in the
 live drift report. Each replace follows a test of the current value, so the API server
 refuses the patch when a list changed after we read it.
@@ -24,7 +24,7 @@ import sys
 from typing import Any
 
 from k8s.nodes.cluster_node_exclusions import REGISTRY_PATH_ENV, read_json
-from k8s.nodes.live_drift import AVOID_NODES_SUFFIX, live_drift
+from k8s.nodes.live_drift import AVOID_NODES_SUFFIX, live_drift, published_paths
 
 REGISTRY = Path("/registry/cluster-node-exclusions.json.gz")
 CONSUMERS = Path("/registry/cluster-node-consumers.json.gz")
@@ -119,9 +119,8 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
     live = json.load(sys.stdin)
-    ops = current_list_ops(
-        live, read_json(args.registry), read_json(args.consumers)["consumers"]
-    )
+    registry, consumers = published_paths(args.registry, args.consumers)
+    ops = current_list_ops(live, read_json(registry), read_json(consumers)["consumers"])
     name = f"{live['kind']} {live['metadata']['namespace']}/{live['metadata']['name']}"
     print(f"{name}: {len(ops) // 2} hostname lists set to the registry", file=sys.stderr)
     print(json.dumps(ops))

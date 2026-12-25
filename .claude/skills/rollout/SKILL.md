@@ -24,6 +24,22 @@ tenant account. Verify the context for each tool.
 tools without automatic checks, use `python3 -m common.io.cluster_access` first. Stop the stage
 on denial. Access to patch a workload does not authorize a rollout.
 
+## Review the manifest
+
+Check each rendered object against the approved target, digest, resources, placement,
+credentials and side effects. Record the standing approval that covers the change. Use it
+within its scope. Get our approval for any new effect or change outside that scope.
+
+For a local check, run `python3 -m common.io.nrp_preflight < FILE.json` from the repository
+root. Supply a complete rendered object or a Kubernetes `List`. Review each advisory. Fix a
+blocker before you continue. Keep code bundles and archives out of ConfigMaps. Check reservation
+eligibility and measured demand for each container.
+
+`apply_image_pin` checks the committed object locally before each diff and apply. It submits
+the same body to `kubectl apply --dry-run=server --warnings-as-errors` in the pinned context.
+A failed check or server warning holds the object. Review the cause. Repeat the checks after
+a correction. A successful dry run cannot expand the approved scope.
+
 ## Steps
 
 1. **Scope.** Name the image, the reason for the build, and the approval class from the section

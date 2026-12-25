@@ -802,3 +802,34 @@ def test_without_an_image_the_job_template_is_not_checked(
     status, summary, _ = launch(monkeypatch, tmp_path, cluster, "--applied", str(applied))
 
     assert (status, outcomes(summary)) == (0, {"probe": ("succeeded", "p1")})
+
+
+def test_adaptive_stages_do_not_reread_every_job_for_the_fastest_target(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A long Job uses its own estimate while an idle CronJob backs off independently."""
+
+    cluster = Cluster()
+    cluster.cronjobs[(NAMESPACE, "alpha")] = [cronjob("alpha")]
+    cluster.cronjobs[(NAMESPACE, "beta")] = [cronjob("beta", active=("b1",))]
+    cluster.jobs[(NAMESPACE, "b1")] = [job("b1", "beta", "2026-12-23T10:00:00Z")]
+    monkeypatch.setattr(job_evidence.kubectl, "run_json", cluster.run_json)
+    monkeypatch.setattr(job_evidence.kubectl, "run", cluster.run)
+    clock = Clock()
+    stage = applied_file(tmp_path, ("CronJob", "alpha"), ("CronJob", "beta"))
+    argv = [
+        "--applied",
+        str(stage),
+        "--out",
+        str(tmp_path / "out"),
+        "--no-watch",
+        "--timeout",
+        "260",
+        "--expected-duration",
+        "7000",
+    ]
+    assert watch_first_runs.main(argv, clock=clock, sleep=clock.sleep) == 1
+    assert clock.now == 260
+    assert 114 <= clock.sleeps[0] <= 120
+    assert cluster.reads[("cronjob", NAMESPACE, "alpha")] == 3
+    assert cluster.reads[("job", NAMESPACE, "b1")] == 3  # Find, initial read and timeout.

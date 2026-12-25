@@ -7,15 +7,29 @@
 # Exit: Nonzero when the publish fails, or when kubectl fails to diff or apply a manifest.
 set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-"${repo_root}/k8s/nodes/publish_node_exclusions.sh"
-kubectl apply -f "${repo_root}/k8s/monitoring/cluster-node-review.yaml"
-# The placement alert reads the same registry. Applying it restarts nothing.
-kubectl apply -f "${repo_root}/k8s/monitoring/cluster-node-placement-alerts.yaml"
-alert_rules="${repo_root}/k8s/monitoring/ihv-cronjob-alerts.yaml"
+: "${NRP_CONTEXT:?Set the reviewed context}"
+cd "$repo_root"
+revision=$(git rev-parse --verify HEAD)
+review=k8s/monitoring/cluster-node-review.yaml
+placement=k8s/monitoring/cluster-node-placement-alerts.yaml
+alerts=k8s/monitoring/ihv-cronjob-alerts.yaml
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+cluster=(kubectl --context "$NRP_CONTEXT" --request-timeout=45s)
+for path in "$review" "$placement" "$alerts"; do
+	git show "$revision:$path" > "$work/${path##*/}"
+	"${cluster[@]}" create --dry-run=client -f "$work/${path##*/}" -o json |
+		python3 -m common.io.nrp_preflight
+	"${cluster[@]}" apply --dry-run=server --warnings-as-errors -f "$work/${path##*/}"
+done
+[[ $(git rev-parse HEAD) == "$revision" ]]
+"$repo_root/k8s/nodes/publish_node_exclusions.sh"
+"${cluster[@]}" apply -f "$work/${review##*/}"
+"${cluster[@]}" apply -f "$work/${placement##*/}"
 rule_diff_status=0
-kubectl diff -f "$alert_rules" || rule_diff_status=$?
+"${cluster[@]}" diff -f "$work/${alerts##*/}" || rule_diff_status=$?
 case "$rule_diff_status" in
-	0) ;;
-	1) kubectl apply -f "$alert_rules" ;;
-	*) exit "$rule_diff_status" ;;
+0) ;;
+1) "${cluster[@]}" apply -f "$work/${alerts##*/}" ;;
+*) exit "$rule_diff_status" ;;
 esac

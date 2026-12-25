@@ -185,13 +185,18 @@ def test_invalid_query_set_options_send_no_request(tmp_path: Path, monkeypatch, 
 
 @pytest.mark.parametrize(
     "text",
-    ['description = "No queries."', "[queries]", "[queries]\nusage = 1"],
-    ids=["no-table", "empty-table", "not-a-string"],
+    [
+        'description = "No queries."',
+        "[queries]",
+        "[queries]\nusage = 1",
+        '[fragments]\nusage = 1\n[queries]\nratio = "$usage"',
+    ],
+    ids=["no-table", "empty-table", "not-a-string", "bad-fragment"],
 )
 def test_query_set_without_string_queries_sends_no_request(
     tmp_path: Path, monkeypatch, text: str
 ) -> None:
-    """A set file without a ``[queries]`` table of strings is a usage error."""
+    """Require a table of string queries and validate any fragments before use."""
     monkeypatch.setattr(prometheus_query, "urlopen", lambda *a, **k: pytest.fail("no request"))
     query_set = tmp_path / "example.toml"
     query_set.write_text(text)
@@ -289,9 +294,12 @@ def test_each_shipped_query_set_is_valid_promql(path: Path, tmp_path: Path) -> N
 def _sample_values(path: Path) -> list[str]:
     """Return a ``NAME=VALUE`` item for each placeholder that the set gives no default."""
     spec = tomllib.loads(path.read_text())
+    fragments = spec.get("fragments", {})
     names = {
-        name for text in spec["queries"].values() for name in Template(text).get_identifiers()
-    }
+        name
+        for text in [*spec["queries"].values(), *fragments.values()]
+        for name in Template(text).get_identifiers()
+    } - fragments.keys()
     samples = {"selector": 'namespace="example"'}
     return [
         f"{name}={samples.get(name, 'example')}"

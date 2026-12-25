@@ -42,6 +42,14 @@ It is ``unverified`` when evidence still needs review. Check ``unresolved``, ``c
 and the archive before closing a review. A failed launch writes ``launch.json`` with its phase
 and a redacted reason. Exit 2 can also mean a usage error or a failed Job.
 
+Without ``--poll``, an authorized named watch wakes the next read early. Use
+``--no-watch`` for adaptive polling alone. The initial interval is 2, 3 or 5 minutes for
+expected runtimes under 10 minutes, under one hour, or longer. Unchanged state backs off
+one step at a time. Progress restores the initial interval. ``--expected-duration`` is in
+seconds and overrides the median of at least five comparable successes. Without either,
+start at two minutes. A small jitter spreads requests. ``--poll SECONDS`` fixes the
+interval and disables watches. Evidence and timeout deadlines can shorten a wait.
+
 Each poll reads the Job and its Pods, and saves both. The follow saves the new lines of a
 container log when it first sees the container. It saves them again each ``--log-every``
 seconds while the container runs, and once more when the container ends or its Pod is deleted.
@@ -83,20 +91,33 @@ A usage error, such as an ``--out`` folder that holds files, exits 2, as in ``ch
 from __future__ import annotations
 
 import argparse
-from collections.abc import Callable, Mapping, Sequence
-from dataclasses import asdict, dataclass, field
-from datetime import UTC, datetime, timedelta
 import hashlib
 import json
-import signal
-from pathlib import Path
+import math
+import os
+import random
 import re
+import select
+import signal
+import sqlite3
 import subprocess
 import sys
 import time
+from collections.abc import Callable, Mapping, Sequence
+from contextlib import closing
+from dataclasses import asdict, dataclass, field
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from statistics import median
 from typing import Any, Literal
+from urllib.parse import quote, urlencode
 
-from common.io import kubectl
+from common.io.cluster_access import (
+    AccessRequest,
+    ClusterAccess,
+    access_digest,
+    operator_access,
+)
 from common.io.kubectl import KubectlError
 from common.io.redaction import redact
 from k8s.failure_logging.archive_failed_jobs import failure_state
@@ -125,6 +146,8 @@ from k8s.jobs.job_evidence import (
     read_log,
     read_pods,
 )
+
+from common.io import kubectl
 
 Outcome = Literal[JobState, "gone", "unread"]
 EXIT_STATUS: dict[Outcome, int] = {
@@ -218,11 +241,227 @@ def last_line_limit(container: Container) -> int | None:
     return int(api_time(container.last_finished).timestamp()) + 1
 
 
+def pinned_access() -> ClusterAccess | None:
+    """Reuse the caller pinned by a real read. Offline review never opens a context."""
+
+    return operator_access() if operator_access.cache_info().currsize else None
+
+
+def duration_history(
+    namespace: str, job: dict[str, Any], *, save: bool = False
+) -> float | None:
+    """Return the median of 5 to 20 comparable successes, or record one successful UID.
+
+    Keep only digests, durations and observation times. Strip the labels and selector
+    Kubernetes generates for each run, preserving user selectors and the full Pod spec.
+    """
+
+    access = pinned_access()
+    spec = dict(job.get("spec") or {})
+    uid = uid_of(job)
+    if not access or not access.principal or not uid or not spec.get("template"):
+        return None
+    metadata = job["metadata"]
+    owners = [ref.get("uid") for ref in metadata.get("ownerReferences") or []]
+    if not spec.get("manualSelector"):
+        spec.pop("selector", None)
+        template = dict(spec["template"])
+        meta = dict(template.get("metadata") or {})
+        labels = dict(meta.get("labels") or {})
+        for key in ("controller-uid", "job-name"):
+            labels.pop(key, None)
+            labels.pop(f"batch.kubernetes.io/{key}", None)
+        meta["labels"] = labels
+        template["metadata"] = meta
+        spec["template"] = template
+    key = access_digest(
+        [
+            access.context_id,
+            access.principal,
+            namespace,
+            owners or metadata.get("name"),
+            is_manual_run(job),
+            spec,
+        ]
+    )
+    now = int(time.time())
+    cutoff = now - 30 * 86400
+    try:
+        folder = Path(os.getenv("NRP_ACCESS_CACHE") or Path.home() / ".cache" / "nrp-access")
+        file = folder / "durations.sqlite3"
+        if save:
+            if job_state(job) != "succeeded":
+                return None
+            status = job["status"]
+            elapsed = (
+                api_time(status["completionTime"]) - api_time(status["startTime"])
+            ).total_seconds()
+            if elapsed <= 0:
+                return None
+            folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+            if not file.exists():
+                file.touch(mode=0o600, exist_ok=True)
+        if file.is_symlink() or not file.is_file() or file.stat().st_mode & 0o077:
+            return None
+        with closing(sqlite3.connect(file, timeout=1)) as db, db:
+            if save:
+                db.execute(
+                    "CREATE TABLE IF NOT EXISTS durations "
+                    "(key TEXT, uid TEXT PRIMARY KEY, seconds REAL, stamp INTEGER)"
+                )
+                db.execute("DELETE FROM durations WHERE stamp < ? OR stamp > ?", (cutoff, now))
+                db.execute(
+                    "INSERT OR IGNORE INTO durations VALUES (?,?,?,?)",
+                    (key, access_digest([key, uid]), elapsed, now),
+                )
+                db.execute(
+                    "DELETE FROM durations WHERE key = ? AND rowid NOT IN "
+                    "(SELECT rowid FROM durations WHERE key = ? ORDER BY rowid DESC LIMIT 20)",
+                    (key, key),
+                )
+                return None
+            samples = [
+                row[0]
+                for row in db.execute(
+                    "SELECT seconds FROM durations WHERE key = ? AND stamp BETWEEN ? AND ?"
+                    " ORDER BY rowid DESC LIMIT 20",
+                    (key, cutoff, now),
+                )
+                if isinstance(row[0], (int, float)) and 0 < row[0] < math.inf
+            ]
+            return float(median(samples)) if len(samples) >= 5 else None
+    except (OSError, KeyError, TypeError, ValueError, OverflowError, sqlite3.Error):
+        return None
+
+
+def watch_stream(command: list[str], seconds: float) -> tuple[str, str]:
+    """Wait for one watch event and reap kubectl, even on timeout or interruption.
+
+    The event is a wake-up hint only. A fresh GET still checks the UID and status.
+    """
+
+    deadline = time.monotonic() + seconds
+    with subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE) as process:
+        try:
+            assert process.stdout is not None
+            data = b""
+            while len(data) < 4096:
+                left = deadline - time.monotonic()
+                if left <= 0 or not select.select([process.stdout], [], [], left)[0]:
+                    return "timeout", ""
+                chunk = os.read(process.stdout.fileno(), 4096)
+                if not chunk:
+                    break
+                data += chunk
+                match = re.match(rb'\s*\{\s*"type"\s*:\s*"(\w+)"', data)
+                if match:
+                    if match[1] in (b"ADDED", b"MODIFIED", b"DELETED"):
+                        return "changed", ""
+                    break
+        finally:
+            process.kill()
+            _, stderr = process.communicate(timeout=1)
+    if not stderr and not data and deadline - time.monotonic() < 1:
+        return "timeout", ""  # The API timeout is rounded down to whole seconds.
+    return "error", stderr.decode(errors="replace")
+
+
+@dataclass
+class FollowTiming:
+    """Choose the next observation from the runtime estimate, progress and access."""
+
+    expected: float | None = None
+    watch: bool = True
+    previous: str = ""
+    band: int = 0
+    estimate_source: str = "unknown"
+
+    def __post_init__(self) -> None:
+        """An explicit duration takes precedence over the local median."""
+
+        if self.expected is not None:
+            self.estimate_source = "explicit"
+
+    def interval(self, progress: object, poll_seconds: float | None) -> float:
+        """Use a fixed override or back off while state stays still, with up to 5% jitter."""
+
+        if poll_seconds is not None:
+            return poll_seconds
+        current = access_digest(progress)
+        if current == self.previous:
+            self.band = min(2, self.band + 1)
+        else:
+            self.previous = current
+            expected = self.expected or 0
+            self.band = 0 if expected < 600 else 1 if expected < 3600 else 2
+        return (120, 180, 300)[self.band] * random.uniform(0.95, 1.0)
+
+    def changed(
+        self, request: AccessRequest, version: str, until: float, clock: Callable[[], float]
+    ) -> bool:
+        """Use one versioned, name-scoped watch. Stop probing after a refusal or error."""
+
+        access = pinned_access()
+        if not access or access.check(request) != "allowed":
+            self.watch = False
+            return False
+        remaining = until - clock()
+        if remaining < 1:
+            return False
+        query = urlencode(
+            {
+                "watch": "true",
+                "fieldSelector": f"metadata.name={request.name}",
+                "resourceVersion": version,
+                "timeoutSeconds": int(remaining),
+            }
+        )
+        namespace = quote(request.namespace, safe="")
+        url = f"/apis/batch/v1/namespaces/{namespace}/{request.resource}?{query}"
+        command = ["kubectl", *access.prefix, "get", "--raw", url]
+        try:
+            state, error = watch_stream(command, remaining)
+        except (OSError, ValueError, subprocess.SubprocessError):
+            self.watch = False
+            return False
+        if state == "error":
+            access.learn([request], error)
+            self.watch = False
+        return state == "changed"
+
+
+def positive_seconds(text: str) -> float:
+    """Validate a polling interval or expected runtime before any operation."""
+
+    value = float(text)
+    if not 0 < value < math.inf:
+        raise argparse.ArgumentTypeError("Give a positive, finite duration in seconds.")
+    return value
+
+
+def timing_options(parser: argparse.ArgumentParser) -> None:
+    """Keep the timing controls consistent across all follow commands."""
+
+    parser.add_argument(
+        "--poll", type=positive_seconds, help="fixed polling seconds, disables watches"
+    )
+    parser.add_argument(
+        "--expected-duration",
+        type=positive_seconds,
+        metavar="SECONDS",
+        help="expected Job runtime, overrides comparable local history",
+    )
+    parser.add_argument(
+        "--no-watch", action="store_true", help="poll without a Kubernetes watch"
+    )
+
+
 @dataclass
 class Follower:
     """The follow of one Job: what it saved, and the reads that failed.
 
     Attributes:
+        timing: Runtime estimate and access to watches.
         namespace: Namespace of the Job.
         name: Job name.
         evidence: Evidence folder.
@@ -273,6 +512,36 @@ class Follower:
     job: dict[str, Any] | None = None
     mixed: list[str] = field(default_factory=list)
     investigation_open: bool = False
+    timing: FollowTiming = field(default_factory=FollowTiming)
+
+    def next_read(self, now: float, poll_seconds: float | None) -> float:
+        """Back off on idle polls without postponing evidence or an unread decision."""
+
+        status = (self.job or {}).get("status") or {}
+        progress = [
+            self.uid,
+            self.unread_since,
+            [status.get(k) for k in ("active", "succeeded", "failed", "ready")],
+            [(c.key, c.state, c.run_id, c.restarts) for c in self.seen.values()],
+            [
+                (
+                    uid_of(p),
+                    p.get("status", {}).get("phase"),
+                    p["metadata"].get("deletionTimestamp"),
+                )
+                for p in self.pods.values()
+            ],
+        ]
+        wake = now + self.timing.interval(progress, poll_seconds)
+        if self.unread_since is not None:
+            return min(wake, self.unread_since + UNREAD_SECONDS)
+        if self.events_at is not None and self.log_every > 0:
+            due = self.events_at + self.log_every
+            # Coalesce a jittered poll and the next log batch when nearly coincident.
+            if poll_seconds is None and due <= wake + 15:
+                return min(due, now + 300)
+            return min(wake, due)
+        return wake
 
     def poll(self) -> Outcome:
         """Save the Job, its Pods, and the due logs and events, and return the Job state."""
@@ -291,6 +560,10 @@ class Follower:
         uid = uid_of(job)
         if job is None or (self.uid is not None and uid != self.uid):
             return "gone"
+        if self.job is None and self.timing.expected is None:
+            self.timing.expected = duration_history(self.namespace, job)
+            if self.timing.expected is not None:
+                self.timing.estimate_source = "history"
         self.uid = uid
         self.job = job
         self.evidence.write_json("job.json", job)
@@ -299,15 +572,17 @@ class Follower:
         except READ_ERRORS as error:
             self.errors.append(f"read of the Pods: {error}")
             pods = []
+        batch = self.events_at is None or now >= self.events_at + self.log_every
         for pod in pods:
             pod_name = pod["metadata"]["name"]
             self.pods[pod_name] = pod
             self.evidence.write_json(f"pods/{pod_name}.json", pod)
             deleting = bool(pod["metadata"].get("deletionTimestamp"))
             for container in containers(pod):
-                self.save_logs(container, force=deleting)
-        if self.events_at is None or now - self.events_at >= self.log_every:
+                self.save_logs(container, force=deleting or batch)
+        if batch:
             self.save_events()
+            self.events_at = now
         return job_state(job)
 
     def save_logs(self, container: Container, *, force: bool) -> None:
@@ -445,7 +720,6 @@ class Follower:
             for event in listed:
                 if event.get("involvedObject", {}).get("uid") in uids:
                     self.events[event["metadata"]["uid"]] = event
-        self.events_at = self.clock()
         self.evidence.write_json("events.json", sorted(self.events.values(), key=event_time))
 
     def capture_findings(self) -> list[Finding]:
@@ -519,6 +793,8 @@ class Follower:
             )
             summary["cleanup"] = self.cleanup
             self.evidence.write_json("summary.json", summary)
+        if outcome == "succeeded" and self.job:
+            duration_history(self.namespace, self.job, save=True)
         return summary
 
     def checkpoint(self, outcome: Outcome, phase: str) -> dict[str, Any]:
@@ -531,6 +807,8 @@ class Follower:
         limits = [g.reason for g in findings if g.resolution == "permanent"]
         summary: dict[str, Any] = {
             "phase": phase,
+            "expected_duration_seconds": self.timing.expected,
+            "duration_source": self.timing.estimate_source,
             "cleanup": self.cleanup,
             "findings": [{"id": i, **asdict(item)} for i, item in enumerate(findings, 1)],
             "capture": "unverified" if unresolved else "limited" if limits else "complete",
@@ -664,6 +942,8 @@ class RunWatch:
         schedule: Cron schedule of the CronJob, from the last read.
         job_template: Job template of the CronJob, from the last read.
         failing_since: Clock time of the first failed read of the CronJob in a row.
+        timing: Adaptive interval and watch availability.
+        version: Resource version of the last read, for the next named watch.
     """
 
     namespace: str
@@ -676,6 +956,17 @@ class RunWatch:
     schedule: str = ""
     job_template: dict[str, Any] = field(default_factory=dict)
     failing_since: float | None = None
+    timing: FollowTiming = field(default_factory=FollowTiming)
+    version: str | None = None
+
+    def next_read(self, now: float, poll_seconds: float | None) -> float:
+        """Schedule an idle wait unless the CronJob changed or a read failed."""
+
+        progress = (self.owner, self.version, self.failing_since)
+        wake = now + self.timing.interval(progress, poll_seconds)
+        if self.failing_since is not None:
+            return min(wake, self.failing_since + UNREAD_SECONDS)
+        return wake
 
     def poll(self, now: float) -> dict[str, Any] | Outcome | None:
         """Read the CronJob once. Return its run, the outcome that ends the wait, or ``None``.
@@ -706,6 +997,7 @@ class RunWatch:
         uid = uid_of(live)
         if live is None or uid is None or (self.owner is not None and uid != self.owner):
             raise LookupError(self.cronjob)
+        self.version = live["metadata"].get("resourceVersion")
         self.suspended = bool(live.get("spec", {}).get("suspend"))
         self.schedule = str(live.get("spec", {}).get("schedule") or "")
         self.job_template = live.get("spec", {}).get("jobTemplate") or {}
@@ -738,11 +1030,39 @@ class RunWatch:
         return min(runs, key=lambda run: run[:2])[2] if runs else None
 
 
+def wait_for_change(
+    target: RunWatch | Follower,
+    *,
+    until: float,
+    poll_seconds: float | None,
+    clock: Callable[[], float],
+    sleep: Callable[[float], None],
+) -> None:
+    """Wake early on named events only after a successful versioned GET."""
+
+    if isinstance(target, RunWatch):
+        resource, name = "cronjobs", target.cronjob
+        version = target.version if target.failing_since is None else None
+    else:
+        resource, name = "jobs", target.name
+        version = (target.job or {}).get("metadata", {}).get("resourceVersion")
+        if target.unread_since is not None:
+            version = None
+    # Leave room for the 15 second self review and one second of streaming.
+    if poll_seconds is None and version and target.timing.watch and until - clock() >= 16:
+        request = AccessRequest("watch", resource, target.namespace, "batch", name)
+        if target.timing.changed(request, version, until, clock):
+            return
+    remaining = until - clock()
+    if remaining > 0:
+        sleep(remaining)
+
+
 def wait_for_run(
     watch: RunWatch,
     *,
     deadline: float,
-    poll_seconds: float,
+    poll_seconds: float | None,
     clock: Callable[[], float],
     sleep: Callable[[float], None],
 ) -> dict[str, Any] | Outcome:
@@ -758,7 +1078,13 @@ def wait_for_run(
             return found
         if clock() >= deadline:
             return "running"
-        sleep(poll_seconds)
+        wait_for_change(
+            watch,
+            until=min(deadline, watch.next_read(clock(), poll_seconds)),
+            poll_seconds=poll_seconds,
+            clock=clock,
+            sleep=sleep,
+        )
 
 
 def create_job(namespace: str, name: str, cronjob: str) -> dict[str, Any]:
@@ -871,7 +1197,7 @@ def follow(
     follower: Follower,
     *,
     timeout: float,
-    poll_seconds: float,
+    poll_seconds: float | None,
     sleep: Callable[[float], None] = time.sleep,
 ) -> Outcome:
     """Poll the Job until it ends, disappears, or ``timeout`` passes, then save the summary."""
@@ -886,7 +1212,13 @@ def follow(
             if outcome != "running" or follower.clock() >= deadline:
                 break
             follower.checkpoint(outcome, "following")
-            sleep(poll_seconds)
+            wait_for_change(
+                follower,
+                until=min(deadline, follower.next_read(follower.clock(), poll_seconds)),
+                poll_seconds=poll_seconds,
+                clock=follower.clock,
+                sleep=sleep,
+            )
         follower.finish(outcome)
     except KeyboardInterrupt:
         follower.investigation_open = True
@@ -1054,7 +1386,7 @@ def main(
     parser.add_argument(
         "--timeout", type=float, default=172800, help="seconds to follow (default 48 h)"
     )
-    parser.add_argument("--poll", type=float, default=15, help="seconds between two reads")
+    timing_options(parser)
     parser.add_argument(
         "--log-every",
         type=float,
@@ -1082,7 +1414,9 @@ def main(
     if args.cronjob:
         default_since = datetime.now(UTC) - timedelta(seconds=SKEW_SECONDS)
         since = (args.since or default_since).replace(microsecond=0)
-        watch = RunWatch(namespace, args.cronjob, since)
+        watch = RunWatch(
+            namespace, args.cronjob, since, timing=FollowTiming(watch=not args.no_watch)
+        )
         deadline = clock() + args.timeout
         try:
             run = wait_for_run(
@@ -1134,6 +1468,7 @@ def main(
         name=name,
         evidence=Evidence(args.out),
         log_every=args.log_every,
+        timing=FollowTiming(args.expected_duration, watch=not args.no_watch),
         clock=clock,
         uid=uid,
         delete_on_success=args.delete_on_success,

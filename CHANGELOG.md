@@ -2,6 +2,13 @@
 
 ## 2026-12-25
 
+- The node publisher stages the same registry and index on two dedicated CephFS claims. Each
+  mount reads the new pair after a publish, with no image or service change. The weekly review
+  and the restart tasks keep their paths and profiles.
+- Job followers use named watches and back off between checks. They learn durations from
+  comparable successes. Submission checks include a local policy check and a server dry run.
+  The policy report uses RSS separately from the working set.
+
 - The pre-upload reconcile stores each unchanged report once. Each nightly run had saved a full
   copy of the Dagster `sorting-copy-report.json`, which stayed the same 142 MiB from September
   22 to December 22. A fetched report with the same bytes as the last run's copy now becomes a

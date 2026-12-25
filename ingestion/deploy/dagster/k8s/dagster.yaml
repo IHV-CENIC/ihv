@@ -124,7 +124,7 @@ data:
           - MAP_DIRECT_ODM_MULTISPECTRAL_WORKSPACE_MODE=node_local
           - POSTGRES_HOST=map-postgis
           - PGCONNECT_TIMEOUT=5
-          # Job placement reads the node exclusion list that we publish to this ConfigMap.
+          # Job placement reads the published list from the shared claim.
           - IHV_NODE_EXCLUSIONS_PATH=/etc/ihv/node-exclusions/cluster-node-exclusions.json.gz
           # The batch tick promotes a clean rerun with auto_promote only when this is true. The
           # map frontend leaves out superseded STAC items since December 24 (image 53268292).
@@ -141,7 +141,7 @@ data:
             mount_path: /workspace/workspace.yaml
             sub_path: workspace.yaml
             read_only: true
-          # No sub_path, so that kubelet replaces the file when we publish a new list.
+          # Mount the directory so the next Job reads the latest published file.
           - name: node-exclusions
             mount_path: /etc/ihv/node-exclusions
             read_only: true
@@ -153,8 +153,9 @@ data:
             config_map:
               name: map-dagster-workspace
           - name: node-exclusions
-            config_map:
-              name: ihv-node-exclusions
+            persistent_volume_claim:
+              claim_name: ihv-node-exclusions
+              read_only: true
         labels:
           app: map-dagster-run
         run_k8s_config:
@@ -613,8 +614,9 @@ spec:
           configMap:
             name: map-dagster-workspace
         - name: node-exclusions
-          configMap:
-            name: ihv-node-exclusions
+          persistentVolumeClaim:
+            claimName: ihv-node-exclusions
+            readOnly: true
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -878,8 +880,9 @@ spec:
           configMap:
             name: map-dagster-workspace
         - name: node-exclusions
-          configMap:
-            name: ihv-node-exclusions
+          persistentVolumeClaim:
+            claimName: ihv-node-exclusions
+            readOnly: true
 ---
 apiVersion: v1
 kind: Service

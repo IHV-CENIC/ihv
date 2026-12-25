@@ -44,6 +44,7 @@ from pathlib import Path
 import sys
 from typing import Any
 
+from common.io import kubectl
 from common.io.redaction import redact
 from k8s.dev.apply_committed import NotCommitted, Runner, resolve, run_command
 from k8s.images.apply_image_pin import DIGEST_REFERENCE, committed_documents, reference_paths
@@ -296,6 +297,7 @@ def main(
     )
     if args.action == "render":
         return 0
+    kubectl.enable_access()
     return derived_job.run(text, args.out, dry_run=args.dry_run, timeout=args.timeout)
 
 

@@ -2,7 +2,8 @@
 
 Run one expression with ``--query``, or a named set of expressions with ``--query-set``. A
 query set is a TOML file in ``k8s/diagnostics/query_sets/``. Its expressions use ``$name``
-placeholders. The file's ``[parameters]`` table gives defaults, and each ``--param
+placeholders. Expressions can reuse named ``[fragments]`` before parameter substitution.
+The file's ``[parameters]`` table gives defaults, and each ``--param
 NAME=VALUE`` option sets or replaces one value. A placeholder without a value stops the
 command before it contacts Prometheus.
 
@@ -324,8 +325,8 @@ def load_query_set(name: str, items: list[str]) -> QuerySet:
     Raises:
         OSError: If the file cannot be read.
         ValueError: If the TOML is invalid, the file has no ``[queries]`` table of strings, an
-            item is not ``NAME=VALUE``, a value names no placeholder, or a placeholder has no
-            value.
+            expression fragment is invalid, an item is not ``NAME=VALUE``, a value names no
+            placeholder, a placeholder has no value, or a namespace name is invalid.
     """
 
     path = query_set_path(name)
@@ -341,6 +342,16 @@ def load_query_set(name: str, items: list[str]) -> QuerySet:
         if not separator or not key:
             raise ValueError(f"--param needs NAME=VALUE: {item}")
         values[key] = value
+    # Expand named PromQL fragments once, before resolving their input parameters.
+    fragments = spec.get("fragments", {})
+    if not isinstance(fragments, dict) or not all(
+        isinstance(fragment, str) for fragment in fragments.values()
+    ):
+        raise ValueError(f"query set {path.stem} needs a table of string fragments")
+    if fragments:
+        queries = {
+            key: Template(text).safe_substitute(fragments) for key, text in queries.items()
+        }
     templates = {key: Template(text) for key, text in queries.items()}
     names = {key for template in templates.values() for key in template.get_identifiers()}
     if unknown := sorted(set(values) - names):
@@ -348,6 +359,10 @@ def load_query_set(name: str, items: list[str]) -> QuerySet:
     parameters = {**spec.get("parameters", {}), **values}
     if missing := sorted(names - set(parameters)):
         raise ValueError(f"query set {path.stem} needs --param {', '.join(missing)}")
+    if "namespace" in names and not re.fullmatch(
+        r"[a-z0-9](?:[-a-z0-9]{0,61}[a-z0-9])?", parameters["namespace"]
+    ):
+        raise ValueError("--param namespace needs one Kubernetes namespace name")
     return QuerySet(
         name=path.stem,
         description=spec.get("description", ""),

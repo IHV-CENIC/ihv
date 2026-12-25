@@ -226,7 +226,7 @@ def test_each_consumer_kind_has_a_read_only_api_path():
 
 
 def test_our_manifests_give_an_index_that_the_review_can_read():
-    """Index every consumer of our registry, and keep the published archive mountable.
+    """Index every consumer of our registry for the weekly review.
 
     The report tries each order of the lists of one consumer that drift, so a consumer keeps at
     most 4 lists.
@@ -238,8 +238,6 @@ def test_our_manifests_give_an_index_that_the_review_can_read():
     kinds = {entry["kind"] for entry in index["consumers"]}
     assert {"CronJob", "Deployment", "StatefulSet", "Cluster", "ConfigMap"} <= kinds
     assert "ingestion/deploy/dagster/k8s/dagster.yaml" not in " ".join(index["unchecked"])
-    archive = gzip.compress(json.dumps(index).encode(), compresslevel=6, mtime=0)
-    assert len(archive) < 16 * 1024
 
 
 def test_settings_text_counts_once_and_the_apply_annotation_not_at_all(tmp_path):

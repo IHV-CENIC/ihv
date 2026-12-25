@@ -398,8 +398,8 @@ def test_target_text_needs_three_parts() -> None:
         Target.parse("ns/web")
 
 
-def test_main_reads_the_published_configmap_and_applies(tmp_path: Path) -> None:
-    """With --all and without --published, the run syncs each consumer of the ConfigMap."""
+def test_main_reads_the_published_volume_and_applies(tmp_path: Path) -> None:
+    """With --all and without --published, the run syncs each consumer of the mounted pair."""
     data = json.loads(MANIFEST.read_text())
     profile, hosts = next(
         (name, hosts) for name, hosts in data["profiles"].items() if len(hosts) > 1
@@ -410,26 +410,26 @@ def test_main_reads_the_published_configmap_and_applies(tmp_path: Path) -> None:
         ],
         "unchecked": [],
     }
-    configmap = {
-        "kind": "ConfigMap",
-        "metadata": {
-            "namespace": module.PUBLISHED_NAMESPACE,
-            "name": module.PUBLISHED_CONFIGMAP,
-        },
-        "binaryData": {
-            module.REGISTRY_FILE: base64.b64encode(
-                gzip.compress(MANIFEST.read_bytes())
-            ).decode(),
-            module.CONSUMERS_FILE: base64.b64encode(
-                gzip.compress(json.dumps(consumers).encode())
-            ).decode(),
-        },
+    files = {
+        module.REGISTRY_FILE: base64.b64encode(gzip.compress(MANIFEST.read_bytes())).decode(),
+        module.CONSUMERS_FILE: base64.b64encode(
+            gzip.compress(json.dumps(consumers).encode())
+        ).decode(),
     }
     web = _workload("Deployment", "web", hosts[1:], "")
-    cluster = FakeCluster([configmap, web])
+    cluster = FakeCluster([web])
+
+    def run(*args, **kwargs):
+        if args[0] == "exec":
+            assert args[1] == module.PUBLISHED_READER
+            assert kwargs["namespace"] == module.PUBLISHED_NAMESPACE
+            assert args[-2:] == (module.REGISTRY_FILE, module.CONSUMERS_FILE)
+            return json.dumps(files)
+        return cluster(*args)
+
     out = tmp_path / "out"
 
-    code = module.main(["--out", str(out), "--all", "--apply"], kubectl=cluster)
+    code = module.main(["--out", str(out), "--all", "--apply"], kubectl=run)
 
     assert code == 0
     assert (out / "published" / module.REGISTRY_FILE).exists()

@@ -28,7 +28,7 @@ def _step_avoid_nodes() -> str:
 
 
 def test_dagster_services_use_scratch_while_workers_keep_shared_artifacts() -> None:
-    """Service startup has no PVC dependency; current step workers retain shared outputs."""
+    """Services mount only the read-only registry claim. Workers retain shared outputs."""
 
     webserver = dagster_manifest_resource("Deployment", "map-dagster-webserver")
     daemon = dagster_manifest_resource("Deployment", "map-dagster-daemon")
@@ -56,7 +56,11 @@ def test_dagster_services_use_scratch_while_workers_keep_shared_artifacts() -> N
     ):
         assert mounts["dagster-service-scratch"] == "/var/lib/map-ingestion"
         assert volumes["dagster-service-scratch"]["emptyDir"] == {"sizeLimit": "2Gi"}
-        assert not any("persistentVolumeClaim" in v for v in volumes.values())
+        assert [
+            v["persistentVolumeClaim"]
+            for v in volumes.values()
+            if "persistentVolumeClaim" in v
+        ] == [{"claimName": "ihv-node-exclusions", "readOnly": True}]
         assert pod["nodeSelector"] == {"topology.kubernetes.io/region": "us-west"}
     logs = instance_config["compute_logs"]
     assert logs["class"] == "S3ComputeLogManager"
@@ -254,7 +258,7 @@ def test_dagster_webserver_replaces_its_pooled_database_connection_within_a_minu
 
 
 def test_dagster_run_pods_read_the_published_node_exclusion_list() -> None:
-    """Run Pods mount the list from its ConfigMap, as the daemon and webserver do.
+    """Run Pods mount the same registry claim as the daemon and webserver.
 
     The run launcher settings use Dagster field names, so this test maps them to the
     Kubernetes names. tests/k8s/nodes checks the daemon and webserver Deployments, and that no
@@ -269,11 +273,19 @@ def test_dagster_run_pods_read_the_published_node_exclusion_list() -> None:
                 "name": mount["name"],
                 "mountPath": mount["mount_path"],
                 "subPath": mount.get("sub_path"),
+                "subPathExpr": mount.get("sub_path_expr"),
                 "readOnly": mount.get("read_only"),
             }
             for mount in launcher["volume_mounts"]
         ],
-        {volume["name"]: volume.get("config_map") for volume in launcher["volumes"]},
+        {
+            volume["name"]: {
+                "claimName": claim["claim_name"],
+                "readOnly": claim.get("read_only"),
+            }
+            for volume in launcher["volumes"]
+            if (claim := volume.get("persistent_volume_claim"))
+        },
     )
 
 

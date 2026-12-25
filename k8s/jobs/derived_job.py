@@ -68,7 +68,14 @@ from common.io import kubectl
 from common.io.kubectl import KubectlError
 from common.io.redaction import SECRET_NAME, redact
 from k8s.dev.apply_committed import read_committed
-from k8s.jobs.follow_job import EXIT_STATUS, Follower, follow, uid_of
+from k8s.jobs.follow_job import (
+    EXIT_STATUS,
+    Follower,
+    FollowTiming,
+    follow,
+    timing_options,
+    uid_of,
+)
 from k8s.jobs.job_evidence import (
     PROCESS_SECONDS,
     REFUSED,
@@ -407,7 +414,9 @@ def run(
     *,
     dry_run: bool = False,
     timeout: float = FOLLOW_SECONDS,
-    poll_seconds: float = 15,
+    poll_seconds: float | None = None,
+    expected_duration: float | None = None,
+    watch: bool = True,
     log_every: float = 300,
 ) -> int:
     """Create the rendered Job, follow it, and return the exit status."""
@@ -451,6 +460,7 @@ def run(
         name=name,
         evidence=Evidence(out / "follow"),
         log_every=log_every,
+        timing=FollowTiming(expected_duration, watch=watch),
         uid=uid_of(created),
     )
     outcome = follow(follower, timeout=timeout, poll_seconds=poll_seconds)
@@ -587,6 +597,7 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
     parser.add_argument(
         "--timeout", type=float, default=FOLLOW_SECONDS, help="seconds to follow"
     )
+    timing_options(parser)
     args = parser.parse_args(argv)
     if args.dry_run and args.action != "run":
         parser.error("--dry-run needs run.")
@@ -606,7 +617,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.action == "render":
         print(f"Job {args.job_name}: rendered in {args.out / 'job.json'}.")
         return 0
-    return run(text, args.out, dry_run=args.dry_run, timeout=args.timeout)
+    return run(
+        text,
+        args.out,
+        dry_run=args.dry_run,
+        timeout=args.timeout,
+        poll_seconds=args.poll,
+        expected_duration=args.expected_duration,
+        watch=not args.no_watch,
+    )
 
 
 if __name__ == "__main__":

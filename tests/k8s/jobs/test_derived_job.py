@@ -905,3 +905,16 @@ def test_a_pair_without_a_container_or_an_equals_sign_is_refused(text: str) -> N
 
     with pytest.raises(argparse.ArgumentTypeError):
         derived_job.pair(text)
+
+
+def test_derived_follows_share_the_adaptive_controls(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, followed: list[dict[str, Any]]
+) -> None:
+    """A derived run can use a runtime estimate and opt out of event watches."""
+
+    assert (
+        start(monkeypatch, tmp_path, FakeKubectl(), expected_duration=1200, watch=False) == 0
+    )
+    assert followed[0]["poll_seconds"] is None
+    assert followed[0]["timing"].expected == 1200
+    assert not followed[0]["timing"].watch

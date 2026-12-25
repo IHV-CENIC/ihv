@@ -235,7 +235,7 @@ def test_restart_cronjob_rolls_the_deployment_every_two_days() -> None:
     pod = pod_spec_of(cronjob)
     assert pod["serviceAccountName"] == "ihv-purpleair-sync-restart"
     container = pod["containers"][0]
-    # The restart also sets each node list to the registry that the ConfigMap publishes.
+    # The restart reads the current node list from the registry claim.
     assert container["command"][1:] == [
         "/scripts/k8s/nodes/restart_with_current_exclusions.sh",
         "deployment/ihv-purpleair-sync",
@@ -243,7 +243,10 @@ def test_restart_cronjob_rolls_the_deployment_every_two_days() -> None:
     mounts = {item["name"]: item["mountPath"] for item in container["volumeMounts"]}
     assert mounts["node-exclusions"] == "/registry"
     volumes = {item["name"]: item for item in pod["volumes"]}
-    assert volumes["node-exclusions"]["configMap"]["name"] == "ihv-node-exclusions"
+    assert volumes["node-exclusions"]["persistentVolumeClaim"] == {
+        "claimName": "ihv-node-exclusions",
+        "readOnly": True,
+    }
     environment = {item["name"]: item for item in container["env"]}
     assert environment["RESOURCE_TYPE"]["value"] == "deployment"
     assert environment["RESOURCE_NAME"]["value"] == "ihv-purpleair-sync"
