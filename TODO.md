@@ -62,8 +62,10 @@ done.
   [Plan](tmp/tasks/storage/mac-disk-dedup-1225/README.md#plan-for-automations-that-act-on-a-missing-mac-file)
   - [x] Lower the bisync brake to 1 percent of each tree, about 5,000 files.
   - [x] Add a removal ledger and a delete tool with plan and apply.
-  - [ ] Bisync: dry run first, and stop on a delete that no ledger line or reconcile move
-        explains.
+  - [x] Bisync: after each run, put back each held file that no replacement, ledger line, or
+        reconcile move explains. The watchdog check `upload-bisync` alerts on a restore, a
+        failed run, and a guard error. A dry run first would list about 508,000 files twice on
+        each 15-minute run.
   - [ ] Nextcloud push: hold only a server file that the ledger, a reconcile move, or a rename
         explains.
   - [ ] Reconcile: copy the S3 object of each `missing` row to the archive, and alert on the

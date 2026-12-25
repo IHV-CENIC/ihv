@@ -9,8 +9,10 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from datetime import datetime, timezone
 
 import pytest
+from storage.scripts.removals import removal_ledger
 from tests.support.shell_script_test_support import write_executable
 
 
@@ -18,6 +20,12 @@ SCRIPT = Path(__file__).parents[3] / "storage/macos/run-ihv-upload-bisync.sh"
 PLIST = Path(__file__).parents[3] / "storage/macos/com.ihv.ihv-upload-bisync.plist.tpl"
 MIRROR = Path(__file__).parents[3] / "storage/macos/mirror_backup_volume.sh"
 GUARDS = Path(__file__).parents[3] / "storage/macos/volume_guards.sh"
+REPO = Path(__file__).parents[3]
+HOLD_GUARD_MODULES = (
+    "storage/scripts/__init__.py",
+    "storage/scripts/removals/bisync_hold_guard.py",
+    "storage/scripts/removals/removal_ledger.py",
+)
 INSTALLER = Path(__file__).parents[3] / "storage/macos/install_macos_support.sh"
 
 
@@ -51,6 +59,9 @@ def _stage_wrapper(root: Path, fake_bin: Path | None = None) -> Path:
     lock = scripts / "storage/scripts/locks/local_operation_lock.py"
     lock.parent.mkdir(parents=True)
     lock.touch()
+    for module in HOLD_GUARD_MODULES:
+        (scripts / module).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(REPO / module, scripts / module)
     return wrapper
 
 
@@ -78,6 +89,7 @@ def _run_wrapper(wrapper: Path, cwd: Path, **env: str) -> subprocess.CompletedPr
             "RCLONE_CONFIG": os.devnull,
             "IHV_LOCAL_MEDIA_OPERATION_LOCK_HELD": "1",
             "IHV_UPLOAD_BISYNC_MIN_AGE": "0s",
+            "IHV_UPLOAD_BISYNC_STATE_FILE": str(cwd / "upload-bisync-state.json"),
             **env,
         },
         check=False,
@@ -193,7 +205,9 @@ def test_bisync_command_holds_displaced_files_on_their_own_volume(
     write_executable(
         fake_bin / "rclone",
         f"#!{sys.executable}\nimport json, sys\n"
-        f"with open({str(calls)!r}, 'a') as f: f.write(json.dumps(sys.argv[1:]) + '\\n')\n",
+        f"with open({str(calls)!r}, 'a') as f: f.write(json.dumps(sys.argv[1:]) + '\\n')\n"
+        # The hold guard lists the holds of the run, which this fake leaves empty.
+        "if sys.argv[1] == 'lsjson': print('[]')\n",
     )
     wrapper = _stage_wrapper(tmp_path, fake_bin)
     for volume in ("ihv-studio-ext", "ihv-cenic-nvme"):
@@ -239,6 +253,8 @@ def test_bisync_run_keeps_deleted_and_replaced_files_in_volume_holds(
             os.utime(path, (1_700_000_000, 1_700_000_000))
     assert _run_wrapper(wrapper, bisync_root, INITIALIZE="1").returncode == 0
 
+    # The removal ledger explains the external delete, so the guard keeps the NVMe copy held.
+    _record_removal(volumes, external / "sub/gone.mp4")
     (external / "sub/gone.mp4").unlink()
     (nvme / "edited.srt").write_text("new caption text")
     os.utime(nvme / "edited.srt", (1_700_000_100, 1_700_000_100))
@@ -257,6 +273,153 @@ def test_bisync_run_keeps_deleted_and_replaced_files_in_volume_holds(
         f"ihv-studio-ext/IHV-UPLOAD-HOLD/bisync/{stamp}/edited.srt": "old caption",
         f"ihv-cenic-nvme/IHV-UPLOAD-HOLD/bisync/{stamp}/sub/gone.mp4": only_copy,
     }
+    state = json.loads((bisync_root / "upload-bisync-state.json").read_text())
+    assert state["reasons"] == {"ledger": 1, "replaced": 1}
+    assert state["restored_count"] == 0
+
+
+def _record_removal(volumes: Path, path: Path) -> None:
+    """Write the ledger line that the removal tool writes before it removes ``path``."""
+    removal_ledger.append(
+        volumes / "ihv-studio-ext/.ihv-removal-ledger/removals.jsonl",
+        removal_ledger.Removal(
+            path=str(path),
+            size=path.stat().st_size,
+            sha256="0" * 64,
+            kept="/elsewhere",
+            s3_key="IHV/x",
+            plan_sha256="1" * 64,
+            removed_at="2026-12-25T00:00:00+00:00",
+        ),
+    )
+
+
+def _synced_pair(bisync_root: Path, names: tuple[str, ...]) -> tuple[Path, Path, Path, Path]:
+    """Stage the wrapper and give both trees the same old files, then initialize bisync."""
+    wrapper = _stage_wrapper(bisync_root)
+    volumes = bisync_root / "Volumes"
+    external = volumes / "ihv-studio-ext/IHV-UPLOAD"
+    nvme = volumes / "ihv-cenic-nvme/IHV-UPLOAD"
+    for root in (external, nvme):
+        for name in names:
+            (root / name).parent.mkdir(parents=True, exist_ok=True)
+            (root / name).write_text(f"capture {name}")
+            os.utime(root / name, (1_700_000_000, 1_700_000_000))
+    assert _run_wrapper(wrapper, bisync_root, INITIALIZE="1").returncode == 0
+    return wrapper, volumes, external, nvme
+
+
+def test_hold_guard_puts_back_a_copy_that_bisync_held_without_a_reason(
+    bisync_root: Path,
+) -> None:
+    """An unexplained external delete does not cost the NVMe copy: both trees get it back."""
+    if shutil.which("rclone") is None:
+        pytest.skip("rclone is required for the local bisync integration test")
+    names = ("sub/gone.mp4", "keep.txt", "keep2.txt")
+    wrapper, volumes, external, nvme = _synced_pair(bisync_root, names)
+
+    (external / "sub/gone.mp4").unlink()
+    result = _run_wrapper(wrapper, bisync_root, IHV_UPLOAD_BISYNC_MAX_DELETE="50")
+
+    assert result.returncode == 1, result.stderr
+    assert "Restored a held file without a reason" in result.stdout
+    assert (nvme / "sub/gone.mp4").read_text() == "capture sub/gone.mp4"
+    assert not [p for p in volumes.glob("*/IHV-UPLOAD-HOLD/**/*") if p.is_file()]
+    state = json.loads((bisync_root / "upload-bisync-state.json").read_text())
+    assert state["bisync_status"] == 0
+    assert state["restored_count"] == 1
+    assert state["last_restored"] == [
+        str(Path("Volumes/ihv-cenic-nvme/IHV-UPLOAD/sub/gone.mp4"))
+    ]
+    assert state["last_restore_at"] == state["finished_at"]
+
+    # The next run copies the restored file to the external tree again and restores nothing.
+    again = _run_wrapper(wrapper, bisync_root)
+    assert again.returncode == 0, again.stderr
+    assert (external / "sub/gone.mp4").read_text() == "capture sub/gone.mp4"
+    state = json.loads((bisync_root / "upload-bisync-state.json").read_text())
+    assert state["restored_count"] == 0
+    assert state["last_restore_at"]
+
+
+def test_hold_guard_keeps_a_copy_that_a_reconcile_moved(bisync_root: Path) -> None:
+    """A reconcile move with a destination of the same size explains the held NVMe copy."""
+    if shutil.which("rclone") is None:
+        pytest.skip("rclone is required for the local bisync integration test")
+    names = ("_unsorted/clip.mp4", "keep.txt", "keep2.txt")
+    wrapper, volumes, external, nvme = _synced_pair(bisync_root, names)
+    sorted_path = volumes / "ihv-studio-ext/IHV/SORTED/BLOCKS/B/clip.mp4"
+    sorted_path.parent.mkdir(parents=True)
+    (external / "_unsorted/clip.mp4").rename(sorted_path)
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    report = volumes / f"ihv-studio-ext/.ihv-preupload-reconcile/reports/{stamp}"
+    report.mkdir(parents=True)
+    (report / "preupload-reconcile-report.json").write_text(
+        json.dumps(
+            {
+                "dry_run": False,
+                "moves": [
+                    {
+                        "action": "moved",
+                        "source": str(external / "_unsorted/clip.mp4"),
+                        "destination": str(sorted_path),
+                        "hold_path": "",
+                        "reason": "processed source moved",
+                    }
+                ],
+            }
+        )
+    )
+
+    result = _run_wrapper(wrapper, bisync_root, IHV_UPLOAD_BISYNC_MAX_DELETE="50")
+
+    assert result.returncode == 0, result.stderr
+    assert not (nvme / "_unsorted/clip.mp4").exists()
+    held = [p for p in volumes.glob("ihv-cenic-nvme/IHV-UPLOAD-HOLD/**/clip.mp4")]
+    assert len(held) == 1
+    state = json.loads((bisync_root / "upload-bisync-state.json").read_text())
+    assert state["reasons"] == {"reconcile": 1}
+    assert state["restored_count"] == 0
+
+
+def test_hold_guard_moves_nothing_when_the_ledger_cannot_be_read(bisync_root: Path) -> None:
+    """A broken ledger stops the guard before any move, and the state names the error."""
+    if shutil.which("rclone") is None:
+        pytest.skip("rclone is required for the local bisync integration test")
+    names = ("sub/gone.mp4", "keep.txt", "keep2.txt")
+    wrapper, volumes, external, nvme = _synced_pair(bisync_root, names)
+    ledger = volumes / "ihv-studio-ext/.ihv-removal-ledger/removals.jsonl"
+    ledger.parent.mkdir(parents=True)
+    ledger.write_text("not a record\n")
+
+    (external / "sub/gone.mp4").unlink()
+    result = _run_wrapper(wrapper, bisync_root, IHV_UPLOAD_BISYNC_MAX_DELETE="50")
+
+    assert result.returncode == 2, result.stderr
+    assert not (nvme / "sub/gone.mp4").exists()
+    assert len([p for p in volumes.glob("ihv-cenic-nvme/IHV-UPLOAD-HOLD/**/gone.mp4")]) == 1
+    state = json.loads((bisync_root / "upload-bisync-state.json").read_text())
+    assert "is not a removal record" in state["error"]
+    assert state["restored_count"] == 0
+
+
+def test_failed_bisync_run_reports_its_status_to_the_state_file(bisync_root: Path) -> None:
+    """A brake stop exits with the bisync status, and the state file keeps it."""
+    if shutil.which("rclone") is None:
+        pytest.skip("rclone is required for the local bisync integration test")
+    names = tuple(f"clip-{index:03d}.mp4" for index in range(200))
+    wrapper, volumes, external, nvme = _synced_pair(bisync_root, names)
+    for index in range(3):
+        (external / f"clip-{index:03d}.mp4").unlink()
+
+    result = _run_wrapper(wrapper, bisync_root)
+
+    assert result.returncode != 0
+    assert f"IHV-UPLOAD bisync failed with status {result.returncode}." in result.stderr
+    state = json.loads((bisync_root / "upload-bisync-state.json").read_text())
+    assert state["bisync_status"] == result.returncode
+    assert len(list(nvme.glob("clip-*.mp4"))) == 200
+    assert state["held_count"] == 0
 
 
 def test_bisync_default_brake_stops_deletes_above_one_percent(bisync_root: Path) -> None:

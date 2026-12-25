@@ -76,6 +76,7 @@ remote_mac_sync \
   storage/scripts/mac_watchdog/watchdog_media_landing.py \
   storage/scripts/mac_watchdog/watchdog_nextcloud_audit.py \
   storage/scripts/mac_watchdog/watchdog_nextcloud_push.py \
+  storage/scripts/mac_watchdog/watchdog_upload_bisync.py \
   storage/scripts/mac_watchdog/watchdog_compose_checks.py \
   storage/scripts/mac_watchdog/watchdog_contracts.py \
   storage/scripts/mac_watchdog/watchdog_delivery_checks.py \

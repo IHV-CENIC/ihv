@@ -216,6 +216,7 @@ Compose, local PostgreSQL, filesystem, or internal state access:
 - `nightly-upload`
 - `media-landing`
 - `nextcloud-push`
+- `upload-bisync`
 - `archive-backup`
 - `core-backup`
 - `service-state-backup`

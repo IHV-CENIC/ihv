@@ -66,6 +66,11 @@ class WatchdogConfig:
         nextcloud_push_sync_max_age_seconds: Maximum time since each share's last sync.
         nextcloud_push_run_max_age_seconds: Longest push run that may stand in for a recent
             success while its process lives.
+        upload_bisync_state_file: Internal-disk state of the IHV-UPLOAD bisync and its hold
+            guard.
+        upload_bisync_max_age_seconds: Maximum time since the last finished bisync run.
+        upload_bisync_restore_alert_seconds: How long a restore by the hold guard keeps the
+            check failing.
         archive_backup_state_file: Encrypted archive backup completion state path.
         archive_backup_max_age_seconds: Maximum age of the last verified backup.
         checksum_audit_state_file: Independent weekly checksum-audit state path.
@@ -108,6 +113,9 @@ class WatchdogConfig:
     nextcloud_push_max_age_seconds: float
     nextcloud_push_sync_max_age_seconds: float
     nextcloud_push_run_max_age_seconds: float
+    upload_bisync_state_file: Path
+    upload_bisync_max_age_seconds: float
+    upload_bisync_restore_alert_seconds: float
     archive_backup_state_file: Path
     archive_backup_max_age_seconds: float
     checksum_audit_state_file: Path
@@ -205,6 +213,14 @@ class WatchdogConfig:
             ),
             nextcloud_push_run_max_age_seconds=_positive_float_env(
                 "IHV_NEXTCLOUD_PUSH_RUN_MAX_AGE_SECONDS", 43_200
+            ),
+            upload_bisync_state_file=state_directory / "upload-bisync-state.json",
+            # The agent starts every 15 minutes but waits up to 12 hours for the media lock.
+            upload_bisync_max_age_seconds=_positive_float_env(
+                "IHV_UPLOAD_BISYNC_MAX_AGE_SECONDS", 86_400
+            ),
+            upload_bisync_restore_alert_seconds=_positive_float_env(
+                "IHV_UPLOAD_BISYNC_RESTORE_ALERT_SECONDS", 21_600
             ),
             archive_backup_state_file=state_directory / "chirpstack-archive-backup-state.json",
             archive_backup_max_age_seconds=_positive_float_env(

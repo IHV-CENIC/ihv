@@ -8,6 +8,13 @@
   hard link to that copy. The new `preupload_report_history` command linked the 320 earlier
   repeats on the archive drive and freed 13.2 GiB. Each report path keeps its bytes.
   [Record](tmp/tasks/storage/mac-disk-dedup-1225/README.md)
+- The IHV-UPLOAD bisync no longer hides a copy only because the other drive lacks the file.
+  After each run, a hold guard checks each file that the run moved into a hold. It keeps a
+  replaced file, a file that the removal ledger names, and a file that a recent reconcile
+  moved. It moves each other file back into its tree, and the next run copies it to the other
+  drive. The new watchdog check `upload-bisync` fails after a restore, a failed bisync run such
+  as a stop at the delete limit, and a guard error. Before, a failed run alerted nobody.
+  [Bisync](storage/README.md#keep-the-external-and-nvme-ihv-upload-folders-synchronized)
 - `run-duplicate-removal.sh` removes duplicate copies from the Mac drives, one approved plan at
   a time. Its plan step checks each copy against its kept twin on the Mac and against an S3
   listing. Its apply step takes the SHA-256 sum of the plan, checks each entry again, and

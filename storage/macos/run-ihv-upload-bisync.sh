@@ -9,6 +9,13 @@
 # volume, rclone moves the old file into IHV-UPLOAD-HOLD/bisync/<run_stamp>/ on that volume.
 # The hold sits beside IHV-UPLOAD, outside both synced trees, so bisync never lists it.
 #
+# A file that is missing on one volume is not by itself a reason to hide the other copy. After
+# each run, storage.scripts.removals.bisync_hold_guard reads the two holds of the run. It keeps
+# a held file that bisync replaced, that the removal ledger names, or that a recent pre-upload
+# reconcile moved. It moves each other held file back into its tree, so the next run copies it
+# to the other volume again. Its state file tells the watchdog the bisync status and each
+# restore.
+#
 # Usage:
 #   storage/macos/run-ihv-upload-bisync.sh
 #   INITIALIZE=1 storage/macos/run-ihv-upload-bisync.sh
@@ -62,6 +69,9 @@ readonly INITIALIZED_MARKER="${STATE_ROOT}/initialized"
 readonly CONFLICT_MARKER=".ihv-conflict"
 readonly FILE_SETTLE_AGE="${IHV_UPLOAD_BISYNC_MIN_AGE:-30m}"
 readonly CHECK_SYNC="${IHV_UPLOAD_BISYNC_CHECK_SYNC:-false}"
+readonly REMOVAL_LEDGER="${EXTERNAL_VOLUME}/.ihv-removal-ledger/removals.jsonl"
+readonly RECONCILE_REPORTS="${EXTERNAL_VOLUME}/.ihv-preupload-reconcile/reports"
+readonly BISYNC_STATE_FILE="${IHV_UPLOAD_BISYNC_STATE_FILE:-${HOME}/Library/Application Support/IHV/upload-bisync-state.json}"
 
 macos_volume_guards_dir="${here}"
 # shellcheck source=./volume_guards.sh
@@ -123,6 +133,7 @@ rclone mkdir "${EXTERNAL_HOLD_ROOT}"
 rclone mkdir "${NVME_HOLD_ROOT}"
 run_stamp="$(date -u +%Y%m%dT%H%M%SZ)"
 run_started="${SECONDS}"
+guard_status=0
 echo "IHV-UPLOAD bisync started at ${run_stamp}." >&2
 
 filters=(
@@ -187,11 +198,30 @@ else
     # Match identical content at old and new paths so normal runs can propagate moves with a
     # local filesystem rename instead of deleting and recopying the file. rclone evaluates
     # --max-delete before rename matching, so the mass-deletion safety brake remains effective.
+    bisync_status=0
     rclone bisync "${EXTERNAL_UPLOAD}" "${NVME_UPLOAD}" "${bisync_args[@]}" \
-        --track-renames
+        --track-renames || bisync_status=$?
+    # The guard runs after a failed run too, because a failed run can hold files.
+    python3 -m storage.scripts.removals.bisync_hold_guard \
+        --run-stamp "${run_stamp}" \
+        --external-tree "${EXTERNAL_UPLOAD}" \
+        --external-hold "${EXTERNAL_HOLD_ROOT}/${run_stamp}" \
+        --nvme-tree "${NVME_UPLOAD}" \
+        --nvme-hold "${NVME_HOLD_ROOT}/${run_stamp}" \
+        --ledger "${REMOVAL_LEDGER}" \
+        --reports-root "${RECONCILE_REPORTS}" \
+        --bisync-status "${bisync_status}" \
+        --state-file "${BISYNC_STATE_FILE}" \
+        --rclone "${rclone_bin}" || guard_status=$?
+    if (( bisync_status != 0 )); then
+        echo "IHV-UPLOAD bisync failed with status ${bisync_status}." >&2
+        exit "${bisync_status}"
+    fi
 fi
 
 quarantine_conflicts "${EXTERNAL_UPLOAD}" "external" "${CONFLICT_MARKER}"
 quarantine_conflicts "${NVME_UPLOAD}" "nvme" "${CONFLICT_MARKER}"
 echo "IHV-UPLOAD bisync completed at $(date -u +%Y%m%dT%H%M%SZ)," \
     "$((SECONDS - run_started)) s after its start at ${run_stamp}." >&2
+# 1: the guard moved a held file back. 2: the guard could not finish.
+exit "${guard_status}"

@@ -69,14 +69,28 @@ def read(ledger: Path) -> list[Removal]:
 
     if not ledger.exists():
         return []
+    return parse(ledger.read_text(encoding="utf-8"), source=str(ledger))
+
+
+def parse(text: str, *, source: str) -> list[Removal]:
+    """Return the removals of ledger text, such as the output of ``rclone cat``.
+
+    Args:
+        text: The ledger lines.
+        source: The ledger path, for the error message.
+
+    Raises:
+        ValueError: A line is not a removal record, so no guard can trust the ledger.
+    """
+
     removals = []
-    for number, line in enumerate(ledger.read_text(encoding="utf-8").splitlines(), 1):
+    for number, line in enumerate(text.splitlines(), 1):
         if not line.strip():
             continue
         try:
             removals.append(Removal(**json.loads(line)))
         except (TypeError, ValueError) as exc:
-            raise ValueError(f"{ledger}:{number} is not a removal record: {exc}") from exc
+            raise ValueError(f"{source}:{number} is not a removal record: {exc}") from exc
     return removals
 
 
@@ -86,4 +100,4 @@ def removed_paths(removals: Iterable[Removal]) -> frozenset[str]:
     return frozenset(removal.path for removal in removals)
 
 
-__all__ = ["DEFAULT_LEDGER", "Removal", "append", "read", "removed_paths"]
+__all__ = ["DEFAULT_LEDGER", "Removal", "append", "parse", "read", "removed_paths"]

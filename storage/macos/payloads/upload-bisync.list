@@ -3,3 +3,5 @@ common/s3/__init__.py
 common/values/time_helpers.py
 storage/scripts/__init__.py
 storage/scripts/locks/local_operation_lock.py
+storage/scripts/removals/bisync_hold_guard.py
+storage/scripts/removals/removal_ledger.py

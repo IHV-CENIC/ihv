@@ -157,9 +157,10 @@ drives. A duplicate is a copy that is neither the archive copy nor the NVMe mirr
    `/Volumes/ihv-studio-ext/.ihv-removal-ledger/removals.jsonl`, and writes it to disk. At the
    end it copies the ledger to `IHV/BACKUPS/mac-removal-ledger/removals.jsonl` in S3.
 
-The automations that act on a file that is missing on the Mac will read the ledger, so that a
-removed duplicate causes no hold and no delete. `--mirror` allows a duplicate inside the
-mirror. Use it only after the bisync guard reads the ledger.
+The bisync hold guard reads the ledger, and the other automations that act on a file that is
+missing on the Mac will read it too. `--mirror` allows a duplicate inside the mirror. The next
+bisync run then holds the copy on the other drive, and the guard keeps it held because the
+ledger names the path.
 
 [GIT.md](../GIT.md#remove-a-worktree-or-a-clone) gives the checks before we delete a worktree
 or a clone. [Cleanup](../dev/TEMPORARY_FILES.md#cleanup) gives the rules for `tmp/`.
@@ -1000,6 +1001,19 @@ the other volume into a hold on that volume. The holds are
 time of the run. Each held file keeps its path relative to `IHV-UPLOAD`. The holds sit beside
 `IHV-UPLOAD`, outside both synced trees, so bisync never lists them. The wrapper uses rclone
 `--backup-dir1` and `--backup-dir2`. rclone makes a dated folder only when a run holds a file.
+
+A file that is missing on one volume is not by itself a reason to hide the other copy. After
+each normal run, `storage.scripts.removals.bisync_hold_guard` reads the two holds of the run.
+It keeps a held file in three cases. The tree of its volume still has the path, so the file was
+replaced. The removal ledger names the path. Or a pre-upload reconcile report of the last three
+days moved the archive copy, and its destination has a file of the same size. The guard moves
+each other held file back to its path in the tree, and the next run copies it to the other
+volume again. It never writes over a file, and it decides every held file before it moves one.
+It reads and moves through rclone, because launchd gives the removable-volume grant to rclone
+only. It writes `~/Library/Application Support/IHV/upload-bisync-state.json`. The watchdog
+check `upload-bisync` reads that file. It fails after a failed bisync run, such as a stop at
+the delete limit, and when the guard could not finish. It also fails when no run finished for a
+day, and for six hours after the guard puts a file back.
 
 The bisync wrapper preserves symbolic links on both local volumes with rclone `--links`. This
 includes app-bundle links, directory links, and links with missing targets. Conflict scans and
