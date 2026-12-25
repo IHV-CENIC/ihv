@@ -103,15 +103,15 @@ done.
       videos. That is 507 files (45.3 GiB). The copy replaced no file, and each file has the S3
       size. [Record](tmp/tasks/storage/ext-archive-parity-1224/README.md)
 
-- [WAIT] Deploy the fix of the media-sidecar check to the Mac Studio. Since the restore of
-  December 25 the critical watchdog alert of `media-sidecars` is on. Two June 9 Insta360
-  previews in `IHV-UPLOAD/_unsorted/NO_GPS/2026-06-09/i360/` count as `missing`, but their
-  videos sit beside them on both drives. The videos have a part suffix, as in
-  `VID_20260609_125239_00_033-004.insv`, and the check did not accept it. The sorter does. The
-  fix accepts the suffix, and a test covers it. After the deploy the alert clears at the next
-  tree audit, within 6 hours.
-  [Record](tmp/tasks/storage/media-sidecar-part-suffix-1225/README.md) Wait: our approval to
-  run `storage/macos/deploy_mac_watchdog.sh` on the Mac Studio.
+- [x] Deploy the fix of the media-sidecar check to the Mac Studio. After the restore of
+      December 25 the critical watchdog alert of `media-sidecars` was on. Two June 9 Insta360
+      previews in `IHV-UPLOAD/_unsorted/NO_GPS/2026-06-09/i360/` counted as `missing`, but
+      their videos sit beside them on both drives. The videos have a part suffix, as in
+      `VID_20260609_125239_00_033-004.insv`, and the check did not accept it. The sorter does.
+      The fix accepts the suffix, and a test covers it. It is in `main` as `56ba86177`, and the
+      session that cleans up `tmp/` deployed it with its archive-parity change. The tree audit
+      of 12:11 UTC found only the 11 known findings, and the check passes.
+      [Record](tmp/tasks/storage/media-sidecar-part-suffix-1225/README.md)
 
 - [x] Deploy the fix of the Nextcloud push of listed files to the Mac Studio. From 01:08 UTC on
       December 25 each run failed with `--files-from-raw overrides all other filters`, so the
