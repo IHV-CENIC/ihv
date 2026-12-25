@@ -60,8 +60,8 @@ done.
 - [WAIT] Remove duplicate copies from the Mac Studio drives. Set 1 holds 1,550 GiB of extra
   copies on the NVMe and the internal drive, most of it the NVMe `IHV/SORTED` from before
   September 21. Set 2 holds 137 GiB of twins inside the archive drive. Each delete needs the
-  same SHA-256 as the archive copy and an S3 copy. Set 3, the 1.75 TiB NVMe `IHV-UPLOAD`
-  mirror, first needs a one-way NVMe to archive flow.
+  same SHA-256 as the archive copy and an S3 copy. The two `IHV-UPLOAD` folders stay a two-way
+  mirror by design, so they are not a candidate.
   [Candidates](tmp/tasks/storage/mac-disk-dedup-1225/README.md) Wait: our approval of each set.
 
 - [x] Copy the captures that only S3 holds onto the Mac archive drive. The spinning drive
