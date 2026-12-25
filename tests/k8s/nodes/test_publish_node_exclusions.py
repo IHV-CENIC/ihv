@@ -4,20 +4,16 @@ from __future__ import annotations
 
 import gzip
 import json
-import os
 from collections.abc import Callable
 from pathlib import Path
 import subprocess
+import sys
 
 import pytest
 
 from k8s.nodes.cluster_node_exclusions import MANIFEST, REGISTRY, ROOT, load_manifest
-from k8s.nodes.live_drift import consumer_index
+from k8s.nodes.live_drift import consumer_index, published_paths
 from tests.support.git_repository_support import isolated_git_repository
-from tests.support.shell_script_test_support import (
-    recorded_kubectl_calls,
-    write_recording_kubectl,
-)
 
 SCRIPT = "k8s/nodes/publish_node_exclusions.sh"
 TOOLS = ["k8s/nodes/cluster_node_exclusions.py", "k8s/nodes/live_drift.py"]
@@ -61,12 +57,10 @@ def test_the_publish_reads_head_and_warns_about_working_edits(
     identity = ["-c", "user.name=Test", "-c", "user.email=test@example.invalid"]
     subprocess.run(["git", "-C", str(root), *identity, "commit", "-q", "-m", "m"], check=True)
     edit(root, targets)
-    record = tmp_path / "kubectl"
-    commands = write_recording_kubectl(record)
+    record = tmp_path / "published"
 
     result = subprocess.run(
-        ["bash", str(root / SCRIPT)],
-        env={**os.environ, "PATH": f"{commands}:{os.environ['PATH']}"},
+        ["bash", str(root / SCRIPT), "--export", str(record)],
         capture_output=True,
         text=True,
         check=False,
@@ -78,6 +72,109 @@ def test_the_publish_reads_head_and_warns_about_working_edits(
     assert published.decode() == MANIFEST.read_text()
     consumers = gzip.decompress((record / "cluster-node-consumers.json.gz").read_bytes())
     assert json.loads(consumers) == consumer_index(load_manifest(MANIFEST), ROOT)
-    calls = [call["args"][:2] for call in recorded_kubectl_calls(record)]
-    create = [["-n", "ihv-cenic"], ["apply", "-f"], ["-n", "nrp-thingsboard"], ["apply", "-f"]]
-    assert calls == create
+
+    assert "configmap" not in (root / SCRIPT).read_text().lower()
+
+
+def test_running_reader_sees_a_new_pair_without_a_restart(tmp_path):
+    """Opening the original paths again sees both new files. Staging never changes them."""
+
+    from k8s.nodes.registry_files import activate, stage
+
+    files = {
+        "cluster-node-exclusions.json.gz": b"first",
+        "cluster-node-consumers.json.gz": b"one",
+    }
+    initial = stage(tmp_path, files)
+    activate(tmp_path, initial, None)
+    paths = [tmp_path / name for name in files]
+    assert [p.read_bytes() for p in paths] == list(files.values())
+    changed = dict(zip(files, [b"second", b"two"], strict=True))
+    newer = stage(tmp_path, changed)
+    assert [p.read_bytes() for p in paths] == list(files.values())
+    pinned = published_paths(paths[0], paths[1])
+    activate(tmp_path, newer, initial)
+    assert [p.read_bytes() for p in pinned] == list(files.values())
+    assert [p.read_bytes() for p in paths] == list(changed.values())
+    with pytest.raises(ValueError, match="changed"):
+        activate(tmp_path, initial, initial)
+    assert stage(tmp_path, changed) == newer
+    activate(tmp_path, initial, newer)
+    assert [p.read_bytes() for p in paths] == list(files.values())
+
+
+def test_existing_unmanaged_file_cannot_be_replaced(tmp_path):
+    """The writer refuses unexpected data even at a known path."""
+
+    from k8s.nodes.registry_files import stage
+
+    existing = tmp_path / "cluster-node-consumers.json.gz"
+    existing.write_text("unrelated")
+    with pytest.raises(ValueError):
+        stage(tmp_path, {existing.name: b"replacement"})
+    assert existing.read_text() == "unrelated"
+
+
+@pytest.mark.parametrize("fail_stage", [False, True])
+def test_both_claims_stage_before_either_pointer_moves(tmp_path, monkeypatch, fail_stage):
+    """Run the actual streamed code locally. A failed stage leaves no active partial pair."""
+
+    from k8s.nodes import publish_registry as publisher, registry_files
+    from common.io import kubectl
+
+    monkeypatch.setattr(kubectl, "enable_access", lambda: None)
+    monkeypatch.chdir(ROOT)
+    monkeypatch.setattr(publisher, "check_target", lambda request: None)
+    namespaces = ["first", "second"]
+    stopped = []
+    volumes = {ns: tmp_path / f"claim-{ns}" for ns in namespaces}
+    for path in volumes.values():
+        path.mkdir()
+    for name in registry_files.FILES:
+        (tmp_path / name).write_bytes(gzip.compress(name.encode()))
+
+    def start(request, out, **kwargs):
+        assert request.claim == publisher.CLAIM and request.writable and not request.s3
+        assert "@sha256:" in request.image
+        out.mkdir()
+        (out / "created.json").write_text("{}")
+        return 0
+
+    def stop(ns, name, out):
+        stopped.append(ns)
+        return 0
+
+    def stream(ns, name, code, args, **kwargs):
+        assert kwargs["interpreter"] == "python3"
+        if ns == "second" and fail_stage:
+            return 1
+        if "print(stage(root," in code:
+            assert all(registry_files.current(path) is None for path in volumes.values())
+        proc = subprocess.run(
+            [sys.executable, "-I", "-S", "-"],
+            input=code.replace("'/workspace'", repr(str(volumes[ns]))),
+            text=True,
+            capture_output=True,
+            timeout=15,
+            check=True,
+        )
+        print(proc.stdout, end="")
+        return proc.returncode
+
+    monkeypatch.setattr(publisher.reader_pod, "start", start)
+    monkeypatch.setattr(publisher.reader_pod, "stop", stop)
+    monkeypatch.setattr(publisher.reader_pod, "run_script", stream)
+    if fail_stage:
+        with pytest.raises(RuntimeError, match="writer failed"):
+            publisher.publish(tmp_path, namespaces)
+        assert all(registry_files.current(path) is None for path in volumes.values())
+    else:
+        publisher.publish(tmp_path, namespaces)
+        for ns, path in volumes.items():
+            assert (
+                registry_files.current(path)
+                == (tmp_path / ns / "published").read_text().strip()
+            )
+            for file in registry_files.FILES:
+                assert (path / file).read_bytes() == (tmp_path / file).read_bytes()
+    assert stopped == ["second", "first"]

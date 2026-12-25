@@ -23,6 +23,10 @@ Set `NRP_CONTEXT` to the approved context. Use the tenant account and the namesp
 reader. Check Cluster access in `k8s/README.md`. Stop on a denial. Keep the start receipts
 `context.json` and `created.json` in the original reader folder.
 
+Review the exact reader Pod, pinned image, resources, deadline and read-only Secret references.
+The reader checks the manifest locally and runs a server dry run before creation. Resolve
+blockers and server warnings before proceeding. An approved read gives no write access.
+
 ## Steps
 
 1. **Start.** Run

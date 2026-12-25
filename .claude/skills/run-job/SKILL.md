@@ -31,6 +31,24 @@ Set `NRP_CONTEXT` to the approved context. Read Cluster access in `k8s/README.md
 tenant account. A permission check never grants task approval. Stop on a denial. Do not retry
 through a different account or workload.
 
+## Check a submission
+
+Apply the same technical checks to routine and newly approved runs. Check the exact context,
+namespace, commands, mounts, credentials and resource requests of each container. Include init
+containers. Review reserved capacity, placement and deadlines. Match the effects to our
+approval. Reassess any change outside its scope. For a saved render, run
+`python3 -m common.io.nrp_preflight < job.json`. Resolve blockers and review advisories. The
+follower, derived Job and reader run a server dry run before creation. A warning or failure
+stops creation. Correct the cause and repeat validation on the corrected object. Following an
+existing Job needs no create.
+
+For `--from-cronjob`, render the Job with
+`kubectl --context "$NRP_CONTEXT" -n "$NS" create job "$JOB" --from="cronjob/$SOURCE" --dry-run=client -o json`.
+Keep the render private. Review it and run `python3 -m common.io.nrp_preflight` with the
+reviewed JSON on stdin. Set `NRP_REVIEWED_JOB_SHA256` to the printed digest for that launch.
+The follower stops if the live template produces a different Job. Review the new render before
+trying again. A digest confirms the reviewed content and grants no permissions.
+
 ## Steps
 
 1. **Approval.** Name what the run reads and writes. A copy that only reads, or a quiet probe
@@ -59,6 +77,24 @@ through a different account or workload.
    `--out FOLDER`. Keep `context.json` and `created.json`. Stop only the accepted Pod,
    including after an interruption. Report any unconfirmed cleanup.
 6. **Report.** Give the result to us in Pacific time, and update the TODO item.
+
+## Follow intervals
+
+Give `follow_job`, `derived_job run` or `watch_first_runs` an estimate with
+`--expected-duration SECONDS` when available. Otherwise the follower uses the median of 5 to 20
+comparable successes observed in 30 days. Check `duration_source` and
+`expected_duration_seconds` in the Job summary. The local history matches the context, verified
+caller, namespace, owner UID or Job name, manual run flag and Job specification. It stores only
+hashes, times and durations in `~/.cache/nrp-access/durations.sqlite3` or the directory in
+`NRP_ACCESS_CACHE`.
+
+The initial intervals are two minutes for unknown runtimes or runs under ten minutes, three
+minutes for runs under one hour and five minutes for longer runs. An idle read increases the
+interval by one step. Progress restores the initial interval. A permitted watch on the named
+object can wake a fresh UID check sooner. The follower polls if a watch fails or permission is
+uncertain. Use `--no-watch` for adaptive polling alone. Use `--poll SECONDS` for a fixed
+interval without watches. Log and event deadlines still apply. The default capture interval is
+300 seconds.
 
 ## Approvals
 

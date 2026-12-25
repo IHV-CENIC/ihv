@@ -9,7 +9,8 @@ Run it after ``python3 -m dev.tools.image_pins update`` is committed. The comman
 manifest from the commit with ``git show``, never from the working tree. Without paths, it
 reads each YAML file of the commit that names ``NEW_REFERENCE``.
 
-Each CronJob or Deployment document that names the new reference gets one ``kubectl diff``.
+Before diff and again before apply, each rolling object must pass local NRP checks and
+a server dry-run of the same body. A server warning holds the object for review.
 The object is ready when each changed line is an image line of the same repository, the
 ``generation`` counter, the ``nrp.ai/username`` last-writer annotation, or a line that matches
 an ``--allow`` pattern. Any other changed line holds the object for review. Without
@@ -47,6 +48,7 @@ import yaml
 
 from common.io import kubectl
 from common.io.cluster_access import AccessRequest, operator_access
+from common.io.nrp_preflight import manifest_report, preview_failed
 from k8s.dev.apply_committed import NotCommitted, Runner, run_command, show
 from k8s.jobs.job_evidence import object_option
 
@@ -257,6 +259,13 @@ def run_pinned(args: Sequence[str], body: str | None) -> subprocess.CompletedPro
     if args[0] != "kubectl":
         return run_command(args, body)
     doc = yaml.safe_load(body or "")
+    report = manifest_report(doc)
+    if report.blocks:
+        return subprocess.CompletedProcess(
+            args, 2, "", "NRP preflight failed. " + ". ".join(report.blocks)
+        )
+    for warning in report.warnings:
+        print(f"NRP review required for {warning}", file=sys.stderr)
     kind = doc["kind"]
     group = "apps" if kind == "Deployment" else "batch"
     meta = doc["metadata"]
@@ -275,9 +284,23 @@ def run_pinned(args: Sequence[str], body: str | None) -> subprocess.CompletedPro
                 "",
                 f"Access denied for {request.verb} {kind}. Recheck with --refresh.",
             )
-    result = run_command(["kubectl", *client.prefix, *args[1:]], body)
+    prefix = ["kubectl", *client.prefix]
+    preview = run_command(
+        [*prefix, "apply", "--dry-run=server", "--warnings-as-errors", "-f", "-"], body
+    )
+    if preview_failed(preview.returncode, preview.stderr):
+        client.learn(requests, preview.stderr)
+        # Admission errors may quote the entire submitted object.
+        return subprocess.CompletedProcess(
+            args,
+            2,
+            "",
+            f"Server dry-run failed for {kind}. Check access, admission and warnings.",
+        )
+    result = run_command([*prefix, *args[1:]], body)
     if result.returncode and not (args[1] == "diff" and result.returncode == 1):
         client.learn(requests, result.stderr)
+        result.returncode = 2
     return result
 
 

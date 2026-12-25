@@ -8,6 +8,10 @@ done.
 
 ### Urgent
 
+- [x] Update the node registry and NRP job checks. Preserve live exclusion updates, report
+      policy RSS separately, adapt watches to the caller and the Job, and validate approved
+      submissions. [Checks and rollout](tmp/tasks/dev/tenant-rollout/README.md)
+
 <!-- working-on: Update the dependencies with known advisories in our images -->
 
 - [WAIT] Update the dependencies with known advisories in our images, and rebuild and roll out

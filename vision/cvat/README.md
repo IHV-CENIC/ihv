@@ -387,8 +387,10 @@ segments in each of two streams has two shards. A limit of eight still uses at m
 The launcher saves this setting with the run. Completed Jobs release their GPUs automatically.
 Each GPU Job avoids the hosts of the `sam3-gpu` profile in
 [the node exclusion registry](../../k8s/config/cluster-node-exclusions.json). The launcher
-reads the published copy from ConfigMap `ihv-node-exclusions` for each Job, so a profile change
-needs `make cluster-nodes-deploy` and no launcher build.
+reads the [published copy](../../k8s/config/README.md#published-registry) from the read-only
+`ihv-node-exclusions` claim at `/etc/ihv/node-exclusions` for each Job. After the initial
+volume switch, a profile update needs only a verified publish. The launcher keeps running on
+its current image. If placement fails, check the registry mount and shared storage.
 
 Select **Pause GPU** to stop scheduling and end active shard Pods. Completed class/segment
 masks remain in S3. Select **Resume GPU** to continue. The worker reuses completed markers and

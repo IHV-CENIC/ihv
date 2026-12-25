@@ -2258,8 +2258,10 @@ The build script performs these steps:
    module that the list leaves out. To add a module from `common/`, `k8s/`, `sensors/`, or
    `storage/` to the image, add its path to that list. A file from another folder also needs
    its own `COPY` line in `Dockerfile.dagster`. `dagster-sources.list` leaves out
-   `k8s/config/cluster-node-exclusions.json`. Dagster Pods read that registry from a ConfigMap,
-   as the [published registry](../k8s/config/README.md#published-registry) describes.
+   `k8s/config/cluster-node-exclusions.json`. Dagster reads the
+   [published registry](../k8s/config/README.md#published-registry) from the read-only
+   `ihv-node-exclusions` claim. After the initial volume switch, the next Job placement uses a
+   published change without a new image or service restart.
 2. Uploads it to `s3://ihv-cenic/buildctx/ihv-map-dagster-<tag>.tgz`.
 3. Renders
    [../splat/k8s/jobs/build-train-image.job.yaml](../splat/k8s/jobs/build-train-image.job.yaml)
@@ -2500,11 +2502,13 @@ The Dagster pods also mount the minimal `scripts` package because the ingestion 
 The webserver, daemon, and run pods store Dagster run/event/schedule metadata in `map-postgis`
 through `dagster-postgres`. Runtime dependencies come from the packaged image and its
 `/opt/map-dagster-venv` virtual environment. The webserver and daemon use disposable local
-scratch storage. Run workers and WebDAV use the `map-dagster-data-west-v1` ReadWriteMany
-`rook-cephfs` PVC and its restored `map-ingestion-west` directory. Central v6 is available as a
-verified S3 archive for [later reconciliation](TODO.md). The direct-ODM approval was recovered
-from Pacific storage, and its live catalog was intact. A normal batch run succeeded on West
-with all candidate records unchanged. Its schedule is running again. See the
+scratch storage. Both services and the run launcher require the separate registry claim at
+`/etc/ihv/node-exclusions`. Check that claim and shared storage if the mount blocks startup.
+Run workers and WebDAV use the `map-dagster-data-west-v1` ReadWriteMany `rook-cephfs` PVC and
+its restored `map-ingestion-west` directory. Central v6 is available as a verified S3 archive
+for [later reconciliation](TODO.md). The direct-ODM approval was recovered from Pacific
+storage, and its live catalog was intact. A normal batch run succeeded on West with all
+candidate records unchanged. Its schedule is running again. See the
 [West recovery record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/storage/dagster-startup-isolation.md#west-worker-recovery-during-central-maintenance).
 
 The [restart CronJob](../ingestion/deploy/dagster/k8s/dagster-restart.yaml) validates the

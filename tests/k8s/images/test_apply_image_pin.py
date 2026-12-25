@@ -35,8 +35,16 @@ def _workload(name: str, kind: str = "CronJob", namespace: str | None = "ihv-cen
     metadata: dict[str, str] = {"name": name}
     if namespace is not None:
         metadata["namespace"] = namespace
-    container = {"name": "install-runtime-scripts", "image": NEW}
-    return {"kind": kind, "metadata": metadata, "spec": {"initContainers": [container]}}
+    quantities = {"cpu": "500m", "memory": "200Mi"}
+    container = {
+        "name": "install-runtime-scripts",
+        "image": NEW,
+        "resources": {"requests": quantities.copy(), "limits": quantities},
+    }
+    spec: dict = {"template": {"spec": {"containers": [container]}}}
+    if kind == "CronJob":
+        spec = {"schedule": "0 * * * *", "jobTemplate": {"spec": spec}}
+    return {"kind": kind, "metadata": metadata, "spec": spec}
 
 
 def _diff(*extra: str) -> str:
@@ -80,6 +88,8 @@ class Runner:
             path = args[-1].split(":", 1)[1]
             return _done(args, 0, self.files[path])
         name = yaml.safe_load(stdin or "")["metadata"]["name"]
+        if "--dry-run=server" in args:
+            return _done(args, 0, "preview")
         if args[1] == "diff":
             code, text = self.diffs.get(name, (1, _diff()))
             return _done(
@@ -354,6 +364,13 @@ def test_applied_lists_each_applied_object_with_the_time_before_its_apply(
         cluster_access.operator_access.cache_clear()
 
     after = datetime.now(UTC)
+    assert runner.applied == ["one", "web"]
+    commands = [
+        "preview" if "--dry-run=server" in args else args[1]
+        for args in runner.calls
+        if args[0] == "kubectl"
+    ]
+    assert commands == ["preview", "diff", "preview", "apply"] * 2 + ["preview", "diff"]
     rows = json.loads(applied.read_text())
     assert [(r["kind"], r["namespace"], r["name"], r["path"]) for r in rows] == [
         ("CronJob", "ihv-cenic", "one", "a.yaml"),
@@ -467,8 +484,9 @@ def test_applied_needs_an_existing_folder(tmp_path: Path) -> None:
     assert runner.applied == []
 
 
+@pytest.mark.parametrize("verb", ["apply", "diff"])
 @pytest.mark.parametrize("decision", ["allowed", "denied"])
-def test_rollout_checks_the_exact_object_before_kubectl(decision, monkeypatch):
+def test_rollout_checks_the_exact_object_before_kubectl(verb, decision, monkeypatch):
     """Check reads and patches on the named object before a rollout diff."""
 
     calls = []
@@ -482,13 +500,13 @@ def test_rollout_checks_the_exact_object_before_kubectl(decision, monkeypatch):
             return "allowed" if req.verb == "get" else decision
 
     def capture(args, body):
-        calls.append(args)
+        calls.append((args, body))
         return subprocess.CompletedProcess(args, 0, "", "")
 
     monkeypatch.setattr(apply_image_pin, "operator_access", Client)
     monkeypatch.setattr(apply_image_pin, "run_command", capture)
-    doc = "kind: Deployment\nmetadata: {namespace: ns, name: demo}"
-    arg = ["kubectl", "diff", "-f", "-"]
+    doc = yaml.safe_dump(_workload("demo", "Deployment", "ns"))
+    arg = ["kubectl", verb, "-f", "-"]
     result = apply_image_pin.run_pinned(arg, doc)
     assert checks == [
         apply_image_pin.AccessRequest(verb, "deployments", "ns", "apps", "demo")
@@ -498,7 +516,11 @@ def test_rollout_checks_the_exact_object_before_kubectl(decision, monkeypatch):
         assert result.returncode == 2 and not calls
     else:
         assert result.returncode == 0
-        assert calls == [["kubectl", "--context", "initial", *arg[1:]]]
+        prefix = ["kubectl", "--context", "initial"]
+        assert calls == [
+            ([*prefix, "apply", "--dry-run=server", "--warnings-as-errors", "-f", "-"], doc),
+            ([*prefix, *arg[1:]], doc),
+        ]
 
 
 @pytest.mark.parametrize(
@@ -520,13 +542,71 @@ def test_rollout_learns_only_from_failed_commands(verb, code, failure, monkeypat
 
     monkeypatch.setattr(apply_image_pin, "operator_access", Client)
     monkeypatch.setattr(
-        apply_image_pin, "run_command", lambda args, body: _done(args, code, "", "denial")
+        apply_image_pin,
+        "run_command",
+        lambda args, body: _done(
+            args, 0 if "--dry-run=server" in args else code, "", "denial"
+        ),
     )
-    doc = "kind: CronJob\nmetadata: {namespace: ns, name: alpha}"
+    doc = yaml.safe_dump(_workload("alpha", "CronJob", "ns"))
     result = apply_image_pin.run_pinned(["kubectl", verb, "-f", "-"], doc)
-    assert result.returncode == code
+    assert result.returncode == (2 if failure else code)
     expected = [
         apply_image_pin.AccessRequest(action, "cronjobs", "ns", "batch", "alpha")
         for action in ("get", "patch")
     ]
     assert learned == ([(expected, "denial")] if failure else [])
+
+
+def test_preflight_precedes_access_and_cannot_be_bypassed(monkeypatch):
+    """Hold invalid payloads without touching the cluster or printing input values."""
+
+    def unexpected():
+        pytest.fail("access checked before policy")
+
+    monkeypatch.setattr(apply_image_pin, "operator_access", unexpected)
+    doc = yaml.safe_dump(_workload("alpha", "Deployment", "ns")).replace("500m", "private")
+    result = apply_image_pin.run_pinned(["kubectl", "apply", "-f", "-"], doc)
+    assert result.returncode == 2 and "requests.cpu" in result.stderr
+    assert "private" not in result.stderr
+
+
+@pytest.mark.parametrize("verb", ["diff", "apply"])
+def test_server_dry_run_failure_holds_the_rollout(monkeypatch, capsys, verb):
+    """A denied preview must never become a diff with changes or reach apply."""
+
+    learned = []
+    calls = []
+
+    class Client:
+        prefix = ["--context", "initial"]
+
+        def check(self, req):
+            return "allowed"
+
+        def learn(self, requests, stderr):
+            learned.append((list(requests), stderr))
+
+    def reject(args, body):
+        calls.append((args, body))
+        return _done(args, 1, "private", "Error from server (Forbidden): private")
+
+    monkeypatch.setattr(apply_image_pin, "operator_access", Client)
+    monkeypatch.setattr(apply_image_pin, "run_command", reject)
+    doc = _workload("alpha", "Deployment", "ns")
+    doc["spec"]["template"]["spec"]["tolerations"] = [{"key": "nautilus.io/reservation"}]
+    body = yaml.safe_dump(doc)
+    result = apply_image_pin.run_pinned(["kubectl", verb, "-f", "-"], body)
+    assert result.returncode == 2 and "dry-run" in result.stderr
+    assert "private" not in result.stdout + result.stderr
+    assert len(calls) == 1 and "--dry-run=server" in calls[0][0] and calls[0][1] == body
+    assert "reservation" in capsys.readouterr().err
+    assert learned == [
+        (
+            [
+                apply_image_pin.AccessRequest(action, "deployments", "ns", "apps", "alpha")
+                for action in ("get", "patch")
+            ],
+            "Error from server (Forbidden): private",
+        )
+    ]

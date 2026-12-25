@@ -8,6 +8,7 @@ common/io/cluster_access.py
 common/io/file_hashes.py
 common/io/json_helpers.py
 common/io/kubectl.py
+common/io/nrp_preflight.py
 common/io/subprocess_helpers.py
 common/postgres/json_adapter.py
 common/s3/__init__.py

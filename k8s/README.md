@@ -43,6 +43,29 @@ verified identity, decisions stay in the process. Unknown results stay local for
 Use `--refresh` after a role change. Distinguish an access denial from a webhook refusal, quota
 limit or timeout.
 
+## Validate a submission
+
+Before creating a Job or reader Pod, check the target, effective identity, work, mounts,
+resource requests and approval. The
+[NRP rules](https://nrp.ai/documentation/userdocs/start/policies/) apply to routine work too.
+Use `python3 -m common.io.nrp_preflight < rendered.json` for a local check of a complete object
+or a Kubernetes List. Resolve blockers and review advisories. Keep code in images or Git and
+files on storage. Use
+[RSS for policy checks](diagnostics/README.md#check-memory-use-against-nrp-policy).
+
+The manual follower renders its CronJob once. The follower, derived Jobs, image checks and
+reader Pods send the same JSON to a server dry run and the create. A warning, timeout or
+refusal of the dry run stops submission. Only the live create response proves ownership. A new
+target, credential or side effect outside the approved scope needs approval. A permission
+denial suppresses that operation. An admission refusal cannot teach a role.
+
+For `--from-cronjob`, render the Job with
+`kubectl --context "$NRP_CONTEXT" -n "$NS" create job "$JOB" --from="cronjob/$SOURCE" --dry-run=client -o json`.
+Keep the render private. Review it and run `python3 -m common.io.nrp_preflight` with the
+reviewed JSON on stdin. Set `NRP_REVIEWED_JOB_SHA256` to the printed digest for that launch.
+The follower stops if the live template produces a different Job. Review the new render before
+trying again. A digest confirms the reviewed content and grants no permissions.
+
 ## Main Entry Points
 
 - `k8s_runtime_images.sh`: owns shared defaults for third-party images reused by short-lived
@@ -206,6 +229,23 @@ limit or timeout.
   uncertain or the Job is unreadable. A Job found after a create timeout can belong to a peer.
   Its observed UID does not prove ownership.
 
+  `follow_job`, `derived_job run` and `watch_first_runs` accept `--expected-duration SECONDS`.
+  The initial intervals are two minutes below ten minutes of runtime, three minutes below one
+  hour and five minutes otherwise. An unknown runtime starts at two minutes. Unchanged state
+  moves the interval up one step. Progress resets it. A small random offset spreads reads. A
+  permitted watch on the named Job or CronJob can wake a fresh UID check sooner. If the watch
+  fails or permission is uncertain, the follower polls. Use `--no-watch` for adaptive polling
+  alone or `--poll SECONDS` for a fixed interval without watches. Log and event reads remain
+  due every 300 seconds by default. The timeout still applies.
+
+  An explicit estimate overrides the median of 5 to 20 comparable successful runs observed in
+  the last 30 days. The comparison uses the pinned context, verified caller, namespace, owner
+  UID or Job name, manual run flag and Job specification. It excludes labels and selectors that
+  Kubernetes generates per run. The local `durations.sqlite3` file in `NRP_ACCESS_CACHE`
+  (default `~/.cache/nrp-access`) holds only hashes, times and durations. Without a verified
+  caller or usable history, the estimate stays unknown. Check `duration_source` and
+  `expected_duration_seconds` in the Job summary.
+
   Use `--investigation-open` to retain the Job for diagnosis. Request approved cleanup with
   `--delete-on-success`. For an existing or scheduled Job, add `--cleanup-uid UID` from the
   approved run. A manual create uses the UID in the API response. Cleanup requires a saved
@@ -239,12 +279,13 @@ limit or timeout.
   before that time and its Pod template names the image. Each run gets the evidence of
   `follow_job.py` in `FOLDER/<namespace>/<cronjob>/`, and `FOLDER/summary.json` gives each
   outcome. A suspended CronJob without a run since the apply ends as `suspended`. A CronJob
-  whose job template names the image in no container ends as `unpinned` at its first read.
-  `--timeout` (default: 48 hours) ends each open watch as `running`. The exit status is 0 only
-  when a run succeeded and none failed. A staged rollout has three steps. Apply the first stage
-  with `apply_image_pin --only NAMESPACE/NAME`. Watch it. Apply the rest only when the watch
-  exits 0. Pick a first stage that runs within `--timeout`.
-  `--cronjob NAMESPACE/NAME --since TIME [--image REF]` watches without a FILE.
+  whose job template names the image in no container ends as `unpinned` at its first read. Each
+  target has a separate deadline for its next read. Only the target due first can open a watch,
+  and the wait ends by that deadline. `--timeout` (default: 48 hours) ends each open watch as
+  `running`. The exit status is 0 only when a run succeeded and none failed. A staged rollout
+  has three steps. Apply the first stage with `apply_image_pin --only NAMESPACE/NAME`. Watch
+  it. Apply the rest only when the watch exits 0. Pick a first stage that runs within
+  `--timeout`. `--cronjob NAMESPACE/NAME --since TIME [--image REF]` watches without a FILE.
 
 - `derived_job.py`: makes a one-off Job from a committed `CronJob`, `Job`, or `Deployment`, for
   a drill or a health probe. Run

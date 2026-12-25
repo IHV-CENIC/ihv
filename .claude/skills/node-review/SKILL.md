@@ -12,8 +12,8 @@ description:
 `k8s/config/cluster-node-exclusions.json` keeps our workloads off nodes that failed them. Each
 record names its holds, the profiles that exclude the node, and a `review_due` date. A review
 decides each due record from evidence. Then the decision goes to the manifests, to the
-published ConfigMap `ihv-node-exclusions`, and to the live objects. The section Weekly review
-of `k8s/config/README.md` gives the rules of evidence and each tool. Read it before step 1.
+`ihv-node-exclusions` claims, and to the live objects. The section Weekly review of
+`k8s/config/README.md` gives the rules of evidence and each tool. Read it before step 1.
 
 The registry lives in the IHV checkout, and `mcp` sits beside it as `../mcp`. The script
 `../mcp/scripts/check_node_policy.py` renders the lists of the `mcp` manifests from the
@@ -24,9 +24,10 @@ nothing under `tmp/`.
 
 Use the tenant account. Check Cluster access in `k8s/README.md`. Set `NRP_CONTEXT` and verify
 that the current kubectl context matches it before each live step. Check permissions for each
-target first. For example, use
-`python3 -m common.io.cluster_access patch configmaps -n NS --name ihv-node-exclusions` before
-a patch. Keep the hold if a required check fails. A denial does not establish node failure or
+target first. For each namespace, use
+`python3 -m common.io.cluster_access get persistentvolumeclaims -n NS --name ihv-node-exclusions`.
+The publisher also checks access to create, get, exec into and delete each temporary writer
+Pod. Keep the hold if a required check fails. A denial does not establish node failure or
 authorize a change to cluster policy.
 
 ## Steps
@@ -59,13 +60,18 @@ authorize a change to cluster policy.
    upstream branches. Use a clean detached worktree at the checked IHV SHA for publish and
    sync.
 6. **Publish.** Confirm that `git diff HEAD -- k8s/config/cluster-node-exclusions.json` is
-   empty, then run `k8s/nodes/publish_node_exclusions.sh`. It writes the ConfigMap in
-   `ihv-cenic` and `nrp-thingsboard`. Done when it exits 0 and the record keeps its output.
-7. **Sync.** Run
-   `python -m k8s.nodes.sync_live_lists --out tmp/tasks/dev/node-review-MMDD/sync-dry --all`.
-   Read each line, then run it with `--apply` and a new `--out`. Done when each object is
-   `current`, `ready`, `patched`, `absent`, `held`, or `manual`, and the record names each
-   `held` and `manual` object with its next step.
+   empty. Run `k8s/nodes/publish_node_exclusions.sh`. Verify exit 0, matching `published`
+   receipts in the `ihv-cenic` and `nrp-thingsboard` folders and writer cleanup. Record the
+   revision and evidence directory. Each namespace switches both archives atomically. After a
+   partial publish, stop before sync. Check both claims and receipts for concurrent changes.
+   Resolve any conflict. Republish the same checked revision to finish and verify both copies.
+7. **Sync.** Replace `DIR` with the verified evidence directory and run
+   `python -m k8s.nodes.sync_live_lists --published DIR --out tmp/tasks/dev/node-review-MMDD/sync-dry --all`.
+   Without `--published` the tool needs an authorized exec through
+   `deployment/map-dagster-daemon` in `ihv-cenic`. Read each line, then run it with `--apply`
+   and a new `--out` for approved targets. Done when each object is `current`, `ready`,
+   `patched`, `absent`, `held`, or `manual`, and the record names each `held` and `manual`
+   object with its next step.
 8. **Report.** Give the decisions, the probe results, and the sync results to us in Pacific
    time, and update the TODO item.
 
@@ -76,6 +82,9 @@ authorize a change to cluster policy.
   publication and live sync are in scope first.
 - A patch of a StatefulSet or a database cluster restarts a database. Ask us before a run with
   `--allow-stateful`. Without it, the object takes the lists at its next coordinated restart.
+- Provisioning the dedicated claims and switching readers once require approval. Follow
+  Published registry in `k8s/config/README.md`. Check storage and mount availability. Routine
+  updates write only to the dedicated claims and need no image build or service restart.
 - Publish with `k8s/nodes/publish_node_exclusions.sh`. `make cluster-nodes-deploy` also applies
   the review CronJob, and we run it ourselves.
 

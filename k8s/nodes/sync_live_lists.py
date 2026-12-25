@@ -44,12 +44,13 @@ from common.io import kubectl as kubectl_cli
 from k8s.nodes.cluster_node_exclusions import load_manifest, read_json
 from k8s.nodes.current_exclusions import current_list_ops
 from k8s.nodes.live_drift import hostname_lists, live_drift
+from k8s.nodes.registry_files import FILES, generation
 
 # Runs kubectl with these arguments and returns its output. It raises KubectlError.
 Kubectl = Callable[..., str]
 
 PUBLISHED_NAMESPACE = "ihv-cenic"
-PUBLISHED_CONFIGMAP = "ihv-node-exclusions"
+PUBLISHED_READER = "deployment/map-dagster-daemon"
 REGISTRY_FILE = "cluster-node-exclusions.json.gz"
 CONSUMERS_FILE = "cluster-node-consumers.json.gz"
 # Kinds whose short name kubectl could read as a resource of another API group.
@@ -118,27 +119,37 @@ def drift_targets(report: dict[str, Any]) -> list[Target]:
 def read_published(
     kubectl: Kubectl, out: Path, published: Path | None
 ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
-    """Return the published registry and consumers, from a folder or from the ConfigMap.
+    """Read one generation from the running daemon or an explicit evidence folder."""
 
-    Without a folder, the two archives of ConfigMap ``ihv-node-exclusions`` go to
-    ``OUT/published``, so the evidence names the registry that the command used.
-    """
     if published is None:
         published = out / "published"
         published.mkdir(parents=True, exist_ok=True)
-        configmap = json.loads(
+        # Resolve once. A publication between the two reads cannot mix generations.
+        script = (
+            "from pathlib import Path; import json,base64,sys; "
+            "root=Path('/etc/ihv/node-exclusions/current').resolve(strict=True); "
+            "print(json.dumps({f:base64.b64encode((root/f).read_bytes()).decode() "
+            "for f in sys.argv[1:]}))"
+        )
+        files = json.loads(
             kubectl(
-                "-n",
-                PUBLISHED_NAMESPACE,
-                "get",
-                "configmap",
-                PUBLISHED_CONFIGMAP,
-                "-o",
-                "json",
+                "exec",
+                PUBLISHED_READER,
+                "-c",
+                "daemon",
+                "--",
+                "python3",
+                "-c",
+                script,
+                REGISTRY_FILE,
+                CONSUMERS_FILE,
+                namespace=PUBLISHED_NAMESPACE,
+                request_timeout=30,
+                timeout=45,
             )
         )
         for name in (REGISTRY_FILE, CONSUMERS_FILE):
-            (published / name).write_bytes(base64.b64decode(configmap["binaryData"][name]))
+            (published / name).write_bytes(base64.b64decode(files[name], validate=True))
     data = load_manifest(published / REGISTRY_FILE)
     return data, read_json(published / CONSUMERS_FILE)["consumers"]
 
@@ -271,7 +282,7 @@ def sync_object(
     _write(patch_file, patch)
     command = ["-n", target.namespace, "patch", resource, target.name, "--type=json"]
     command += ["--patch-file", str(patch_file), "-o", "json"]
-    dry = json.loads(kubectl(*command, "--dry-run=server"))
+    dry = json.loads(kubectl(*command, "--dry-run=server", "--warnings-as-errors"))
     count = len(ops) // 2
     if current_list_ops(dry, data, consumers):
         return Result("failed", "the server dry run left a list that differs", count)
@@ -346,7 +357,15 @@ def main(argv: Sequence[str] | None = None, *, kubectl: Kubectl = kubectl_cli.ru
         help="Stop before the next object when it exists. Default OUT/STOP",
     )
     args = parser.parse_args(argv)
+    if kubectl is kubectl_cli.run:
+        kubectl_cli.enable_access()
     args.out.mkdir(parents=True, exist_ok=True)
+    if args.apply and args.published:
+        digest = generation({name: (args.published / name).read_bytes() for name in FILES})
+        for namespace in ("ihv-cenic", "nrp-thingsboard"):
+            receipt = args.published / namespace / "published"
+            if not receipt.is_file() or receipt.read_text().strip() != digest:
+                parser.error(f"Missing or different publication receipt for {namespace}")
     data, consumers = read_published(kubectl, args.out, args.published)
     if args.all:
         targets = [Target(e["namespace"], e["kind"], e["name"]) for e in consumers]

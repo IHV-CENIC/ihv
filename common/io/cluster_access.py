@@ -19,8 +19,11 @@ from pathlib import Path
 import re
 import sqlite3
 import subprocess
+import sys
 import time
 from typing import Any
+
+from common.io.nrp_preflight import job_fingerprint, manifest_report, preview_failed
 
 # Access checks
 
@@ -167,7 +170,7 @@ def access_request(
                 kind = json.loads(body)["kind"]
             except (KeyError, TypeError, ValueError):
                 return []
-            if kind in ("Job", "Pod"):
+            if kind in ("Job", "Pod", "PersistentVolumeClaim"):
                 return [
                     AccessRequest(
                         "create",
@@ -300,7 +303,8 @@ class ClusterAccess:
             command.append(f"--request-timeout={request_timeout}s")
         if namespace:
             command += ["-n", namespace]
-        command += args
+        prefix = command
+        command = [*prefix, *args]
         requests = access_request(args, namespace or self.namespace, body)
         for request in requests:
             if self.check(request) == "denied":
@@ -311,16 +315,94 @@ class ClusterAccess:
                     f"(Forbidden) Self review denied {request.verb} {request.resource}"
                     f" {request.subresource}. No operation sent. Recheck with --refresh.",
                 )
-        result = subprocess.run(
-            command,
-            input=body,
-            timeout=timeout,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            check=False,
-        )
+
+        def send(cmd: list[str], data: str | None) -> subprocess.CompletedProcess[str]:
+            return subprocess.run(
+                cmd,
+                input=data,
+                timeout=timeout,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                check=False,
+            )
+
+        def rejected(reason: str) -> subprocess.CompletedProcess[str]:
+            return subprocess.CompletedProcess(
+                command, 1, "", f"(Invalid) {reason}. No create sent."
+            )
+
+        if args[0] == "create":
+            # Accept only the exact forms emitted by our operator tools.
+            manual = (
+                len(args) == 6
+                and args[1] == "job"
+                and re.fullmatch(r"[a-z0-9][a-z0-9.-]*", args[2])
+                and re.fullmatch(r"--from=cronjob/[a-z0-9][a-z0-9.-]*", args[3])
+                and list(args[4:]) == ["-o", "json"]
+            )
+            dry_only = "--dry-run=server" in args
+            expected = [
+                "create",
+                *(["--dry-run=server"] if dry_only else []),
+                "-f",
+                "-",
+                "-o",
+                "json",
+            ]
+            if not manual and list(args) != expected:
+                return rejected("Unsupported create arguments")
+            # Freeze the server template before validation. Never re-read it for submission.
+            try:
+                if manual:
+                    render = send([*command, "--dry-run=client", "--warnings-as-errors"], None)
+                    if preview_failed(render.returncode, render.stderr):
+                        self.learn(requests, render.stderr)
+                        return rejected("CronJob rendering failed")
+                    body = render.stdout
+                    command = [*prefix, "create", "-f", "-", "-o", "json"]
+                doc = json.loads(body or "")
+                report = manifest_report(doc)
+                if report.blocks:
+                    return rejected(". ".join(report.blocks))
+                versions = {"Pod": "v1", "Job": "batch/v1", "PersistentVolumeClaim": "v1"}
+                if (
+                    doc.get("kind") not in versions
+                    or doc.get("apiVersion") != versions[doc["kind"]]
+                ):
+                    return rejected("Unexpected create kind or API group")
+                meta = doc.get("metadata") or {}
+                if manual and (doc["kind"] != "Job" or meta.get("name") != args[2]):
+                    return rejected("Rendered Job differs from the approved target")
+                if meta.get("namespace") not in (
+                    None,
+                    namespace or self.namespace,
+                ):
+                    return rejected("Manifest namespace differs from the reviewed namespace")
+                if manual and job_fingerprint(doc) != os.environ.get(
+                    "NRP_REVIEWED_JOB_SHA256"
+                ):
+                    return rejected(
+                        "Set NRP_REVIEWED_JOB_SHA256 to the reviewed preflight digest"
+                    )
+                for warning in report.warnings:
+                    print(f"NRP advisory: {warning}", file=sys.stderr)
+                dry_command = [*command, "--warnings-as-errors"]
+                dry_only = "--dry-run=server" in command
+                if not dry_only:
+                    dry_command.append("--dry-run=server")
+                dry = send(dry_command, body)
+                if preview_failed(dry.returncode, dry.stderr):
+                    self.learn(requests, dry.stderr)
+                    return rejected(
+                        "Server dry run failed or warned. Review admission before retrying"
+                    )
+                if dry_only:
+                    return dry
+            except (ValueError, AttributeError, OSError, subprocess.TimeoutExpired):
+                return rejected("Could not validate the rendered manifest")
+        result = send(command, body)
         if result.returncode and args[0] != "exec":
             self.learn(requests, result.stderr)
         return result

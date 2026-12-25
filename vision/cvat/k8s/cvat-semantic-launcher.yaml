@@ -92,7 +92,7 @@ spec:
                 name: s3-credentials
           volumeMounts:
             - { name: profile, mountPath: /profile, readOnly: true }
-            # No subPath, so kubelet replaces the file after each publish of the list.
+            # Mount the directory so the next Job reads the latest published file.
             - { name: node-exclusions, mountPath: /etc/ihv/node-exclusions, readOnly: true }
           resources:
             requests: { cpu: 250m, memory: 512Mi }
@@ -111,8 +111,9 @@ spec:
           configMap:
             name: semantic-launcher-data
         - name: node-exclusions
-          configMap:
-            name: ihv-node-exclusions
+          persistentVolumeClaim:
+            claimName: ihv-node-exclusions
+            readOnly: true
 ---
 apiVersion: v1
 kind: Service

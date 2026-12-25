@@ -20,9 +20,8 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[2]
 REGISTRY = Path("k8s/config/cluster-node-exclusions.json")
 MANIFEST = ROOT / REGISTRY
-# A deployed Pod reads the list from the file that this variable names: the gzip archive in
-# ConfigMap ihv-node-exclusions, which k8s/nodes/publish_node_exclusions.sh writes. A checkout
-# reads MANIFEST.
+# A deployed Pod reads the gzip file on the read-only ihv-node-exclusions claim at each
+# placement. A checkout without this variable reads MANIFEST.
 REGISTRY_PATH_ENV = "IHV_NODE_EXCLUSIONS_PATH"
 VALUES = re.compile(
     r"(?m)^(?P<indent> *)values:(?: \[\])? *# node-exclusions: "
@@ -327,8 +326,8 @@ def load_manifest(path: Path | None = None) -> dict[str, Any]:
         The validated registry.
 
     Raises:
-        FileNotFoundError: If the file is missing, for example a Pod without the ConfigMap
-            mount. Placement then stops, so that no Job starts without its exclusions.
+        FileNotFoundError: If the file or the registry claim mount is missing. Placement
+            stops so that no Job starts without its exclusions.
         ValueError: If an entry is unsafe or incomplete.
     """
     if path is None:

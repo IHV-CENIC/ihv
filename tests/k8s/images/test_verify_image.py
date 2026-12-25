@@ -444,9 +444,11 @@ def test_run_creates_and_follows_the_rendered_job(
     def fake_run(text: str, out: Path, *, dry_run: bool, timeout: float) -> int:
         """Record the call, and give the status of a failed Job."""
 
+        assert verify_image.kubectl._pinned
         calls.append((text, out, dry_run, timeout))
         return 2
 
+    monkeypatch.setattr(verify_image.kubectl, "_pinned", False)
     monkeypatch.setattr(derived_job, "run", fake_run)
     out = tmp_path / "out"
     argv = [

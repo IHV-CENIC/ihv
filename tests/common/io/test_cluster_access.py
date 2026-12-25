@@ -269,3 +269,123 @@ def test_error_for_another_object_cannot_erase_a_grant(cluster):
         'User "tenant" cannot get resource "pods" in API group "" in the namespace "ns"',
     )
     assert client.check(request) == "allowed"
+
+
+def test_submit_only_the_exact_server_checked_render(cluster, monkeypatch):
+    """Freeze a CronJob once and keep dry-run receipts out of the real launch."""
+
+    cluster.answer = {"allowed": True}
+    client = access.ClusterAccess()
+    calls = []
+    manifest = json.dumps(
+        {
+            "kind": "Job",
+            "apiVersion": "batch/v1",
+            "metadata": {"name": "manual", "namespace": "ns"},
+            "spec": {
+                "template": {
+                    "spec": {
+                        "containers": [
+                            {
+                                "resources": {
+                                    key: {"cpu": "1", "memory": "1Gi"}
+                                    for key in ("requests", "limits")
+                                }
+                            }
+                        ]
+                    }
+                }
+            },
+        }
+    )
+
+    def run(command, **kwargs):
+        if access.REVIEW_URL in command:
+            return cluster(command, **kwargs)
+        calls.append((command, kwargs["input"]))
+        return subprocess.CompletedProcess(
+            command, 0, manifest if "--dry-run=client" in command else "reply", ""
+        )
+
+    monkeypatch.setattr(access.subprocess, "run", run)
+    monkeypatch.setenv("NRP_REVIEWED_JOB_SHA256", access.access_digest({"spec": "older"}))
+    stale = client.run(
+        ["create", "job", "manual", "--from=cronjob/source", "-o", "json"], "ns", None, 20, 30
+    )
+    assert stale.returncode and "NRP_REVIEWED_JOB_SHA256" in stale.stderr
+    assert len(calls) == 1 and "--dry-run=client" in calls[0][0]
+    calls.clear()
+    monkeypatch.setenv("NRP_REVIEWED_JOB_SHA256", access.access_digest(json.loads(manifest)))
+    reply = client.run(
+        ["create", "job", "manual", "--from=cronjob/source", "-o", "json"], "ns", None, 20, 30
+    )
+    assert reply.stdout == "reply"
+    assert len(calls) == 3
+    assert "--dry-run=client" in calls[0][0]
+    assert "--dry-run=server" in calls[1][0] and "--warnings-as-errors" in calls[1][0]
+    assert calls[1][1] == calls[2][1] == manifest
+    assert calls[2][0][-5:] == ["create", "-f", "-", "-o", "json"]
+
+
+@pytest.mark.parametrize("mode", ["invalid", "warning", "refusal", "namespace", "timeout"])
+def test_no_create_after_failed_preflight(cluster, monkeypatch, mode):
+    """Failure before submission cannot leave a Job or poison the authorization cache."""
+
+    cluster.answer = {"allowed": True}
+    client = access.ClusterAccess()
+    obj = {
+        "kind": "Pod",
+        "apiVersion": "v1",
+        "metadata": {"namespace": "other" if mode == "namespace" else "ns"},
+        "spec": {
+            "containers": [
+                {
+                    "resources": {
+                        key: {"cpu": "1", "memory": "1Gi"} for key in ("requests", "limits")
+                    }
+                }
+            ]
+        },
+    }
+    if mode == "invalid":
+        obj["spec"] = {}
+    calls = []
+
+    def run(command, **kwargs):
+        if access.REVIEW_URL in command:
+            return cluster(command, **kwargs)
+        calls.append(command)
+        if mode == "timeout":
+            raise subprocess.TimeoutExpired(command, 5)
+        return subprocess.CompletedProcess(
+            command, int(mode == "refusal"), "", "Warning: do not leak private_value"
+        )
+
+    monkeypatch.setattr(access.subprocess, "run", run)
+    reply = client.run(["create", "-f", "-", "-o", "json"], "ns", json.dumps(obj), 20, 30)
+    assert reply.returncode and "(Invalid)" in reply.stderr
+    assert "private_value" not in reply.stderr
+    assert len(calls) == (0 if mode in ("invalid", "namespace") else 1)
+    assert all("--dry-run=server" in cmd for cmd in calls)
+    assert client.check(access.AccessRequest("create", "pods", "ns")) == "allowed"
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        ("job", "x", "--from=cronjob/y", "-o", "json", "--dry-run=server"),
+        ("job", "x", "--from=cronjob/y", "--dry-run=client", "-o", "json"),
+        ("--dry-run=client", "-f", "-", "-o", "json"),
+        ("-f", "other", "-o", "json"),
+        ("-f", "-", "-f", "other", "-o", "json"),
+        ("job", "-n", "--from=cronjob/y", "-o", "json"),
+    ],
+)
+def test_unsupported_create_forms_cannot_escape_the_checked_body(cluster, options):
+    """Dry runs and file arguments outside the tool contract never become a live create."""
+
+    cluster.answer = {"allowed": True}
+    client = access.ClusterAccess()
+    reply = client.run(["create", *options], "ns", None, 20, 30)
+    assert reply.returncode
+    assert all("create" not in call or access.REVIEW_URL in call for call in cluster.calls)

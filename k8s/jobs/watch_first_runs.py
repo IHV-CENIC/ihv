@@ -18,7 +18,10 @@ template does not name the image. With an image, the watch starts ``SKEW_SECONDS
 the apply time, so a small clock skew cannot hide a run. A manual run does not count. The
 watch then follows the run to its end, as ``follow_job --cronjob`` does.
 
-One loop reads each CronJob in turn, so one process watches all of them. A suspended CronJob
+One loop keeps a separate deadline for each target. Only the next due target opens a
+bounded watch, so a quiet target cannot block other reads. Use the timing controls of
+``follow_job`` to supply an expected Job duration, poll at a fixed interval or disable
+watches. A suspended CronJob
 starts no run, so without a run since the apply its watch ends as ``suspended``. A
 Deployment or a StatefulSet in FILE is not watched: check it with ``kubectl rollout status``.
 The clock of the watch stops while a Mac sleeps, so run the watch under ``caffeinate -i``
@@ -71,10 +74,13 @@ from k8s.jobs.follow_job import (
     EXIT_STATUS,
     SKEW_SECONDS,
     Follower,
+    FollowTiming,
     Outcome,
     RunWatch,
     since_option,
+    timing_options,
     uid_of,
+    wait_for_change,
 )
 from k8s.jobs.job_evidence import Evidence, dns_label, new_folder, object_option
 
@@ -104,6 +110,7 @@ class CronJobWatch:
         image: Image reference that the run must name, else ``None``.
         follower: Follow of the run, after it starts.
         outcome: Outcome of the watch, after it ends.
+        next_at: Monotonic time when this target needs another read.
     """
 
     run_watch: RunWatch
@@ -111,8 +118,16 @@ class CronJobWatch:
     image: str | None = None
     follower: Follower | None = None
     outcome: WatchOutcome | None = None
+    next_at: float = 0
 
-    def step(self, *, log_every: float, clock: Callable[[], float]) -> None:
+    def step(
+        self,
+        *,
+        log_every: float,
+        clock: Callable[[], float],
+        expected_duration: float | None = None,
+        watch: bool = True,
+    ) -> None:
         """Read the CronJob until its run starts, and then poll the run once."""
 
         if self.follower is None:
@@ -140,6 +155,7 @@ class CronJobWatch:
                 log_every=log_every,
                 clock=clock,
                 uid=uid_of(found),
+                timing=FollowTiming(expected_duration, watch=watch),
             )
         outcome = self.follower.poll()
         if outcome != "running":
@@ -205,25 +221,47 @@ def watch_all(
     watches: Sequence[CronJobWatch],
     *,
     timeout: float,
-    poll_seconds: float,
+    poll_seconds: float | None,
+    expected_duration: float | None = None,
+    use_watch: bool = True,
     log_every: float,
     clock: Callable[[], float],
     sleep: Callable[[float], None],
 ) -> list[dict[str, Any]]:
-    """Step each open watch on each poll until all end or ``timeout`` passes.
+    """Read each target on its own schedule, sharing a single bounded event stream.
 
     Returns:
         The summary row of each watch, in order.
     """
 
     deadline = clock() + timeout
+    for watch in watches:
+        watch.run_watch.timing.watch = use_watch
     while True:
         for watch in watches:
+            if watch.outcome is not None or clock() < watch.next_at:
+                continue
+            watch.step(
+                log_every=log_every,
+                clock=clock,
+                expected_duration=expected_duration,
+                watch=use_watch,
+            )
             if watch.outcome is None:
-                watch.step(log_every=log_every, clock=clock)
-        if all(watch.outcome is not None for watch in watches) or clock() >= deadline:
+                target = watch.follower or watch.run_watch
+                watch.next_at = min(deadline, target.next_read(clock(), poll_seconds))
+        pending = [watch for watch in watches if watch.outcome is None]
+        if not pending or clock() >= deadline:
             break
-        sleep(poll_seconds)
+        next_watch = min(pending, key=lambda item: item.next_at)
+        wait_for_change(
+            next_watch.follower or next_watch.run_watch,
+            until=next_watch.next_at,
+            poll_seconds=poll_seconds,
+            clock=clock,
+            sleep=sleep,
+        )
+        next_watch.next_at = clock()
     return [watch.end() for watch in watches]
 
 
@@ -285,7 +323,7 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
     parser.add_argument(
         "--timeout", type=float, default=172800, help="seconds to watch (default 48 h)"
     )
-    parser.add_argument("--poll", type=float, default=60, help="seconds between two rounds")
+    timing_options(parser)
     parser.add_argument(
         "--log-every",
         type=float,
@@ -330,6 +368,8 @@ def main(
         watches,
         timeout=args.timeout,
         poll_seconds=args.poll,
+        expected_duration=args.expected_duration,
+        use_watch=not args.no_watch,
         log_every=args.log_every,
         clock=clock,
         sleep=sleep,

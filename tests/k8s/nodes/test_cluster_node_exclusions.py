@@ -676,32 +676,64 @@ def test_only_the_drift_container_reads_the_cluster_and_only_what_the_index_name
         ]
 
 
-def test_we_publish_the_list_to_each_namespace_whose_pods_mount_it():
-    """Publish to each namespace whose Pods mount the list, and keep the archive mountable.
-
-    Pods read the list from ConfigMap ihv-node-exclusions, so that a list change needs one
-    publish and no image build. Our ConfigMap file mounts stay under 16 KiB, so the publisher
-    ships the list gzipped. The same names reach the publisher and every mount.
-    """
-    script = (ROOT / "k8s/nodes/publish_node_exclusions.sh").read_text()
-    published = set(re.search(r"(?m)^namespaces=\(([^)]*)\)$", script)[1].split())
+def _registry_pods():
+    """Find Pod templates that reference either the registry claim or the placement path."""
     files = subprocess.check_output(
         ["git", "ls-files", "*.yaml", "*.yml", ":!tmp/**"], cwd=ROOT, text=True
     ).splitlines()
-    consumers = {
-        document["metadata"]["namespace"]
-        for name in files
-        if "ihv-node-exclusions" in (ROOT / name).read_text()
-        for document in manifest_documents(ROOT / name)
-        if "ihv-node-exclusions" in json.dumps(document)
+    for name in files:
+        text = (ROOT / name).read_text()
+        if REGISTRY_PATH_ENV not in text and "ihv-node-exclusions" not in text:
+            continue
+        for document in manifest_documents(ROOT / name):
+            try:
+                pod = pod_spec_of(document)
+            except (KeyError, TypeError):
+                continue
+            yield document, pod
+
+
+def _registry_mounts(pod):
+    """Find readers of the whole registry directory and check both read-only flags."""
+    sources = {volume["name"]: volume for volume in pod.get("volumes", [])}
+    for container in [*pod.get("initContainers", []), *pod["containers"]]:
+        for mount in container.get("volumeMounts", []):
+            source = sources[mount["name"]]
+            assert source.get("configMap", {}).get("name") != "ihv-node-exclusions"
+            claim = source.get("persistentVolumeClaim", {})
+            if claim.get("claimName") != "ihv-node-exclusions":
+                continue
+            assert claim["readOnly"] is True
+            assert mount["readOnly"] is True
+            assert "subPath" not in mount and "subPathExpr" not in mount
+            yield container["name"], mount["mountPath"]
+
+
+def test_we_publish_the_list_to_each_namespace_whose_pods_mount_it():
+    """Publish both archives to each namespace and mount the whole directory read-only."""
+    script = (ROOT / "k8s/nodes/publish_node_exclusions.sh").read_text()
+    published = set(re.search(r"(?m)^namespaces=\(([^)]*)\)$", script)[1].split())
+    consumers = set()
+    registry_readers = set()
+    for document, pod in _registry_pods():
+        for container, path in _registry_mounts(pod):
+            consumers.add(document["metadata"]["namespace"])
+            if path == "/registry":
+                registry_readers.add((document["metadata"]["name"], container))
+    assert registry_readers == {
+        ("ihv-cluster-node-review", "review"),
+        ("ihv-cluster-node-review", "drift"),
+        ("map-dagster-restart", "safe-restart"),
+        ("jhub-hub-restart", "safe-restart"),
+        ("jhub-proxy-restart", "rollout-restart"),
+        ("ihv-purpleair-sync-restart", "rollout-restart"),
     }
     assert consumers == published == {"ihv-cenic", "nrp-thingsboard"}
     assert "cluster-node-exclusions.json.gz" in script
     assert "cluster-node-consumers.json.gz" in script
-    assert len(gzip.compress(MANIFEST.read_bytes(), compresslevel=6, mtime=0)) < 16 * 1024
 
 
-def test_each_pod_that_places_jobs_reads_the_published_list_from_its_configmap():
+def test_each_pod_that_places_jobs_reads_the_published_list_from_its_claim():
     """Each container that names the published list mounts it, and no image carries a copy.
 
     The Dagster webserver and daemon and the semantic launcher place Jobs at run time. Their
@@ -711,25 +743,17 @@ def test_each_pod_that_places_jobs_reads_the_published_list_from_its_configmap()
     copy. The Dagster run Pods get the same mount from the Dagster run launcher settings,
     which tests/ingestion/dagster checks.
     """
-    files = subprocess.check_output(
-        ["git", "ls-files", "*.yaml", "*.yml", ":!tmp/**"], cwd=ROOT, text=True
-    ).splitlines()
     readers = set()
-    for name in files:
-        if REGISTRY_PATH_ENV not in (ROOT / name).read_text():
-            continue
-        for document in manifest_documents(ROOT / name):
-            try:
-                pod = pod_spec_of(document)
-            except (KeyError, TypeError):
-                continue
-            configmaps = {volume["name"]: volume.get("configMap") for volume in pod["volumes"]}
-            for container in [*pod.get("initContainers", []), *pod["containers"]]:
-                env = {item["name"]: item.get("value") for item in container.get("env", [])}
-                if REGISTRY_PATH_ENV in env:
-                    mounts = container["volumeMounts"]
-                    assert_mounts_published_node_list(env, mounts, configmaps)
-                    readers.add((document["kind"], document["metadata"]["name"]))
+    for document, pod in _registry_pods():
+        claims = {
+            volume["name"]: volume.get("persistentVolumeClaim")
+            for volume in pod.get("volumes", [])
+        }
+        for container in [*pod.get("initContainers", []), *pod["containers"]]:
+            env = {item["name"]: item.get("value") for item in container.get("env", [])}
+            if REGISTRY_PATH_ENV in env:
+                assert_mounts_published_node_list(env, container["volumeMounts"], claims)
+                readers.add((document["kind"], document["metadata"]["name"]))
     assert readers == {
         ("Deployment", "cvat-semantic-launcher"),
         ("Deployment", "map-dagster-daemon"),

@@ -15,9 +15,10 @@ review is due on September 14, 2026. We own these records as the IHV cluster ope
 1. Edit the node record and its profile memberships in `cluster-node-exclusions.json`.
 2. Run `make cluster-nodes-sync`.
 3. Inspect the generated diff and run `make all`.
-4. Run `make cluster-nodes-deploy`. It publishes the registry to the Pods that read it at run
-   time, and it refreshes the weekly review.
-5. Apply the affected workloads with their existing deployment commands.
+4. Commit the checked changes. Follow [Published registry](#published-registry) to publish the
+   checked revision. Use `make cluster-nodes-deploy` only when the review and monitoring
+   deployment is also in scope.
+5. Apply the affected static lists with the approved deployment commands.
 
 When removing a profile's final node, remove its hostname expression and marker from each
 consumer. For an environment consumer, clear its value and remove the marker. Remove the empty
@@ -48,32 +49,63 @@ then to the marked manifests. Pods and tests that read the file read the written
 
 ## Published registry
 
-Dagster code places some Jobs at run time, such as the direct ODM stages and the COLMAP
-recovery. The semantic launcher places its SAM3 GPU Jobs with the `sam3-gpu` profile. These
-Pods read the registry from ConfigMap `ihv-node-exclusions`, not from their images.
-`k8s/nodes/publish_node_exclusions.sh` writes that ConfigMap in `ihv-cenic` and
-`nrp-thingsboard`. `make cluster-nodes-deploy` runs it. The script first runs `check` on the
-archive, so it stops when a manifest does not match the registry. The ConfigMap holds a gzip
-archive, because our ConfigMap file mounts stay below 16 KiB. It also holds
-`cluster-node-consumers.json.gz`, the index of live consumers for the weekly drift report.
+Dagster places Jobs for direct ODM and COLMAP recovery. The semantic launcher places SAM3 GPU
+Jobs. Each placement reads the current exclusion list from a read-only directory on the
+`ihv-node-exclusions` claim. A routine publish changes the next placement without an image
+build or service restart. A missing registry stops placement. A checkout without
+`IHV_NODE_EXCLUSIONS_PATH` reads `cluster-node-exclusions.json`.
 
-The Dagster daemon, webserver, and each run and step Pod, and the launcher Pod, mount the
-ConfigMap without `subPath`. The `IHV_NODE_EXCLUSIONS_PATH` variable names the mounted file.
-Kubelet replaces the file about a minute after a publish, and the next Job placement reads it.
-For those Jobs, a registry change needs no image build or restart. A test lists these readers
-and checks each mount. It also checks that no image source list stages the registry file. A Pod
-without the file stops the placement, so no Job starts without its exclusions. A checkout
-without the variable reads `cluster-node-exclusions.json`.
+### Prepare the claims and switch readers once
 
-The publish does not change the hostname lists in our manifests, such as the `dagster-runs`,
-`dagster-services`, and `dagster-steps` lists in the Dagster manifest. Those lists still need
-`sync`, an apply, and the restart that the apply causes.
+1. Confirm approval to provision storage and switch the workloads. Check the tenant identity,
+   both namespaces and [cluster access](../README.md#cluster-access). Set `NRP_CONTEXT` to the
+   reviewed current context. Check permission to create claims before provisioning.
+2. Provision [the dedicated claims](cluster-node-claims.yaml) once. Each namespace, `ihv-cenic`
+   and `nrp-thingsboard`, needs its own 1 GiB `ReadWriteMany` claim on `rook-cephfs`. Confirm
+   the name, owner label `app.kubernetes.io/managed-by=ihv-node-publisher` and `Bound` state.
+   Keep unrelated files and workloads off these claims.
+3. Publish and verify both copies before switching a reader. Apply the approved workload
+   manifests, including the Dagster launcher settings, then check readiness and mounted files.
+   Moving an existing Deployment to a different volume requires a rollout. Keep the previous
+   source available until its last reader has switched.
+4. Check storage availability when a Pod cannot start or read the list. Mount the directory
+   read-only at both the volume and container, without `subPath`. Job placement keeps
+   `IHV_NODE_EXCLUSIONS_PATH=/etc/ihv/node-exclusions/cluster-node-exclusions.json.gz`. Review
+   and restart Jobs use `/registry`.
+
+### Publish a checked update
+
+Run [the publisher](../nodes/publish_node_exclusions.sh) from a clean checkout of the checked
+commit. It takes the registry, targets and tools from one Git revision and checks the generated
+lists. To validate locally, run `k8s/nodes/publish_node_exclusions.sh --export NEW_FOLDER`.
+This writes two local archives and makes no cluster change.
+
+For an approved publish, run `k8s/nodes/publish_node_exclusions.sh` without arguments. Keep the
+printed revision and evidence directory under `tmp/tasks/dev/node-publish/`. In both namespaces
+[the publisher](../nodes/publish_registry.py) checks the dedicated claim and access to read it,
+create, get and delete its writer Pod, and use `pods/exec`. Resolve a refusal before retrying.
+
+Each temporary writer stages and verifies `cluster-node-exclusions.json.gz` and
+`cluster-node-consumers.json.gz` together. Only the publisher writes to the claims. Both copies
+must pass before the first switch. A single rename of
+[the current link](../nodes/registry_files.py) switches both paths atomically within one
+namespace. The previous generation stays on disk. Each writer checks the published bytes.
+Verify matching `published` receipts in the two namespace folders and successful writer
+cleanup.
+
+A failure can leave the namespaces on different generations. Stop before live sync. Inspect the
+`previous` and `published` receipts, check both claims and confirm writer cleanup. If a
+different publisher has advanced the registry, reconcile the revisions first. Otherwise
+republish the same checked commit after recovery. Verify both receipts and readbacks again.
+
+The host lists in manifests, including `dagster-runs`, `dagster-services` and `dagster-steps`,
+still require synchronization and an approved apply. A Pod template change can restart Pods.
 
 ## Weekly review
 
 `ihv-cluster-node-review` runs each Monday at 16:00 UTC in `nrp-thingsboard`. Deploy it with
 `make cluster-nodes-deploy`. Its two containers run from the pinned operations image, and each
-reads ConfigMap `ihv-node-exclusions`.
+reads the `ihv-node-exclusions` claim at `/registry`.
 
 - The `review` container checks the review deadlines. It has no Kubernetes API token.
 - The `drift` container compares each live consumer with the registry. It reads the consumer
@@ -112,12 +144,12 @@ ConfigMap as its owner. The rule header names these consumers.
 
 Our restart CronJobs of `proxy`, `hub`, `ihv-purpleair-sync`, `map-dagster-webserver`, and
 `map-dagster-daemon` also set each list of their workload to the published registry. They mount
-ConfigMap `ihv-node-exclusions`, and [`current_exclusions.py`](../nodes/current_exclusions.py)
-gives the JSON Patch operations for each list that differs. The operations go in the restart
-patch, or, for the Hub, in the patch that scales it back to one replica. So a registry change
-reaches these workloads at their next scheduled restart, at most two days later, without
-another rollout. Each replace follows a test of the old value, so the API server refuses the
-patch when the workload changed after the read.
+the `ihv-node-exclusions` claim at `/registry`.
+[`current_exclusions.py`](../nodes/current_exclusions.py) gives the JSON Patch operations for
+each list that differs. The operations go in the restart patch, or, for the Hub, in the patch
+that scales it back to one replica. So a registry change reaches these workloads at their next
+scheduled restart, at most two days later, without another rollout. Each replace follows a test
+of the old value, so the API server refuses the patch when the workload changed after the read.
 
 For a native diagnostic, copy the live job template's `spec` into a standalone Job. Give it a
 unique name in `nrp-thingsboard` and omit CronJob ownership and schedule annotations. This
@@ -211,19 +243,23 @@ python -m k8s.nodes.review_record --decisions tmp/tasks/dev/<task>/decisions.jso
 make cluster-nodes-sync
 ```
 
-After the publish, `python -m k8s.nodes.sync_live_lists` sets the lists of the live consumers
-to the published registry, one object at a time. It reads the two archives of ConfigMap
-`ihv-node-exclusions`, or of `--published DIR`. It takes each consumer of the published index
-with `--all`, the objects of a drift report with `--drift`, or each
-`--target NAMESPACE/KIND/NAME`. For each object it saves the live JSON and the patch below
-`--out`, and runs the patch as a server dry run. With `--apply` it sends the patch, and waits
-for the rollout, or for the Ready instance Pods of a database cluster, before the next object.
-A patch of a Pod template restarts its Pods, so StatefulSets and database clusters stay held
-without `--allow-stateful`, which needs our approval. A list in the text of a ConfigMap needs
-its manifest. With `--apply` the run stops at the first failure, and each run stops before the
-next object when `OUT/STOP` exists. The NRP admission webhooks refuse a Deployment or
-StatefulSet patch, also a dry run, while too many of our Pods use a small part of their memory
-request. Such a refusal fails the object.
+After both namespaces pass verification, `python -m k8s.nodes.sync_live_lists` sets the lists
+of live consumers one object at a time. By default it reads both archives through
+`kubectl exec` on `deployment/map-dagster-daemon` in `ihv-cenic`. Check access before the read.
+To use the verified publisher output instead, pass `--published DIR` with its evidence
+directory. For `--apply`, both publication receipts must match the archives. A local export
+alone supports a dry run.
+
+The command takes each consumer of the published index with `--all`, the objects of a drift
+report with `--drift`, or each `--target NAMESPACE/KIND/NAME`. For each object it saves the
+live JSON and the patch below `--out`, and runs the patch as a server dry run. With `--apply`
+it sends the patch, and waits for the rollout, or for the Ready instance Pods of a database
+cluster, before the next object. A patch of a Pod template restarts its Pods, so StatefulSets
+and database clusters stay held without `--allow-stateful`, which needs our approval. A list in
+the text of a ConfigMap needs its manifest. With `--apply` the run stops at the first failure,
+and each run stops before the next object when `OUT/STOP` exists. The NRP admission webhooks
+refuse a Deployment or StatefulSet patch, also a dry run, while too many of our Pods use a
+small part of their memory request. Such a refusal fails the object.
 
 ```sh
 python -m k8s.nodes.sync_live_lists --out tmp/tasks/dev/<task>/sync-dry --all
@@ -232,9 +268,9 @@ python -m k8s.nodes.sync_live_lists --out tmp/tasks/dev/<task>/sync --all --appl
 
 ## Review input and placement
 
-A publish changes the Dagster Job placement at the next submission. It does not deploy the
-placement of our other workloads. Each of them still needs its documented deployment and
-qualification. Preserve the maintained exclusions and review dates during synchronization.
+A publish changes Dagster and SAM3 placement at the next submission. Workloads with static
+hostname lists still need their documented deployment and qualification. Preserve the
+maintained exclusions and review dates during synchronization.
 
 The earlier October 10 input update copied all 52 maintained node records and five missing
 profiles. Mounted-file hashes and the exact deadline report passed. Its report found three
