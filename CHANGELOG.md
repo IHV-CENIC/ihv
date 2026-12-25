@@ -33,7 +33,8 @@
   [Parity](storage/README.md#copy-s3-captures-that-the-archive-drive-lacks)
 - The node publisher stages the same registry and index on two dedicated CephFS claims. Each
   mount reads the new pair after a publish, with no image or service change. The weekly review
-  and the restart tasks keep their paths and profiles.
+  and the restart tasks keep their paths and profiles. The publisher uses the checkout's Python
+  environment so it can read YAML even when the system Python lacks PyYAML.
 - Job followers use named watches and back off between checks. They learn durations from
   comparable successes. Submission checks include a local policy check and a server dry run.
   The policy report uses RSS separately from the working set.
