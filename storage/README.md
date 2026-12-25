@@ -853,9 +853,10 @@ The copy never replaces a file. `rclone copy --immutable` stages each missing ca
 `/Volumes/ihv-studio-ext/.ihv-archive-parity/`, outside the synced trees, and
 `rclone check --one-way` compares the staged files with S3. Then the job takes the media-tree
 lock, lists the archive again, and links each staged file that is still missing to its path. It
-stops before a copy when the drive is not mounted, when a run would copy more than 2,000 files
-or 500 GiB, or when the drive would keep less than 50 GiB free. A staged file that fails its
-check or finds a file at its path stays in the stage folder for us to read.
+stops before a copy when the drive is not mounted, when it cannot read a folder or a tree is
+absent, when a run would copy more than 2,000 files or 500 GiB, or when the drive would keep
+less than 50 GiB free. A staged file that fails its check or finds a file at its path stays in
+the stage folder for us to read.
 
 To see the result without a copy, we run
 `~/Library/Scripts/ihv/run-archive-parity.sh --dry-run` on the Mac Studio. The state file

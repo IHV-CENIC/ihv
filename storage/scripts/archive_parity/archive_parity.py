@@ -19,7 +19,8 @@ folder on the drive, outside every synced tree, and ``rclone check --one-way`` c
 staged files with S3. Then the job takes the media-tree lock, lists the drive again, and
 links each staged file that is still missing to its path. A link fails when a file is
 there, so the job never replaces a file. It stops before any copy when a run would copy more
-files or bytes than its limits, or when the drive lacks the space.
+files or bytes than its limits, when the drive lacks the space, and when it cannot read a
+folder or a tree is absent, because each file there would look missing.
 
 The state file tells the watchdog the counts, each copied path, and each error.
 
@@ -212,19 +213,37 @@ def list_s3(run: Runner, rclone: str, remote: str, prefix: str) -> dict[str, int
     return sizes
 
 
-def walk(root: Path) -> dict[str, int]:
-    """Return the size of each regular file below ``root``, by its path below ``root``."""
+def _unreadable(error: OSError) -> None:
+    message = f"cannot read {error.filename}: {error.strerror}; no copy ran"
+    raise ParityError(message) from error
+
+
+def walk(root: Path, *, required: bool = False) -> dict[str, int]:
+    """Return the size of each regular file below ``root``, by its path below ``root``.
+
+    Args:
+        root: The folder to list.
+        required: Stop when ``root`` is not a folder. A searched folder may be absent.
+
+    Raises:
+        ParityError: A folder or a file could not be read, or a required root is absent.
+            Each of its files would otherwise look missing.
+    """
 
     sizes: dict[str, int] = {}
     if not root.is_dir():
+        if required:
+            raise ParityError(f"{root} is not a folder; no copy ran")
         return sizes
-    for folder, _, files in os.walk(root):
+    for folder, _, files in os.walk(root, onerror=_unreadable):
         for name in files:
             path = Path(folder) / name
             try:
                 info = path.lstat()
-            except OSError:
+            except FileNotFoundError:
                 continue
+            except OSError as exc:
+                _unreadable(exc)
             if path.is_symlink() or not path.is_file():
                 continue
             sizes[_key(path.relative_to(root))] = info.st_size
@@ -277,7 +296,7 @@ def survey(
 ) -> tuple[dict[Pair, dict[str, int]], set[tuple[str, int]]]:
     """List the archive: each pair's tree, and the name and size of each searched file."""
 
-    trees = {pair: walk(pair.tree) for pair in pairs}
+    trees = {pair: walk(pair.tree, required=True) for pair in pairs}
     names: set[tuple[str, int]] = set()
     for root in elsewhere_roots:
         for path, size in walk(root).items():

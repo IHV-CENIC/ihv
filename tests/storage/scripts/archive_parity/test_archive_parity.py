@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 import json
 import os
 from pathlib import Path
@@ -40,6 +41,7 @@ def layout(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, Path]:
         "IHV/SORTED/x/differs.jpg": "S3 version",
     }.items():
         _write(bucket / key, text)
+    upload.mkdir(parents=True)
     _write(sorted_tree / "x/kept.jpg", "on both")
     _write(sorted_tree / "x/differs.jpg", "the archive version")
     _write(sorted_tree / "elsewhere/sorted-in-flight.mp4", "sorted in S3 first")
@@ -170,4 +172,39 @@ def test_an_unmounted_archive_stops_before_any_listing(layout: dict[str, Path]) 
     assert code == 2
     assert "is not a mounted volume" in str(state["error"])
     assert "s3_objects" not in state
+    assert not (layout["upload"] / "a/clip.mp4").exists()
+
+
+def test_an_unreadable_folder_stops_before_any_copy(
+    layout: dict[str, Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A folder that the job cannot read stops it, so its files never look missing."""
+
+    real_walk = os.walk
+
+    def walk_with_a_denied_folder(
+        top: str, **kwargs: object
+    ) -> Iterator[tuple[str, list[str], list[str]]]:
+        onerror = kwargs["onerror"]
+        assert callable(onerror)
+        onerror(PermissionError(13, "Operation not permitted", str(Path(top) / "denied")))
+        yield from real_walk(top)
+
+    monkeypatch.setattr(archive_parity.os, "walk", walk_with_a_denied_folder)
+    code, state = _main(layout)
+
+    assert code == 2
+    assert "cannot read" in str(state["error"]) and "denied" in str(state["error"])
+    assert "missing_captures" not in state
+    assert not (layout["upload"] / "a/clip.mp4").exists()
+
+
+def test_a_missing_tree_stops_before_any_copy(layout: dict[str, Path]) -> None:
+    """A pair tree that is not there stops the job, so its S3 objects never look missing."""
+
+    shutil.rmtree(layout["sorted"])
+    code, state = _main(layout)
+
+    assert code == 2
+    assert f"{layout['sorted']} is not a folder" in str(state["error"])
     assert not (layout["upload"] / "a/clip.mp4").exists()
