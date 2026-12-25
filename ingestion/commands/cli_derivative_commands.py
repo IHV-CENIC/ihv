@@ -74,7 +74,7 @@ def _add_i360_stitch_jobs_parser(subcommands: _Subcommands) -> None:
     parser.add_argument(
         "--scratch-claim",
         default=os.environ.get("MAP_I360_STITCH_SCRATCH_CLAIM", I360_STITCH_SCRATCH_CLAIM),
-        help="PVC shared by all three stages; defaults to map-direct-odm-scratch.",
+        help="PVC shared by all three stages. The default is the West direct-ODM scratch.",
     )
 
 

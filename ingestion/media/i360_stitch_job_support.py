@@ -8,10 +8,13 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from ingestion.kubernetes.kubernetes_job_identity import bounded_kubernetes_job_name
+from ingestion.odm.direct.batch_job_support import DIRECT_ODM_SCRATCH_CLAIM
 from common.values.text_values import identifier_slug as _identifier_slug
 
 I360_STITCH_JOB_NAMESPACE = "ihv-cenic"
-I360_STITCH_SCRATCH_CLAIM = "map-direct-odm-scratch"
+# The stages share the West scratch claim of the direct-ODM Jobs. The older
+# ``map-direct-odm-scratch`` claim is in the Pacific Ceph pool, outside West.
+I360_STITCH_SCRATCH_CLAIM = DIRECT_ODM_SCRATCH_CLAIM
 
 
 def validate_i360_stitch_entry(entry: Mapping[str, Any]) -> list[str]:

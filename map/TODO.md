@@ -1215,6 +1215,10 @@ done.
         of a `Depends` alternative, and give `_model_args` its Args, Returns, and Raises
         sections. Try the CUDA 11.7.1 `-base-` image after a GPU run shows which libraries the
         SDK loads at run time.
+  - [WAIT] Remove the download workspaces of the two replaced qualification batches from the
+    Pacific claim `map-direct-odm-scratch`: `i360-i360-20260609-095116-001-fb7f27e9` and
+    `i360-i360-20260609-095116-001-b606638a`, about 80 MB each. The source clip stays in S3.
+    [Record](../tmp/tasks/map/i360-mediasdk-320/README.md) Wait: our approval of each folder.
 
 - [SKIP] Complete CILogon sign-in for the field workspace. Blocker: the callback registration
   below.

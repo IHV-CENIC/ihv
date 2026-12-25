@@ -1519,13 +1519,17 @@ then fetches only those sources rather than every raw INSV below the prefix.
 
 When a CephFS mount issue is isolated to one worker, `--transfer-node <hostname>` pins only the
 source-download and publish Jobs to a known-good Linux node. It does not constrain GPU
-scheduling for the MediaSDK stage.
+scheduling for the MediaSDK stage. On the West claim, the pinned node must be in us-west.
 
-The three stages use `map-direct-odm-scratch` by default. For a bounded recovery proof, pass
-`--scratch-claim <existing-rwx-pvc>` (or set `MAP_I360_STITCH_SCRATCH_CLAIM`) to place every
-stage in one alternate batch-isolated workspace. The alternate claim must have enough free
-space for the raw source, stitched output, and validation sidecars. Do not mix claims between
-stages.
+The three stages use the West scratch claim of the direct-ODM Jobs,
+`map-direct-odm-scratch-west-v1`, by default. Each stage reads or writes that claim in bulk, so
+it must run in us-west. The stages also avoid the nodes of the `dagster-runs` exclusion
+profile. The older `map-direct-odm-scratch` claim is in the Pacific Ceph pool. For a bounded
+recovery proof, pass `--scratch-claim <existing-rwx-pvc>` (or set
+`MAP_I360_STITCH_SCRATCH_CLAIM`) to place every stage in one alternate batch-isolated
+workspace. On another claim, the stages prefer us-west. The alternate claim must have enough
+free space for the raw source, stitched output, and validation sidecars. Do not mix claims
+between stages.
 
 A `Bound` scratch claim is not proof that the next I360 Job can mount it. Before submitting a
 new batch, inspect fresh workload events. If `MountDevice` failures occur for more than one

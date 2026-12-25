@@ -15,6 +15,7 @@ from ingestion.media.i360_stitch_job_support import (
     validate_i360_stitch_entry,
 )
 from ingestion.media.i360_stitch_process_scripts import build_stitch_process_script
+from ingestion.odm.direct.batch_job_support import place_direct_odm_job
 from ingestion.kubernetes.kubernetes_job_identity import kubernetes_stage_labels
 from ingestion.kubernetes.kubernetes_job_manifest import (
     build_kubernetes_job_manifest,
@@ -91,7 +92,7 @@ def build_i360_stitch_process_job(
     cpu, memory = _stitch_reservation(entry)
     dataset_id = str(entry["set_id"])
     job_id = i360_workspace_id(dataset_id, batch_id)
-    return build_kubernetes_job_manifest(
+    job = build_kubernetes_job_manifest(
         name=i360_stitch_process_job_name(dataset_id, batch_id=batch_id),
         namespace=I360_STITCH_JOB_NAMESPACE,
         labels=kubernetes_stage_labels(
@@ -143,6 +144,7 @@ def build_i360_stitch_process_job(
             }
         ],
     )
+    return place_direct_odm_job(job)
 
 
 __all__ = [

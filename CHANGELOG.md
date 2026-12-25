@@ -2,6 +2,12 @@
 
 ## 2026-12-25
 
+- The I360 stitch stages use the West scratch claim `map-direct-odm-scratch-west-v1` in place
+  of `map-direct-odm-scratch`, which is in the Pacific Ceph pool. Each stage must run in
+  us-west and avoids the nodes of the `dagster-runs` exclusion profile, as the direct-ODM
+  stages do. A stage on another claim prefers us-west. The MediaSDK 3.2.0 qualification stitch,
+  which had no region rule, got a GPU node in Korea.
+  [Record](tmp/tasks/map/i360-mediasdk-320/README.md)
 - The I360 processor image builds from Linux MediaSDK 3.2.0 in place of 3.1.1. A builder stage
   unpacks the deb, installs its `Depends`, and compiles the sample stitcher with the vendor
   CMake file. The runtime stage uses the CUDA 11.7.1 runtime base of Ubuntu 22.04, which the

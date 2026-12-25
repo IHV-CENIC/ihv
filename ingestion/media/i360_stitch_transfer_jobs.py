@@ -16,6 +16,7 @@ from ingestion.media.i360_stitch_job_support import (
     i360_workspace_id,
     validate_i360_stitch_entry,
 )
+from ingestion.odm.direct.batch_job_support import place_direct_odm_job
 from ingestion.kubernetes.kubernetes_job_identity import kubernetes_stage_labels
 from ingestion.kubernetes.kubernetes_job_manifest import (
     kubernetes_job_resources,
@@ -119,7 +120,7 @@ def build_i360_stitch_transfer_job(
             str(entry["destination_prefix"]).strip("/"),
             f"/workspace/{job_id}",
         )
-    return build_rclone_transfer_job(
+    job = build_rclone_transfer_job(
         name=name,
         namespace=I360_STITCH_JOB_NAMESPACE,
         labels=kubernetes_stage_labels(
@@ -133,6 +134,7 @@ def build_i360_stitch_transfer_job(
         workspace_volume=i360_scratch_workspace_volume(scratch_claim),
         node_selector=i360_transfer_node_selector(transfer_node),
     )
+    return place_direct_odm_job(job)
 
 
 def _download_container(

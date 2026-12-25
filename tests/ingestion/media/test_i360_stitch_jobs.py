@@ -25,6 +25,7 @@ from ingestion.media.i360_stitch_transfer_jobs import (
     i360_stitch_transfer_job_name,
 )
 from ingestion.media.i360_stitch_runner import build_i360_stitch_kubernetes_list
+from tests.support.direct_odm_job_test_support import stage_node_affinity
 from tests.support.image_pin_support import assert_pinned
 from tests.support.k8s_manifest_support import pod_spec_of
 
@@ -239,6 +240,31 @@ def test_i360_stitch_jobs_can_use_an_isolated_scratch_claim() -> None:
             "name": "workspace",
             "persistentVolumeClaim": {"claimName": "map-i360-recovery-scratch"},
         }
+    ] * 3
+    assert [pod_spec_of(job)["affinity"]["nodeAffinity"] for job in jobs] == [
+        stage_node_affinity(west_required=False)
+    ] * 3
+
+
+def test_i360_stitch_stages_run_in_us_west_on_the_west_scratch_claim() -> None:
+    """Each stage reads or writes the West scratch claim in bulk, so it must run in us-west.
+
+    The stages also avoid the nodes of the ``dagster-runs`` exclusion profile, as the
+    direct-ODM stages do.
+    """
+
+    jobs = _render_direct_stage_jobs(
+        _i360_job(), batch_id="west-scratch", process_image=PROCESS_IMAGE
+    )
+
+    assert [pod_spec_of(job)["volumes"][0] for job in jobs] == [
+        {
+            "name": "workspace",
+            "persistentVolumeClaim": {"claimName": "map-direct-odm-scratch-west-v1"},
+        }
+    ] * 3
+    assert [pod_spec_of(job)["affinity"]["nodeAffinity"] for job in jobs] == [
+        stage_node_affinity(west_required=True)
     ] * 3
 
 
