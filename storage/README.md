@@ -147,13 +147,15 @@ drives. A duplicate is a copy that is neither the archive copy nor the NVMe mirr
 `IHV-UPLOAD` file. The tool has three steps:
 
 1. `pairs` pairs two trees with the same layout and writes each copy, its kept twin, and its S3
-   key.
-2. `plan` checks each pair. The copy and its twin must have the same size and SHA-256, and an
-   S3 listing must show the key with the same size and MD5. It refuses a copy in a mirrored
-   `IHV-UPLOAD` tree, a copy that a `--report` file names, and a folder that the plan empties
-   only in part. It writes the plan and prints its SHA-256 sum.
-3. `apply` takes that sum and holds the media-tree lock. It checks each entry again against a
-   new S3 listing. Before it removes a copy, it appends a line to the removal ledger,
+   key. For two trees with different layouts, we write the pair list by hand, one
+   `copy<TAB>kept<TAB>S3 key` line for each file.
+2. `plan` checks each pair. The copy and its twin must have the same size and SHA-256, and S3
+   must hold the key with the same size and MD5. The tool asks S3 for each key by name, so a
+   plan of a few files takes seconds. It refuses a copy in a mirrored `IHV-UPLOAD` tree, a copy
+   that a `--report` file names, and a folder that the plan empties only in part. It writes the
+   plan and prints its SHA-256 sum.
+3. `apply` takes that sum and holds the media-tree lock. It checks each entry again and asks S3
+   for each key again. Before it removes a copy, it appends a line to the removal ledger,
    `/Volumes/ihv-studio-ext/.ihv-removal-ledger/removals.jsonl`, and writes it to disk. At the
    end it copies the ledger to `IHV/BACKUPS/mac-removal-ledger/removals.jsonl` in S3.
 

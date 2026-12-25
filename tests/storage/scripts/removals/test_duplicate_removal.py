@@ -166,6 +166,30 @@ def test_ledger_refuses_a_line_that_is_not_a_removal(tmp_path: Path) -> None:
     assert ledger_module.read(tmp_path / "absent.jsonl") == []
 
 
+def test_list_s3_asks_only_for_the_named_keys(tmp_path: Path) -> None:
+    """The lookup returns each named key that the bucket holds, and nothing else."""
+
+    rclone = shutil.which("rclone")
+    if rclone is None:
+        pytest.skip("rclone is required for the listing test")
+    bucket = tmp_path / "bucket"
+    _write(bucket / "IHV/SORTED/a/clip.MP4", "clip bytes")
+    _write(bucket / "IHV/SORTED/a/other.MP4", "other bytes")
+    _write(bucket / "IHV_UPLOAD/b/note.txt", "note")
+
+    listing = removal.list_s3(
+        rclone,
+        str(bucket),
+        ["IHV/SORTED/a/clip.MP4", "IHV_UPLOAD/b/note.txt", "IHV/SORTED/a/absent.MP4"],
+    )
+
+    assert listing == {
+        "IHV/SORTED/a/clip.MP4": (10, _md5("clip bytes")),
+        "IHV_UPLOAD/b/note.txt": (4, _md5("note")),
+    }
+    assert removal.list_s3(rclone, str(bucket), []) == {}
+
+
 def test_main_plans_and_applies_with_real_rclone(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

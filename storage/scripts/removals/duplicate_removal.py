@@ -9,7 +9,7 @@ S3 prefix. A pair list can also be written by hand, one tab-separated line per f
 only when each of these holds:
 
 - Both paths are regular files on different inodes, with the same size and SHA-256.
-- The S3 listing has the key with the same size, and the same MD5 when S3 gives one.
+- S3 holds the key with the same size, and the same MD5 when S3 gives one.
 - Each other file in the folder of the copy is in the plan too, so that no sidecar outlives
   its media. ``--partial-folders`` allows a partial folder.
 - The copy is not in a mirrored ``IHV-UPLOAD`` tree, whose bisync carries a removal to the
@@ -35,6 +35,7 @@ from pathlib import Path
 import stat
 import subprocess
 import sys
+import tempfile
 from typing import Any
 
 from common.values.time_helpers import utc_now_iso
@@ -147,63 +148,59 @@ def _regular(path: Path) -> os.stat_result | None:
     return info if stat.S_ISREG(info.st_mode) else None
 
 
-def list_s3(rclone: str, remote: str, prefixes: Iterable[str]) -> dict[str, tuple[int, str]]:
-    """List the keys below each prefix with their size and MD5 (empty when S3 has none).
+def list_s3(rclone: str, remote: str, keys: Iterable[str]) -> dict[str, tuple[int, str]]:
+    """Ask S3 for each key by name. Return each key it holds with its size and MD5 (or empty).
+
+    rclone reads the keys from a file (``--files-from-raw``) and looks up each one, so the cost
+    follows the plan and not the size of the prefix. A recursive listing of ``IHV/SORTED`` with
+    MD5 sums sends one request for each multipart object, and on December 25 it ran for over an
+    hour for 14 keys. A key that S3 does not hold is left out.
 
     Args:
         rclone: rclone executable.
         remote: rclone path of the bucket, such as ``:s3:ihv-cenic``.
-        prefixes: Key prefixes to list.
+        keys: Exact keys to look up, below the bucket.
 
     Raises:
-        RuntimeError: A listing failed, so no check may rely on it.
+        RuntimeError: The lookup failed, so no check may rely on it.
     """
 
-    listing: dict[str, tuple[int, str]] = {}
-    for prefix in sorted(set(prefixes)):
-        command = [
-            rclone,
-            "lsf",
-            "-R",
-            "--files-only",
-            "--fast-list",
-            "--format",
-            "psh",
-            "--hash",
-            "MD5",
-            "--separator",
-            "\t",
-            f"{remote.rstrip('/')}/{prefix}",
-        ]
-        result = subprocess.run(command, capture_output=True, text=True, check=False)
-        if result.returncode != 0:
-            raise RuntimeError(
-                f"rclone lsf of {prefix} failed: {result.stderr.strip()[-400:]}"
-            )
-        for line in result.stdout.splitlines():
-            fields = line.split("\t")
-            if len(fields) == 3 and fields[1].isdigit():
-                key = f"{prefix.strip('/')}/{fields[0]}" if prefix.strip("/") else fields[0]
-                listing[key] = (int(fields[1]), fields[2])
-    return listing
-
-
-def s3_prefixes(pairs: Iterable[Pair], depth: int = 2) -> set[str]:
-    """Return the prefixes to list: the first ``depth`` folders of each key, none nested.
-
-    One recursive listing of ``IHV/SORTED`` covers a whole tree, where a listing of each leaf
-    folder would take one rclone call per folder.
-    """
-
-    prefixes = {"/".join(pair.s3_key.split("/")[:-1][:depth]) for pair in pairs}
-    return {
-        prefix
-        for prefix in prefixes
-        if not any(
-            other != prefix and (other == "" or prefix.startswith(other + "/"))
-            for other in prefixes
+    wanted = sorted(set(keys))
+    if not wanted:
+        return {}
+    with tempfile.NamedTemporaryFile("w", encoding="utf-8", suffix=".keys") as key_file:
+        key_file.write("".join(f"{key}\n" for key in wanted))
+        key_file.flush()
+        result = subprocess.run(
+            [
+                rclone,
+                "lsf",
+                "-R",
+                "--files-only",
+                "--files-from-raw",
+                key_file.name,
+                "--format",
+                "psh",
+                "--hash",
+                "MD5",
+                "--separator",
+                "\t",
+                remote.rstrip("/"),
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
         )
-    }
+    if result.returncode != 0:
+        raise RuntimeError(
+            f"rclone lsf of {len(wanted)} keys failed: {result.stderr.strip()[-400:]}"
+        )
+    listing: dict[str, tuple[int, str]] = {}
+    for line in result.stdout.splitlines():
+        fields = line.split("\t")
+        if len(fields) == 3 and fields[1].isdigit():
+            listing[fields[0]] = (int(fields[1]), fields[2])
+    return listing
 
 
 def _s3_failure(listing: S3Listing, key: str, size: int, md5: str) -> str | None:
@@ -471,7 +468,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
     if args.command == "plan":
         pairs = read_pairs(args.pairs.read_text(encoding="utf-8"))
-        listing = list_s3(args.rclone, args.s3_remote, s3_prefixes(pairs))
+        listing = list_s3(args.rclone, args.s3_remote, (pair.s3_key for pair in pairs))
         report_text = "".join(path.read_text(encoding="utf-8") for path in args.report)
         options = PlanOptions(mirror=args.mirror, partial_folders=args.partial_folders)
         plan = make_plan(pairs, listing, report_text, options)
@@ -486,11 +483,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2
     with hold_lock(args.lock_file, operation="duplicate-removal"):
-        listing = list_s3(
-            args.rclone,
-            args.s3_remote,
-            s3_prefixes(Pair(e.path, e.kept, e.s3_key) for e in entries),
-        )
+        listing = list_s3(args.rclone, args.s3_remote, (e.s3_key for e in entries))
         status = apply_plan(entries, listing, args.ledger, digest)
     copy = subprocess.run(
         [
