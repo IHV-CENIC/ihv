@@ -2,6 +2,12 @@
 
 ## 2026-12-25
 
+- The archive parity job holds the media-tree lock for seconds, not 17 minutes. Under the lock
+  it lists the drive again only when a pre-upload reconcile ran since the first listing,
+  because that job moves archive files. It also stops before a copy when it cannot read a
+  folder or a pair tree is absent, since each file there would look missing. Its first launchd
+  run on December 25 copied the two captures that only S3 held, each matching S3.
+  [Parity](storage/README.md#copy-s3-captures-that-the-archive-drive-lacks)
 - MediaSDK 3.2.0 cannot write a stabilization file. A static analysis of `libMediaSDK.so` shows
   that `SetStabDataOutputPath` stores the path and passes it to the exporter, which never reads
   it, and that nothing calls the stabilizer dump. The I360 `.stab` subtask is closed, and the

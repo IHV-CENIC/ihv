@@ -852,7 +852,9 @@ prefixes.
 The copy never replaces a file. `rclone copy --immutable` stages each missing capture in
 `/Volumes/ihv-studio-ext/.ihv-archive-parity/`, outside the synced trees, and
 `rclone check --one-way` compares the staged files with S3. Then the job takes the media-tree
-lock, lists the archive again, and links each staged file that is still missing to its path. It
+lock and links each staged file to its path. It lists the archive again first only when a
+pre-upload reconcile ran since the first listing, because that job moves archive files. A full
+listing takes about 20 minutes, and media landing skips its runs while the lock is held. It
 stops before a copy when the drive is not mounted, when it cannot read a folder or a tree is
 absent, when a run would copy more than 2,000 files or 500 GiB, or when the drive would keep
 less than 50 GiB free. A staged file that fails its check or finds a file at its path stays in

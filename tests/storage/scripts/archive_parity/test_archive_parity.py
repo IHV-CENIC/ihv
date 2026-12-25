@@ -84,6 +84,8 @@ def _main(layout: dict[str, Path], *extra: str) -> tuple[int, dict[str, object]]
             str(tmp / "state.json"),
             "--lock-file",
             str(tmp / "lock"),
+            "--reports-root",
+            str(tmp / "reports"),
             "--archive-volume",
             "/",
             *extra,
@@ -208,3 +210,54 @@ def test_a_missing_tree_stops_before_any_copy(layout: dict[str, Path]) -> None:
     assert code == 2
     assert f"{layout['sorted']} is not a folder" in str(state["error"])
     assert not (layout["upload"] / "a/clip.mp4").exists()
+
+
+def test_without_a_new_reconcile_the_drive_is_listed_once(
+    layout: dict[str, Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """With no reconcile report after the listing, the job places under the lock at once."""
+
+    monkeypatch.setattr(archive_parity, "FREE_SPACE_MARGIN", 0)
+    _write(layout["tmp"] / "reports/20261224T100010Z/preupload-reconcile-report.json", "{}")
+    calls = []
+    real_survey = archive_parity.survey
+
+    def counted_survey(*args: object, **kwargs: object) -> object:
+        calls.append(1)
+        return real_survey(*args, **kwargs)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(archive_parity, "survey", counted_survey)
+    code, state = _main(layout)
+
+    assert code == 1, state
+    assert len(calls) == 1
+    assert "listed_again" not in state
+    assert state["copied_count"] == 2
+
+
+def test_a_reconcile_during_the_copy_makes_the_job_list_again(
+    layout: dict[str, Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A capture that a reconcile sorted meanwhile is found by name and size, not placed."""
+
+    monkeypatch.setattr(archive_parity, "FREE_SPACE_MARGIN", 0)
+    real_stage = archive_parity.stage
+
+    def stage_while_a_reconcile_sorts(
+        *args: object, **kwargs: object
+    ) -> list[archive_parity.Missing]:
+        staged = real_stage(*args, **kwargs)  # type: ignore[arg-type]
+        _write(layout["sorted"] / "y/clip.mp4", "lost capture")
+        report = layout["tmp"] / "reports/29991231T235959Z/preupload-reconcile-report.json"
+        _write(report, "{}")
+        return staged
+
+    monkeypatch.setattr(archive_parity, "stage", stage_while_a_reconcile_sorts)
+    code, state = _main(layout)
+
+    assert state["listed_again"] is True
+    assert not (layout["upload"] / "a/clip.mp4").exists()
+    assert (layout["upload"] / "a/clip.SRT").read_text() == "lost sidecar"
+    assert state["copied_count"] == 1
+    assert state["staged_unplaced"] == 1
+    assert code == 1

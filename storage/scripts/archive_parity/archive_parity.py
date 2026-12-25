@@ -16,11 +16,13 @@ size differs from the file at its path, and copies neither.
 
 The copy is staged. ``rclone copy --immutable`` writes each missing capture into a staging
 folder on the drive, outside every synced tree, and ``rclone check --one-way`` compares the
-staged files with S3. Then the job takes the media-tree lock, lists the drive again, and
-links each staged file that is still missing to its path. A link fails when a file is
-there, so the job never replaces a file. It stops before any copy when a run would copy more
-files or bytes than its limits, when the drive lacks the space, and when it cannot read a
-folder or a tree is absent, because each file there would look missing.
+staged files with S3. Then the job takes the media-tree lock and links each staged file to its
+path. A link fails when a file is there, so the job never replaces a file. Under the lock it
+lists the drive again first only when a pre-upload reconcile ran since the first listing,
+because that job moves archive files to new paths. A full listing takes about 20 minutes,
+and media landing skips its runs while the lock is held. It stops before any copy when a run
+would copy more files or bytes than its limits, when the drive lacks the space, and when it
+cannot read a folder or a tree is absent, because each file there would look missing.
 
 The state file tells the watchdog the counts, each copied path, and each error.
 
@@ -68,6 +70,7 @@ DEFAULT_ELSEWHERE = tuple(
     )
 )
 DEFAULT_STAGE = ARCHIVE / ".ihv-archive-parity"
+DEFAULT_REPORTS = ARCHIVE / ".ihv-preupload-reconcile/reports"
 # Dagster and the splat tools own these prefixes in S3. They have no Mac counterpart.
 S3_ONLY_PREFIXES = ("_dagster_artifacts/", "_watch/", "_coordination/", "nerfstudio/")
 CAPTURE_EXTENSIONS = (
@@ -411,6 +414,25 @@ def place(staged: Sequence[Missing], stage_root: Path, still_missing: set[str]) 
     return placed
 
 
+def reconciled_since(reports_root: Path, stamp: str) -> bool:
+    """Tell whether a pre-upload reconcile report has a stamp at or after ``stamp``.
+
+    The nightly reconcile is the one job that moves archive files to new paths, and it holds
+    the media-tree lock while it moves them. When no report is newer than the listing, each
+    staged path that the listing found missing is still missing, apart from a file that
+    landed at the same path, which the link refuses. A report folder that cannot be read
+    counts as a new report.
+    """
+
+    try:
+        names = [entry.name for entry in os.scandir(reports_root) if entry.is_dir()]
+    except FileNotFoundError:
+        return False
+    except OSError:
+        return True
+    return any(len(name) == len(stamp) and name >= stamp for name in names)
+
+
 def write_state(path: Path, state: dict[str, Any]) -> None:
     """Replace the state file in one step, readable only by our user."""
 
@@ -457,6 +479,7 @@ def run(args: argparse.Namespace, command: Runner = run_command) -> int:
             for path in removal_ledger.removed_paths(removal_ledger.read(args.ledger))
         )
         s3 = {pair: list_s3(command, args.rclone, args.remote, pair.prefix) for pair in pairs}
+        listed_at = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
         trees, names = survey(pairs, elsewhere)
         found = compare(pairs, s3, trees, names, removed)
         total = sum(missing.size for missing in found.captures)
@@ -488,9 +511,13 @@ def run(args: argparse.Namespace, command: Runner = run_command) -> int:
             logs.mkdir(parents=True, exist_ok=True)
             staged = stage(command, args.rclone, args.remote, found.captures, stage_root, logs)
             with hold_lock(args.lock_file, operation="archive-parity"):
-                trees, names = survey(pairs, elsewhere)
-                again = compare(pairs, s3, trees, names, removed)
-                placed = place(staged, stage_root, set(_paths(again.captures, limit=None)))
+                still_missing = set(_paths(found.captures, limit=None))
+                if reconciled_since(args.reports_root, listed_at):
+                    trees, names = survey(pairs, elsewhere)
+                    again = compare(pairs, s3, trees, names, removed)
+                    still_missing = set(_paths(again.captures, limit=None))
+                    state["listed_again"] = True
+                placed = place(staged, stage_root, still_missing)
             state.update(copied_count=len(placed), copied=placed[:LISTED_PATHS])
             state["staged_unplaced"] = len(staged) - len(placed)
             state["failed_checks"] = len(found.captures) - len(staged)
@@ -530,6 +557,12 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--ledger", type=Path, default=removal_ledger.DEFAULT_LEDGER)
     parser.add_argument("--state-file", type=Path, required=True)
     parser.add_argument("--lock-file", type=Path, default=DEFAULT_LOCK_FILE)
+    parser.add_argument(
+        "--reports-root",
+        type=Path,
+        default=DEFAULT_REPORTS,
+        help="Pre-upload reconcile reports. A newer one makes the job list the drive again.",
+    )
     parser.add_argument("--rclone", default=os.environ.get("RCLONE_BIN", "rclone"))
     parser.add_argument("--max-files", type=int, default=2_000)
     parser.add_argument("--max-bytes", type=int, default=500 * 1024**3)
