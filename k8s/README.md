@@ -59,6 +59,13 @@ refusal of the dry run stops submission. Only the live create response proves ow
 target, credential or side effect outside the approved scope needs approval. A permission
 denial suppresses that operation. An admission refusal cannot teach a role.
 
+For `--from-cronjob`, render the Job with
+`kubectl --context "$NRP_CONTEXT" -n "$NS" create job "$JOB" --from="cronjob/$SOURCE" --dry-run=client -o json`.
+Keep the render private. Review it and run `python3 -m common.io.nrp_preflight` with the
+reviewed JSON on stdin. Set `NRP_REVIEWED_JOB_SHA256` to the printed digest for that launch.
+The follower stops if the live template produces a different Job. Review the new render before
+trying again. A digest confirms the reviewed content and grants no permissions.
+
 ## Main Entry Points
 
 - `k8s_runtime_images.sh`: owns shared defaults for third-party images reused by short-lived

@@ -435,3 +435,23 @@ def test_main_reads_the_published_volume_and_applies(tmp_path: Path) -> None:
     assert (out / "published" / module.REGISTRY_FILE).exists()
     assert json.loads((out / "results.json").read_text())[0]["status"] == "ready"
     assert hostname_lists(cluster.objects[("ns", "deployment", "web")]) == [frozenset(hosts)]
+
+
+def test_export_cannot_drive_live_sync_without_both_receipts(tmp_path):
+    """A local export and an interrupted publication are both insufficient."""
+
+    from k8s.nodes.registry_files import FILES, generation
+
+    for name in FILES:
+        (tmp_path / name).write_bytes(b"archive")
+    (tmp_path / "ihv-cenic").mkdir()
+    digest = generation({name: b"archive" for name in FILES})
+    (tmp_path / "ihv-cenic" / "published").write_text(digest)
+    cluster = FakeCluster([])
+    with pytest.raises(SystemExit) as error:
+        module.main(
+            ["--all", "--out", str(tmp_path / "out"), "--published", str(tmp_path), "--apply"],
+            kubectl=cluster,
+        )
+    assert error.value.code == 2
+    assert not cluster.calls

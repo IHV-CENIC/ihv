@@ -42,6 +42,13 @@ follower, derived Job and reader run a server dry run before creation. A warning
 stops creation. Correct the cause and repeat validation on the corrected object. Following an
 existing Job needs no create.
 
+For `--from-cronjob`, render the Job with
+`kubectl --context "$NRP_CONTEXT" -n "$NS" create job "$JOB" --from="cronjob/$SOURCE" --dry-run=client -o json`.
+Keep the render private. Review it and run `python3 -m common.io.nrp_preflight` with the
+reviewed JSON on stdin. Set `NRP_REVIEWED_JOB_SHA256` to the printed digest for that launch.
+The follower stops if the live template produces a different Job. Review the new render before
+trying again. A digest confirms the reviewed content and grants no permissions.
+
 ## Steps
 
 1. **Approval.** Name what the run reads and writes. A copy that only reads, or a quiet probe

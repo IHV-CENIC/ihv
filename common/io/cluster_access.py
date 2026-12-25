@@ -23,7 +23,7 @@ import sys
 import time
 from typing import Any
 
-from common.io.nrp_preflight import check_manifest, manifest_warnings
+from common.io.nrp_preflight import job_fingerprint, manifest_report, preview_failed
 
 # Access checks
 
@@ -357,15 +357,15 @@ class ClusterAccess:
             try:
                 if manual:
                     render = send([*command, "--dry-run=client", "--warnings-as-errors"], None)
-                    if render.returncode or re.search(r"(?im)^\s*warning:", render.stderr):
+                    if preview_failed(render.returncode, render.stderr):
                         self.learn(requests, render.stderr)
                         return rejected("CronJob rendering failed")
                     body = render.stdout
                     command = [*prefix, "create", "-f", "-", "-o", "json"]
                 doc = json.loads(body or "")
-                blockers = check_manifest(doc)
-                if blockers:
-                    return rejected(". ".join(blockers))
+                report = manifest_report(doc)
+                if report.blocks:
+                    return rejected(". ".join(report.blocks))
                 versions = {"Pod": "v1", "Job": "batch/v1", "PersistentVolumeClaim": "v1"}
                 if (
                     doc.get("kind") not in versions
@@ -380,14 +380,20 @@ class ClusterAccess:
                     namespace or self.namespace,
                 ):
                     return rejected("Manifest namespace differs from the reviewed namespace")
-                for warning in manifest_warnings(doc):
+                if manual and job_fingerprint(doc) != os.environ.get(
+                    "NRP_REVIEWED_JOB_SHA256"
+                ):
+                    return rejected(
+                        "Set NRP_REVIEWED_JOB_SHA256 to the reviewed preflight digest"
+                    )
+                for warning in report.warnings:
                     print(f"NRP advisory: {warning}", file=sys.stderr)
                 dry_command = [*command, "--warnings-as-errors"]
                 dry_only = "--dry-run=server" in command
                 if not dry_only:
                     dry_command.append("--dry-run=server")
                 dry = send(dry_command, body)
-                if dry.returncode or re.search(r"(?im)^\s*warning:", dry.stderr):
+                if preview_failed(dry.returncode, dry.stderr):
                     self.learn(requests, dry.stderr)
                     return rejected(
                         "Server dry run failed or warned. Review admission before retrying"

@@ -44,6 +44,7 @@ from common.io import kubectl as kubectl_cli
 from k8s.nodes.cluster_node_exclusions import load_manifest, read_json
 from k8s.nodes.current_exclusions import current_list_ops
 from k8s.nodes.live_drift import hostname_lists, live_drift
+from k8s.nodes.registry_files import FILES, generation
 
 # Runs kubectl with these arguments and returns its output. It raises KubectlError.
 Kubectl = Callable[..., str]
@@ -359,6 +360,12 @@ def main(argv: Sequence[str] | None = None, *, kubectl: Kubectl = kubectl_cli.ru
     if kubectl is kubectl_cli.run:
         kubectl_cli.enable_access()
     args.out.mkdir(parents=True, exist_ok=True)
+    if args.apply and args.published:
+        digest = generation({name: (args.published / name).read_bytes() for name in FILES})
+        for namespace in ("ihv-cenic", "nrp-thingsboard"):
+            receipt = args.published / namespace / "published"
+            if not receipt.is_file() or receipt.read_text().strip() != digest:
+                parser.error(f"Missing or different publication receipt for {namespace}")
     data, consumers = read_published(kubectl, args.out, args.published)
     if args.all:
         targets = [Target(e["namespace"], e["kind"], e["name"]) for e in consumers]

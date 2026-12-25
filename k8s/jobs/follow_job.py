@@ -8,7 +8,9 @@ These options start, find, or delete the Job:
 
 - ``--job JOB --from-cronjob CRONJOB`` first makes the Job from the CronJob, as
   ``kubectl create job --from`` does. This starts a run, so the approvals of a manual run of
-  that CronJob apply. A Job with that name must not exist. A clear refusal of the create, such
+  that CronJob apply. Set ``NRP_REVIEWED_JOB_SHA256`` to the preflight digest of the
+  reviewed client dry run of the same Job. A changed render stops the launch.
+  A Job with that name must not exist. A clear refusal of the create, such
   as ``Forbidden``, exits 2. After another failure, such as a timeout, the follow reads the
   name again. A matching manual Job can belong to a concurrent request. Without the
   accepted UID, exit 4 and check the launch record before any retry or follow.

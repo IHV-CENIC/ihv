@@ -48,7 +48,7 @@ import yaml
 
 from common.io import kubectl
 from common.io.cluster_access import AccessRequest, operator_access
-from common.io.nrp_preflight import check_manifest, manifest_warnings
+from common.io.nrp_preflight import manifest_report, preview_failed
 from k8s.dev.apply_committed import NotCommitted, Runner, run_command, show
 from k8s.jobs.job_evidence import object_option
 
@@ -259,12 +259,12 @@ def run_pinned(args: Sequence[str], body: str | None) -> subprocess.CompletedPro
     if args[0] != "kubectl":
         return run_command(args, body)
     doc = yaml.safe_load(body or "")
-    blockers = check_manifest(doc)
-    if blockers:
+    report = manifest_report(doc)
+    if report.blocks:
         return subprocess.CompletedProcess(
-            args, 2, "", "NRP preflight failed. " + ". ".join(blockers)
+            args, 2, "", "NRP preflight failed. " + ". ".join(report.blocks)
         )
-    for warning in manifest_warnings(doc):
+    for warning in report.warnings:
         print(f"NRP review required for {warning}", file=sys.stderr)
     kind = doc["kind"]
     group = "apps" if kind == "Deployment" else "batch"
@@ -288,7 +288,7 @@ def run_pinned(args: Sequence[str], body: str | None) -> subprocess.CompletedPro
     preview = run_command(
         [*prefix, "apply", "--dry-run=server", "--warnings-as-errors", "-f", "-"], body
     )
-    if preview.returncode:
+    if preview_failed(preview.returncode, preview.stderr):
         client.learn(requests, preview.stderr)
         # Admission errors may quote the entire submitted object.
         return subprocess.CompletedProcess(

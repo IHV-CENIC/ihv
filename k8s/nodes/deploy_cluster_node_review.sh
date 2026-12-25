@@ -13,7 +13,8 @@ revision=$(git rev-parse --verify HEAD)
 review=k8s/monitoring/cluster-node-review.yaml
 placement=k8s/monitoring/cluster-node-placement-alerts.yaml
 alerts=k8s/monitoring/ihv-cronjob-alerts.yaml
-work=$(mktemp -d)
+mkdir -p "$repo_root/tmp"
+work=$(mktemp -d "$repo_root/tmp/node-review.XXXXXXXX")
 trap 'rm -rf "$work"' EXIT
 cluster=(kubectl --context "$NRP_CONTEXT" --request-timeout=45s)
 for path in "$review" "$placement" "$alerts"; do

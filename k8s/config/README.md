@@ -247,7 +247,8 @@ After both namespaces pass verification, `python -m k8s.nodes.sync_live_lists` s
 of live consumers one object at a time. By default it reads both archives through
 `kubectl exec` on `deployment/map-dagster-daemon` in `ihv-cenic`. Check access before the read.
 To use the verified publisher output instead, pass `--published DIR` with its evidence
-directory. A local export alone cannot establish which revision is live.
+directory. For `--apply`, both publication receipts must match the archives. A local export
+alone supports a dry run.
 
 The command takes each consumer of the published index with `--all`, the objects of a drift
 report with `--drift`, or each `--target NAMESPACE/KIND/NAME`. For each object it saves the

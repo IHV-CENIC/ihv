@@ -1,6 +1,7 @@
 """Check rendered tenant objects locally before authorization and server dry-run."""
 
 import base64
+import hashlib
 import json
 import re
 import sys
@@ -262,7 +263,7 @@ class _NRPPolicy:
             self.blocks.append("Pod exceeds 16 CPUs, 32 GiB or 2 GPUs. Use a Job")
 
 
-def _nrp_report(doc: dict[str, Any]) -> _NRPPolicy:
+def manifest_report(doc: dict[str, Any]) -> _NRPPolicy:
     """Reject malformed workload shapes without exposing conversion exceptions."""
 
     report = _NRPPolicy()
@@ -276,13 +277,25 @@ def _nrp_report(doc: dict[str, Any]) -> _NRPPolicy:
 def check_manifest(doc: dict[str, Any]) -> list[str]:
     """Return blockers only. A clean report still requires authorization and admission."""
 
-    return _nrp_report(doc).blocks
+    return manifest_report(doc).blocks
 
 
 def manifest_warnings(doc: dict[str, Any]) -> list[str]:
     """Return advisory checks requiring operator review."""
 
-    return _nrp_report(doc).warnings
+    return manifest_report(doc).warnings
+
+
+def job_fingerprint(doc: dict[str, Any]) -> str:
+    """Identify the exact reviewed object regardless of JSON formatting."""
+
+    return hashlib.sha256(json.dumps(doc, sort_keys=True).encode()).hexdigest()
+
+
+def preview_failed(returncode: int, stderr: str) -> bool:
+    """Stop on warnings even with a client that returned zero."""
+
+    return bool(returncode or re.search(r"(?im)^\s*warning:", stderr))
 
 
 def preflight_main() -> int:
@@ -295,11 +308,13 @@ def preflight_main() -> int:
     if not isinstance(doc, dict):
         print("BLOCK Supply a rendered JSON object or List on stdin", file=sys.stderr)
         return 1
-    report = _nrp_report(doc)
+    report = manifest_report(doc)
     for message in report.warnings:
         print(f"WARN {message}", file=sys.stderr)
     for message in report.blocks:
         print(f"BLOCK {message}", file=sys.stderr)
+    if doc.get("kind") == "Job" and not report.blocks:
+        print(job_fingerprint(doc))
     return int(bool(report.blocks))
 
 

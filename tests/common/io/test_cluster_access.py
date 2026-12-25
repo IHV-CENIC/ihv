@@ -308,6 +308,14 @@ def test_submit_only_the_exact_server_checked_render(cluster, monkeypatch):
         )
 
     monkeypatch.setattr(access.subprocess, "run", run)
+    monkeypatch.setenv("NRP_REVIEWED_JOB_SHA256", access.access_digest({"spec": "older"}))
+    stale = client.run(
+        ["create", "job", "manual", "--from=cronjob/source", "-o", "json"], "ns", None, 20, 30
+    )
+    assert stale.returncode and "NRP_REVIEWED_JOB_SHA256" in stale.stderr
+    assert len(calls) == 1 and "--dry-run=client" in calls[0][0]
+    calls.clear()
+    monkeypatch.setenv("NRP_REVIEWED_JOB_SHA256", access.access_digest(json.loads(manifest)))
     reply = client.run(
         ["create", "job", "manual", "--from=cronjob/source", "-o", "json"], "ns", None, 20, 30
     )
