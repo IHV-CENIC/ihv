@@ -102,6 +102,12 @@
   (45.3 GiB) at their S3 paths. A copy-only restore staged the files on the drive and checked
   them against S3. It then moved them into place under the media-tree lock without replacing a
   file. [Record](tmp/tasks/storage/ext-archive-parity-1224/README.md#restore-of-december-25)
+- The staged ODM trial of H4 2026-01-07 `_001` (`staged-1224c`) gave the same model as the
+  node-local run. It took about 8 times as long. Both runs placed 252 of 252 cameras. Both had
+  a reprojection error of 0.46 px and a GPS error of 0.165 m. The staged dense cloud has 2.3%
+  fewer points, most of them low outliers. On CephFS the dense Job took 10 h 7 min. The
+  orthophoto step took 6.4 h against 4 min. So `node_local` stays the default.
+  [Comparison](tmp/tasks/map/reruns-1224/README.md#staged-trial-result-december-25)
 
 ## 2026-12-24
 
