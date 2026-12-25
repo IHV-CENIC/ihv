@@ -43,6 +43,8 @@ def _check(tmp_path: Path, **state: Any) -> Any:
 
 
 def test_missing_state_passes_before_the_guard_is_installed(tmp_path: Path) -> None:
+    """Pass and say so when the bisync guard has not written state."""
+
     result = watchdog_upload_bisync.upload_bisync_check(watchdog_config(tmp_path), now=NOW)
 
     assert result.ok
@@ -50,6 +52,8 @@ def test_missing_state_passes_before_the_guard_is_installed(tmp_path: Path) -> N
 
 
 def test_a_recent_run_with_reasons_for_each_held_file_passes(tmp_path: Path) -> None:
+    """A recent run whose held files all had a reason passes, also after an old restore."""
+
     result = _check(tmp_path, last_restore_at=_ago(hours=7), last_restored=["/t/a.mp4"])
 
     assert result.ok, result.summary
@@ -73,6 +77,8 @@ def test_a_recent_run_with_reasons_for_each_held_file_passes(tmp_path: Path) -> 
 def test_failed_stale_or_restoring_runs_fail(
     tmp_path: Path, state: dict[str, Any], summary: str
 ) -> None:
+    """A failed or stale run, a guard error, a bad time, or a recent restore fails."""
+
     result = _check(tmp_path, **state)
 
     assert not result.ok
