@@ -2,6 +2,19 @@
 
 ## 2026-12-25
 
+- The Mac archive drive and S3 now hold each other's one-of-a-kind files. A one-off run of the
+  parity steps copied 358 objects that only S3 held to their S3 paths on the archive (8.7 GB):
+  `_reference` papers and SDK files, `GIS` files, the Iron Horse reports, DJI `.db` files, and
+  two splat `.ply` products. Each copy matched S3, and no file was replaced. The NVMe-only
+  folders `.ihv-preupload-reconcile`, `i360studio`, and `july27-connected-full-review-20260928`
+  went to `IHV/BACKUPS/mac-studio-nvme/` in S3: 145 files, each matching its NVMe file by
+  SHA-256. The archive also got the review folder and the glasses chunk.
+- The archive parity job asks S3 for each object by its exact key. It had sent the NFC form of
+  each name, and two objects whose keys a Mac uploaded in NFD were not found, so the run
+  skipped them.
+- We dropped the planned Nextcloud push guard. The push never deletes a server file, the bisync
+  guard puts back an unexplained missing file, and the parity job copies a lost capture back
+  from S3.
 - The archive parity job holds the media-tree lock for seconds, not 17 minutes. Under the lock
   it lists the drive again only when a pre-upload reconcile ran since the first listing,
   because that job moves archive files. It also stops before a copy when it cannot read a

@@ -61,17 +61,20 @@ done.
     [client trace](tmp/tasks/dev/pacific-client-trace-0354-20261130-CxjiJWFQ/README.md), and
     [lock and admission checks](tmp/tasks/dev/pacific-cross-node-lock-20261130-DTwlnlP4/README.md).
 
-- [/] Guard each automation that acts on a file missing on the Mac. A missing file alone must
-  never hide or remove another copy.
-  [Plan](tmp/tasks/storage/mac-disk-dedup-1225/README.md#plan-for-automations-that-act-on-a-missing-mac-file)
+- [x] Guard each automation that acts on a file missing on the Mac. A missing file alone must
+      never hide or remove another copy.
+      [Plan](tmp/tasks/storage/mac-disk-dedup-1225/README.md#plan-for-automations-that-act-on-a-missing-mac-file)
   - [x] Lower the bisync brake to 1 percent of each tree, about 5,000 files.
   - [x] Add a removal ledger and a delete tool with plan and apply.
   - [x] Bisync: after each run, put back each held file that no replacement, ledger line, or
         reconcile move explains. The watchdog check `upload-bisync` alerts on a restore, a
         failed run, and a guard error. A dry run first would list about 508,000 files twice on
         each 15-minute run.
-  - [ ] Nextcloud push: hold only a server file that the ledger, a reconcile move, or a rename
-        explains.
+  - [SKIP] Nextcloud push: hold only a server file that the ledger, a reconcile move, or a
+    rename explains. Blocker: we decided on December 25 that it adds no protection. The push
+    never deletes: it moves a server copy to `IHV-PUSH-HOLD`. The bisync guard puts back an
+    unexplained missing Mac file within 15 minutes, and the parity job copies a lost capture
+    back from S3. The worst case is one hold and one upload again.
   - [x] Reconcile: compare the about 2,125 `missing` rows of each night since September with
         the first parity run. The rows ended on December 23 with the new Dagster report, and
         the parity dry run found no S3 capture behind them that the archive lacks.
@@ -80,18 +83,21 @@ done.
   - [x] Add a weekly S3-to-archive parity job that skips the ledger paths. It copies only
         captures, never replaces a file, and the watchdog check `archive-parity` alerts on a
         copy. [Parity](storage/README.md#copy-s3-captures-that-the-archive-drive-lacks)
-  - [/] Qualify each guard on the Mac with dry runs against the live trees. Done: two bisync
-    runs under the guard held nothing. The parity dry run and one launchd run copied the two
-    captures that S3 alone held, each matching S3. Left: the push guard.
-    [Runs](tmp/tasks/storage/mac-disk-dedup-1225/README.md#first-guarded-runs-december-25)
+  - [x] Qualify each guard on the Mac with dry runs against the live trees. Bisync runs under
+        the guard held nothing. The parity dry run and one launchd run copied the two captures
+        that S3 alone held, each matching S3.
+        [Runs](tmp/tasks/storage/mac-disk-dedup-1225/README.md#first-guarded-runs-december-25)
 
 - [WAIT] Remove duplicate copies from the Mac Studio drives. Set 1 holds 1,550 GiB of extra
   copies on the NVMe and the internal drive, most of it the NVMe `IHV/SORTED` from before
   September 21. Set 2 holds 137 GiB of twins inside the archive drive. Each delete needs the
   same SHA-256 as the archive copy and an S3 copy. The two `IHV-UPLOAD` folders stay a two-way
   mirror by design, so they are not a candidate. Item 8 is done: 320 repeated reports became
-  hard links. [Candidates](tmp/tasks/storage/mac-disk-dedup-1225/README.md) Wait: the guards
-  above, then our approval of each set.
+  hard links. [Candidates](tmp/tasks/storage/mac-disk-dedup-1225/README.md) The guards above
+  are in place. Step 1: each NVMe-only folder is on the archive and in S3 under
+  `IHV/BACKUPS/mac-studio-nvme/`, and the archive holds what only S3 held, apart from two PDFs
+  with NFD names, which a rerun of the one-off copies after the key fix. Wait: our approval of
+  each set.
 
 - [x] Copy the captures that only S3 holds onto the Mac archive drive. The spinning drive
       `ihv-studio-ext` must hold every capture, and the NVMe only the recent subset. No Mac
@@ -1263,16 +1269,15 @@ done.
         recipient, and refuses a claim that a running Pod mounts. On December 24 the server
         accepted a dry run for a retained 1 GiB claim.
         [Record](tmp/tasks/storage/claim-archive-1224/README.md)
-  - [WAIT] Storage: roll the pin of `ihv-alert-audit-backup` with `claim_archive.py` with the
-    skill `rollout`. Pipeline 99842 published
-    `ihv-alert-audit-backup@sha256:1f47b77059b39bd88423d4613dcb6fb6b0bb70e1afacd7918a9b2026b0a43bc0`
-    on December 24 at 06:05 UTC, without the retired WAL archive receipt check. Until the
-    rollout, `claim_archive_job --image` takes this digest. We approved the rollout on
-    December 24. Commit `952d2b4d9` pins it, and two `verify_image` checks passed. Stage 1
-    applied `ihv-alert-audit-backup-east` at 09:27 UTC, and its first run passed. Stage 2
-    applied the other 9 CronJobs at 09:32 UTC.
-    [Rollout](tmp/tasks/storage/claim-archive-1224/README.md#rollout-of-december-24) Wait: the
-    first run of each stage 2 CronJob, by December 26.
+  - [x] Storage: roll the pin of `ihv-alert-audit-backup` with `claim_archive.py` with the
+        skill `rollout`. Pipeline 99842 published
+        `ihv-alert-audit-backup@sha256:1f47b77059b39bd88423d4613dcb6fb6b0bb70e1afacd7918a9b2026b0a43bc0`
+        on December 24 at 06:05 UTC, without the retired WAL archive receipt check. Commit
+        `952d2b4d9` pins it. Stage 1 applied `ihv-alert-audit-backup-east` at 09:27 UTC, and
+        its first run passed. Stage 2 applied the other 9 CronJobs at 09:32 UTC. The first run
+        of each of 8 passed between 10:11 UTC on December 24 and 09:11 UTC on December 25.
+        `direct-odm-state-backup-pacific` stays suspended, so it has no run.
+        [Watch](tmp/tasks/storage/claim-archive-1224/watch-backup-2/summary.json)
   - [x] Write the project skill `s3-read`. Done: `.claude/skills/s3-read/SKILL.md` reads with
         `read_bundles`, or with an rclone reader of `reader_pod` and the read-only keys. On
         December 24 a live reader ran each of its rclone commands.

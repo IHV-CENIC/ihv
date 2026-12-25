@@ -125,13 +125,29 @@ class Missing:
 
     Attributes:
         pair: Its prefix and tree.
-        path: The path below the prefix and below the tree.
+        path: The path below the prefix and below the tree, in NFC, for comparisons.
         size: Size in bytes from the S3 listing.
+        key: The path below the prefix exactly as S3 lists it. A name that a Mac uploaded can
+            be in NFD, and S3 finds an object only by its exact key.
     """
 
     pair: Pair
     path: str
     size: int
+    key: str
+
+
+@dataclass(frozen=True)
+class S3Object:
+    """One object of an S3 listing.
+
+    Attributes:
+        size: Size in bytes.
+        key: The path below the prefix exactly as S3 lists it.
+    """
+
+    size: int
+    key: str
 
 
 @dataclass
@@ -183,8 +199,8 @@ def is_capture(path: str) -> bool:
     return os.path.splitext(path)[1].lower() in CAPTURE_EXTENSIONS
 
 
-def list_s3(run: Runner, rclone: str, remote: str, prefix: str) -> dict[str, int]:
-    """Return the size of each object below ``prefix``, by its path below the prefix.
+def list_s3(run: Runner, rclone: str, remote: str, prefix: str) -> dict[str, S3Object]:
+    """Return each object below ``prefix``, by its path below the prefix in NFC.
 
     Raises:
         ParityError: The listing failed.
@@ -208,12 +224,12 @@ def list_s3(run: Runner, rclone: str, remote: str, prefix: str) -> dict[str, int
         raise ParityError(
             f"rclone lsf {prefix} exited {result.returncode}: {result.stderr.strip()[-300:]}"
         )
-    sizes = {}
+    objects = {}
     for line in result.stdout.splitlines():
         path, _, size = line.rpartition("\t")
         if path:
-            sizes[_key(path)] = int(size)
-    return sizes
+            objects[_key(path)] = S3Object(size=int(size), key=path)
+    return objects
 
 
 def _unreadable(error: OSError) -> None:
@@ -255,7 +271,7 @@ def walk(root: Path, *, required: bool = False) -> dict[str, int]:
 
 def compare(
     pairs: Sequence[Pair],
-    s3: dict[Pair, dict[str, int]],
+    s3: dict[Pair, dict[str, S3Object]],
     trees: dict[Pair, dict[str, int]],
     elsewhere: set[tuple[str, int]],
     removed: frozenset[str],
@@ -277,7 +293,8 @@ def compare(
     result = Comparison()
     for pair in pairs:
         local = trees[pair]
-        for path, size in sorted(s3[pair].items()):
+        for path, listed in sorted(s3[pair].items()):
+            size = listed.size
             if ignored(path):
                 continue
             if path in local:
@@ -289,7 +306,7 @@ def compare(
             if _key(pair.tree / path) in removed:
                 result.ledger.append(f"{pair.prefix}/{path}")
                 continue
-            missing = Missing(pair=pair, path=path, size=size)
+            missing = Missing(pair=pair, path=path, size=size, key=listed.key)
             (result.captures if is_capture(path) else result.others).append(missing)
     return result
 
@@ -325,7 +342,7 @@ def stage(
     for pair in dict.fromkeys(missing.pair for missing in captures):
         wanted = [missing for missing in captures if missing.pair == pair]
         listing = logs / f"{pair.stage_name}.list"
-        listing.write_text("".join(f"{m.path}\n" for m in wanted), encoding="utf-8")
+        listing.write_text("".join(f"{m.key}\n" for m in wanted), encoding="utf-8")
         target = stage_root / pair.stage_name
         source = f"{remote}/{pair.prefix}"
         common = ["--files-from-raw", str(listing), "--log-level", "INFO"]
@@ -371,7 +388,7 @@ def stage(
             if line[:1] in {"*", "+", "!"}
         }
         for missing in wanted:
-            staged = target / missing.path
+            staged = target / missing.key
             if (
                 missing.path not in failed
                 and staged.is_file()
@@ -397,8 +414,8 @@ def place(staged: Sequence[Missing], stage_root: Path, still_missing: set[str]) 
     for missing in staged:
         if f"{missing.pair.prefix}/{missing.path}" not in still_missing:
             continue
-        source = stage_root / missing.pair.stage_name / missing.path
-        target = missing.pair.tree / missing.path
+        source = stage_root / missing.pair.stage_name / missing.key
+        target = missing.pair.tree / missing.key
         target.parent.mkdir(parents=True, exist_ok=True)
         try:
             os.link(source, target)

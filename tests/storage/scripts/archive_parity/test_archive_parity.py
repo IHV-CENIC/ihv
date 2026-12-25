@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import unicodedata
 
 import pytest
 
@@ -261,3 +262,21 @@ def test_a_reconcile_during_the_copy_makes_the_job_list_again(
     assert state["copied_count"] == 1
     assert state["staged_unplaced"] == 1
     assert code == 1
+
+
+def test_a_key_in_nfd_is_copied_by_its_exact_name(
+    layout: dict[str, Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A key that a Mac uploaded in NFD is asked for and placed by its exact S3 name."""
+
+    monkeypatch.setattr(archive_parity, "FREE_SPACE_MARGIN", 0)
+    key = unicodedata.normalize("NFD", "e/Flörl.jpg")
+    _write(layout["bucket"] / "IHV_UPLOAD" / key, "nfd capture")
+
+    code, state = _main(layout)
+
+    assert code == 1, state
+    assert state["copied_count"] == 3
+    assert (layout["upload"] / key).read_text() == "nfd capture"
+    listing = next((layout["tmp"] / "logs").rglob("IHV_UPLOAD.list"))
+    assert key in listing.read_text(encoding="utf-8").splitlines()
