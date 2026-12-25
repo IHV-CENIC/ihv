@@ -45,50 +45,20 @@ def test_dry_run_syncs_raw_and_canonical_sorted_prefixes(tmp_path: Path) -> None
     assert result.stderr.count("--exclude **/*-chunking-*-*-*") == 2
 
 
-def test_delete_mode_requires_versioning_and_tracks_hash_renames(tmp_path: Path) -> None:
-    """Delete-enabled uploads fail closed and optimize only content-verified moves."""
+def test_retired_delete_mode_stops_before_any_transfer(tmp_path: Path) -> None:
+    """DELETE_REMOVED=1 exits 2 before rclone runs: S3 deletes need an approved list."""
 
     upload_root = tmp_path / "IHV-UPLOAD"
     sorted_root = tmp_path / "IHV/SORTED"
     upload_root.mkdir()
     sorted_root.mkdir(parents=True)
-    result = _run_uploader(
-        upload_root,
-        sorted_root,
-        delete_removed="1",
-        versioning_status="Enabled",
-    )
-
-    assert result.returncode == 0, result.stderr
-    assert "Versioning guard passed" in result.stderr
-    assert result.stderr.count("rclone sync") == 2
-    assert result.stderr.count("--track-renames --track-renames-strategy hash") == 2
-    assert result.stderr.count("--checksum") == 2
-    assert result.stderr.count("--exclude _dagster_artifacts/**") == 1
-    assert result.stderr.count("--exclude _watch/**") == 1
-    assert result.stderr.count("--exclude _coordination/**") == 1
-    assert result.stderr.count("--exclude *-chunking-*-*-*") == 2
-    assert result.stderr.count("--exclude **/*-chunking-*-*-*") == 2
-
-
-def test_delete_mode_rejects_a_bucket_without_enabled_versioning(tmp_path: Path) -> None:
-    """A mirror run cannot turn missing local paths into permanent S3 deletions."""
-
-    upload_root = tmp_path / "IHV-UPLOAD"
-    sorted_root = tmp_path / "IHV/SORTED"
-    upload_root.mkdir()
-    sorted_root.mkdir(parents=True)
-    result = _run_uploader(
-        upload_root,
-        sorted_root,
-        delete_removed="1",
-        versioning_status="Suspended",
-    )
+    result = _run_uploader(upload_root, sorted_root, delete_removed="1", dry_run="0")
 
     assert result.returncode == 2
-    assert "Refusing delete-enabled upload" in result.stderr
-    assert "versioning is Suspended" in result.stderr
-    assert "[DRY RUN] Would run:" not in result.stderr
+    assert "DELETE_REMOVED=1 is retired" in result.stderr
+    assert "storage/README.md#deleting-data" in result.stderr
+    assert not (tmp_path / "calls.txt").exists()
+    assert "rclone sync" not in SCRIPT.read_text(encoding="utf-8")
 
 
 def test_uploader_rejects_missing_canonical_sorted_directory(
@@ -119,7 +89,6 @@ def _run_uploader(
     sorted_root: Path,
     *,
     delete_removed: str = "0",
-    versioning_status: str = "Enabled",
     mode: str = "copy",
     dry_run: str = "1",
     audit_failure: str = "0",
@@ -128,14 +97,7 @@ def _run_uploader(
 
     fake_bin = upload_root.parent / "bin"
     fake_bin.mkdir()
-    aws = fake_bin / "aws"
-    write_executable(
-        aws,
-        "#!/usr/bin/env bash\n"
-        'if [[ "$*" == *"get-bucket-versioning"* ]]; then\n'
-        "    printf '%s\\n' \"${FAKE_VERSIONING_STATUS:-Enabled}\"\n"
-        "fi\n",
-    )
+    write_executable(fake_bin / "aws", "#!/usr/bin/env bash\n")
     rclone = fake_bin / "rclone"
     write_executable(
         rclone,
@@ -153,7 +115,6 @@ def _run_uploader(
         "FAKE_AUDIT_FAILURE": audit_failure,
         "FAKE_CALLS": str(upload_root.parent / "calls.txt"),
         "DELETE_REMOVED": delete_removed,
-        "FAKE_VERSIONING_STATUS": versioning_status,
         "LOCAL_DIR": str(upload_root),
         "SORTED_LOCAL_DIR": str(sorted_root),
         "PATH": f"{fake_bin}{os.pathsep}{os.environ['PATH']}",

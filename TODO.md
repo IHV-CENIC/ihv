@@ -70,7 +70,7 @@ done.
         explains.
   - [ ] Reconcile: copy the S3 object of each `missing` row to the archive, and alert on the
         count. About 2,125 rows each night since September.
-  - [ ] Retire the `DELETE_REMOVED=1` upload mode.
+  - [x] Retire the `DELETE_REMOVED=1` upload mode. It now stops a copy with status 2.
   - [ ] Add a weekly S3-to-archive parity job that skips the ledger paths.
   - [ ] Qualify each guard on the Mac with dry runs against the live trees.
 

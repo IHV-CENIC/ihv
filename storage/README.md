@@ -517,10 +517,11 @@ LaunchAgent. Set `UPLOAD_AUDIT_REPORT_DIR` to choose the report directory.
 `NIGHTLY_UPLOAD_FULL_AUDIT` no longer affects nightly uploads. The installer installs and loads
 both independent agents.
 
-The shared uploader retains an explicit `DELETE_REMOVED=1` maintenance mode for supervised
-reconciliation. That mode requires live bucket versioning, uses hash-based rename tracking, and
-excludes the S3-owned `_dagster_artifacts/`, `_watch/`, and `_coordination/` namespaces from
-comparison and deletion.
+The uploader never deletes an S3 object. `DELETE_REMOVED=1` is retired: it stops a copy with
+status 2 before any transfer. Its sync deleted each S3 object that the Mac lacked, so it would
+also delete the S3 copy of a file that a removal tool took off the Mac on purpose. An S3 delete
+follows [Deleting data](#deleting-data) instead. The uploader leaves out the S3-owned
+`_dagster_artifacts/`, `_watch/`, and `_coordination/` namespaces.
 
 The uploader skips four kinds of file:
 

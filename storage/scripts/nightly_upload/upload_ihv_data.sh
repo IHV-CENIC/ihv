@@ -23,8 +23,9 @@ set -euo pipefail
 #   SORTED_LOCAL_DIR        - canonical sorted directory
 #                            (default: /Volumes/ihv-studio-ext/IHV/SORTED)
 #   SORTED_S3_PREFIX        - canonical sorted destination (default: IHV/SORTED)
-#   DELETE_REMOVED         - set to 1 to version-delete S3 objects missing locally (default: 0);
-#                            the command fails unless bucket versioning is enabled
+#   DELETE_REMOVED         - retired: 1 stops a copy with status 2, because an S3 delete goes
+#                            through an approved list (storage/README.md#deleting-data). Audit
+#                            mode ignores it.
 #   UPLOAD_MODE            - copy (default) or audit (read-only full content comparison)
 #   UPLOAD_AUDIT_REPORT_DIR - audit result directory (default: timestamped internal-disk logs)
 #   UPLOAD_CHECKERS        - parallel metadata requests (default: 32)
@@ -181,32 +182,17 @@ fi
 
 export AWS_CONFIG_FILE="$aws_config_file"
 
-aws_base=(aws)
-if [[ -n "${S3_ENDPOINT_URL:-}" ]]; then
-    aws_base+=(--endpoint-url "$S3_ENDPOINT_URL")
-fi
-
 upload_mode="${UPLOAD_MODE:-copy}"
 case "${upload_mode}" in
     copy|audit) ;;
     *) echo "UPLOAD_MODE must be copy or audit." >&2; exit 2 ;;
 esac
-delete_removed="${DELETE_REMOVED:-0}"
-if [[ "${upload_mode}" == "audit" ]]; then
-    delete_removed=0
-fi
-if [[ "${delete_removed}" == "1" ]]; then
-    versioning_status="$(
-        "${aws_base[@]}" s3api get-bucket-versioning \
-            --bucket "${S3_BUCKET%/}" \
-            --query Status \
-            --output text
-    )"
-    if [[ "${versioning_status}" != "Enabled" ]]; then
-        echo "Refusing delete-enabled upload: bucket ${S3_BUCKET%/} versioning is ${versioning_status:-not enabled}." >&2
-        exit 2
-    fi
-    echo "Versioning guard passed for delete-enabled bucket ${S3_BUCKET%/}." >&2
+# A sync that deletes each S3 object missing on the Mac would act on a file that a removal
+# tool took off the Mac on purpose. An S3 delete goes through an approved list instead.
+if [[ "${DELETE_REMOVED:-0}" == "1" && "${upload_mode}" != "audit" ]]; then
+    echo "DELETE_REMOVED=1 is retired. An S3 delete goes through an approved list:" \
+        "storage/README.md#deleting-data." >&2
+    exit 2
 fi
 
 export RCLONE_S3_PROVIDER="${RCLONE_S3_PROVIDER:-Ceph}"
@@ -217,18 +203,7 @@ if [[ -n "${S3_ENDPOINT_URL:-}" ]]; then
     export RCLONE_S3_ENDPOINT="${RCLONE_S3_ENDPOINT:-${S3_ENDPOINT_URL}}"
 fi
 
-transfer_base=(rclone)
-if [[ "${delete_removed}" == "1" ]]; then
-    transfer_base+=(
-        sync
-        --track-renames
-        --track-renames-strategy hash
-        --checksum
-        --check-first
-    )
-else
-    transfer_base+=(copy)
-fi
+transfer_base=(rclone copy)
 common_filters=(
     --fast-list
     --exclude ".DS_Store"
@@ -247,7 +222,7 @@ common_filters=(
 raw_filters=(
     "${common_filters[@]}"
     # Dagster owns these S3-only namespaces. They intentionally have no local counterpart and
-    # must stay outside both upload comparison and delete propagation.
+    # must stay outside the upload comparison and the audit.
     --exclude "_dagster_artifacts/**"
     --exclude "_watch/**"
     --exclude "_coordination/**"
@@ -277,9 +252,9 @@ fi
 raw_sync_cmd=("${transfer_base[@]}" "${raw_filters[@]}" "${local_dir%/}/" "${raw_rclone_destination}")
 sorted_sync_cmd=("${transfer_base[@]}" "${sorted_filters[@]}" "${sorted_local_dir%/}/" "${sorted_rclone_destination}")
 
-# Metadata selection is shared by raw and sorted copies. The delete-enabled operator mode
-# and weekly content audit retain their existing rclone commands.
-if [[ "${upload_mode}" == "copy" && "${delete_removed}" != "1" ]]; then
+# Metadata selection is shared by raw and sorted copies. The weekly content audit keeps its
+# own rclone commands.
+if [[ "${upload_mode}" == "copy" ]]; then
     script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
     metadata_script="${script_dir}/upload_metadata.py"
     if [[ ! -f "${metadata_script}" ]]; then

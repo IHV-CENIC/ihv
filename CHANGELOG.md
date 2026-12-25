@@ -8,6 +8,11 @@
   hard link to that copy. The new `preupload_report_history` command linked the 320 earlier
   repeats on the archive drive and freed 13.2 GiB. Each report path keeps its bytes.
   [Record](tmp/tasks/storage/mac-disk-dedup-1225/README.md)
+- `DELETE_REMOVED=1` of `upload_ihv_data.sh` is retired. Its `rclone sync` deleted each S3
+  object that the Mac lacked, with no count limit, so it would also delete the S3 copy of a
+  duplicate that we removed from the Mac. It now stops a copy with status 2 before any
+  transfer. An S3 delete follows the approved-list rules of
+  [Deleting data](storage/README.md#deleting-data).
 - The IHV-UPLOAD bisync no longer hides a copy only because the other drive lacks the file.
   After each run, a hold guard checks each file that the run moved into a hold. It keeps a
   replaced file, a file that the removal ledger names, and a file that a recent reconcile
