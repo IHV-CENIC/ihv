@@ -1504,9 +1504,9 @@ manifest. The processor image must include this module; rebuild it before deploy
 Jobs that use the command.
 
 The processor also calls the MediaSDK public `SetStabDataOutputPath` for every stitched segment
-and includes any resulting native stabilization payload in the attachment. MediaSDK 3.1.1
-emitted no separate stabilization payload during the live GPS proof. Thus, the complete
-attached raw motion trailer remains the authoritative source for that output. MediaSDK exposes
+and includes any resulting native stabilization payload in the attachment. MediaSDK 3.2.0
+stores that path but never reads it, so it writes no stabilization payload. Thus, the complete
+attached raw motion trailer remains the authoritative source of motion data. MediaSDK exposes
 no public API or packaged CLI flag for attaching its source metadata directly to an exported
 MP4. The native metadata-writer path in Insta360 Studio is private to that application. The
 MediaSDK output of each segment goes to `metadata/segment-NNN.mediasdk.log`, and the publish

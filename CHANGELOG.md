@@ -2,6 +2,11 @@
 
 ## 2026-12-25
 
+- MediaSDK 3.2.0 cannot write a stabilization file. A static analysis of `libMediaSDK.so` shows
+  that `SetStabDataOutputPath` stores the path and passes it to the exporter, which never reads
+  it, and that nothing calls the stabilizer dump. The I360 `.stab` subtask is closed, and the
+  raw trailer attachment stays the source of the motion data.
+  [Record](tmp/tasks/map/i360-mediasdk-320/README.md#what-setstabdataoutputpath-needs)
 - The I360 stitch stages use the West scratch claim `map-direct-odm-scratch-west-v1` in place
   of `map-direct-odm-scratch`, which is in the Pacific Ceph pool. Each stage must run in
   us-west and avoids the nodes of the `dagster-runs` exclusion profile, as the direct-ODM

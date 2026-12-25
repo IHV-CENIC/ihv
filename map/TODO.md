@@ -1181,30 +1181,33 @@ done.
     [M3M_PROCESSING_HOLD_SOURCE_AUDIT.md](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/M3M_PROCESSING_HOLD_SOURCE_AUDIT.md).
     Wait: a video-only set with verified frames and GPS is proposed for a mosaic.
 
-- [WAIT] implement using the i360 sdk to stitch the raw insv videos to stabilized mp4s. Make
-  sure this is done with minimal/no loss and that all metadata (i.e. gps, gyro) is attached to
-  the stitched videos. For sets with multiple videos, merge the stitched mp4s into a single
-  video. Split resource-heavy operations from file moves/etc. so we're not tying up resources
-  idling during those phases. Wait: the subtask below.
-  - [WAIT] public SDK stabilization-output method was invoked but emitted no separate native
-    payload. Investigate and fix. On December 5 the public MediaSDK reference gave
-    `SetStabDataOutputPath` one sentence, with no file format, prerequisite, or camera support.
-    MediaSDK 3.1.5 (August 28) adds a file-trailer parser for IMU data. The archive comes from
-    the Insta360 developer portal.
-    [MediaSDK reference](https://insta360develop.github.io/Insta360-Developer_Docs/en/x/desktop/media/)
-    and
-    [changelog](https://insta360develop.github.io/Insta360-Developer_Docs/en/x/desktop/changelog).
-    On December 24 we built the processor image from Linux MediaSDK 3.2.0
-    (`ihv-map-i360-media-sdk@sha256:ee6dbbcb295d71542601d03a8be4301e4823261b315a704996819d203d432c41`).
-    Batch `20261224-mediasdk320c` stitched the July 28 proof clip
-    `IHV/SORTED/OFFICE/2026-06-09/i360/20260609_095116_001/VID_20260609_095116_00_001.insv` to
-    `IHV_UPLOAD/_misc/i360-stitch-proofs/20261224-mediasdk-320-proof/`. Its MediaSDK log shows
-    AI stitching and FlowState on. MediaSDK 3.2.0 also wrote no `.stab` file, so
-    `native_stabilization` is empty. The 3.2.0 header still gives `SetStabDataOutputPath` one
-    line and no related switch. The ExifTool trailer attachment keeps the raw GPS, gyroscope,
-    accelerometer, exposure, and timecode data.
-    [Record](../tmp/tasks/map/i360-mediasdk-320/README.md) Wait: our choice between a question
-    to Insta360 developer support and closing this subtask with the raw trailer as the source.
+- [ ] implement using the i360 sdk to stitch the raw insv videos to stabilized mp4s. Make sure
+      this is done with minimal/no loss and that all metadata (i.e. gps, gyro) is attached to
+      the stitched videos. For sets with multiple videos, merge the stitched mp4s into a single
+      video. Split resource-heavy operations from file moves/etc. so we're not tying up
+      resources idling during those phases.
+  - [x] public SDK stabilization-output method was invoked but emitted no separate native
+        payload. Investigate and fix. On December 5 the public MediaSDK reference gave
+        `SetStabDataOutputPath` one sentence, with no file format, prerequisite, or camera
+        support. MediaSDK 3.1.5 (August 28) adds a file-trailer parser for IMU data. The
+        archive comes from the Insta360 developer portal.
+        [MediaSDK reference](https://insta360develop.github.io/Insta360-Developer_Docs/en/x/desktop/media/)
+        and
+        [changelog](https://insta360develop.github.io/Insta360-Developer_Docs/en/x/desktop/changelog).
+        On December 24 we built the processor image from Linux MediaSDK 3.2.0
+        (`ihv-map-i360-media-sdk@sha256:ee6dbbcb295d71542601d03a8be4301e4823261b315a704996819d203d432c41`).
+        Batch `20261224-mediasdk320c` stitched the July 28 proof clip
+        `IHV/SORTED/OFFICE/2026-06-09/i360/20260609_095116_001/VID_20260609_095116_00_001.insv`
+        to `IHV_UPLOAD/_misc/i360-stitch-proofs/20261224-mediasdk-320-proof/`. Its MediaSDK log
+        shows AI stitching and FlowState on. MediaSDK 3.2.0 also wrote no `.stab` file, so
+        `native_stabilization` is empty. The 3.2.0 header still gives `SetStabDataOutputPath`
+        one line and no related switch. The ExifTool trailer attachment keeps the raw GPS,
+        gyroscope, accelerometer, exposure, and timecode data. On December 25 a static analysis
+        of `libMediaSDK.so` 3.2.0 showed why. The SDK stores the path and passes it to its
+        exporter, which never reads it, and nothing calls its stabilizer dump. So no input or
+        option makes it write a file, and nothing on our side needs a fix. The raw trailer
+        stays the source of the motion data.
+        [Record](../tmp/tasks/map/i360-mediasdk-320/README.md#what-setstabdataoutputpath-needs)
   - [ ] Keep the Linux MediaSDK 3.2.0 zip where the image build reads it,
         `/Volumes/ihv-s3/IHV_UPLOAD/_misc/sdk/`. The `ihv-cenic` listing of that prefix is
         empty, and the zip is only in our Downloads folder and in the build-context tarball
