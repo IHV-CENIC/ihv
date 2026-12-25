@@ -25,4 +25,5 @@ storage/scripts/preupload/preupload_reconcile_sorted_plan.py
 storage/scripts/preupload/preupload_reconcile_unsorted_candidates.py
 storage/scripts/preupload/preupload_reconcile_unsorted_execution.py
 storage/scripts/preupload/preupload_reconcile_unsorted_report.py
+storage/scripts/preupload/preupload_report_history.py
 storage/scripts/preupload/reconcile_backup_before_upload.py

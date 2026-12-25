@@ -573,6 +573,26 @@ correction job finishes. This direct S3 fetch therefore needs no S3 or CephFS FU
 report is a cumulative successful-prefix ledger. A later correction cannot drop an earlier
 local quarantine instruction or allow that rejected prefix to return.
 
+Each run fetches the two reports into its own folder
+`/Volumes/ihv-studio-ext/.ihv-preupload-reconcile/reports/<UTC run stamp>/`. A fetched report
+with the same bytes as the copy of the last run becomes a hard link to that copy. The audit
+names it under `shared_reports`. Each run folder keeps all its paths, and an unchanged report
+uses its space once. Before December 25 each run kept a full copy, and an unchanged 142 MiB
+sorting-copy report took 13 GiB in 92 nights. To compact the folders of earlier runs, plan the
+links, read the plan, and apply it with the SHA-256 sum that the plan step printed:
+
+```bash
+cd ~/Library/Scripts/ihv
+PYTHONPATH=. upload-venv/bin/python3 -m storage.scripts.preupload.preupload_report_history \
+    plan --reports-root /Volumes/ihv-studio-ext/.ihv-preupload-reconcile/reports --out PLAN
+PYTHONPATH=. upload-venv/bin/python3 -m storage.scripts.preupload.preupload_report_history \
+    apply --reports-root /Volumes/ihv-studio-ext/.ihv-preupload-reconcile/reports \
+    --plan PLAN --approve SHA256
+```
+
+Apply checks each copy again just before its link: the size, modification time, and inode of
+the plan, and the same bytes as the kept copy. It stops at the first copy that fails a check.
+
 Explicit delete-enabled sorted-tree maintenance excludes the Dagster-owned `_COMBINED SET` and
 `_SPLIT SET` lineage markers. The uploader therefore cannot erase a reviewed relationship
 written directly to S3.
