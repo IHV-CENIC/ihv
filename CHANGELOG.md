@@ -13,6 +13,11 @@
   it, and that nothing calls the stabilizer dump. The I360 `.stab` subtask is closed, and the
   raw trailer attachment stays the source of the motion data.
   [Record](tmp/tasks/map/i360-mediasdk-320/README.md#what-setstabdataoutputpath-needs)
+- We removed the download workspaces of the two replaced MediaSDK 3.2.0 qualification batches
+  from the Pacific claim `map-direct-odm-scratch`. Each held one 80,007,520-byte copy of the
+  proof clip. Before the removal the clip in S3 matched its MD5 and size, and the delete script
+  refused any list but the approved one.
+  [Record](tmp/tasks/map/i360-mediasdk-320/README.md#removed-workspaces)
 - The I360 stitch stages use the West scratch claim `map-direct-odm-scratch-west-v1` in place
   of `map-direct-odm-scratch`, which is in the Pacific Ceph pool. Each stage must run in
   us-west and avoids the nodes of the `dagster-runs` exclusion profile, as the direct-ODM

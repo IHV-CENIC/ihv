@@ -1228,10 +1228,11 @@ done.
         `graphics`, then compare NVENC, NVDEC, and the Vulkan blender with the software path.
   - [ ] Measure the 8 GiB small stitch class on a set near 2 GiB, and the full class (16 CPU,
         96 GiB) on a larger set. The small class comes from one 80 MB set.
-  - [WAIT] Remove the download workspaces of the two replaced qualification batches from the
-    Pacific claim `map-direct-odm-scratch`: `i360-i360-20260609-095116-001-fb7f27e9` and
-    `i360-i360-20260609-095116-001-b606638a`, about 80 MB each. The source clip stays in S3.
-    [Record](../tmp/tasks/map/i360-mediasdk-320/README.md) Wait: our approval of each folder.
+  - [x] Remove the download workspaces of the two replaced qualification batches from the
+        Pacific claim `map-direct-odm-scratch`: `i360-i360-20260609-095116-001-fb7f27e9` and
+        `i360-i360-20260609-095116-001-b606638a`, 80,007,520 bytes each. On December 25 the
+        clip in S3 matched the MD5 and size of each copy, and a checked list removed both.
+        [Record](../tmp/tasks/map/i360-mediasdk-320/README.md#removed-workspaces)
 
 - [SKIP] Complete CILogon sign-in for the field workspace. Blocker: the callback registration
   below.
