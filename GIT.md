@@ -113,7 +113,7 @@ folders into the worktree, writes each log below `tmp/check-commit/`, and remove
 
 ## Push
 
-- Push with `git push "$REMOTE" "$REV:refs/heads/main"` with the checked commit SHA in `REV`.
+- Push with `git push "$REMOTE" "${REV}:refs/heads/main"` with the checked commit SHA in `REV`.
   Each push to `main` starts a pipeline in `.gitlab-ci.yml` on the project runner. Its `lint`,
   `build`, `test`, and `titiler-cases` jobs run the gate of [TESTING.md](TESTING.md) on Linux.
   GitLab emails the pusher when a job fails. The pipeline starts after the push, so it does not
@@ -124,12 +124,12 @@ folders into the worktree, writes each log below `tmp/check-commit/`, and remove
   for a publish job and print its digest. The docstring of `dev/tools/pipeline.py` lists the
   exit statuses.
 - A push publishes no image unless it names one. To publish one image, push with
-  `git push -o ci.variable="REVIEW_IMAGE_FILTER=<name>" "$REMOTE" "$REV:refs/heads/main"`. The
-  name is the `REVIEW_IMAGE` matrix name in `.gitlab-ci.yml`, such as `dagster`. A name that is
-  not in the matrix publishes nothing. To publish each catalog image, start a pipeline on
-  `main` from the Run pipeline form. Content tags decide which images need a build. After the
-  publish job, `python3 -m dev.tools.pipeline digest --pipeline ID` prints the image with its
-  digest. [k8s/README.md](k8s/README.md) explains the pipeline.
+  `git push -o ci.variable="REVIEW_IMAGE_FILTER=<name>" "$REMOTE" "${REV}:refs/heads/main"`.
+  The name is the `REVIEW_IMAGE` matrix name in `.gitlab-ci.yml`, such as `dagster`. A name
+  that is not in the matrix publishes nothing. To publish each catalog image, start a pipeline
+  on `main` from the Run pipeline form. Content tags decide which images need a build. After
+  the publish job, `python3 -m dev.tools.pipeline digest --pipeline ID` prints the image with
+  its digest. [k8s/README.md](k8s/README.md) explains the pipeline.
 - A newer pipeline on `main` cancels only the check jobs of an older one. A requested image
   publish runs to the end, also while it waits for the `review-image-builds` resource group, so
   the push route above is enough when other sessions push after us.

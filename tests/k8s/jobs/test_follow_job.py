@@ -1106,7 +1106,9 @@ def test_delete_on_success_deletes_the_job_after_its_evidence(
 
     fake = FakeKubectl(done_job(), {MAIN: [line(1, "done")]})
 
-    exit_status, summary = follow_fake(monkeypatch, tmp_path, fake, "--delete-on-success")
+    exit_status, summary = follow_fake(
+        monkeypatch, tmp_path, fake, "--delete-on-success", "--cleanup-uid", "uid-1"
+    )
 
     assert exit_status == 0
     assert fake.writes == [DELETE]
@@ -1140,7 +1142,9 @@ def test_delete_on_success_keeps_a_job_without_a_full_success(
     if case == "delete error":
         fake.write_error = KubectlError(1, ["kubectl"], stderr="(InternalError) etcd")
 
-    _, summary = follow_fake(monkeypatch, tmp_path, fake, "--delete-on-success")
+    _, summary = follow_fake(
+        monkeypatch, tmp_path, fake, "--delete-on-success", "--cleanup-uid", "uid-1"
+    )
 
     assert (
         summary["deletion"]
@@ -1420,7 +1424,9 @@ def test_lost_restarts_are_a_capture_limit_not_an_investigation(
         {MAIN: [line(4, "done")], MAIN_BEFORE: [line(3, "restart")]},
     )
     flags = ["--investigation-open"] if investigating else []
-    status, summary = follow_fake(monkeypatch, tmp_path, fake, "--delete-on-success", *flags)
+    status, summary = follow_fake(
+        monkeypatch, tmp_path, fake, "--delete-on-success", "--cleanup-uid", "uid-1", *flags
+    )
     assert status == 0
     assert summary["capture"] == "limited"
     assert summary["capture_limits"] == ["work-a/main: 2 earlier runs unavailable"]
@@ -1436,7 +1442,9 @@ def test_missing_pods_require_review_before_cleanup(
     complete = job("Complete")
     complete["status"]["succeeded"] = 1
     fake = FakeKubectl([(complete, [])])
-    status, summary = follow_fake(monkeypatch, tmp_path, fake, "--delete-on-success")
+    status, summary = follow_fake(
+        monkeypatch, tmp_path, fake, "--delete-on-success", "--cleanup-uid", "uid-1"
+    )
     assert status == 0
     assert summary["capture"] == "unverified"
     assert "Pod" in summary["unresolved"][0]
@@ -1463,6 +1471,8 @@ def test_cronjob_wait_errors_reach_cleanup(
             "--since",
             "2026-12-23T09:59:00Z",
             "--delete-on-success",
+            "--cleanup-uid",
+            "uid-1",
         )
         == 0
     )
@@ -1512,7 +1522,9 @@ def test_summary_is_durable_before_delete(
 
     monkeypatch.setattr(job_evidence.Evidence, "write_json", no_space)
     with pytest.raises(OSError, match="out of space"):
-        follow_fake(monkeypatch, tmp_path, fake, "--delete-on-success")
+        follow_fake(
+            monkeypatch, tmp_path, fake, "--delete-on-success", "--cleanup-uid", "uid-1"
+        )
     assert fake.writes == []
 
 
@@ -1524,6 +1536,22 @@ def test_unseen_sidecar_still_needs_review(
     partly_seen = pod("work-a", ended("main", 0))
     partly_seen["spec"]["containers"] = [{"name": "main"}, {"name": "helper"}]
     fake = FakeKubectl([(job("Complete"), [partly_seen])], {MAIN: [line(1, "done")]})
-    _, summary = follow_fake(monkeypatch, tmp_path, fake, "--delete-on-success")
+    _, summary = follow_fake(
+        monkeypatch, tmp_path, fake, "--delete-on-success", "--cleanup-uid", "uid-1"
+    )
     assert "work-a/helper: no container status" in summary["unresolved"]
     assert not fake.writes
+
+
+@pytest.mark.parametrize("target", [("--job", "work"), ("--cronjob", "nightly")])
+def test_cleanup_requires_proof_of_job_ownership(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, target: tuple[str, str]
+) -> None:
+    """Observation alone cannot authorize cleanup of a scheduled or an existing run."""
+
+    fake = FakeKubectl(done_job(), {MAIN: [line(1, "done")]})
+    with pytest.raises(SystemExit) as stop:
+        launch(monkeypatch, tmp_path, fake, *target, "--delete-on-success")
+    assert stop.value.code == 2
+    assert fake.writes == []
+    assert fake.options == []

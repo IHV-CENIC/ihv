@@ -5,6 +5,44 @@ live with their owners. See [development tools](../dev/README.md),
 [shared Python helpers](../common/README.md), and [ingestion](../ingestion/README.md) for code
 outside this directory.
 
+## Cluster access
+
+Use the tenant account for the task. Check the context and namespace before each live step. Set
+`NRP_CONTEXT` to the approved kubeconfig context for commands that use
+`common.io.cluster_access`. They otherwise pin the current context on first use. For direct
+commands, use `kubectl --context "$NRP_CONTEXT"` after setting the variable. For other scripts,
+check that their own context matches. Stop if the target changes.
+
+The Job follower, derived Jobs, WAL-G drills, rollout watches, readers, snapshots and audits
+check supported requests automatically. `apply_image_pin` checks `get` and `patch` before the
+diff or apply. Check other operations separately. These examples ask about one operation
+without performing it. Replace the names with the actual targets.
+
+```sh
+python3 -m common.io.cluster_access get pods -n NS --name POD --subresource log
+python3 -m common.io.cluster_access create pods -n NS --name POD --subresource exec
+python3 -m common.io.cluster_access create jobs --group batch -n NS
+python3 -m common.io.cluster_access patch deployments --group apps -n NS --name NAME
+```
+
+Use `--cluster-scoped` instead of `-n NS` only for a cluster resource within scope. A self
+review checks what the caller can do. It does not establish task approval, ownership or
+admission. The command prints the decision and a context fingerprint.
+
+- `allowed` (0) permits the operation under the current policy. Stay within the scope of the
+  task.
+- `denied` (1) stops that operation. Use authorized evidence or report the missing permission.
+  Do not switch accounts, change roles or retry a denied request.
+- `unknown` (2) leaves access uncertain. Check stderr for invalid input or context errors. An
+  automatic check can still send an authorized request to the API for a decision.
+
+The cache separates the context, effective caller, namespace, verb, group, resource, name and
+subresource. It retains denials for 15 minutes and grants for 2 minutes. It stores hashes,
+decisions and times in `~/.cache/nrp-access`, or the directory in `NRP_ACCESS_CACHE`. Without a
+verified identity, decisions stay in the process. Unknown results stay local for 30 seconds.
+Use `--refresh` after a role change. Distinguish an access denial from a webhook refusal, quota
+limit or timeout.
+
 ## Main Entry Points
 
 - `k8s_runtime_images.sh`: owns shared defaults for third-party images reused by short-lived
@@ -158,35 +196,54 @@ outside this directory.
   container run, the events, and `summary.json`. It appends the new lines of a log when the
   container starts, and each `--log-every` seconds while it runs. It appends them again when
   the container ends, or when Kubernetes deletes its Pod. So a saved log keeps its start after
-  the kubelet rotates the log. Its exit status has the classes of `check_job.sh`, and 4 when it
-  cannot read the Job. `job_evidence.py` reads the Job state and writes the evidence folder.
-  `--job JOB --from-cronjob CRONJOB` first makes the Job from the CronJob, as
-  `kubectl create job --from` does, so the approvals of a manual run apply. `--cronjob CRONJOB`
-  waits for a scheduled run made at or after `--since` (default: 5 seconds before now), and
-  follows it. Use `--investigation-open` to retain the Job for diagnosis. `--delete-on-success`
-  requires a saved summary, a matching UID, no open investigation, no failed read or Pod, and
-  no unresolved evidence. A permanent restart history limit alone permits cleanup. See
-  `capture_limits` and `unresolved`. Read `launch.json` on launch failure. Exit 2 also covers
-  usage errors and failed Jobs. A manual Job found after a create timeout can belong to a peer.
-  Exit 4 leaves the observed UID for review in `launch.json` when available. In `summary.json`,
-  `gaps` lists the logs that can miss lines. `mixed` lists the logs that can hold lines of the
-  next run, because the Pod status lagged a restart. For a Job that failed, or that succeeded
-  with a failed Pod, `bundle` names the S3 bundle folder that the failed-Job archive writes
-  below `_logs/job/`, in the two namespaces that the archive reads.
+  the kubelet rotates the log. `job_evidence.py` reads the Job state and writes the evidence
+  folder. Each poll updates `summary.json` atomically. Check `phase`, `outcome` and `cleanup`
+  separately. An interruption leaves the investigation open. `--job JOB --from-cronjob CRONJOB`
+  first makes the Job from the CronJob, as `kubectl create job --from` does, so the approvals
+  of a manual run apply. `--cronjob CRONJOB` waits for a scheduled run made at or after
+  `--since` (default: 5 seconds before now), and follows it. Read `launch.json` on launch
+  failure. Exit 2 also covers usage errors and failed Jobs. Exit 4 means the create is
+  uncertain or the Job is unreadable. A Job found after a create timeout can belong to a peer.
+  Its observed UID does not prove ownership.
+
+  Use `--investigation-open` to retain the Job for diagnosis. Request approved cleanup with
+  `--delete-on-success`. For an existing or scheduled Job, add `--cleanup-uid UID` from the
+  approved run. A manual create uses the UID in the API response. Cleanup requires a saved
+  summary, matching UID, success, no open investigation, no failed read or Pod and no
+  unresolved evidence. A known capture limit alone permits cleanup. Exit 5 means the Job
+  succeeded but deletion failed or remains unconfirmed. Check the live UID before any further
+  action. Never rerun the Job to repeat cleanup.
+
+  Read `findings`, `capture_limits` and `unresolved`. After a finished or interrupted follow,
+  review each gap offline with
+  `python -m k8s.jobs.follow_job review FOLDER --finding ID --resolution permanent --reason TEXT`.
+  Mark only proven losses permanent. Use `pending` for uncertain gaps or `recovered` for
+  evidence found elsewhere. Give `--pod-uid UID` and `--interval TEXT` when known. Use
+  `review FOLDER --close --reason TEXT` after all pending findings and diagnosis are complete.
+  Use `--open` to reopen. The latest numbered file in `reviews/` holds the current review.
+  Review leaves the capture and the cluster unchanged.
+
+  In `summary.json`, `gaps` lists the logs that can miss lines. `mixed` lists the logs that can
+  hold lines of the next run, because the Pod status lagged a restart. For a Job that failed,
+  or that succeeded with a failed Pod, `bundle` names the S3 bundle folder that the failed-Job
+  archive writes below `_logs/job/`, in the two namespaces that the archive reads.
 
 - `watch_first_runs.py`: follows the first scheduled run of the new image for each CronJob
   after a rollout, in one loop. Run
   `python -m k8s.jobs.watch_first_runs --applied FILE --out FOLDER` in the background, under
   `caffeinate -i` on a Mac. `python -m k8s.images.apply_image_pin REF --apply --applied FILE`
-  writes FILE, with the image and the time of each apply. A run counts when its Job was made at
-  most 5 seconds before that time and its Pod template names the image. Each run gets the
-  evidence of `follow_job.py` in `FOLDER/<namespace>/<cronjob>/`, and `FOLDER/summary.json`
-  gives each outcome. A suspended CronJob without a run since the apply ends as `suspended`. A
-  CronJob whose job template names the image in no container ends as `unpinned` at its first
-  read. `--timeout` (default: 48 hours) ends each open watch as `running`. The exit status is 0
-  only when a run succeeded and none failed. A staged rollout has three steps. Apply the first
-  stage with `apply_image_pin --only NAMESPACE/NAME`. Watch it. Apply the rest only when the
-  watch exits 0. Pick a first stage that runs within `--timeout`.
+  writes FILE with the image, time and context fingerprint of each apply. Every row must match
+  the pinned context. If the fingerprint is missing, verify the original cluster separately.
+  Set `NRP_CONTEXT` to that target and use `--cronjob NS/NAME --since TIME --image REF` with
+  the original values. Stop on a mismatch. A run counts when its Job was made at most 5 seconds
+  before that time and its Pod template names the image. Each run gets the evidence of
+  `follow_job.py` in `FOLDER/<namespace>/<cronjob>/`, and `FOLDER/summary.json` gives each
+  outcome. A suspended CronJob without a run since the apply ends as `suspended`. A CronJob
+  whose job template names the image in no container ends as `unpinned` at its first read.
+  `--timeout` (default: 48 hours) ends each open watch as `running`. The exit status is 0 only
+  when a run succeeded and none failed. A staged rollout has three steps. Apply the first stage
+  with `apply_image_pin --only NAMESPACE/NAME`. Watch it. Apply the rest only when the watch
+  exits 0. Pick a first stage that runs within `--timeout`.
   `--cronjob NAMESPACE/NAME --since TIME [--image REF]` watches without a FILE.
 
 - `derived_job.py`: makes a one-off Job from a committed `CronJob`, `Job`, or `Deployment`, for
@@ -207,18 +264,20 @@ outside this directory.
 - `reader_pod.py`: starts a Pod that sleeps for `--ttl`, so we can read a claim or S3 from
   inside the cluster. Run
   `python -m k8s.jobs.reader_pod start NAME --profile PROFILE --out FOLDER [--claim CLAIM] [--s3]`,
-  then `exec NAME --script FILE`, `fetch NAME REMOTE LOCAL`, and `stop NAME --out FOLDER`. A
-  profile (`aws`, `rclone`, `python`, `odm`, or `dagster`) takes its image tag and digest from
-  a committed file at `HEAD`. `--s3` adds the read-only keys of `s3-readonly-credentials`, and
-  `--s3 write` the keys of `s3-credentials`. The Pod gets the node exclusions of the
-  `monitoring` profile and prefers `us-west`. `--require-west` is for bulk I/O on a West CephFS
-  claim. A claim mounts read-only unless `--writable` is given. `exec` sends the script on
-  standard input and prints redacted output. `fetch` reads 8 MiB pieces and checks the SHA-256
-  before it writes the local file. `stop` saves the last Pod state and log, then deletes the
-  Pod with its UID as a precondition. Give `stop` the original start folder. It requires a
-  matching UID in `created.json`. Stop a Pod that did not start too: an unscheduled Pod never
-  reaches its deadline. `--dry-run` sends the Pod through the admission webhooks with
-  `--dry-run=server`.
+  then `exec NAME --out FOLDER --script FILE`, `fetch NAME --out FOLDER REMOTE LOCAL`, and
+  `stop NAME --out FOLDER`. Use the same namespace and original folder for all three commands.
+  Each checks the context in `context.json`, the identity in `created.json` and the live reader
+  label and UID. The reader also checks its UID inside each execution, including each file
+  chunk. A profile (`aws`, `rclone`, `python`, `odm`, or `dagster`) takes its image tag and
+  digest from a committed file at `HEAD`. `--s3` adds the read-only keys of
+  `s3-readonly-credentials`, and `--s3 write` the keys of `s3-credentials`. The Pod gets the
+  node exclusions of the `monitoring` profile and prefers `us-west`. `--require-west` is for
+  bulk I/O on a West CephFS claim. A claim mounts read-only unless `--writable` is given.
+  `exec` sends the script on standard input and prints redacted output. `fetch` reads 8 MiB
+  pieces and checks the SHA-256 before it writes the local file. `stop` saves the last Pod
+  state and log, then deletes the Pod with its UID as a precondition. Stop an accepted Pod
+  after an interruption or failed start too. An unscheduled Pod never reaches its deadline.
+  `--dry-run` sends the Pod through the admission webhooks with `--dry-run=server`.
 
 - `retry_k8s_job.py`: recreates a Kubernetes Job from a previous manifest/spec. Run it as
   `python3 -m k8s.jobs.retry_k8s_job` from the repo root.

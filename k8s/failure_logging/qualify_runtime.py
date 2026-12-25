@@ -33,10 +33,12 @@ scheduled run does.
 ``FOLDER/CONSUMER/job.json``. ``run`` also does these steps for each sender, one after the
 other:
 
-1. Create the Pod and wait until it runs. A refused create gives the result ``Refused``. A
-   Pod that does not run keeps its state and container logs in ``FOLDER/SENDER``.
+1. Save the accepted Pod in ``FOLDER/SENDER/created.json``, then wait until it runs.
+   A refused create gives the result ``Refused``. An uncertain create leaves ``launch.json``
+   for review. Never delete a Pod by name alone. A Pod that does not run keeps its state
+   and container logs in ``FOLDER/SENDER``.
 2. Follow its log for ``--hold`` seconds, at most 300, then delete it with a grace period, as
-   a Job deadline does. Each path that makes a Pod deletes it, also after an error.
+   a Job deadline does. Cleanup requires the accepted UID, even after an error.
 3. Read its newest bundle back from S3 in one reader Pod of ``k8s.jobs.reader_pod``. A bundle
    from more than 5 minutes before the create belongs to an older probe of the same name.
 
@@ -74,13 +76,21 @@ import time
 from typing import Any, Protocol
 
 from common.io import kubectl
+from common.io.cluster_access import AccessRequest, operator_access
 from common.io.kubectl import KubectlError
 from common.io.redaction import redact
 from k8s.failure_logging import read_bundles
 from k8s.jobs import derived_job, reader_pod
 from k8s.jobs.derived_job import QUIET_ENV
-from k8s.jobs.follow_job import EXIT_STATUS
-from k8s.jobs.job_evidence import PROCESS_SECONDS, REFUSED, REQUEST_SECONDS, new_folder, scrub
+from k8s.jobs.follow_job import EXIT_STATUS, uid_of
+from k8s.jobs.job_evidence import (
+    PROCESS_SECONDS,
+    REFUSED,
+    REQUEST_SECONDS,
+    new_folder,
+    read_object,
+    scrub,
+)
 from k8s.nodes.cluster_node_exclusions import constrain_job_nodes
 
 RUNTIME = re.compile(r"[^@\s]+/ihv-failure-runtime@sha256:[0-9a-f]{64}")
@@ -410,6 +420,7 @@ class Result:
     failed: list[str] = field(default_factory=list)
     node: str = ""
     delete_seconds: float | None = None
+    uid: str = ""
     error: str = ""
 
     def fail(self, check: str) -> None:
@@ -461,10 +472,10 @@ class Cluster(Protocol):
     ) -> Callable[[], str]:
         """Start to save the log of a container, and return a call that ends it."""
 
-    def delete(self, namespace: str, name: str) -> float:
+    def delete(self, namespace: str, name: str, uid: str) -> float:
         """Delete the Pod with its grace period, and return the seconds that it took."""
 
-    def save(self, namespace: str, name: str, folder: Path) -> None:
+    def save(self, namespace: str, name: str, uid: str, folder: Path) -> None:
         """Save the state of the Pod and the log of each container in the folder."""
 
     def readback(self, namespace: str, names: Sequence[str], out: Path) -> str:
@@ -476,7 +487,7 @@ class Cluster(Protocol):
     def bundle_listing(self, namespace: str, job: str, folder: Path) -> str:
         """Return the ``listing.tsv`` text of the bundles of a Job."""
 
-    def delete_job(self, namespace: str, name: str) -> None:
+    def delete_job(self, namespace: str, name: str, uid: str) -> None:
         """Delete the Job and its Pods, and wait until they are gone."""
 
 
@@ -507,7 +518,10 @@ class Kubectl:
             request_timeout=REQUEST_SECONDS,
             timeout=PROCESS_SECONDS,
         )
-        return dict(json.loads(reply))
+        created = json.loads(reply)
+        if not isinstance(created, dict):
+            raise ValueError("Invalid create response for the probe Pod.")
+        return created
 
     def wait_running(self, namespace: str, name: str) -> dict[str, Any] | None:
         """Return the Pod when it runs, else ``None`` after ``WAIT_SECONDS``."""
@@ -528,13 +542,25 @@ class Kubectl:
     ) -> Callable[[], str]:
         """Start ``kubectl logs -f`` into the file, and return a call that ends it."""
 
-        handle = path.open("w")
-        process = subprocess.Popen(
-            ["kubectl", "-n", namespace, "logs", "-f", name, "-c", container],
-            stdout=handle,
-            stderr=subprocess.STDOUT,
-            text=True,
-        )
+        client = operator_access()
+        request = AccessRequest("get", "pods", namespace, name=name, subresource="log")
+        command = [
+            "kubectl",
+            *client.prefix,
+            "-n",
+            namespace,
+            "logs",
+            "-f",
+            name,
+            "-c",
+            container,
+        ]
+        if client.check(request) == "denied":
+            raise KubectlError(1, command, "", "(Forbidden) Self review denied get pods/log.")
+        with path.open("w") as handle:
+            process = subprocess.Popen(
+                command, stdout=handle, stderr=subprocess.STDOUT, text=True
+            )
 
         def end() -> str:
             """Wait for the end of the log, save it redacted, and return it."""
@@ -544,43 +570,60 @@ class Kubectl:
             except subprocess.TimeoutExpired:
                 process.kill()
                 process.wait()
-            handle.close()
             text = redact(path.read_text())
             path.write_text(text)
             return text
 
         return end
 
-    def delete(self, namespace: str, name: str) -> float:
+    def delete(self, namespace: str, name: str, uid: str) -> float:
         """Delete the Pod with its grace period, and return the seconds that it took."""
 
+        return self._delete(namespace, "pod", name, uid)
+
+    def _delete(self, namespace: str, kind: str, name: str, uid: str) -> float:
+        """Delete the accepted object and wait only for its UID to disappear."""
+
+        if not uid.strip():
+            raise ValueError("Cleanup needs the accepted UID.")
+        base = "/api/v1" if kind == "pod" else "/apis/batch/v1"
+        path = f"{base}/namespaces/{namespace}/{kind}s/{name}"
+        options = {
+            "apiVersion": "v1",
+            "kind": "DeleteOptions",
+            "preconditions": {"uid": uid},
+            "propagationPolicy": "Foreground",
+        }
         started = time.monotonic()
-        kubectl.run(
-            "delete",
-            "pod",
-            name,
-            "--ignore-not-found",
-            "--wait=true",
-            f"--timeout={DELETE_SECONDS}s",
-            namespace=namespace,
-            timeout=DELETE_SECONDS + PROCESS_SECONDS,
-        )
+        try:
+            kubectl.run(
+                "delete",
+                "--raw",
+                path,
+                "-f",
+                "-",
+                input_text=json.dumps(options),
+                request_timeout=REQUEST_SECONDS,
+                timeout=PROCESS_SECONDS,
+            )
+        except KubectlError as error:
+            if "(NotFound)" not in str(error):
+                raise
+        else:
+            while uid_of(read_object(namespace, kind, name)) == uid:
+                if time.monotonic() - started >= DELETE_SECONDS:
+                    raise subprocess.TimeoutExpired(
+                        ["kubectl", "delete", kind, name], DELETE_SECONDS
+                    )
+                self.sleep(2)
         return round(time.monotonic() - started, 1)
 
-    def save(self, namespace: str, name: str, folder: Path) -> None:
+    def save(self, namespace: str, name: str, uid: str, folder: Path) -> None:
         """Save the state of the Pod and the log of each container, without secrets."""
 
-        pod = kubectl.run_json(
-            "get",
-            "pod",
-            name,
-            "-o",
-            "json",
-            "--ignore-not-found",
-            namespace=namespace,
-            request_timeout=REQUEST_SECONDS,
-            timeout=PROCESS_SECONDS,
-        )
+        pod = reader_pod.read_pod(namespace, name)
+        if uid_of(pod) != uid:
+            return
         (folder / "state.json").write_text(json.dumps(scrub(pod), indent=1) + "\n")
         logs = kubectl.run(
             "logs",
@@ -609,25 +652,29 @@ class Kubectl:
             reader, namespace, "rclone", image, READER_SECONDS, s3="read"
         )
         folder = out / "reader"
-        started = reader_pod.start(request, folder)
-        if started == 2:
-            raise ReaderRefused(f"The server refused the reader {reader}. See {folder}.")
-        if started != 0:
-            # A reader that does not run stays until something deletes it.
-            reader_pod.stop(namespace, reader, folder)
-            raise RuntimeError(f"The reader {reader} did not start. See {folder}.")
         base = f"s3:{LOG_BUCKET}/{LOG_PREFIX}/job/{namespace}"
         printed = io.StringIO()
+        cleanup = 0
         try:
+            started = reader_pod.start(request, folder)
+            if started == 2:
+                raise ReaderRefused(f"The server refused the reader {reader}. See {folder}.")
+            if started != 0:
+                raise RuntimeError(f"The reader {reader} did not start. See {folder}.")
             with contextlib.redirect_stdout(printed):
                 status = reader_pod.run_script(
-                    namespace, reader, READBACK_SCRIPT, [base, *names]
+                    namespace, reader, READBACK_SCRIPT, [base, *names], out=folder
                 )
+        except LookupError as error:
+            raise RuntimeError(f"Could not verify reader {reader}: {error}") from error
         finally:
-            reader_pod.stop(namespace, reader, folder)
+            if (folder / "created.json").is_file():
+                cleanup = reader_pod.stop(namespace, reader, folder)
         (out / "readback.txt").write_text(printed.getvalue())
         if status != 0:
             raise RuntimeError(f"The readback script exited with {status}.")
+        if cleanup:
+            raise RuntimeError(f"Could not stop the original reader {reader}. See {folder}.")
         return printed.getvalue()
 
     def run_job(self, text: str, folder: Path, *, dry_run: bool) -> int:
@@ -651,19 +698,10 @@ class Kubectl:
             raise RuntimeError(f"read_bundles exited with {status}. See {folder}.")
         return (folder / "listing.tsv").read_text()
 
-    def delete_job(self, namespace: str, name: str) -> None:
+    def delete_job(self, namespace: str, name: str, uid: str) -> None:
         """Delete the Job and its Pods, and wait until they are gone."""
 
-        kubectl.run(
-            "delete",
-            "job",
-            name,
-            "--ignore-not-found",
-            "--wait=true",
-            f"--timeout={DELETE_SECONDS}s",
-            namespace=namespace,
-            timeout=DELETE_SECONDS + PROCESS_SECONDS,
-        )
+        self._delete(namespace, "job", name, uid)
 
 
 def runtime_reference(text: str) -> str:
@@ -917,6 +955,20 @@ def check_consumer(
             result.fail(f"bundle {persisted[1]}: {file}")
 
 
+def accepted_uid(reply: object, namespace: str, name: str) -> str:
+    """Return the UID only when the create response identifies this exact object."""
+
+    meta = reply.get("metadata") if isinstance(reply, dict) else None
+    if isinstance(meta, dict) and (meta.get("namespace"), meta.get("name")) == (
+        namespace,
+        name,
+    ):
+        uid = meta.get("uid")
+        if isinstance(uid, str) and uid.strip():
+            return uid
+    raise ValueError(f"Cannot confirm the accepted UID for {namespace}/{name}.")
+
+
 def run_consumer(
     cluster: Cluster,
     name: str,
@@ -949,6 +1001,14 @@ def run_consumer(
         else:
             result.fail("create")
         return result
+    try:
+        result.uid = accepted_uid(
+            json.loads((folder / "created.json").read_text()), namespace, job_name
+        )
+    except (OSError, ValueError) as error:
+        result.fail("create")
+        result.error = error_text(error)
+        return result
     if outcome != CONSUMERS[name].outcome:
         result.fail(f"outcome: {outcome}")
     check_consumer(
@@ -960,7 +1020,7 @@ def run_consumer(
     )
     if CONSUMERS[name].delete:
         try:
-            cluster.delete_job(namespace, job_name)
+            cluster.delete_job(namespace, job_name, result.uid)
         except (KubectlError, subprocess.TimeoutExpired) as error:
             result.fail("delete")
             result.error = error_text(error)
@@ -978,7 +1038,7 @@ def run_probe(
 ) -> tuple[Result, str]:
     """Create, follow, and delete one probe Pod, and return its result and its log.
 
-    Each path that makes the Pod deletes it, also after an error or an interrupt. A probe that
+    After an error or interrupt, clean up only a confirmed Pod. A probe that
     never runs keeps its state and its container logs in the folder.
 
     Args:
@@ -993,25 +1053,41 @@ def run_probe(
 
     namespace, name = pod["metadata"]["namespace"], pod["metadata"]["name"]
     result = Result(sender, name, namespace, now().strftime(BUNDLE_STAMP))
+    # The server can accept the Pod before an interruption hides its reply.
+    receipt = {"namespace": namespace, "name": name}
+    launch = folder / "launch.json"
+    reader_pod.write_json(launch, {**receipt, "phase": "uncertain"})
     try:
-        cluster.create(pod, dry_run=False)
-    except KubectlError as error:
-        result.result = "Refused" if REFUSED.search(str(error)) else "Fail"
+        created = cluster.create(pod, dry_run=False)
+        result.uid = accepted_uid(created, namespace, name)
+    except (KubectlError, subprocess.TimeoutExpired, OSError, ValueError) as error:
+        refused = isinstance(error, KubectlError) and REFUSED.search(str(error))
+        if refused:
+            result.result = "Refused"
+        else:
+            result.fail("create")
         result.error = error_text(error)
-        return result, ""
-    except subprocess.TimeoutExpired as error:
-        # The server can make the Pod after the time of kubectl ran out.
-        result.fail("create")
-        result.error = error_text(error)
-        delete_probe(cluster, result)
+        reader_pod.write_json(
+            launch,
+            {
+                **receipt,
+                "phase": "refused" if refused else "uncertain",
+                "error": result.error,
+            },
+        )
         return result, ""
     end: Callable[[], str] | None = None
     log = ""
     try:
+        reader_pod.write_json(folder / "created.json", created)
+        reader_pod.write_json(launch, {**receipt, "phase": "created", "uid": result.uid})
         running = cluster.wait_running(namespace, name)
         if running is None:
             result.fail("running")
-            cluster.save(namespace, name, folder)
+            cluster.save(namespace, name, result.uid, folder)
+        elif uid_of(running) != result.uid:
+            result.fail("probe")
+            result.error = "The running Pod has a different UID."
         else:
             result.node = running["spec"].get("nodeName", "")
             end = cluster.follow(
@@ -1042,7 +1118,7 @@ def delete_probe(cluster: Cluster, result: Result) -> bool:
     """Delete the probe of a result, and record a failed delete as a failed check."""
 
     try:
-        result.delete_seconds = cluster.delete(result.namespace, result.name)
+        result.delete_seconds = cluster.delete(result.namespace, result.name, result.uid)
     except (KubectlError, subprocess.TimeoutExpired) as error:
         result.fail("delete")
         result.error = error_text(error)
@@ -1093,7 +1169,7 @@ def main(
             try:
                 cluster.create(pod, dry_run=True)
                 print(f"{name}: the server accepts the probe. Nothing was made.")
-            except (KubectlError, subprocess.TimeoutExpired) as error:
+            except (KubectlError, subprocess.TimeoutExpired, OSError, ValueError) as error:
                 print(f"{name}: {redact(str(error))}", file=sys.stderr)
                 status = 2
         for name, job_text in jobs.items():
@@ -1105,7 +1181,7 @@ def main(
         result, log = run_probe(cluster, name, pod, args.out / name, args.hold, sleep, now)
         results.append(result)
         logs[result.name] = log
-    # Only a probe that ran and got deleted has a bundle to check.
+    # A probe without a confirmed create and a log stream cannot verify a bundle.
     checked = [r for r in results if r.result != "Refused" and not NO_EVIDENCE & set(r.failed)]
     made = [result.name for result in checked]
     bundles: dict[str, Bundle | None] = {}
@@ -1147,4 +1223,5 @@ def main(
 
 
 if __name__ == "__main__":
+    kubectl.enable_access()
     raise SystemExit(main())

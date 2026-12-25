@@ -17,14 +17,19 @@ in `tmp/tasks/dev/alert-audit-<MMDD>/README.md`, with times in UTC.
 The tools live in the IHV checkout, and `coder` and `mcp` sit beside it. IHV runs in
 `ihv-cenic` and `nrp-thingsboard`, `mcp` in `ihv-cenic`, and `coder` in `ihv-cenic-coder`.
 
+Set `NRP_CONTEXT` to the approved context. Check Cluster access in `k8s/README.md`. Use the
+tenant account. Check each additional operation with `python3 -m common.io.cluster_access`.
+Stop on a denial and record what remains unknown. Do not change roles or workloads to gain
+access.
+
 ## Steps
 
 1. **Snapshot.** Run
    `python3 -m k8s.dev.health_snapshot --out tmp/ihv-health-evidence/alert-audit-<MMDD>/<HHMM>`.
    Link that snapshot from the task record. Its default list holds all three namespaces. Check
-   `summary.md` for skipped sections and incomplete reads. Retry missing data and report any
-   remaining gaps as unknown. Exit 1 means findings, including failed reads. Exit 0 covers only
-   the sections read. Include the resource checks below.
+   `summary.md` for skipped sections and incomplete reads. Retry only transient failures.
+   Report any remaining gaps as unknown. Exit 1 means findings, including failed reads. Exit 0
+   covers only the sections read. Include the resource checks below.
 2. **Sort.** Search the IHV and MCP task lists and prior audits. A matching name is a lead.
    Compare the namespace, object UID or revision, failure reason, node, time window and current
    logs with the prior cause. Link a known cause only if the evidence matches. Investigate a
@@ -52,7 +57,7 @@ Read `ihv:pod_cpu_request_use:ratio`, `ihv:pod_memory_request_use:ratio` and
 `ihv:pod_gpu_usage:ratio` with `prometheus_query --query`. Compare against running Pods in each
 namespace. For uncovered workloads, including coder, use `workload_usage` and `gpu_allocation`
 with `--param 'selector=namespace="NS"'`. Match use to requests by Pod. Check each allocated
-GPU. Missing samples require another read.
+GPU. Check missing samples against another authorized source.
 
 Follow the current `https://nrp.ai/documentation/userdocs/start/policies/` rules. For CPU
 requests above one core, check for 20% to 200% use of the request. For memory requests above 2
@@ -74,8 +79,8 @@ workload.
 - A finding on a node can belong to the node. Read `node_state` before a fix in our code.
 - The two Prometheus replicas can differ. `prometheus_query --via-pod` reads one replica.
 - NRP removes finished Pods within hours, so the snapshot saves each failed Job at once.
-- More than four violating Pods can block new Pods and Jobs. Wait, or read with `kubectl exec`
-  in a running workload.
+- More than four violating Pods can block new Pods and Jobs. Wait or use an approved read in a
+  running workload.
 - A dead-man Job fails each minute while its watchdog fails. Fix the watchdog, not the
   dead-man.
 - Exec into the Dagster webserver only for small reads. Its limit is 2 GiB.

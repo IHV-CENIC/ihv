@@ -16,7 +16,36 @@ import json
 import subprocess
 from typing import Any
 
+from common.io import cluster_access
 from common.io.subprocess_helpers import run_text_command
+
+_pinned = False
+
+
+def enable_access() -> None:
+    """Pin the context on the next operator request. Leave offline modes offline."""
+
+    global _pinned
+    _pinned = True
+
+
+def context_id() -> str:
+    """Pin subsequent calls and identify this context without saving its configuration."""
+
+    enable_access()
+    return cluster_access.operator_access().context_id
+
+
+def active_context() -> str | None:
+    """Return the context fingerprint only after an operator request."""
+
+    if not _pinned:
+        return None
+    return (
+        cluster_access.operator_access().context_id
+        if cluster_access.operator_access.cache_info().currsize
+        else None
+    )
 
 
 class KubectlError(subprocess.CalledProcessError):
@@ -59,6 +88,18 @@ def run(
         subprocess.TimeoutExpired: If kubectl runs longer than ``timeout``.
         OSError: If kubectl cannot start.
     """
+
+    if _pinned:
+        try:
+            client = cluster_access.operator_access()
+        except cluster_access.ContextError as error:
+            raise SystemExit(str(error)) from None
+        if context and context != client.context:
+            raise ValueError("The requested context differs from the pinned context.")
+        result = client.run(args, namespace, input_text, request_timeout, timeout)
+        if result.returncode:
+            raise KubectlError(result.returncode, result.args, result.stdout, result.stderr)
+        return result.stdout
 
     command = ["kubectl"]
     if context is not None:

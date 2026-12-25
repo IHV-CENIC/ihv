@@ -112,6 +112,9 @@ done.
 
 ### Priority
 
+- [x] Improve tenant access and evidence handling. Check permissions and ownership. Save
+      interrupted Job evidence, report cleanup and support later review.
+
 - [x] Implement the approved IHV and NRP skill improvements. Check Job cleanup, reader
       ownership, alert coverage and pipeline selection.
 

@@ -26,12 +26,21 @@ from k8s.jobs import follow_job, job_evidence, watch_first_runs
 RUN = inspect.signature(kubectl.run)
 RUN_JSON = inspect.signature(kubectl.run_json)
 NAMESPACE = "ihv-cenic"
+CONTEXT_ID = "c" * 64
 APPLIED_AT = "2026-12-23T10:00:00+00:00"
 # With an image, the watch starts SKEW_SECONDS before the apply.
 SKEWED = "2026-12-23T09:59:55+00:00"
 IMAGE = f"registry.test/ihv/ihv-failure-runtime@sha256:{'b' * 64}"
 OLD_IMAGE = f"registry.test/ihv/ihv-failure-runtime@sha256:{'a' * 64}"
 FORBIDDEN = KubectlError(1, ["kubectl"], stderr="Error from server (Forbidden): cronjobs")
+
+
+@pytest.fixture(autouse=True)
+def fake_context(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The fake apply and watch share a target without loading a kubeconfig."""
+
+    monkeypatch.setattr(kubectl, "context_id", lambda: CONTEXT_ID)
+    monkeypatch.setattr(kubectl, "active_context", lambda: CONTEXT_ID)
 
 
 def cronjob(
@@ -215,6 +224,7 @@ def applied_file(tmp_path: Path, *rows: tuple[str, str], image: str | None = IMA
             [
                 {
                     "kind": kind,
+                    "context_id": CONTEXT_ID,
                     "namespace": NAMESPACE,
                     "name": name,
                     "path": "k8s/x.yaml",
@@ -590,6 +600,7 @@ def test_the_file_of_apply_image_pin_feeds_the_watch(
         apply_image_pin.main([IMAGE, "--apply", "--applied", str(applied)], run=run_pin) == 0
     )
     applied_at = json.loads(applied.read_text())[0]["applied_at"]
+    assert json.loads(applied.read_text())[0]["context_id"] == CONTEXT_ID
     cluster = Cluster()
     cluster.cronjobs[(NAMESPACE, "alpha")] = [cronjob("alpha", active=("a1",))]
     cluster.jobs[(NAMESPACE, "a1")] = [job("a1", "alpha", applied_at, "Complete")]
@@ -598,6 +609,27 @@ def test_the_file_of_apply_image_pin_feeds_the_watch(
 
     assert (status, outcomes(summary)) == (0, {"alpha": ("succeeded", "a1")})
     assert summary["cronjobs"][0]["image"] == IMAGE
+    assert summary["context_id"] == CONTEXT_ID
+
+
+@pytest.mark.parametrize("context_id", ["b" * 64, "", None])
+def test_each_receipt_must_match_before_the_first_read(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, context_id: str | None
+) -> None:
+    """Even the last, unwatched Deployment must be from the pinned cluster."""
+
+    cluster = Cluster()
+    monkeypatch.setattr(kubectl, "run_json", cluster.run_json)
+    path = applied_file(tmp_path, ("CronJob", "alpha"), ("Deployment", "web"))
+    rows = json.loads(path.read_text())
+    if context_id is None:
+        del rows[1]["context_id"]
+    else:
+        rows[1]["context_id"] = context_id
+    path.write_text(json.dumps(rows))
+    out = tmp_path / "out"
+    assert watch_first_runs.main(["--out", str(out), "--applied", str(path)]) == 2
+    assert not cluster.order and not out.exists()
 
 
 def test_cronjob_options_share_one_since_in_whole_seconds(

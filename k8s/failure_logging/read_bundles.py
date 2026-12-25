@@ -217,7 +217,7 @@ def fetch_bundles(namespace: str, reader: str, remote_paths: Sequence[str], out:
             parts = safe_parts(remote_path.removeprefix(f"{COPY_ROOT}/"))
             target = out.joinpath("bundles", *parts)
             target.parent.mkdir(parents=True, exist_ok=True)
-            reader_pod.fetch(namespace, reader, remote_path, target)
+            reader_pod.fetch(namespace, reader, remote_path, target, out=out / "reader")
             redact_file(target)
         except FETCH_ERRORS as error:
             failures += 1
@@ -231,7 +231,11 @@ def read(args: argparse.Namespace, reader: str) -> int:
     selector = ["--cronjob", args.cronjob] if args.cronjob else list(args.jobs)
     status, text = run_captured(
         lambda: reader_pod.run_script(
-            READER_NAMESPACE, reader, LIST_SCRIPT, [LOG_BASE + "/" + args.namespace, *selector]
+            READER_NAMESPACE,
+            reader,
+            LIST_SCRIPT,
+            [LOG_BASE + "/" + args.namespace, *selector],
+            out=args.out / "reader",
         )
     )
     if status:
@@ -251,6 +255,7 @@ def read(args: argparse.Namespace, reader: str) -> int:
             reader,
             COPY_SCRIPT,
             [LOG_BASE + "/" + args.namespace, COPY_ROOT, args.max_size, *bundles],
+            out=args.out / "reader",
         )
     )
     if status:
@@ -313,6 +318,9 @@ def main(argv: Sequence[str] | None = None, *, now: datetime | None = None) -> i
             status = read(args, reader)
         elif status != 2:
             print(f"The reader {reader} did not start. See {folder}.", file=sys.stderr)
+    except LookupError as error:
+        print(redact(str(error)), file=sys.stderr)
+        status = 1
     finally:
         # A timeout can precede the create reply. Never delete a namesake.
         if (folder / "created.json").is_file():

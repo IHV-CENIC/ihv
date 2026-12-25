@@ -17,6 +17,13 @@ matrix name of `.gitlab-ci.yml`. Read the docstring of each tool before its step
 live in the IHV checkout. Of the repositories beside it, `mcp` pins our images, and `coder`
 pins none.
 
+Set `NRP_CONTEXT` to the approved context. Check Cluster access in `k8s/README.md`. Use the
+tenant account. Verify the context for each tool.
+
+`apply_image_pin` checks `get` and `patch` for each target before the diff or apply. For other
+tools without automatic checks, use `python3 -m common.io.cluster_access` first. Stop the stage
+on denial. Access to patch a workload does not authorize a rollout.
+
 ## Steps
 
 1. **Scope.** Name the image, the reason for the build, and the approval class from the section
@@ -58,8 +65,9 @@ pins none.
 7. **Watch.** Run `python3 -m k8s.jobs.watch_first_runs --applied FILE --out DIR` in the
    background. If an apply fails, stop advancing. Watch only the confirmed rows in the applied
    file. Check the live digest for an uncertain apply before retrying. Run
-   `kubectl -n NS rollout status deployment/NAME` for a Deployment. Done when each first run
-   succeeded and each Deployment rolled out. Then go to step 6 for the next stage.
+   `kubectl --context "$NRP_CONTEXT" -n NS rollout status deployment/NAME` for a Deployment.
+   Done when each first run succeeded and each Deployment rolled out. Then go to step 6 for the
+   next stage.
 8. **Report.** Record the stages and their evidence, add the CHANGELOG entry, and give us the
    result in Pacific time.
 

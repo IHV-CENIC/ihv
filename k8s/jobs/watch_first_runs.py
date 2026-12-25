@@ -7,8 +7,12 @@ Run it in the background from the repository root::
         --out FOLDER
 
 ``python -m k8s.images.apply_image_pin REF --apply --applied FILE`` writes FILE. It lists each
-object that the command applied, with the new image and the time of its apply. For each
-CronJob there, the watch waits for the first scheduled run of the new image. It takes the
+object that the command applied, with the new image, context fingerprint and apply time.
+Every row must match the pinned context. For an older receipt without that fingerprint,
+verify the original target independently, set ``NRP_CONTEXT`` and use the explicit
+``--cronjob``, ``--since`` and ``--image`` options above.
+
+For each CronJob, the watch waits for the first scheduled run of the new image. It takes the
 earliest Job that the CronJob made at or after the apply time. It skips a Job whose Pod
 template does not name the image. With an image, the watch starts ``SKEW_SECONDS`` before
 the apply time, so a small clock skew cannot hide a run. A manual run does not count. The
@@ -62,6 +66,7 @@ import sys
 import time
 from typing import Any, Literal
 
+from common.io import kubectl
 from k8s.jobs.follow_job import (
     EXIT_STATUS,
     SKEW_SECONDS,
@@ -227,7 +232,7 @@ def read_applied(path: Path, out: Path) -> tuple[list[CronJobWatch], list[str]]:
 
     Raises:
         ValueError: If the file is not a list of objects with a kind, a namespace, a name,
-            and an apply time.
+            an apply time and a matching context fingerprint.
         argparse.ArgumentTypeError: If a name is not a DNS label, or a time is not ISO 8601.
     """
 
@@ -237,18 +242,28 @@ def read_applied(path: Path, out: Path) -> tuple[list[CronJobWatch], list[str]]:
     # Check each row before the first watch makes its evidence folder.
     rows: list[tuple[str, str, datetime, str | None]] = []
     others: list[str] = []
+    context_ids: set[str] = set()
     for entry in entries:
         try:
             kind, namespace, name = entry["kind"], entry["namespace"], entry["name"]
             applied_at = entry["applied_at"]
         except (KeyError, TypeError) as error:
             raise ValueError(f"{path} has an entry without {error}: {entry!r}") from None
+        context_id = entry.get("context_id")
+        if not isinstance(context_id, str) or not context_id:
+            raise ValueError(
+                "Missing context_id. Verify the original target, set NRP_CONTEXT and use "
+                "--cronjob NS/NAME --since TIME --image REF."
+            )
+        context_ids.add(context_id)
         if kind == "CronJob":
             image = entry.get("image")
             when = since_option(applied_at)
             rows.append((dns_label(namespace), dns_label(name), when, image))
         else:
             others.append(f"{kind} {namespace}/{name}")
+    if context_ids and context_ids != {kubectl.context_id()}:
+        raise ValueError("Every applied object must match the pinned Kubernetes context.")
     return [new_watch(*row, out) for row in rows], others
 
 
@@ -319,7 +334,10 @@ def main(
         clock=clock,
         sleep=sleep,
     )
-    Evidence(args.out).write_json("summary.json", {"cronjobs": rows, "not_watched": others})
+    Evidence(args.out).write_json(
+        "summary.json",
+        {"context_id": kubectl.active_context(), "cronjobs": rows, "not_watched": others},
+    )
     for row in rows:
         job = f", run {row['job']}" if row["job"] else ""
         print(f"CronJob {row['namespace']}/{row['cronjob']}: {row['outcome']}{job}.")
@@ -332,4 +350,5 @@ def main(
 
 
 if __name__ == "__main__":
+    kubectl.enable_access()
     raise SystemExit(main())

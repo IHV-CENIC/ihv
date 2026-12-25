@@ -15,12 +15,20 @@ import subprocess
 import pytest
 import yaml
 
+from common.io import cluster_access, kubectl
 from k8s.images import apply_image_pin
 
 
 REPOSITORY = "registry.test/ihv/ihv-failure-runtime"
 OLD = f"{REPOSITORY}@sha256:{'a' * 64}"
 NEW = f"{REPOSITORY}@sha256:{'b' * 64}"
+
+
+@pytest.fixture(autouse=True)
+def isolated_context(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Avoid leaking the fake rollout's pinned client to other tests."""
+
+    monkeypatch.setattr(kubectl, "_pinned", False)
 
 
 def _workload(name: str, kind: str = "CronJob", namespace: str | None = "ihv-cenic") -> dict:
@@ -312,16 +320,38 @@ def test_an_only_option_without_one_namespace_and_name_is_refused(text: str) -> 
 
 
 def test_applied_lists_each_applied_object_with_the_time_before_its_apply(
-    tmp_path: Path,
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Write applied objects only: not a held, same, or failed one."""
 
     docs = [_workload("one"), _workload("web", kind="Deployment"), _workload("same")]
     runner = Runner({"a.yaml": docs[:2], "b.yaml": docs[2:]}, {"same": (0, "")})
     applied = tmp_path / "stage-1.json"
+    context = {
+        "current-context": "approved",
+        "contexts": [{"context": {"cluster": "cluster", "user": "caller"}}],
+        "clusters": [{"cluster": {"server": "https://cluster.invalid"}}],
+    }
+
+    def query(args: list[str], body: str | None = None) -> dict:
+        return context if "config" in args else {"status": {"allowed": True}}
+
+    def send(args: Sequence[str], body: str | None) -> subprocess.CompletedProcess[str]:
+        if args[0] == "kubectl":
+            assert args[1:3] == ["--context", "approved"]
+            args = ["kubectl", *args[3:]]
+        return runner(args, body)
+
+    monkeypatch.setattr(cluster_access, "access_query", query)
+    monkeypatch.setattr(apply_image_pin, "run_command", send)
     before = datetime.now(UTC).replace(microsecond=0)
 
-    assert _main(runner, "--apply", "--applied", str(applied)) == 0
+    cluster_access.operator_access.cache_clear()
+    try:
+        assert apply_image_pin.main([NEW, "--apply", "--applied", str(applied)]) == 0
+        context_id = cluster_access.operator_access().context_id
+    finally:
+        cluster_access.operator_access.cache_clear()
 
     after = datetime.now(UTC)
     rows = json.loads(applied.read_text())
@@ -332,6 +362,7 @@ def test_applied_lists_each_applied_object_with_the_time_before_its_apply(
     for row in rows:
         assert before <= datetime.fromisoformat(row["applied_at"]) <= after
         assert row["image"] == NEW
+        assert row["context_id"] == context_id
 
 
 def test_applied_takes_the_time_before_the_apply(
@@ -434,3 +465,68 @@ def test_applied_needs_an_existing_folder(tmp_path: Path) -> None:
 
     assert exit_info.value.code == 2
     assert runner.applied == []
+
+
+@pytest.mark.parametrize("decision", ["allowed", "denied"])
+def test_rollout_checks_the_exact_object_before_kubectl(decision, monkeypatch):
+    """Check reads and patches on the named object before a rollout diff."""
+
+    calls = []
+    checks = []
+
+    class Client:
+        prefix = ["--context", "initial"]
+
+        def check(self, req):
+            checks.append(req)
+            return "allowed" if req.verb == "get" else decision
+
+    def capture(args, body):
+        calls.append(args)
+        return subprocess.CompletedProcess(args, 0, "", "")
+
+    monkeypatch.setattr(apply_image_pin, "operator_access", Client)
+    monkeypatch.setattr(apply_image_pin, "run_command", capture)
+    doc = "kind: Deployment\nmetadata: {namespace: ns, name: demo}"
+    arg = ["kubectl", "diff", "-f", "-"]
+    result = apply_image_pin.run_pinned(arg, doc)
+    assert checks == [
+        apply_image_pin.AccessRequest(verb, "deployments", "ns", "apps", "demo")
+        for verb in ("get", "patch")
+    ]
+    if decision == "denied":
+        assert result.returncode == 2 and not calls
+    else:
+        assert result.returncode == 0
+        assert calls == [["kubectl", "--context", "initial", *arg[1:]]]
+
+
+@pytest.mark.parametrize(
+    ("verb", "code", "failure"), [("diff", 1, False), ("diff", 2, True), ("apply", 1, True)]
+)
+def test_rollout_learns_only_from_failed_commands(verb, code, failure, monkeypatch):
+    """The transport must learn a real denial even after an allowed self review."""
+
+    learned = []
+
+    class Client:
+        prefix = ["--context", "initial"]
+
+        def check(self, req):
+            return "allowed"
+
+        def learn(self, requests, stderr):
+            learned.append((list(requests), stderr))
+
+    monkeypatch.setattr(apply_image_pin, "operator_access", Client)
+    monkeypatch.setattr(
+        apply_image_pin, "run_command", lambda args, body: _done(args, code, "", "denial")
+    )
+    doc = "kind: CronJob\nmetadata: {namespace: ns, name: alpha}"
+    result = apply_image_pin.run_pinned(["kubectl", verb, "-f", "-"], doc)
+    assert result.returncode == code
+    expected = [
+        apply_image_pin.AccessRequest(action, "cronjobs", "ns", "batch", "alpha")
+        for action in ("get", "patch")
+    ]
+    assert learned == ([(expected, "denial")] if failure else [])

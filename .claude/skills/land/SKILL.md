@@ -44,11 +44,11 @@ two.
    Verify the NRP project and every push URL as `GIT.md` requires. For each approved URL, use
    the temporary ref in `GIT.md` to read its `main` tip. Review
    `git log --oneline "$TIP..$REV"` for that destination. Stop if its tip moves or any commit
-   lacks approval. Push the checked revision with `git push "$REMOTE" "$REV:refs/heads/main"`.
-   Use a verified single URL if only one destination has approval. Stop on divergence and
-   recheck any new revision. To publish an image, add
-   `-o ci.variable="REVIEW_IMAGE_FILTER=<name>"` with the matrix name from `.gitlab-ci.yml`,
-   such as `dagster`. Verify that each destination contains `REV`.
+   lacks approval. Push the checked revision with
+   `git push "$REMOTE" "${REV}:refs/heads/main"`. Use a verified single URL if only one
+   destination has approval. Stop on divergence and recheck any new revision. To publish an
+   image, add `-o ci.variable="REVIEW_IMAGE_FILTER=<name>"` with the matrix name from
+   `.gitlab-ci.yml`, such as `dagster`. Verify that each destination contains `REV`.
 6. **Pipeline.** Run `python3 -m dev.tools.pipeline wait --commit "$REV" --save-dir DIR` in the
    background, with `--image <name>` when the push publishes an image. The check jobs follow
    the newest pipeline on `main` that holds our commit, because a newer push cancels the check

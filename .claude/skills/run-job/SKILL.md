@@ -27,6 +27,10 @@ a workload of any of the three. IHV runs in `ihv-cenic` and `nrp-thingsboard`, `
 `ihv-cenic`, and `coder` in `ihv-cenic-coder`. Give `-n` for a namespace other than
 `ihv-cenic`.
 
+Set `NRP_CONTEXT` to the approved context. Read Cluster access in `k8s/README.md`. Use the
+tenant account. A permission check never grants task approval. Stop on a denial. Do not retry
+through a different account or workload.
+
 ## Steps
 
 1. **Approval.** Name what the run reads and writes. A copy that only reads, or a quiet probe
@@ -38,18 +42,22 @@ a workload of any of the three. IHV runs in `ihv-cenic` and `nrp-thingsboard`, `
    `reader_pod start --dry-run`. Done when `job.json` is the Job that we mean to send.
 3. **Start.** Run `run`, `follow_job --from-cronjob`, `follow_job --cronjob`, or
    `reader_pod start` in the background. For an existing Job use `follow_job --job NAME`
-   without a create. Read `launch.json`, `created.json`, stderr and the follow summary as
-   available. Exit 2 can mean invalid arguments, refusal, a name conflict or a failed Job.
-   Never infer absence from the exit code. On timeout or exit 4, check the name, owner and UID
-   before retrying. A matching manual Job can belong to a peer. Treat a create without an
-   accepted UID as uncertain unless the API refused it. Never adopt a namesake.
-4. **Follow.** `derived_job` and `restore_drill` follow into `<out>/follow`, and `follow_job`
-   into its `--out`. Done when `summary.json` there names the outcome: `succeeded`, `failed`,
-   `gone`, `unread`, or `running` at `--timeout`.
+   without a create. Read `launch.json`, `created.json`, stderr and the summary as available.
+   Exit 2 can mean invalid arguments, refusal, a name conflict or a failed Job. Never infer
+   absence from the exit code. On timeout or exit 4, check the name, owner and UID before
+   retrying. A matching manual Job can belong to a peer. Treat a create without an accepted UID
+   as uncertain unless the API refused it. Never adopt a namesake.
+4. **Track.** `derived_job` and `restore_drill` save evidence in `<out>/follow`. `follow_job`
+   uses its `--out`. Each poll saves `summary.json`. Check `phase`, `outcome` and `cleanup`
+   separately. The outcome can be `succeeded`, `failed`, `gone`, `unread` or `running` at
+   `--timeout`. An interruption leaves the investigation open. Exit 5 means the Job succeeded
+   but deletion failed or remains unconfirmed. Check the original UID before any further
+   action.
 5. **Read.** Read the logs below `logs/<pod>/`. A log in `gaps` can miss lines, and a log in
    `mixed` can hold lines of the next run. For a failed Job, `bundle` names the S3 folder of
-   the failure bundle. For a reader, run `exec` and `fetch`, then `stop`. Done when the record
-   gives the result and links the evidence, and no reader Pod of ours remains.
+   the failure bundle. Give reader `exec`, `fetch` and `stop` the same namespace and original
+   `--out FOLDER`. Keep `context.json` and `created.json`. Stop only the accepted Pod,
+   including after an interruption. Report any unconfirmed cleanup.
 6. **Report.** Give the result to us in Pacific time, and update the TODO item.
 
 ## Approvals
@@ -66,21 +74,28 @@ a workload of any of the three. IHV runs in `ihv-cenic` and `nrp-thingsboard`, `
 
 - The NRP admission webhooks refuse our Pod and Job creates, also a server dry run, when too
   many Pods violate CPU, memory or GPU policy. The reply says "resources utilization is too
-  low". Wait for runs to end, or read through `kubectl exec` in a workload that runs. Never
-  route around the webhook with a wrapper Job.
+  low". Wait for runs to end or use an approved read in a running workload. Never route around
+  the webhook with a wrapper Job.
 - `derived_job` and `restore_drill` read the source with `git show REV:PATH`. Commit an edit of
   the source first, or give `--ref`. To copy a workload of `mcp` or `coder`, give `derived_job`
   the option `--repo ../mcp` or `--repo ../coder`.
 - Use `--investigation-open` while diagnosis needs the Job. This blocks even
-  `--delete-on-success`. Automatic deletion needs approval, a saved summary, a matching UID,
-  success, no failed Pod and no failed read. Review each `unresolved` item before cleanup. Omit
-  deletion for a pending archive. Check other sources for missing Pods or logs. The follower
-  lists proven restart limits in `capture_limits`. Record other permanent gaps with the Pod
-  UID, lost interval and reason in the task record. Older runs beyond the previous restart
-  cannot be fetched from that Pod. A permanent limit alone does not keep a closed investigation
-  open. Never rerun a workload to replace lost evidence. Keep failed Jobs through archive
-  collection. The archive saves the bundle of a failed Job below `s3://ihv-cenic/_logs/job/`,
-  and `python3 -m k8s.failure_logging.read_bundles` reads it.
+  `--delete-on-success`. For an existing or scheduled Job, cleanup also requires the approved
+  `--cleanup-uid UID`. A manual create uses its accepted UID. Delete only after approval,
+  success, a saved summary and a UID match. A failed Pod, failed read or unresolved finding
+  blocks cleanup. Keep the Job while an archive is pending. Read the archive with
+  `python3 -m k8s.failure_logging.read_bundles`.
+- Check `unresolved` against other sources. `capture_limits` includes proven losses of logs
+  older than the previous restart. A permanent limit alone does not keep an investigation open.
+  Never rerun a workload to replace lost evidence.
+- Review a finished or interrupted capture offline with
+  `python -m k8s.jobs.follow_job review FOLDER --finding ID --resolution permanent --reason TEXT`.
+  Use the actual finding ID and give `--pod-uid UID` and `--interval TEXT` when known. Keep
+  uncertain findings `pending`. Use `permanent` only for a proven loss. Use `recovered` when
+  another source fills the gap.
+- Use `review FOLDER --close --reason TEXT` only after you finish diagnosis and resolve all
+  pending items. Read the latest file in `reviews/`. Review preserves the capture and never
+  deletes a Job.
 - A secret comes from the Secret references of the source. `derived_job` refuses an option such
   as `--token=x` in a new command word. `reader_pod --s3` gives the read-only keys, and
   `--s3 write` the keys that write.

@@ -243,6 +243,7 @@ class FakeReader:
     def start(self, request: Any, folder: Path) -> int:
         """Record the request."""
 
+        self.folder = folder
         self.calls.append(("start", request))
         if self.start_status != 2:
             folder.mkdir()
@@ -250,9 +251,12 @@ class FakeReader:
         self.namespaces.add(request.namespace)
         return self.start_status
 
-    def run_script(self, namespace: str, name: str, script: str, args: list[str]) -> int:
+    def run_script(
+        self, namespace: str, name: str, script: str, args: list[str], *, out: Path
+    ) -> int:
         """Print the listing or the copied paths."""
 
+        assert out == self.folder
         self.calls.append(("script", script, list(args)))
         self.namespaces.add(namespace)
         if script == rb.LIST_SCRIPT:
@@ -263,9 +267,12 @@ class FakeReader:
         print("\n".join(paths))
         return 0
 
-    def fetch(self, namespace: str, name: str, source: str, target: Path) -> tuple[int, str]:
+    def fetch(
+        self, namespace: str, name: str, source: str, target: Path, *, out: Path
+    ) -> tuple[int, str]:
         """Write a file with a token, or fail."""
 
+        assert out == self.folder
         self.calls.append(("fetch", source))
         self.namespaces.add(namespace)
         if source in self.fail_fetch:
@@ -276,6 +283,7 @@ class FakeReader:
     def stop(self, namespace: str, name: str, out: Path) -> int:
         """Record the stop."""
 
+        assert out == self.folder
         self.calls.append(("stop", name))
         self.namespaces.add(namespace)
         return 0
@@ -457,3 +465,23 @@ def test_bundle_read_reports_a_failed_reader_cleanup(
         rb.main(["-n", "ns", "--job", "j1", "--list-only", "--out", str(tmp_path)], now=NOW)
         == 1
     )
+
+
+def test_bundle_read_stops_on_identity_loss(
+    monkeypatch: pytest.MonkeyPatch, reader: FakeReader, tmp_path: Path
+) -> None:
+    """A replaced Pod stops all later fetches."""
+
+    attempts: list[str] = []
+
+    def replace(*args: Any, **kwargs: Any) -> None:
+        attempts.append(args[2])
+        raise LookupError("reader replaced")
+
+    monkeypatch.setattr(rb.reader_pod, "fetch", replace)
+    status = rb.main(
+        ["-n", "ns", "--job", "j1", "--job", "j2", "--out", str(tmp_path)], now=NOW
+    )
+    assert status == 1
+    assert len(attempts) == 1
+    assert reader.calls[-1][0] == "stop"
