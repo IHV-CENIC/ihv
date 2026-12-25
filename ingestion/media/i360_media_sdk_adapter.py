@@ -149,10 +149,15 @@ def _build_mediasdk_command(settings: _MediaSdkCommandSettings) -> list[str]:
 
 
 def _model_args(model_root_dir: str | None, *, stitch_type: str) -> list[str]:
-    """Return model flags or reject AI stitching without a model root."""
+    """Return model flags or reject AI stitching without a model root.
+
+    MediaSDK 3.2 reads the root as a prefix of each model file name. Without a trailing
+    separator it finds no model and skips each model feature, such as AI stitching, with only
+    a warning.
+    """
 
     if model_root_dir:
-        return ["-model_root_dir", model_root_dir]
+        return ["-model_root_dir", model_root_dir.rstrip("/") + "/"]
     if stitch_type == "aistitch":
         raise ValueError(
             "AI stitching requires --model-root-dir, --ai-stitching-model, "

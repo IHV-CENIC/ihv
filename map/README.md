@@ -1445,13 +1445,17 @@ stitching, or OpenDroneMap.
 To render runnable Kubernetes Jobs for planned I360 panorama derivatives, first build or select
 an immutable image. It must contain the Insta360 Desktop MediaSDK C++ runtime and the
 repo-owned `ihv-i360-media-sdk-stitch` adapter. Then write the manifest. The checked-in build
-helper stages the Linux SDK zip from the local S3 mount into the temporary Kaniko context,
-installs the packaged `libMediaSDK-dev` deb, compiles the packaged sample stitcher as
-`ins_mediasdk_stitcher`, stages the shared JSON helper used by attachment verification, and
-prints the immutable `MAP_I360_STITCH_IMAGE` export:
+helper stages the Linux SDK zip from the local S3 mount into the temporary Kaniko context. It
+stops before the upload when the zip holds no `MediaSDK-*-linux64` tarball. A builder stage
+unpacks the MediaSDK deb and installs the system libraries of its `Depends`. Then it compiles
+the packaged sample stitcher as `ins_mediasdk_stitcher` with the vendor CMake file. The runtime
+stage takes the SDK prefix and the stitcher, and fails when a library of the SDK is missing.
+Only `libcuda` and the NVIDIA video libraries may be missing, because the GPU driver mounts
+them into each Pod. The helper also stages the shared JSON helper used by attachment
+verification and prints the immutable `MAP_I360_STITCH_IMAGE` export:
 
 ```bash
-eval "$(TAG=20260726-i360-mediasdk bash map/scripts/build_i360_media_sdk_image_in_k8s.sh)"
+eval "$(TAG=20261224-i360-mediasdk-3.2.0 bash map/scripts/build_i360_media_sdk_image_in_k8s.sh)"
 
 python -m ingestion.commands.cli i360-stitch-jobs \
   --report tmp/unsorted-media-intake-derivatives.json \
@@ -1471,13 +1475,20 @@ MediaSDK C++ APIs for `SetInputPath`, `SetOutputPath`, `SetOutputSize`, `EnableF
 concat-copy multiple stitched segments into one MP4. Processor Jobs select the MediaSDK
 software decode and encode path. The isolated Nautilus GPU allocation does not expose NVENC
 video capabilities. The allocated GPU remains dedicated to MediaSDK stitching and rendering.
-The process script emits multiple `--input` flags for paired `_00_`/`_10_` raw tracks and asks
-the adapter to resolve a 2:1 output size from the source stream. Local SDK staging currently
-starts at `/Volumes/ihv-s3/IHV_UPLOAD/_misc/sdk`. The expected Linux source package is
-`/Volumes/ihv-s3/IHV_UPLOAD/_misc/sdk/Linux_CameraSDK-2.1.1_MediaSDK-3.1.1.zip` once the
-mounted copy has nonzero content. The already-mounted iOS v1.9.2 bundle is useful API
-reference. Build the production processor image from the Linux Desktop MediaSDK package
-documented by Insta360Develop.
+For a set of up to 2 GiB of source bytes, the stitch Job reserves 8 CPU and 24 GiB of memory. A
+larger set, or a row without `source_total_size`, keeps 16 CPU and 96 GiB. The small class is
+provisional until a measured run sets it. The process script emits multiple `--input` flags for
+paired `_00_`/`_10_` raw tracks and asks the adapter to resolve a 2:1 output size from the
+source stream. Local SDK staging currently starts at `/Volumes/ihv-s3/IHV_UPLOAD/_misc/sdk`.
+The expected Linux source package is
+`/Volumes/ihv-s3/IHV_UPLOAD/_misc/sdk/Linux_CameraSDK-2.2.4_MediaSDK-3.2.0.zip`. Set
+`I360_SDK_ZIP_PATH` to build from another copy. MediaSDK 3.2.0 supports Ubuntu 22.04 with GCC
+11 only. Its deb carries its own CUDA 11.7 libraries. Thus the image builds on the CUDA 11.7.1
+runtime base of Ubuntu 22.04. A hold in `dev/config/version-holds.json` records that reason.
+The deb installs `/opt/MediaSDK-<version>-linux`, and the link `/opt/insta360/mediasdk` names
+it. The adapter ends `-model_root_dir` with `/`. Without it, MediaSDK 3.2 skips each model
+feature, such as AI stitching. Build the production processor image from the Linux Desktop
+MediaSDK package documented by Insta360Develop.
 
 After stitching, the pinned ExifTool release expands the complete Insta360 metadata trailer
 from every source file. The processor stores that JSON as deterministic gzip+base64 in
@@ -1497,7 +1508,10 @@ and includes any resulting native stabilization payload in the attachment. Media
 emitted no separate stabilization payload during the live GPS proof. Thus, the complete
 attached raw motion trailer remains the authoritative source for that output. MediaSDK exposes
 no public API or packaged CLI flag for attaching its source metadata directly to an exported
-MP4. The native metadata-writer path in Insta360 Studio is private to that application.
+MP4. The native metadata-writer path in Insta360 Studio is private to that application. The
+MediaSDK output of each segment goes to `metadata/segment-NNN.mediasdk.log`, and the publish
+stage copies it with the JSON metadata. MediaSDK 3.2 prints a Feature Status block there, which
+shows whether FlowState ran or the SDK skipped it.
 
 For a deliberately bounded manual proof or retry, an I360 derivative job may include
 `source_files`, a list of relative `.insv` paths below its `source_prefix`. The download stage

@@ -27,6 +27,7 @@ from ingestion.contracts.sorting_candidates import (
 from ingestion.workflows.splat_capture_planning import build_splat_capture_plan
 from common.values.summary_values import sorted_string_counts
 from common.s3.uri import s3_uri
+from common.values.numeric_values import nonnegative_int_or_none
 from common.values.text_values import stripped_text as _stripped_text
 
 
@@ -39,12 +40,14 @@ class _DerivativeSource:
         set_id: Stable report identifier embedded in every product Job ID.
         source_prefix: Canonical source S3 prefix for derivative input.
         source_uri: Canonical source S3 URI recorded on each planned product row.
+        total_size: Total source bytes of the set, or ``None`` when the report gives none.
     """
 
     asset_class: str
     set_id: str
     source_prefix: str
     source_uri: str
+    total_size: int | None = None
 
 
 @dataclass(frozen=True)
@@ -111,6 +114,9 @@ def _build_derivative_job(
     if source.asset_class == "i360_row_video" and rule.product_name == "panorama":
         job["outputs"] = _i360_stitch_outputs(destination_prefix, bucket=bucket)
         job["processing_contract"] = _i360_stitch_contract()
+        # The stitch Job selects its CPU and memory class from the source bytes.
+        if source.total_size:
+            job["source_total_size"] = source.total_size
     return job
 
 
@@ -316,6 +322,7 @@ def _derivative_source(
         set_id=report_set_id(item),
         source_prefix=source_prefix,
         source_uri=source_uri,
+        total_size=nonnegative_int_or_none(item.get("total_size")),
     )
 
 

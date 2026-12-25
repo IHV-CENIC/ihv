@@ -51,6 +51,20 @@
       "review": "2027-03-22"
     },
     {
+      "kind": "image",
+      "name": "nvidia/cuda",
+      "version": "11.7.1-runtime-ubuntu22.04",
+      "reason": "The I360 processor image builds from Insta360 MediaSDK 3.2.0. Its deb carries its own CUDA 11.7 libraries and supports only Ubuntu 22.04 with GCC 11. We move with a MediaSDK release that supports a newer base.",
+      "review": "2027-03-22"
+    },
+    {
+      "kind": "image-major",
+      "name": "nvidia/cuda",
+      "version": "11.7.1-runtime-ubuntu22.04",
+      "reason": "The I360 processor image builds from Insta360 MediaSDK 3.2.0. Its deb carries its own CUDA 11.7 libraries and supports only Ubuntu 22.04 with GCC 11. We move with a MediaSDK release that supports a newer base.",
+      "review": "2027-03-22"
+    },
+    {
       "kind": "pypi",
       "name": "jupyterhub",
       "reason": "The newest stable JupyterHub chart, 4.5.0, ships JupyterHub 5.5.5. Our single-user images and this test pin stay on major 5 until a stable chart ships JupyterHub 6.",

@@ -2,6 +2,18 @@
 
 ## 2026-12-25
 
+- The I360 processor image builds from Linux MediaSDK 3.2.0 in place of 3.1.1. A builder stage
+  unpacks the deb, installs its `Depends`, and compiles the sample stitcher with the vendor
+  CMake file. The runtime stage uses the CUDA 11.7.1 runtime base of Ubuntu 22.04, which the
+  vendor requires. A hold in `dev/config/version-holds.json` records that reason. The build
+  fails when a library of the SDK is missing. The build helper refuses a zip with no MediaSDK
+  tarball before its upload. The adapter now ends the model root with `/`. Without it, MediaSDK
+  3.2 skips AI stitching and each other model feature. Each segment keeps its MediaSDK log in
+  `metadata/`, and the publish stage copies it. The new image is
+  `ihv-map-i360-media-sdk@sha256:ee6dbbcb`. For a set of up to 2 GiB of source bytes, the
+  stitch Job reserves 8 CPU and 24 GiB. Other sets keep 16 CPU and 96 GiB. The qualification
+  stitch of the July 28 proof clip waits for a free GPU.
+  [Record](tmp/tasks/map/i360-mediasdk-320/README.md)
 - A weekly job copies each S3 capture that the Mac archive drive lacks onto the drive. The
   `com.ihv.archive-parity` agent compares `IHV_UPLOAD/` and `IHV/SORTED/` with the archive on
   Wednesdays. It stages each missing capture, checks it against S3, and links it into place

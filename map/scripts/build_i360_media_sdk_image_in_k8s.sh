@@ -4,16 +4,20 @@ set -euo pipefail
 # Build and push the I360 MediaSDK stitching runtime image inside Kubernetes.
 #
 # The Linux SDK zip is intentionally staged from local/operator storage into the temporary build
-# context instead of being checked into git. Kaniko builds on an Ubuntu 22.04 CUDA 11.7 base image,
-# installs the packaged libMediaSDK deb, compiles the packaged sample stitcher, and adds the
-# repo-owned Python adapter as `ihv-i360-media-sdk-stitch`.
+# context instead of being checked into git. Kaniko builds on the CUDA 11.7 runtime base of
+# Ubuntu 22.04. A builder stage unpacks the MediaSDK deb and compiles the packaged sample
+# stitcher with the vendor CMake file. The runtime stage takes the SDK prefix and the stitcher,
+# installs the deb's Depends, and adds the repo-owned Python adapter as
+# `ihv-i360-media-sdk-stitch`.
 #
 # Usage:
-#   eval "$(TAG=20260726-i360-mediasdk bash map/scripts/build_i360_media_sdk_image_in_k8s.sh)"
+#   eval "$(TAG=20261224-i360-mediasdk-3.2.0 bash map/scripts/build_i360_media_sdk_image_in_k8s.sh)"
 #
 # Optional environment:
-#   I360_SDK_ZIP_PATH       Local path to Linux_CameraSDK-2.1.1_MediaSDK-3.1.1.zip
-#                           (default: /Volumes/ihv-s3/IHV_UPLOAD/_misc/sdk/...).
+#   I360_SDK_ZIP_PATH       Local path to the Linux SDK zip from the Insta360 developer portal,
+#                           such as Linux_CameraSDK-2.2.4_MediaSDK-3.2.0.zip
+#                           (default: /Volumes/ihv-s3/IHV_UPLOAD/_misc/sdk/...). The zip must
+#                           hold one MediaSDK-*-linux64 tarball.
 #   K8S_NAMESPACE           Namespace for build/upload Jobs (default: ihv-cenic).
 #   REGISTRY_REPO           Registry repo prefix
 #                           (default: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv).
@@ -30,7 +34,7 @@ set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "${here}/../.." && pwd)"
 
-: "${I360_SDK_ZIP_PATH:=/Volumes/ihv-s3/IHV_UPLOAD/_misc/sdk/Linux_CameraSDK-2.1.1_MediaSDK-3.1.1.zip}"
+: "${I360_SDK_ZIP_PATH:=/Volumes/ihv-s3/IHV_UPLOAD/_misc/sdk/Linux_CameraSDK-2.2.4_MediaSDK-3.2.0.zip}"
 : "${IMAGE_NAME:=ihv-map-i360-media-sdk}"
 
 dockerfile_path="${root}/map/k8s/Dockerfile.i360-media-sdk"
@@ -49,6 +53,11 @@ k8s_image_require_cmd unzip
 [[ -s "${I360_SDK_ZIP_PATH}" ]] || { echo "Missing non-empty SDK zip: ${I360_SDK_ZIP_PATH}" >&2; exit 2; }
 
 unzip -t "${I360_SDK_ZIP_PATH}" >/dev/null
+# Check the package before the upload: the Dockerfile reads only the MediaSDK tarball.
+unzip -Z1 "${I360_SDK_ZIP_PATH}" | grep -E '^[^/]+/MediaSDK-[^/]*-linux64\.tar_[^/]*$' >/dev/null || {
+    echo "SDK zip holds no MediaSDK-*-linux64 tarball: ${I360_SDK_ZIP_PATH}" >&2
+    exit 2
+}
 
 # Stage the Dockerfile, the Python adapter, and the SDK zip in $2/context, then pack them into $1.
 write_i360_context() {
@@ -72,7 +81,7 @@ write_i360_context() {
       ingestion/media/i360_stitch_validation.py; do
       k8s_image_stage_source_file "${root}" "${context}" "${source_path}"
     done
-    cp "${I360_SDK_ZIP_PATH}" "${context}/sdk/Linux_CameraSDK-2.1.1_MediaSDK-3.1.1.zip"
+    cp "${I360_SDK_ZIP_PATH}" "${context}/sdk/i360-sdk.zip"
     k8s_image_pack_context "${context}" "${archive}"
 }
 

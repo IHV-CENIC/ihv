@@ -54,7 +54,7 @@ def test_adapter_maps_stable_settings_to_desktop_sample(monkeypatch) -> None:
         "-output_size",
         "3840x1920",
         "-model_root_dir",
-        "/opt/insta360/models",
+        "/opt/insta360/models/",
         "-enable_flowstate",
         "-enable_soft_encode",
         "-enable_soft_decode",
@@ -230,8 +230,21 @@ def test_adapter_uses_model_parent_without_overriding_explicit_root(monkeypatch)
     assert adapter.run_adapter(args) == 0
     assert adapter.run_adapter([*args, "--model-root-dir", "/explicit"]) == 0
     assert [command[command.index("-model_root_dir") + 1] for command in commands] == [
-        "/opt/models",
-        "/explicit",
+        "/opt/models/",
+        "/explicit/",
+    ]
+
+
+def test_adapter_passes_the_model_root_with_one_trailing_separator(monkeypatch) -> None:
+    """MediaSDK 3.2 skips model features when the root lacks its trailing separator."""
+    commands = []
+    monkeypatch.setattr(subprocess, "run", lambda command, *, check: commands.append(command))
+    args = ["--input", "single.insv", "--output", "stitched.mp4", "--output-size", "3840x1920"]
+    for root in ("/opt/sdk/bin/models", "/opt/sdk/bin/models/"):
+        assert adapter.run_adapter([*args, "--model-root-dir", root]) == 0
+    assert [command[command.index("-model_root_dir") + 1] for command in commands] == [
+        "/opt/sdk/bin/models/",
+        "/opt/sdk/bin/models/",
     ]
 
 

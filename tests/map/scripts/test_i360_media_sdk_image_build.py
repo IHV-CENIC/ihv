@@ -23,13 +23,19 @@ def test_i360_mediasdk_dockerfile_packages_sdk_adapter_and_models() -> None:
 
     source = DOCKERFILE.read_text(encoding="utf-8")
 
-    assert "nvidia/cuda:11.7.1-devel-ubuntu22.04" in source
-    assert "sdk/Linux_CameraSDK-2.1.1_MediaSDK-3.1.1.zip" in source
-    assert "libMediaSDK-dev-*.deb" in source
-    assert 'cp -R "${media_root}/models" /opt/insta360/mediasdk/models' in source
-    assert 'g++ "${media_root}/example/main.cc"' in source
+    # MediaSDK 3.2 bundles CUDA 11.7 and supports Ubuntu 22.04 with GCC 11 only.
+    assert source.count("FROM nvidia/cuda:11.7.1-runtime-ubuntu22.04@sha256:") == 2
+    assert "-devel-" not in source
+    assert "COPY sdk/i360-sdk.zip /tmp/i360-sdk.zip" in source
+    assert "Linux_CameraSDK-2.1.1" not in source
+    assert "'MediaSDK-*-linux-amd64.deb'" in source
+    assert 'dpkg-deb -x "${deb}" /' in source
+    assert "COPY --from=sdk /opt/ /opt/" in source
+    assert "xargs -a /opt/insta360/mediasdk-depends.txt apt-get install" in source
     assert 'SetStabDataOutputPath(output_path + ".stab")' in source
-    assert "-o /usr/local/bin/ins_mediasdk_stitcher" in source
+    assert "-DMEDIASDK_ROOT=/opt/insta360/mediasdk" in source
+    assert "/opt/insta360/bin/ins_mediasdk_stitcher" in source
+    assert "MediaSDK libraries not found" in source
     assert "ingestion.media.i360_media_sdk_adapter" in source
     assert "common/config/__init__.py /opt/ihv/common/config/__init__.py" in source
     assert "common/io/file_hashes.py /opt/ihv/common/io/file_hashes.py" in source
@@ -44,7 +50,7 @@ def test_i360_mediasdk_dockerfile_packages_sdk_adapter_and_models() -> None:
     assert "i360_metadata_attachment_codec.py" not in source
     assert "COPY dev/install/install_exiftool.sh" in source
     assert "sourceforge.net" not in source
-    assert "I360_MEDIASDK_MODEL_ROOT=/opt/insta360/mediasdk/models" in source
+    assert "I360_MEDIASDK_MODEL_ROOT=/opt/insta360/mediasdk/bin/models/" in source
 
 
 def test_i360_mediasdk_build_script_uses_cluster_image_build_contract() -> None:
@@ -52,7 +58,10 @@ def test_i360_mediasdk_build_script_uses_cluster_image_build_contract() -> None:
 
     source = BUILD_SCRIPT.read_text(encoding="utf-8")
 
-    assert "I360_SDK_ZIP_PATH:=/Volumes/ihv-s3/IHV_UPLOAD/_misc/sdk/" in source
+    assert (
+        "I360_SDK_ZIP_PATH:=/Volumes/ihv-s3/IHV_UPLOAD/_misc/sdk/"
+        "Linux_CameraSDK-2.2.4_MediaSDK-3.2.0.zip" in source
+    )
     assert 'unzip -t "${I360_SDK_ZIP_PATH}"' in source
     assert "Dockerfile.i360-media-sdk" in source
     assert "common/config/__init__.py" in source
@@ -98,12 +107,52 @@ python3() {
 """
 
 
-def test_build_context_holds_every_dockerfile_source(tmp_path: Path) -> None:
-    """Upload a context that holds each file the Dockerfile copies."""
+# The vendor zip holds one folder with the MediaSDK tarball beside the CameraSDK tarballs.
+SDK_PACKAGE = "Linux_CameraSDK-2.2.4_MediaSDK-3.2.0/MediaSDK-3.2.0-20261026-linux64.tar_1.gz"
+
+
+def _fixture_sdk_zip(tmp_path: Path, *members: str) -> Path:
+    """Write a small SDK zip that holds the named members."""
 
     sdk = tmp_path / "sdk.zip"
     with zipfile.ZipFile(sdk, "w") as archive:
-        archive.writestr("readme.txt", "fixture SDK")
+        archive.writestr("Linux_CameraSDK-2.2.4_MediaSDK-3.2.0/readme.txt", "fixture SDK")
+        for member in members:
+            archive.writestr(member, "fixture package")
+    return sdk
+
+
+def test_build_rejects_a_zip_without_the_mediasdk_package(tmp_path: Path) -> None:
+    """Stop before the upload when the zip holds no MediaSDK tarball."""
+
+    sdk = _fixture_sdk_zip(
+        tmp_path, "Linux_CameraSDK-2.2.4_MediaSDK-3.2.0/CameraSDK-2.2.4-linux-x86_64.tar_1.gz"
+    )
+    stubs = tmp_path / "stubs.bash"
+    stubs.write_text(CLUSTER_STUBS, encoding="utf-8")
+    uploaded = tmp_path / "uploaded.tgz"
+    env = {
+        **os.environ,
+        "BASH_ENV": str(stubs),
+        "I360_SDK_ZIP_PATH": str(sdk),
+        "STUB_ARCHIVE_COPY": str(uploaded),
+        "TAG": "20261224-test",
+        "KUBECONFIG": os.devnull,
+    }
+
+    result = subprocess.run(
+        ["bash", str(BUILD_SCRIPT)], env=env, capture_output=True, text=True, check=False
+    )
+
+    assert result.returncode == 2
+    assert "holds no MediaSDK-*-linux64 tarball" in result.stderr
+    assert not uploaded.exists()
+
+
+def test_build_context_holds_every_dockerfile_source(tmp_path: Path) -> None:
+    """Upload a context that holds each file the Dockerfile copies."""
+
+    sdk = _fixture_sdk_zip(tmp_path, SDK_PACKAGE)
     stubs = tmp_path / "stubs.bash"
     stubs.write_text(CLUSTER_STUBS, encoding="utf-8")
     uploaded = tmp_path / "uploaded.tgz"
@@ -124,12 +173,14 @@ def test_build_context_holds_every_dockerfile_source(tmp_path: Path) -> None:
     sources = [
         line.split()[1]
         for line in DOCKERFILE.read_text(encoding="utf-8").splitlines()
-        if line.startswith("COPY ")
+        # A COPY --from line copies from an earlier stage, not from the context.
+        if line.startswith("COPY ") and not line.startswith("COPY --from=")
     ]
     with tarfile.open(uploaded) as context:
         staged = {name.removeprefix("./") for name in context.getnames()}
     assert sources and set(sources) <= staged
     assert "map/k8s/Dockerfile.i360-media-sdk" in staged
+    assert "sdk/i360-sdk.zip" in staged
     image = "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-i360-media-sdk"
     assert f"export MAP_I360_STITCH_IMAGE={image}@sha256:{0:064d}\n" in result.stdout
 

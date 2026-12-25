@@ -1189,14 +1189,32 @@ done.
   - [WAIT] public SDK stabilization-output method was invoked but emitted no separate native
     payload. Investigate and fix. On December 5 the public MediaSDK reference gave
     `SetStabDataOutputPath` one sentence, with no file format, prerequisite, or camera support.
-    MediaSDK 3.1.5 (August 28) adds a file-trailer parser for IMU data. The processor builds
-    from MediaSDK 3.1.1, and the archive comes from the Insta360 developer portal. The ExifTool
-    trailer attachment keeps the raw GPS and gyroscope data until then.
+    MediaSDK 3.1.5 (August 28) adds a file-trailer parser for IMU data. The archive comes from
+    the Insta360 developer portal. The ExifTool trailer attachment keeps the raw GPS and
+    gyroscope data until then.
     [MediaSDK reference](https://insta360develop.github.io/Insta360-Developer_Docs/en/x/desktop/media/)
     and
-    [changelog](https://insta360develop.github.io/Insta360-Developer_Docs/en/x/desktop/changelog)
-    On December 20 we chose to download it. Wait: our download of the Linux MediaSDK 3.1.5 or
-    later archive.
+    [changelog](https://insta360develop.github.io/Insta360-Developer_Docs/en/x/desktop/changelog).
+    On December 24 we built the processor image from Linux MediaSDK 3.2.0
+    (`ihv-map-i360-media-sdk@sha256:ee6dbbcb295d71542601d03a8be4301e4823261b315a704996819d203d432c41`).
+    Each segment now keeps its MediaSDK log, which shows whether FlowState ran. Batch
+    `20261224-mediasdk320c` stitches the July 28 proof clip
+    `IHV/SORTED/OFFICE/2026-06-09/i360/20260609_095116_001/VID_20260609_095116_00_001.insv` to
+    `IHV_UPLOAD/_misc/i360-stitch-proofs/20261224-mediasdk-320-proof/`. Next: read its `.stab`
+    result and log. Then set the small stitch class from its measured peak.
+    [Record](../tmp/tasks/map/i360-mediasdk-320/README.md) Wait: a free GPU for batch
+    `20261224-mediasdk320c`, which is queued.
+  - [ ] Keep the Linux MediaSDK 3.2.0 zip where the image build reads it,
+        `/Volumes/ihv-s3/IHV_UPLOAD/_misc/sdk/`. The `ihv-cenic` listing of that prefix is
+        empty, and the zip is only in our Downloads folder and in the build-context tarball
+        `buildctx/ihv-map-i360-media-sdk-20261224-i360-mediasdk-3.2.0.tgz`.
+  - [ ] Run the three stitch stages as a Dagster job, as our other operator actions on
+        production data do. The `i360-stitch-jobs` CLI stays as the recovery path.
+  - [ ] At the next rebuild of the processor image, run its `RUN` steps in bash with
+        `pipefail`, so that an `ldd` error fails the library check. Keep only the first package
+        of a `Depends` alternative, and give `_model_args` its Args, Returns, and Raises
+        sections. Try the CUDA 11.7.1 `-base-` image after a GPU run shows which libraries the
+        SDK loads at run time.
 
 - [SKIP] Complete CILogon sign-in for the field workspace. Blocker: the callback registration
   below.

@@ -405,6 +405,52 @@ def _i360_job() -> dict[str, object]:
     }
 
 
+@pytest.mark.parametrize(
+    ("source_total_size", "cpu", "memory"),
+    [
+        # The December 24 qualification set: one 80 MB clip.
+        (80_007_520, "8", "24Gi"),
+        (2 * 1024**3, "8", "24Gi"),
+        # Above the small class, and without a known size, the Job keeps the full request.
+        (2 * 1024**3 + 1, "16", "96Gi"),
+        (None, "16", "96Gi"),
+    ],
+)
+def test_stitch_reservation_follows_the_source_size_class(
+    source_total_size: int | None, cpu: str, memory: str
+) -> None:
+    """Small sets get a GPU sooner. Large or unsized sets keep the full reservation."""
+
+    entry = _i360_job()
+    if source_total_size is not None:
+        entry["source_total_size"] = source_total_size
+    process = build_i360_stitch_process_job(
+        entry, batch_id="20261224-size", process_image=PROCESS_IMAGE
+    )
+    requests = pod_spec_of(process)["containers"][0]["resources"]["requests"]
+
+    assert (requests["cpu"], requests["memory"], requests["nvidia.com/gpu"]) == (
+        cpu,
+        memory,
+        "1",
+    )
+
+
+def test_publication_keeps_the_mediasdk_log_of_each_segment() -> None:
+    """Publish each segment's SDK log beside the JSON metadata, before the workspace goes."""
+
+    publish = build_i360_stitch_transfer_job(
+        _i360_job(), stage="publish", batch_id="20261224-mediasdk-320"
+    )
+    script = pod_spec_of(publish)["containers"][0]["args"][0]
+    copies = script.split("rclone copy ")
+    (metadata_copy,) = [block for block in copies if "/metadata' " in block.split("\n")[0]]
+
+    assert "--include '*.json'" in metadata_copy
+    assert "--include '*.mediasdk.log'" in metadata_copy
+    assert script.index("/metadata' ") < script.index("rm -rf ")
+
+
 def test_derivative_destination_uris_match_published_prefixes() -> None:
     """Keep split URI literals consistent with the product's actual destination."""
     for job in _derivative_report()["derivative_jobs"]:

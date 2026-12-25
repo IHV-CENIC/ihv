@@ -58,6 +58,17 @@ def test_i360_product_policy_builds_media_sdk_contract_and_outputs() -> None:
     assert all("outputs" not in job for job in jobs[1:])
 
 
+def test_i360_panorama_carries_the_source_size_of_its_set() -> None:
+    """The stitch Job sizes its reservation from the set's total source bytes."""
+
+    sized = _plan_products("i360_row_video", total_size="80007520")["derivative_jobs"]
+    unsized = _plan_products("i360_row_video")["derivative_jobs"]
+
+    assert sized[0]["source_total_size"] == 80007520
+    assert all("source_total_size" not in job for job in sized[1:])
+    assert "source_total_size" not in unsized[0]
+
+
 def test_unsupported_source_class_has_no_derivative_product_policy() -> None:
     """Unsupported asset classes produce no planned Job rows."""
 
@@ -82,23 +93,21 @@ def test_derivative_planner_owns_complete_product_policy() -> None:
     assert not Path("ingestion/derivative_generator.py").exists()
 
 
-def _plan_products(asset_class: str) -> dict:
+def _plan_products(asset_class: str, *, total_size: str | None = None) -> dict:
     """Exercise product selection through a complete ready-set report."""
 
     prefix = "IHV/SORTED/BLOCKS/H4/2026-01-07/i360/20260107_120100_022/"
+    media_set: dict[str, object] = {
+        "set_id": "i360-2026-01-07-vid-022",
+        "asset_class": asset_class,
+        "sorting_candidate": {
+            "status": "ready",
+            "destination_prefix": prefix,
+            "destination_uri": "s3://ihv-cenic/" + prefix,
+        },
+    }
+    if total_size is not None:
+        media_set["total_size"] = total_size
     return plan_derivatives_for_report(
-        {
-            "source": {"bucket": "ihv-cenic"},
-            "sets": [
-                {
-                    "set_id": "i360-2026-01-07-vid-022",
-                    "asset_class": asset_class,
-                    "sorting_candidate": {
-                        "status": "ready",
-                        "destination_prefix": prefix,
-                        "destination_uri": "s3://ihv-cenic/" + prefix,
-                    },
-                }
-            ],
-        }
+        {"source": {"bucket": "ihv-cenic"}, "sets": [media_set]}
     )

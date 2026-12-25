@@ -1,28 +1,86 @@
-FROM nvidia/cuda:11.7.1-devel-ubuntu22.04@sha256:18aade8cf02eede9d4db5d8a8a73d4505bb2322e91cd54e4c601e5ae100ed691
+# MediaSDK 3.2 supports Ubuntu 22.04 with GCC 11 only, and its deb carries its own CUDA 11.7
+# libraries. Both stages use the CUDA 11.7 runtime base on Ubuntu 22.04 for that reason.
+FROM nvidia/cuda:11.7.1-runtime-ubuntu22.04@sha256:07804eb7002b8411f3ec1f8b17e707fb6f8fa50572923787c3966a0af1ef4b92 AS sdk
 
-ENV DEBIAN_FRONTEND=noninteractive \
-    I360_MEDIASDK_MODEL_ROOT=/opt/insta360/mediasdk/models \
-    I360_MEDIASDK_STITCH_BINARY=ins_mediasdk_stitcher \
-    PYTHONPATH=/opt/ihv
+ENV DEBIAN_FRONTEND=noninteractive
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
+        cmake \
+        g++ \
+        make \
+        unzip \
+    && rm -rf /var/lib/apt/lists/*
+
+# The vendor zip holds a tarball with the deb, the public headers, and the sample stitcher. The
+# deb installs one prefix, such as /opt/MediaSDK-3.2.0-linux, with bin/models/ and lib/. The
+# version-neutral link /opt/insta360/mediasdk names that prefix for the runtime stage. The link
+# of the sample needs each system library of the deb's Depends, so this stage installs them too.
+COPY sdk/i360-sdk.zip /tmp/i360-sdk.zip
+RUN set -eux; \
+    unzip -q /tmp/i360-sdk.zip -d /tmp/i360-sdk; \
+    rm -f /tmp/i360-sdk.zip; \
+    media_tar="$(find /tmp/i360-sdk -mindepth 2 -maxdepth 2 -type f -name 'MediaSDK-*-linux64.tar_*' -print -quit)"; \
+    test -n "${media_tar}"; \
+    mkdir -p /tmp/mediasdk /opt/insta360/bin; \
+    tar -xzf "${media_tar}" -C /tmp/mediasdk; \
+    rm -rf /tmp/i360-sdk; \
+    media_root="$(find /tmp/mediasdk -mindepth 1 -maxdepth 1 -type d -name 'MediaSDK-*-linux64' -print -quit)"; \
+    deb="$(find "${media_root}" -maxdepth 1 -type f -name 'MediaSDK-*-linux-amd64.deb' -print -quit)"; \
+    test -n "${deb}"; \
+    dpkg-deb -x "${deb}" /; \
+    dpkg-deb -f "${deb}" Depends | tr ',' '\n' | sed -e 's/([^)]*)//g' -e 's/ //g' \
+        > /opt/insta360/mediasdk-depends.txt; \
+    rm -f "${deb}"; \
+    sdk_prefix="$(find /opt -mindepth 1 -maxdepth 1 -type d -name 'MediaSDK-*-linux' -print -quit)"; \
+    test -f "${sdk_prefix}/lib/libMediaSDK.so"; \
+    ln -s "${sdk_prefix}" /opt/insta360/mediasdk; \
+    apt-get update; \
+    xargs -a /opt/insta360/mediasdk-depends.txt apt-get install -y --no-install-recommends; \
+    rm -rf /var/lib/apt/lists/*; \
+    sed -i '/video_stitcher->SetOutputPath(output_path);/a\\                video_stitcher->SetStabDataOutputPath(output_path + ".stab");' "${media_root}/example/main.cc"; \
+    grep -F 'SetStabDataOutputPath(output_path + ".stab")' "${media_root}/example/main.cc"; \
+    cmake -S "${media_root}/example" -B /tmp/mediasdk-build \
+        -DMEDIASDK_ROOT=/opt/insta360/mediasdk \
+        -DMEDIASDK_INCLUDE_DIR="${media_root}/include"; \
+    cmake --build /tmp/mediasdk-build -j; \
+    install -m 755 /tmp/mediasdk-build/MediaSDKTest /opt/insta360/bin/ins_mediasdk_stitcher; \
+    rm -rf /tmp/mediasdk /tmp/mediasdk-build
+
+FROM nvidia/cuda:11.7.1-runtime-ubuntu22.04@sha256:07804eb7002b8411f3ec1f8b17e707fb6f8fa50572923787c3966a0af1ef4b92
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    I360_MEDIASDK_MODEL_ROOT=/opt/insta360/mediasdk/bin/models/ \
+    I360_MEDIASDK_STITCH_BINARY=ins_mediasdk_stitcher \
+    PYTHONPATH=/opt/ihv
+
+COPY --from=sdk /opt/ /opt/
+
+# The deb lists its system libraries in Depends. The driver mounts libcuda and the NVIDIA video
+# libraries into each GPU Pod, so only those may be missing here. The stitcher's DT_RPATH also
+# applies to the SDK's own libraries, so the check searches the SDK lib/ folder the same way.
+RUN set -eux; \
+    apt-get update; \
+    xargs -a /opt/insta360/mediasdk-depends.txt apt-get install -y --no-install-recommends \
         ca-certificates \
         curl \
         ffmpeg \
-        g++ \
         make \
         perl \
         python3 \
-        unzip \
-        xz-utils \
-    && rm -rf /var/lib/apt/lists/*
+        xz-utils; \
+    rm -rf /var/lib/apt/lists/*; \
+    ln -s /opt/insta360/bin/ins_mediasdk_stitcher /usr/local/bin/ins_mediasdk_stitcher; \
+    missing="$(LD_LIBRARY_PATH=/opt/insta360/mediasdk/lib \
+        ldd /opt/insta360/bin/ins_mediasdk_stitcher /opt/insta360/mediasdk/lib/*.so* \
+        | awk '/not found/ {print $1}' | sort -u \
+        | grep -v -E '^(libcuda\.so|libnvidia-|libnvcuvid\.so)' || true)"; \
+    test -z "${missing}" || { echo "MediaSDK libraries not found: ${missing}" >&2; exit 1; }
 
 COPY dev/install/install_exiftool.sh /usr/local/src/install_exiftool.sh
 RUN sh /usr/local/src/install_exiftool.sh \
     && rm -f /usr/local/src/install_exiftool.sh
 
-COPY sdk/Linux_CameraSDK-2.1.1_MediaSDK-3.1.1.zip /tmp/i360-sdk.zip
 COPY common/config/__init__.py /opt/ihv/common/config/__init__.py
 COPY common/io/file_hashes.py /opt/ihv/common/io/file_hashes.py
 COPY common/io/json_helpers.py /opt/ihv/common/io/json_helpers.py
@@ -35,29 +93,11 @@ COPY ingestion/media/i360_metadata_attachment_decoder.py /opt/ihv/ingestion/medi
 COPY ingestion/media/i360_metadata_attachment_encoder.py /opt/ihv/ingestion/media/i360_metadata_attachment_encoder.py
 COPY ingestion/media/i360_stitch_validation.py /opt/ihv/ingestion/media/i360_stitch_validation.py
 
-RUN set -eux; \
-    mkdir -p /opt/insta360/sdk /opt/insta360/mediasdk; \
-    unzip -q /tmp/i360-sdk.zip -d /tmp/i360-sdk; \
-    sdk_root="$(find /tmp/i360-sdk -maxdepth 1 -type d -name 'Linux_CameraSDK*MediaSDK*' -print -quit)"; \
-    media_tar="$(find "${sdk_root}" -maxdepth 1 -type f -name 'libMediaSDK-dev-*.tar_*' -print -quit)"; \
-    test -n "${media_tar}"; \
-    tar -xf "${media_tar}" -C /opt/insta360/sdk; \
-    media_root="$(find /opt/insta360/sdk -maxdepth 1 -type d -name 'libMediaSDK-dev-*' -print -quit)"; \
-    test -n "${media_root}"; \
-    apt-get update; \
-    apt-get install -y --no-install-recommends "${media_root}"/libMediaSDK-dev-*.deb; \
-    rm -rf /var/lib/apt/lists/*; \
-    cp -R "${media_root}/models" /opt/insta360/mediasdk/models; \
-    sed -i '/video_stitcher->SetOutputPath(output_path);/a\\                video_stitcher->SetStabDataOutputPath(output_path + ".stab");' "${media_root}/example/main.cc"; \
-    grep -F 'SetStabDataOutputPath(output_path + ".stab")' "${media_root}/example/main.cc"; \
-    g++ "${media_root}/example/main.cc" -std=c++11 -lMediaSDK -lpthread -o /usr/local/bin/ins_mediasdk_stitcher; \
-    ldconfig; \
-    printf '%s\n' \
+RUN printf '%s\n' \
         '#!/usr/bin/env bash' \
         'set -euo pipefail' \
         'exec python3 -m ingestion.media.i360_media_sdk_adapter "$@"' \
-        > /usr/local/bin/ihv-i360-media-sdk-stitch; \
-    chmod 755 /usr/local/bin/ihv-i360-media-sdk-stitch; \
-    rm -rf /tmp/i360-sdk /tmp/i360-sdk.zip
+        > /usr/local/bin/ihv-i360-media-sdk-stitch \
+    && chmod 755 /usr/local/bin/ihv-i360-media-sdk-stitch
 
 CMD ["ihv-i360-media-sdk-stitch", "--help"]

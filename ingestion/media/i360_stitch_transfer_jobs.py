@@ -183,7 +183,8 @@ def _publish_container(destination_prefix: str, workdir: str) -> dict[str, Any]:
         workdir: Batch-isolated CephFS workspace containing validated processor output.
 
     Returns:
-        Low-resource rclone container that verifies uploads before cleanup.
+        Low-resource rclone container that verifies uploads before cleanup. It publishes the
+        JSON metadata and the MediaSDK log of each segment.
     """
 
     destination = f"s3:ihv-cenic/{destination_prefix}/"
@@ -193,7 +194,7 @@ def _publish_container(destination_prefix: str, workdir: str) -> dict[str, Any]:
             f"test -s '{workdir}/output/stabilized.mp4'\n"
             + f"test -s '{workdir}/metadata/stabilized.validation.json'\n"
             + f"rclone copy '{workdir}/output' '{destination}' \\\n  --config /config/rclone/rclone.conf \\\n  --include 'stabilized.mp4' \\\n  --exclude '*'\n"
-            + f"rclone copy '{workdir}/metadata' '{destination}metadata/' \\\n  --config /config/rclone/rclone.conf \\\n  --include '*.json' \\\n  --exclude '*'\n"
+            + f"rclone copy '{workdir}/metadata' '{destination}metadata/' \\\n  --config /config/rclone/rclone.conf \\\n  --include '*.json' \\\n  --include '*.mediasdk.log' \\\n  --exclude '*'\n"
             + f"rclone lsl '{destination}stabilized.mp4' --config /config/rclone/rclone.conf\n"
             + f"rclone lsl '{destination}metadata/stabilized.validation.json' --config /config/rclone/rclone.conf\n"
             + f"rm -rf '{workdir}'\n"

@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
+from common.values.numeric_values import nonnegative_int_or_none
 from ingestion.media.i360_stitch_job_support import (
     I360_STITCH_JOB_NAMESPACE,
     I360_STITCH_SCRATCH_CLAIM,
@@ -20,6 +21,30 @@ from ingestion.kubernetes.kubernetes_job_manifest import (
     kubernetes_job_resources,
     volume_mounts,
 )
+
+
+# The stitch reserves CPU and memory by the total source bytes of the set. The small class is
+# provisional until a measured run sets it. A larger set, or a row without a size, keeps the
+# full reservation until a larger run is measured.
+_SMALL_SET_BYTES = 2 * 1024**3
+_SMALL_SET_RESERVATION = ("8", "24Gi")
+_FULL_RESERVATION = ("16", "96Gi")
+
+
+def _stitch_reservation(entry: Mapping[str, Any]) -> tuple[str, str]:
+    """Return the CPU and memory reservation for the source size of one set.
+
+    Args:
+        entry: Planned Media SDK panorama row with an optional ``source_total_size``.
+
+    Returns:
+        CPU and memory quantities for the stitch container.
+    """
+
+    size = nonnegative_int_or_none(entry.get("source_total_size"))
+    if size and size <= _SMALL_SET_BYTES:
+        return _SMALL_SET_RESERVATION
+    return _FULL_RESERVATION
 
 
 def i360_stitch_process_job_name(
@@ -63,6 +88,7 @@ def build_i360_stitch_process_job(
     """
 
     validate_i360_stitch_entry(entry)
+    cpu, memory = _stitch_reservation(entry)
     dataset_id = str(entry["set_id"])
     job_id = i360_workspace_id(dataset_id, batch_id)
     return build_kubernetes_job_manifest(
@@ -95,8 +121,8 @@ def build_i360_stitch_process_job(
                     }
                 ],
                 "resources": kubernetes_job_resources(
-                    cpu="16",
-                    memory="96Gi",
+                    cpu=cpu,
+                    memory=memory,
                     ephemeral_request="20Gi",
                     ephemeral_limit="100Gi",
                     gpu="1",

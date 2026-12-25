@@ -507,7 +507,9 @@ raster coverage or assign the route to one block.
   equirectangular shape, source identity, attachment integrity, and available GPS/motion
   metadata categories. A bounded operator proof or retry may add `source_files`, containing
   `.insv` paths relative to `source_prefix`. This limits the download Job to those exact raw
-  objects.
+  objects. A planned panorama row also carries `source_total_size`, the total source bytes of
+  its set, when the sorting report gives one. The stitch Job selects its CPU and memory class
+  from it.
 - iPhone exports may contain `.MOV` videos, `.HEIC`/`.HEIF`/`.JPG`/`.PNG` stills, and
   time-lapse videos. Time-lapse is a modality only when the source path or filename contains an
   explicit `timelapse`, `time-lapse`, or `time lapse` marker. An otherwise identical `.MOV`
