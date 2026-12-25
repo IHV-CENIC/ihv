@@ -435,8 +435,8 @@ def _i360_job() -> dict[str, object]:
     ("source_total_size", "cpu", "memory"),
     [
         # The December 24 qualification set: one 80 MB clip.
-        (80_007_520, "8", "24Gi"),
-        (2 * 1024**3, "8", "24Gi"),
+        (80_007_520, "8", "8Gi"),
+        (2 * 1024**3, "8", "8Gi"),
         # Above the small class, and without a known size, the Job keeps the full request.
         (2 * 1024**3 + 1, "16", "96Gi"),
         (None, "16", "96Gi"),

@@ -1190,20 +1190,21 @@ done.
     payload. Investigate and fix. On December 5 the public MediaSDK reference gave
     `SetStabDataOutputPath` one sentence, with no file format, prerequisite, or camera support.
     MediaSDK 3.1.5 (August 28) adds a file-trailer parser for IMU data. The archive comes from
-    the Insta360 developer portal. The ExifTool trailer attachment keeps the raw GPS and
-    gyroscope data until then.
+    the Insta360 developer portal.
     [MediaSDK reference](https://insta360develop.github.io/Insta360-Developer_Docs/en/x/desktop/media/)
     and
     [changelog](https://insta360develop.github.io/Insta360-Developer_Docs/en/x/desktop/changelog).
     On December 24 we built the processor image from Linux MediaSDK 3.2.0
     (`ihv-map-i360-media-sdk@sha256:ee6dbbcb295d71542601d03a8be4301e4823261b315a704996819d203d432c41`).
-    Each segment now keeps its MediaSDK log, which shows whether FlowState ran. Batch
-    `20261224-mediasdk320c` stitches the July 28 proof clip
+    Batch `20261224-mediasdk320c` stitched the July 28 proof clip
     `IHV/SORTED/OFFICE/2026-06-09/i360/20260609_095116_001/VID_20260609_095116_00_001.insv` to
-    `IHV_UPLOAD/_misc/i360-stitch-proofs/20261224-mediasdk-320-proof/`. Next: read its `.stab`
-    result and log. Then set the small stitch class from its measured peak.
-    [Record](../tmp/tasks/map/i360-mediasdk-320/README.md) Wait: a free GPU for batch
-    `20261224-mediasdk320c`, which is queued.
+    `IHV_UPLOAD/_misc/i360-stitch-proofs/20261224-mediasdk-320-proof/`. Its MediaSDK log shows
+    AI stitching and FlowState on. MediaSDK 3.2.0 also wrote no `.stab` file, so
+    `native_stabilization` is empty. The 3.2.0 header still gives `SetStabDataOutputPath` one
+    line and no related switch. The ExifTool trailer attachment keeps the raw GPS, gyroscope,
+    accelerometer, exposure, and timecode data.
+    [Record](../tmp/tasks/map/i360-mediasdk-320/README.md) Wait: our choice between a question
+    to Insta360 developer support and closing this subtask with the raw trailer as the source.
   - [ ] Keep the Linux MediaSDK 3.2.0 zip where the image build reads it,
         `/Volumes/ihv-s3/IHV_UPLOAD/_misc/sdk/`. The `ihv-cenic` listing of that prefix is
         empty, and the zip is only in our Downloads folder and in the build-context tarball
@@ -1215,6 +1216,12 @@ done.
         of a `Depends` alternative, and give `_model_args` its Args, Returns, and Raises
         sections. Try the CUDA 11.7.1 `-base-` image after a GPU run shows which libraries the
         SDK loads at run time.
+  - [ ] Use the GPU in the stitch. The 3.2.0 proof used 0% of its TITAN Xp and encoded the
+        `7680x3840` output with x265 on the CPU at 1.37 frames per second. The CUDA base gives
+        the container only the `compute` and `utility` driver capabilities. Add `video` and
+        `graphics`, then compare NVENC, NVDEC, and the Vulkan blender with the software path.
+  - [ ] Measure the 8 GiB small stitch class on a set near 2 GiB, and the full class (16 CPU,
+        96 GiB) on a larger set. The small class comes from one 80 MB set.
   - [WAIT] Remove the download workspaces of the two replaced qualification batches from the
     Pacific claim `map-direct-odm-scratch`: `i360-i360-20260609-095116-001-fb7f27e9` and
     `i360-i360-20260609-095116-001-b606638a`, about 80 MB each. The source clip stays in S3.

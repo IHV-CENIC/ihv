@@ -1475,12 +1475,12 @@ MediaSDK C++ APIs for `SetInputPath`, `SetOutputPath`, `SetOutputSize`, `EnableF
 concat-copy multiple stitched segments into one MP4. Processor Jobs select the MediaSDK
 software decode and encode path. The isolated Nautilus GPU allocation does not expose NVENC
 video capabilities. The allocated GPU remains dedicated to MediaSDK stitching and rendering.
-For a set of up to 2 GiB of source bytes, the stitch Job reserves 8 CPU and 24 GiB of memory. A
+For a set of up to 2 GiB of source bytes, the stitch Job reserves 8 CPU and 8 GiB of memory. A
 larger set, or a row without `source_total_size`, keeps 16 CPU and 96 GiB. The small class is
-provisional until a measured run sets it. The process script emits multiple `--input` flags for
-paired `_00_`/`_10_` raw tracks and asks the adapter to resolve a 2:1 output size from the
-source stream. Local SDK staging currently starts at `/Volumes/ihv-s3/IHV_UPLOAD/_misc/sdk`.
-The expected Linux source package is
+20% above the 4.9 GiB peak of one 80 MB set, rounded up to 4 GiB. The process script emits
+multiple `--input` flags for paired `_00_`/`_10_` raw tracks and asks the adapter to resolve a
+2:1 output size from the source stream. Local SDK staging currently starts at
+`/Volumes/ihv-s3/IHV_UPLOAD/_misc/sdk`. The expected Linux source package is
 `/Volumes/ihv-s3/IHV_UPLOAD/_misc/sdk/Linux_CameraSDK-2.2.4_MediaSDK-3.2.0.zip`. Set
 `I360_SDK_ZIP_PATH` to build from another copy. MediaSDK 3.2.0 supports Ubuntu 22.04 with GCC
 11 only. Its deb carries its own CUDA 11.7 libraries. Thus the image builds on the CUDA 11.7.1

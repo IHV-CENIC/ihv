@@ -24,11 +24,12 @@ from ingestion.kubernetes.kubernetes_job_manifest import (
 )
 
 
-# The stitch reserves CPU and memory by the total source bytes of the set. The small class is
-# provisional until a measured run sets it. A larger set, or a row without a size, keeps the
-# full reservation until a larger run is measured.
+# The stitch reserves CPU and memory by the total source bytes of the set. On December 25 NRP
+# Prometheus measured a 4.9 GiB peak working set for an 80 MB set at 7680x3840. As the
+# direct-ODM classes do, the small class adds 20% and rounds up to 4 GiB. A larger set, or a
+# row without a size, keeps the full reservation until a larger run is measured.
 _SMALL_SET_BYTES = 2 * 1024**3
-_SMALL_SET_RESERVATION = ("8", "24Gi")
+_SMALL_SET_RESERVATION = ("8", "8Gi")
 _FULL_RESERVATION = ("16", "96Gi")
 
 

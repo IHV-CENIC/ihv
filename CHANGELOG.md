@@ -16,9 +16,12 @@
   tarball before its upload. The adapter now ends the model root with `/`. Without it, MediaSDK
   3.2 skips AI stitching and each other model feature. Each segment keeps its MediaSDK log in
   `metadata/`, and the publish stage copies it. The new image is
-  `ihv-map-i360-media-sdk@sha256:ee6dbbcb`. For a set of up to 2 GiB of source bytes, the
-  stitch Job reserves 8 CPU and 24 GiB. Other sets keep 16 CPU and 96 GiB. The qualification
-  stitch of the July 28 proof clip waits for a free GPU.
+  `ihv-map-i360-media-sdk@sha256:ee6dbbcb`. Its qualification stitch of the July 28 proof clip
+  ran with AI stitching and FlowState on. MediaSDK 3.2.0 still writes no `.stab` file, so the
+  raw trailer stays the source of the gyroscope data. NRP Prometheus measured a 4.9 GiB peak
+  working set. The GPU stayed at 0% use, and x265 encoded on the CPU at 1.37 frames per second.
+  For a set of up to 2 GiB of source bytes, the stitch Job reserves 8 CPU and 8 GiB, which is
+  20% above that peak, rounded up to 4 GiB. Other sets keep 16 CPU and 96 GiB.
   [Record](tmp/tasks/map/i360-mediasdk-320/README.md)
 - A weekly job copies each S3 capture that the Mac archive drive lacks onto the drive. The
   `com.ihv.archive-parity` agent compares `IHV_UPLOAD/` and `IHV/SORTED/` with the archive on
