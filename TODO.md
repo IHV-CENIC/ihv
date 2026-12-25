@@ -95,9 +95,8 @@ done.
   mirror by design, so they are not a candidate. Item 8 is done: 320 repeated reports became
   hard links. [Candidates](tmp/tasks/storage/mac-disk-dedup-1225/README.md) The guards above
   are in place. Step 1: each NVMe-only folder is on the archive and in S3 under
-  `IHV/BACKUPS/mac-studio-nvme/`, and the archive holds what only S3 held, apart from two PDFs
-  with NFD names, which a rerun of the one-off copies after the key fix. Wait: our approval of
-  each set.
+  `IHV/BACKUPS/mac-studio-nvme/`, and the archive holds all 360 files that only S3 held. Wait:
+  our approval of each set.
 
 - [x] Copy the captures that only S3 holds onto the Mac archive drive. The spinning drive
       `ihv-studio-ext` must hold every capture, and the NVMe only the recent subset. No Mac
