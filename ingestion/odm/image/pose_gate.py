@@ -22,8 +22,10 @@ a drift of more than 20 degrees does not make the cameras at the end of a flight
 (Ce 2025-12-16 ``_005``, 22 degrees in 26 minutes, December 24).
 
 The gate passes with no bad camera, 95% of headings within 3 degrees of the line, and 95% of
-the band images kept in the reconstruction. A smooth bend of the reconstruction also follows a
-line, so the row check on the map stays the second test.
+the band images kept in the reconstruction, or 90% for an oblique set. Oblique flights keep
+away from the trees at the edges of a block, so their images overlap less (our decision of
+December 24). A smooth bend of the reconstruction also follows a line, so the row check on the
+map stays the second test.
 
 The heading check runs on the incremental reconstruction, before any offset. It applies the
 limits of a straightforward correction in
@@ -57,6 +59,8 @@ OUTLIER_DEG = 10.0
 BAD_DEG = 20.0
 WITHIN_DEG = 3.0
 GATE_SHARE = 0.95
+# Share of band images kept for a set whose median gimbal pitch is above NADIR_PITCH_DEG.
+OBLIQUE_KEPT_SHARE = 0.90
 # Limits of a straightforward heading correction, from the drift fits of 151 surveyed sets.
 NADIR_PITCH_DEG = -80.0
 CHANGE_LIMIT_DEG = 3.0
@@ -312,6 +316,7 @@ def measure(work: Path, opk_rotation: OpkRotation | None = None) -> dict[str, An
     if not rows:
         raise SystemExit(f"{work}: no band shot of the reconstruction has DJI gimbal tags")
     median = float(np.median([r["d"] for r in rows]))
+    pitch = round(float(np.median([r["tag_tilt"] for r in rows])), 2)
     spread = [abs(turn(r["d"], median)) for r in rows]
     line, residual = time_line(rows)
     for r, rotation, e in zip(rows, rotations, residual, strict=True):
@@ -329,6 +334,8 @@ def measure(work: Path, opk_rotation: OpkRotation | None = None) -> dict[str, An
         "band_images": len(band_images),
         "band_shots": len(rows),
         "kept": round(len(rows) / max(1, len(band_images)), 4),
+        "median_tag_pitch": pitch,
+        "kept_limit": GATE_SHARE if pitch <= NADIR_PITCH_DEG else OBLIQUE_KEPT_SHARE,
         "recon_minus_true": stats([r["d"] for r in rows]),
         "tilt_recon_minus_tag": stats([r["tilt_gap"] for r in rows]),
         "rotation_recon_minus_tag": stats([r["rotation_gap"] for r in rows]),
@@ -354,7 +361,7 @@ def gate_pass(result: Mapping[str, Any]) -> bool:
     return bool(
         result["bad"] == 0
         and result["within3_of_line"] >= GATE_SHARE
-        and result["kept"] >= GATE_SHARE
+        and result["kept"] >= result["kept_limit"]
     )
 
 
@@ -370,7 +377,7 @@ def heading_check(result: Mapping[str, Any]) -> dict[str, Any]:
     """
     rows = result["rows"]
     line = result["time_line"]
-    pitch = float(np.median([r["tag_tilt"] for r in rows]))
+    pitch = result["median_tag_pitch"]
     offset = float(np.median([r["d"] for r in rows]))
     change = abs(line["end"] - line["start"])
     outliers = line["outliers"] / len(rows)
@@ -410,14 +417,14 @@ def heading_check(result: Mapping[str, Any]) -> dict[str, Any]:
         _check(
             "share of band images kept",
             result["kept"],
-            GATE_SHARE,
-            result["kept"] >= GATE_SHARE,
+            result["kept_limit"],
+            result["kept"] >= result["kept_limit"],
         ),
     ]
     return {
         "workspace": result["workspace"],
         "nadir": pitch <= NADIR_PITCH_DEG,
-        "median_tag_pitch": round(pitch, 2),
+        "median_tag_pitch": pitch,
         "offset": round(offset, 2),
         "time_line": line,
         "tests": checks,

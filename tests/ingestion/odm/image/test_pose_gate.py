@@ -215,8 +215,27 @@ def test_missing_band_images_fail_the_kept_share(tmp_path: Path) -> None:
         (work / "images" / f"DJI_20260720170000_{900 + i}_MS_G.TIF").write_bytes(b"II*\x00")
     result = pose_gate.measure(work)
     assert result["kept"] < pose_gate.GATE_SHARE
+    assert result["kept_limit"] == pose_gate.GATE_SHARE
     assert not pose_gate.gate_pass(result)
     assert "share of band images kept" in pose_gate.heading_check(result)["failed"]
+
+
+@pytest.mark.parametrize(("dropped", "passes"), [(3, True), (6, False)])
+def test_an_oblique_set_needs_90_percent_of_its_images(
+    tmp_path: Path, dropped: int, passes: bool
+) -> None:
+    """Oblique sets keep away from the trees of the block edges, so 90% of images is enough.
+
+    40 of 43 band images (93%) pass, and 40 of 46 (87%) fail. A nadir set keeps the 95% limit.
+    """
+    work = _workspace(tmp_path, lambda i, t, h: -1.0, pitch=-60.0)
+    for i in range(dropped):
+        (work / "images" / f"DJI_20260720170000_{900 + i}_MS_G.TIF").write_bytes(b"II*\x00")
+    result = pose_gate.measure(work)
+    assert result["kept_limit"] == pose_gate.OBLIQUE_KEPT_SHARE
+    assert pose_gate.gate_pass(result) is passes
+    failed = pose_gate.heading_check(result)["failed"]
+    assert ("share of band images kept" in failed) is not passes
 
 
 def test_time_line_drops_far_cameras_from_the_second_fit() -> None:

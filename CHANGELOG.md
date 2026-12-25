@@ -16,6 +16,14 @@
   missing from the archive. It found 853 S3 files (50.07 GiB) that no Mac drive holds, among
   them the i360 June 9 videos and the Ironhorse March 26 set. They reached S3 without passing
   through the Mac drives. [Record](tmp/tasks/storage/ext-archive-parity-1224/README.md)
+- An oblique set now needs 90% of its band images in the reconstruction. The pose gate and the
+  heading check both apply this limit. A nadir set keeps the limit of 95%. Oblique flights keep
+  away from the trees at the edges of a block, so their images overlap less. Each record gives
+  `median_tag_pitch` and `kept_limit`. Cd 2025-12-17 `_011` stopped at 13:57 PT with 207 of 221
+  band images (93.7%) and passes now. H2 2025-08-28 `_003` (66%) and E 2025-12-13 `_001` (82%)
+  stay below the limit. Cd 2025-12-17 `_013` (93.5%) stays flagged for its scatter: an RMS of
+  2.45°, with 82% of its cameras within 3° of the line.
+  [Record](tmp/tasks/map/reruns-1224/README.md#kept-share-of-oblique-sets)
 - The pose gate measures the rotation of each camera from the drift line, not from the raw tag.
   Before, a camera was bad when its rotation was more than 20° from the tag attitude, so a
   drift of more than 20° failed the gate at the end of the flight. The Ce 2025-12-16 `_005`
