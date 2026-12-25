@@ -311,6 +311,7 @@ Each subfolder holds the scripts of one role:
 | `chirpstack_readback/` | The ChirpStack East archive readback, its runner, and the verified Pod file copy                                         |
 | `mac_watchdog/`        | The minute-level Mac Studio watchdog: the ChirpStack archive, storage job, disk, and Nextcloud checks, and the heartbeat |
 | `landing/`             | Media landing, the Nextcloud push, and the landing ledger that the two share                                             |
+| `removals/`            | The Mac duplicate removal tool and the removal ledger that the guards of the automations read                            |
 
 The root keeps `common.sh`, the shell library that many scripts and images source. It also
 keeps the single tools: `nextcloud_temp_files.py`, `publish_cog.sh`, and
