@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-25
+
+- The Mac archive drive `ihv-studio-ext` now holds the captures that only S3 held: the i360
+  June 9 videos, the Ironhorse March 26 M3M set, and 10 recovered videos. That is 507 files
+  (45.3 GiB) at their S3 paths. A copy-only restore staged the files on the drive and checked
+  them against S3. It then moved them into place under the media-tree lock without replacing a
+  file. [Record](tmp/tasks/storage/ext-archive-parity-1224/README.md#restore-of-december-25)
+
 ## 2026-12-24
 
 - The IHV skills now pin checks and rollouts to a commit, verify push destinations and classify
