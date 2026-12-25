@@ -883,11 +883,17 @@ done.
   published maps and the checks into Dagster, as production work runs there and not as commands
   in a copied Pod. `map_reflectance_scale_job` scales and registers the maps, and
   `map_reflectance_verify_job` runs the rows, seams, and leave-one-out checks with the block
-  outlines of PostGIS. The commands stay as a recovery path. Next: roll out the Dagster image.
-  Then run `map_reflectance_scale_job` with `all_single_flight: true` as a dry run, read its
-  list, and run it again with `dry_run: false`. Then run `map_reflectance_verify_job` with
-  `all_scaled: true`. Then rerun one map of several flights, and check the seams of two of its
-  neighbouring flights with `seam_pairs`.
+  outlines of PostGIS. The commands stay as a recovery path. On December 25 the dry run listed
+  90 maps to scale. 3 of them have a panel shot of their own, and ODM calibrated 5 more. It
+  refused 49: 42 of several flights and 7 without `images.json`. The first run scaled and
+  registered 4 Big route maps in 10 minutes. Their verify run read each block for hours. GDAL
+  resampled each overview window at a fraction of a pixel. `_read` now reads whole pixels of
+  the overview and samples them itself. A block of 150 m takes under a minute.
+  [Record](../tmp/tasks/map/reflectance-calibration-1223/verify-slow-1225/README.md)
+  - Next: deploy that image and verify the 4 maps. Then scale the other 86 with a higher
+    `limit`, and run `map_reflectance_verify_job` with `all_scaled: true`. Then rerun one map
+    of several flights, and check the seams of two of its neighbouring flights with
+    `seam_pairs`.
 
 - [/] Check every public derived raster for bent rows and enclosed holes, and rerun the maps
   that fail with the pose recipe. `sweep.py` measures the row direction per block in 30 m tiles

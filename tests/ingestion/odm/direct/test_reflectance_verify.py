@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 import rasterio
 from affine import Affine
-from rasterio.enums import ColorInterp
+from rasterio.enums import ColorInterp, Resampling
 from rasterio.warp import transform as transform_points
 
 from ingestion.odm.direct import reflectance_scale, reflectance_verify
@@ -217,3 +217,71 @@ def test_the_loo_command_prints_the_survey_check(capsys) -> None:
     """``loo`` needs no map."""
     assert reflectance_verify.main(["loo"]) == 0
     assert len(json.loads(capsys.readouterr().out)["flights"]) == 6
+
+
+def _checkerboard_map(path: Path, size: int = 256) -> None:
+    """Write a tiled map whose bands alternate 1 and 3 per pixel, with overviews of mean 2."""
+    pixels = np.empty((5, size, size), dtype="float32")
+    pixels[:4] = (np.indices((size, size)).sum(axis=0) % 2) * 2.0 + 1.0
+    pixels[4] = 255.0
+    with rasterio.open(
+        path,
+        "w",
+        driver="GTiff",
+        width=size,
+        height=size,
+        count=5,
+        dtype="float32",
+        crs="EPSG:32610",
+        transform=Affine(0.1, 0, 500000, 0, -0.1, 4257000),
+        photometric="MINISBLACK",
+        ALPHA="YES",
+        tiled=True,
+        blockxsize=64,
+        blockysize=64,
+    ) as raster:
+        raster.descriptions = ("Red", "Green", "NIR", "RedEdge", None)
+        raster.colorinterp = (ColorInterp.gray,) * 4 + (ColorInterp.alpha,)
+        raster.write(pixels)
+        raster.build_overviews([2, 4, 8], Resampling.average)
+
+
+def test_the_read_shape_halves_the_map_a_whole_number_of_times(monkeypatch) -> None:
+    """A decimation of a power of two matches a COG overview, so GDAL reads that overview.
+
+    256 pixels over a side of at most 80 need 3.2. The shape takes 4, rounded down.
+    """
+    monkeypatch.setattr(reflectance_verify, "MAX_SIDE", 80)
+    bounds = (500000.0, 4256974.4, 500025.6, 4257000.0)
+    assert reflectance_verify._shape(bounds, 0.1) == (64, 64)
+    assert reflectance_verify._shape((0.0, 0.0, 150.0, 150.0), 0.04492) == (52, 52)
+    monkeypatch.setattr(reflectance_verify, "MAX_SIDE", 2048)
+    assert reflectance_verify._shape((0.0, 0.0, 150.0, 150.0), 0.04492) == (1669, 1669)
+    assert reflectance_verify._shape((0.0, 0.0, 20.0, 20.0), 0.1) == (200, 200)
+
+
+def test_a_decimated_read_comes_from_the_overviews(tmp_path: Path) -> None:
+    """A read at a quarter of the width returns the overview mean, not single full pixels.
+
+    The full pixels alternate 1 and 3, and each overview holds their mean 2. A read of the full
+    pixels gives 1 or 3. That read of each full tile made the check of one Big route map take
+    hours.
+    """
+    path = tmp_path / "board.tif"
+    _checkerboard_map(path)
+    bounds = (500000.0, 4256974.4, 500025.6, 4257000.0)
+    bands, mask = reflectance_verify._read(str(path), bounds, (64, 64))
+    assert mask.all()
+    assert np.unique(bands["NIR"]).tolist() == [2.0]
+
+
+def test_a_window_past_the_map_edge_reads_no_valid_pixel_there(tmp_path: Path) -> None:
+    """The part of a block outside the map reads 0, so the mask leaves it out."""
+    path = tmp_path / "a.tif"
+    _map(path, 500000, BASE)
+    bands, mask = reflectance_verify._read(
+        str(path), (499990.0, 4256980.0, 500010.0, 4257000.0), (200, 200)
+    )
+    assert not mask[:, :100].any()
+    assert mask[:, 100:].all()
+    assert np.allclose(bands["R"][:, 100:], BASE["R"])

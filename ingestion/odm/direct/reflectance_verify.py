@@ -41,7 +41,7 @@ from typing import Any
 
 import numpy as np
 import rasterio  # type: ignore[import-untyped]
-from rasterio.enums import ColorInterp, Resampling  # type: ignore[import-untyped]
+from rasterio.enums import ColorInterp  # type: ignore[import-untyped]
 from rasterio.features import (  # type: ignore[import-untyped]
     bounds as geometry_bounds,
     rasterize,
@@ -50,7 +50,7 @@ from rasterio.transform import (  # type: ignore[import-untyped]
     from_bounds as transform_from_bounds,
 )
 from rasterio.warp import transform_geom  # type: ignore[import-untyped]
-from rasterio.windows import from_bounds  # type: ignore[import-untyped]
+from rasterio.windows import Window, from_bounds  # type: ignore[import-untyped]
 
 from ingestion.odm.direct import reflectance_table
 from ingestion.odm.direct.orthophoto_quality_review import (
@@ -77,22 +77,45 @@ SEAM_NOISE = 0.03
 def _read(
     path: str, bounds: Sequence[float], shape: tuple[int, int]
 ) -> tuple[dict[str, np.ndarray], np.ndarray]:
-    """Return the bands of a map over bounds at shape, and the mask of its valid pixels."""
+    """Return the bands of a map over bounds at shape, and the mask of its valid pixels.
+
+    The part of bounds outside the map reads 0, which the mask leaves out. We open the
+    overview with the largest step that does not pass the step of shape, read whole pixels of
+    it as they are, and take the nearest of them for each pixel of shape. GDAL itself never
+    resamples. Its resampling takes a slow general path for a window at a fraction of a
+    pixel, and the window of an overview is always at a fraction, as the ratio of a COG to its
+    overview is not quite 2. On December 25 one 835 by 835 window of a Big route COG in S3
+    took 266 s of CPU that way, and 4 s read as whole pixels of the overview.
+    """
 
     with rasterio.open(path) as src:
         bands = band_map(src.descriptions, src.colorinterp)
         alpha = next(
             (i for i, c in enumerate(src.colorinterp, start=1) if c == ColorInterp.alpha), None
         )
-        window = from_bounds(*bounds, transform=src.transform)
-        pixels = src.read(
-            window=window,
-            out_shape=(src.count, *shape),
-            boundless=True,
-            fill_value=0,
-            resampling=Resampling.nearest,
-        ).astype("float64")
         nodata = src.nodata
+        step = from_bounds(*bounds, transform=src.transform).width / shape[1]
+        levels = [i for i, f in enumerate(src.overviews(1)) if f <= step * (1 + 1e-6)]
+    options = {"overview_level": levels[-1]} if levels else {}
+    with rasterio.open(path, **options) as src:
+        pixels = np.zeros((src.count, *shape))
+        window = from_bounds(*bounds, transform=src.transform)
+        # The pixel of the opened level nearest to the centre of each pixel of shape.
+        cols = np.floor(
+            window.col_off + (np.arange(shape[1]) + 0.5) * window.width / shape[1]
+        ).astype(int)
+        rows = np.floor(
+            window.row_off + (np.arange(shape[0]) + 0.5) * window.height / shape[0]
+        ).astype(int)
+        inside_cols = np.flatnonzero((cols >= 0) & (cols < src.width))
+        inside_rows = np.flatnonzero((rows >= 0) & (rows < src.height))
+        if inside_cols.size and inside_rows.size:
+            left, right = cols[inside_cols[0]], cols[inside_cols[-1]] + 1
+            top, bottom = rows[inside_rows[0]], rows[inside_rows[-1]] + 1
+            block = src.read(window=Window(left, top, right - left, bottom - top))
+            pixels[:, inside_rows[:, None], inside_cols[None, :]] = block[
+                :, rows[inside_rows][:, None] - top, cols[inside_cols][None, :] - left
+            ]
     mask = np.ones(shape, dtype=bool)
     if alpha is not None:
         mask &= pixels[alpha - 1] > 0
@@ -105,12 +128,22 @@ def _read(
 
 
 def _shape(bounds: Sequence[float], resolution: float) -> tuple[int, int]:
-    """Return a raster shape of at most :data:`MAX_SIDE` pixels over bounds."""
+    """Return a raster shape of at most :data:`MAX_SIDE` pixels over bounds.
+
+    The shape halves the map a whole number of times, rounded down, as each overview of a COG
+    halves the one before it. So GDAL reads that overview, and not the tiles of the finer
+    level below it.
+    """
 
     width = (bounds[2] - bounds[0]) / resolution
     height = (bounds[3] - bounds[1]) / resolution
-    scale = max(1.0, max(width, height) / MAX_SIDE)
-    return max(1, round(height / scale)), max(1, round(width / scale))
+    need = max(width, height) / MAX_SIDE
+    scale = 1.0 if need <= 1.0 else 2.0 ** math.ceil(math.log2(need))
+    # The small term keeps a side of 199.9999999 pixels at 200.
+    return (
+        max(1, math.floor(height / scale + 1e-6)),
+        max(1, math.floor(width / scale + 1e-6)),
+    )
 
 
 def ndvi(bands: Mapping[str, np.ndarray], factors: Mapping[str, float] | None = None):

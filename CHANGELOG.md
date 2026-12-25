@@ -132,6 +132,15 @@
   fewer points, most of them low outliers. On CephFS the dense Job took 10 h 7 min. The
   orthophoto step took 6.4 h against 4 min. So `node_local` stays the default.
   [Comparison](tmp/tasks/map/reruns-1224/README.md#staged-trial-result-december-25)
+- `map_reflectance_scale_job` scaled its first 4 published maps to reflectance: the Big 1 and
+  Big 4 routes of 2026-08-17 and the Big 1 and Big 3 routes of 2026-09-11, with the survey
+  medians. Its dry run listed 90 single-flight maps to scale and refused 49. The verify check
+  of the 4 maps then read each block for hours. GDAL resampled each overview window at a
+  fraction of a pixel, which took 266 s of CPU for one window. `_read` of
+  `reflectance_verify.py` now opens the overview that fits the step, reads whole pixels, and
+  samples them itself. One 150 m block of a Big route map now takes 56 s, with 3.6 s of CPU.
+  Its band ratios match the factors, and NDVI matches its prediction.
+  [Record](tmp/tasks/map/reflectance-calibration-1223/verify-slow-1225/README.md)
 
 ## 2026-12-24
 
