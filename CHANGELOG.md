@@ -47,6 +47,15 @@
   missing from the archive. It found 853 S3 files (50.07 GiB) that no Mac drive holds, among
   them the i360 June 9 videos and the Ironhorse March 26 set. They reached S3 without passing
   through the Mac drives. [Record](tmp/tasks/storage/ext-archive-parity-1224/README.md)
+- Published the reruns of four oblique sets that drift in flight, each with the heading offset
+  of its own triangulation pass. H4 2025-12-16 `_008` (−5.16°) and Ce 2025-12-16 `_005`
+  (−11.2°, a 22° turn in 26 minutes) passed on December 24. H4 2025-12-16 `_007` (0.34°)
+  replaced its broken map at 21:01 PT under the new coverage rule. Cd 2025-12-17 `_011` (−0.67°)
+  passed under the 90% kept share at 21:10 PT. The single maps of Cd 2025-12-17 `_012` and
+  `_013` stay held: their cameras scatter about 2° about the line, and the combined Cd map holds
+  their images. The staged trial of H4 2026-01-07 `_001` is slow on CephFS, so `node_local`
+  stays the default.
+  [Record](tmp/tasks/map/reruns-1224/README.md#published-drift-sets-and-the-staged-trial-0510-utc-december-25)
 - A rerun now replaces a broken published map with any coverage of its blocks. An old map is
   broken when the coverage review cannot measure it, because it has no validity mask or no
   pixel area. A new map keeps the floor of 90%. A rerun of a measurable map keeps the old

@@ -44,9 +44,11 @@ done.
   `ihv-odm`, which a build self-test checks. The sparse Job writes the reflectance factor file,
   and each later Job checks its stamp before ODM. The upload of a claim workspace now keeps it,
   and a completed entry removes it with a checked cleanup Job unless `keep_workspace` is set.
-  No set uses the staged mode yet. Next: build `ihv-odm` and move the pin of the processor
-  image, run one staged set of about 1,500 files on the claim through Dagster and compare its
-  dense cloud with an unsplit run, then set the staged mode.
+  The staged trial of H4 2026-01-07 `_001` (`staged-1224c`) is slow on CephFS: OpenMVS took 7 h
+  14 min, and `FPCFilter` wrote its cloud at about 2.5 MB per minute in `D` state. The
+  node-local run of the same set took 2 h 39 min for all of ODM. So `node_local` stays the
+  default. Next: let the trial finish and compare its dense cloud with the node-local run, then
+  move the I/O of each stage to node-local scratch, with a copy in and out of the claim.
   [Design and measurements](../tmp/tasks/map/odm-stage-split-1223/README.md)
   - [WAIT] Fit the `products` memory by the orthophoto plan area of the set instead of the
     processed file count. Wait: the staged trial gives the peaks of each stage. The file count
