@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import gzip
 import json
+import os
 from collections.abc import Callable
 from pathlib import Path
 import subprocess
@@ -14,6 +15,7 @@ import pytest
 from k8s.nodes.cluster_node_exclusions import MANIFEST, REGISTRY, ROOT, load_manifest
 from k8s.nodes.live_drift import consumer_index, published_paths
 from tests.support.git_repository_support import isolated_git_repository
+from tests.support.shell_script_test_support import write_executable
 
 SCRIPT = "k8s/nodes/publish_node_exclusions.sh"
 TOOLS = ["k8s/nodes/cluster_node_exclusions.py", "k8s/nodes/live_drift.py"]
@@ -58,6 +60,13 @@ def test_the_publish_reads_head_and_warns_about_working_edits(
     subprocess.run(["git", "-C", str(root), *identity, "commit", "-q", "-m", "m"], check=True)
     edit(root, targets)
     record = tmp_path / "published"
+
+    # As in CI, only the checkout interpreter has PyYAML. PATH has the standard library.
+    python = root / ".venv/bin/python"
+    python.parent.mkdir(parents=True)
+    write_executable(python, f'#!/bin/sh\nexec "{sys.executable}" "$@"\n')
+    write_executable(tmp_path / "python3", f'#!/bin/sh\nexec "{sys.executable}" -S "$@"\n')
+    monkeypatch.setenv("PATH", str(tmp_path), prepend=os.pathsep)
 
     result = subprocess.run(
         ["bash", str(root / SCRIPT), "--export", str(record)],

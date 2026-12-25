@@ -7,6 +7,10 @@
 set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$repo_root"
+python="$repo_root/.venv/bin/python"
+if [[ ! -x "$python" ]]; then
+	python=python3
+fi
 namespaces=(ihv-cenic nrp-thingsboard)
 revision=$(git rev-parse --verify HEAD)
 registry=k8s/config/cluster-node-exclusions.json
@@ -29,7 +33,7 @@ echo "Registry $revision. Evidence: $out"
 tree=$(mktemp -d "$out/tree.XXXXXXXX")
 trap 'rm -rf "$tree"' EXIT
 targets_text=$(git show "$revision:$registry" |
-	python3 -c 'import json, sys; print("\n".join(json.load(sys.stdin)["targets"]))')
+	"$python" -c 'import json, sys; print("\n".join(json.load(sys.stdin)["targets"]))')
 targets=()
 while IFS= read -r target; do targets+=("$target"); done <<< "$targets_text"
 inputs=("$registry" "${targets[@]}" "${tools[@]}")
@@ -42,8 +46,8 @@ export PYTHONPATH="$tree"
 unset IHV_NODE_EXCLUSIONS_PATH
 archive="$out/cluster-node-exclusions.json.gz"
 gzip -n -c "$registry" > "$archive"
-python3 -m k8s.nodes.cluster_node_exclusions check --manifest "$archive"
-python3 -m k8s.nodes.live_drift index | gzip -n -c > "$out/cluster-node-consumers.json.gz"
+"$python" -m k8s.nodes.cluster_node_exclusions check --manifest "$archive"
+"$python" -m k8s.nodes.live_drift index | gzip -n -c > "$out/cluster-node-consumers.json.gz"
 if [[ $# -eq 0 ]]; then
-	python3 -m k8s.nodes.publish_registry "$out" "${namespaces[@]}"
+	"$python" -m k8s.nodes.publish_registry "$out" "${namespaces[@]}"
 fi
