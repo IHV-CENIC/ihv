@@ -1226,14 +1226,14 @@ done.
         It passed `qualify_runtime`, a copy of the archive, and a Bash wrapper Job. 18 routine
         objects run it, 2 of them in mcp, and the archive run of 05:10 UTC passed.
         [Record](tmp/tasks/k8s/dns-runtime-1224/README.md)
-  - [WAIT] Rollouts: roll runtime `22c97e97` to the 16 objects that write data, such as the
-    backup CronJobs, the S3 mirrors, and the Deployment `ihv-purpleair-sync`. Their pins are in
-    `main`, and they keep runtime `c5cc20e3` live.
-    [List](tmp/tasks/k8s/dns-runtime-1224/README.md#pins-and-diff) We approved the rollout on
-    December 24. Stage 3 applied 2 objects at 09:09 UTC, and both first runs passed. Stage 4
-    applied the other 14 CronJobs at 09:17 UTC.
-    [Stages](tmp/tasks/k8s/dns-runtime-1224/README.md#objects-that-write-data-december-24)
-    Wait: the first run of each stage 4 CronJob, by December 26.
+  - [x] Rollouts: roll runtime `22c97e97` to the 16 objects that write data, such as the backup
+        CronJobs, the S3 mirrors, and the Deployment `ihv-purpleair-sync`.
+        [List](tmp/tasks/k8s/dns-runtime-1224/README.md#pins-and-diff) Stage 3 applied 2
+        objects at 09:09 UTC on December 24, and both first runs passed. Stage 4 applied the
+        other 14 CronJobs at 09:17 UTC. The first run of each of 13 passed between 09:21 UTC on
+        December 24 and 06:27 UTC on December 25. `s3-bucket-mirror-east` stays suspended until
+        its seed Job passes, so it has no run yet.
+        [Watch](tmp/tasks/k8s/dns-runtime-1224/watch-data-2/summary.json)
   - [x] Tests: pause before the signal in the three tests that signal a `sleep & wait` shell
         right after its ready mark. On December 24 a wrapper test got 137 after the 10 s grace,
         because its TERM came before the shell blocked in `wait`. Done: a 0.5 s pause, as in
