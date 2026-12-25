@@ -28,6 +28,7 @@ from storage.scripts.preupload import (
 )
 from storage.scripts.preupload import preupload_reconcile_unsorted_report as _unsorted_report
 from storage.scripts.preupload.preupload_reconcile_reports import fetch_report
+from storage.scripts.preupload.preupload_report_history import share_unchanged_report
 from storage.scripts.preupload.preupload_reconcile_local import MoveResult
 from storage.scripts.preupload.preupload_reconcile_rclone import rclone_s3_uri
 from storage.scripts.preupload.preupload_reconcile_sorted import reconcile_sorted_prefix_moves
@@ -194,6 +195,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"ERROR: pre-upload reconcile report unavailable: {exc}", file=sys.stderr)
         return 3
     _log_stage("report-fetch", "completed")
+    # An unchanged report becomes a hard link to the last run's copy, so it is stored once.
+    shared_reports = {
+        report.name: str(earlier)
+        for report in (copy_report, mismatch_report)
+        if report is not None
+        and report.parent == report_dir
+        and (earlier := share_unchanged_report(report)) is not None
+    }
 
     results: list[MoveResult] = []
     _log_stage("processed-unsorted", "started")
@@ -264,6 +273,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "hold_root": str(hold_root),
         "copy_report": str(copy_report or ""),
         "sorted_mismatch_report": str(mismatch_report or ""),
+        "shared_reports": shared_reports,
         "sorted_plan_csv": str(sorted_plan_csv if sorted_plan_csv.exists() else ""),
         "sorted_plan_counts": sorted_plan_counts,
         "baseline_carry": baseline_carry,

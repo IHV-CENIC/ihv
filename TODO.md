@@ -57,16 +57,31 @@ done.
     [client trace](tmp/tasks/dev/pacific-client-trace-0354-20261130-CxjiJWFQ/README.md), and
     [lock and admission checks](tmp/tasks/dev/pacific-cross-node-lock-20261130-DTwlnlP4/README.md).
 
-- [WAIT] Copy the captures that only S3 holds onto the Mac archive drive. The spinning drive
-  `ihv-studio-ext` must hold every capture, and the NVMe only the recent subset. No Mac drive
-  holds 853 files (50.07 GiB) in `IHV_UPLOAD/`. The i360 June 9 videos are 62 files (31.46
-  GiB). The Ironhorse March 26 M3M set is 435 files (4.06 GiB). The rest are 8 recovered videos
-  (7.83 GiB) and 348 reference and support files. Two recovered videos in `IHV/SORTED/` are
-  also missing. They reached S3 by Finder copies into a mounted bucket and by cluster jobs, not
-  through the Mac drives. No tool of ours deleted them. A run of `mirror_backup_volume.sh`
-  could have deleted about 4.3 TiB of the archive. The script now copies only.
-  [Record](tmp/tasks/storage/ext-archive-parity-1224/README.md) Wait: our approval of the scope
-  and of the target folder on the archive drive.
+- [WAIT] Remove duplicate copies from the Mac Studio drives. Set 1 holds 1,550 GiB of extra
+  copies on the NVMe and the internal drive, most of it the NVMe `IHV/SORTED` from before
+  September 21. Set 2 holds 137 GiB of twins inside the archive drive. Each delete needs the
+  same SHA-256 as the archive copy and an S3 copy. The two `IHV-UPLOAD` folders stay a two-way
+  mirror by design, so they are not a candidate.
+  [Candidates](tmp/tasks/storage/mac-disk-dedup-1225/README.md) Wait: our approval of each set.
+
+- [x] Copy the captures that only S3 holds onto the Mac archive drive. The spinning drive
+      `ihv-studio-ext` must hold every capture, and the NVMe only the recent subset. No Mac
+      drive held 853 files (50.07 GiB) in `IHV_UPLOAD/`. They reached S3 by Finder copies into
+      a mounted bucket and by cluster jobs, not through the Mac drives. No tool of ours deleted
+      them. A run of `mirror_backup_volume.sh` could have deleted about 4.3 TiB of the archive.
+      The script now copies only. On December 25 we copied the captures to their S3 paths on
+      the archive: the i360 June 9 videos, the Ironhorse March 26 M3M set, and 10 recovered
+      videos. That is 507 files (45.3 GiB). The copy replaced no file, and each file has the S3
+      size. [Record](tmp/tasks/storage/ext-archive-parity-1224/README.md)
+
+- [WAIT] Deploy the fix of the Nextcloud push of listed files to the Mac Studio. Since 01:08
+  UTC on December 25 each run fails with `--files-from-raw overrides all other filters`, so the
+  critical watchdog alert of `nextcloud-push` is on again. rclone 1.76 refuses `--exclude` next
+  to a file list, and the landed-file copy and the server-side move added both. The fix in
+  `main` leaves the excluded names out of each list, and a test runs both commands with the
+  real rclone. The hold rules stay as they are.
+  [Record](tmp/tasks/sensors/nextcloud-files-from-raw-1225/README.md) Wait: our approval to run
+  `storage/macos/install.sh --only-nextcloud-push` on the Mac Studio.
 
 - [x] Fix the Nextcloud push loop of large uploads, which kept the critical Mac watchdog alert
       of the check `nextcloud-push` on for 15 hours on December 24. The December 22 sort moved

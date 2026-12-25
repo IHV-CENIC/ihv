@@ -1,5 +1,24 @@
 # Changelog
 
+## 2026-12-25
+
+- The Nextcloud push leaves the excluded names out of the file list of its landed-file copy and
+  its server-side move, and only its syncs take `--exclude`. rclone 1.76 refuses a filter flag
+  next to `--files-from-raw`, so from 01:08 UTC on December 25 each run failed at its first
+  copy of landed files. Two tests run the copy and the move with the real rclone.
+  [Record](tmp/tasks/sensors/nextcloud-files-from-raw-1225/README.md)
+
+- Removed 8 duplicate files from Nextcloud (153.9 GB). They are the 7 copies that the push held
+  on December 24 and the 15 GB timeout test copy. Each had the same size and SHA-1 as its twin
+  in the `IHV` share. The script checked each pair again just before the delete. The files are
+  in the Nextcloud trash.
+  [Record](tmp/tasks/sensors/chirpstack-deadman-1224/README.md#duplicate-removal-on-nextcloud-december-25)
+- The Mac archive drive `ihv-studio-ext` now holds the captures that only S3 held: the i360
+  June 9 videos, the Ironhorse March 26 M3M set, and 10 recovered videos. That is 507 files
+  (45.3 GiB) at their S3 paths. A copy-only restore staged the files on the drive and checked
+  them against S3. It then moved them into place under the media-tree lock without replacing a
+  file. [Record](tmp/tasks/storage/ext-archive-parity-1224/README.md#restore-of-december-25)
+
 ## 2026-12-24
 
 - The operator tools now pin the Kubernetes context and remember denied requests for each
@@ -21,6 +40,12 @@
   missing from the archive. It found 853 S3 files (50.07 GiB) that no Mac drive holds, among
   them the i360 June 9 videos and the Ironhorse March 26 set. They reached S3 without passing
   through the Mac drives. [Record](tmp/tasks/storage/ext-archive-parity-1224/README.md)
+- A rerun now replaces a broken published map with any coverage of its blocks. An old map is
+  broken when the coverage review cannot measure it, because it has no validity mask or no
+  pixel area. A new map keeps the floor of 90%. A rerun of a measurable map keeps the old
+  coverage less 5%. A rerun with no coverage of a block now fails. The H4 2025-12-16 `_007`
+  rerun covers 77% of H4 with straight rows, and its old map has a 2.3 mm grid with no mask.
+  [Record](tmp/tasks/map/reruns-1224/README.md#results-of-the-evening-of-december-24)
 - An oblique set now needs 90% of its band images in the reconstruction. The pose gate and the
   heading check both apply this limit. A nadir set keeps the limit of 95%. Oblique flights keep
   away from the trees at the edges of a block, so their images overlap less. Each record gives

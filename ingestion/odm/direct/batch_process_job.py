@@ -37,7 +37,7 @@ from ingestion.kubernetes.kubernetes_job_manifest import (
 from common.values.text_values import identifier_slug as _identifier_slug
 
 # ODM 3.6.2 with our patches and the pose scripts of ingestion/odm/image, built from e536de24a.
-DIRECT_ODM_PROCESS_IMAGE = "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-odm@sha256:812f33d69fd9f6f31e9192259f7980d87ccbe5ae3dc90610193d172b99ba7658"  # noqa: E501
+DIRECT_ODM_PROCESS_IMAGE = "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-odm@sha256:60de6543445aa097ef065dd261240378b32a944b5e0175d678cf739a522d12ef"  # noqa: E501
 
 
 def build_direct_odm_job(

@@ -521,6 +521,7 @@ def _attempt_sync(
             "--track-renames-strategy",
             "modtime,leaf",
             *_transfer_flags(),
+            *_exclude_flags(),
             *(["--dry-run"] if settings.dry_run else []),
         ]
         renamed: dict[str, str] = {}
@@ -709,8 +710,15 @@ def _copy_files(
     hold: str,
     started: datetime,
 ) -> str:
-    """Copy the listed files of one tree, and return the failure, or an empty string."""
+    """Copy the listed files of one tree, and return the failure, or an empty string.
 
+    rclone refuses a filter flag next to ``--files-from-raw``, so the list leaves out the
+    names that the syncs exclude, and a list with no file left starts no copy.
+    """
+
+    paths = [path for path in paths if not _excluded(Path(path).name)]
+    if not paths:
+        return ""
     share = destination.removeprefix(settings.remote)
     with tempfile.TemporaryDirectory(prefix="ihv-nextcloud-push-") as temporary:
         listing = Path(temporary) / "files.txt"
@@ -814,12 +822,22 @@ def _keep_log(settings: PushSettings, log: Path, name: str, started: datetime) -
 
 
 def _transfer_flags() -> list[str]:
+    """Return the flags of each rclone transfer. A listed transfer takes no filter flag."""
+
     flags = ["--retries", "1", "--transfers", "4", "--checkers", "8"]
     flags += ["--timeout", RCLONE_TIMEOUT]
     flags += ["--stats", "1m", "--stats-log-level", "NOTICE"]
-    for pattern in EXCLUDES:
-        flags += ["--exclude", pattern]
     return flags
+
+
+def _exclude_flags() -> list[str]:
+    """Return the filters of a sync.
+
+    rclone refuses them next to ``--files-from-raw``, so each listed copy or move leaves the
+    excluded names out of its list.
+    """
+
+    return [flag for pattern in EXCLUDES for flag in ("--exclude", pattern)]
 
 
 def _tree_ready(root: Path) -> bool:

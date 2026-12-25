@@ -636,3 +636,58 @@ def test_registration_holds_a_rerun_to_its_published_map(
     registration.register_publication(transition)
 
     assert seen == [published]
+
+
+def _broken_cog(path: Path) -> None:
+    """Write a float COG with no alpha band, internal mask, or nodata, as H4 _007 was."""
+
+    with rasterio.open(
+        path,
+        "w",
+        driver="GTiff",
+        width=100,
+        height=100,
+        count=4,
+        dtype="float32",
+        crs="EPSG:4326",
+        transform=Affine(0.01, 0, 0, 0, -0.01, 1),
+    ) as dataset:
+        for band in (1, 2, 3, 4):
+            dataset.write(np.full((100, 100), 0.2, dtype="float32"), band)
+
+
+@pytest.mark.parametrize(("gap_rows", "expected"), [(23, "passed"), (100, "failed")])
+def test_a_rerun_replaces_a_broken_map_below_the_floor(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, gap_rows: int, expected: str
+) -> None:
+    """A map that the review cannot measure is broken, so a rerun of it needs no floor.
+
+    The rerun of H4 2025-12-16 _007 covered 77% of H4, and the map that it replaces had no
+    validity mask. A rerun that covers none of its block still fails.
+    """
+
+    _cog(tmp_path / "new.tif", gap_rows=gap_rows)
+    _broken_cog(tmp_path / "old.tif")
+    monkeypatch.setattr(coverage, "_GRID_SIZE", 128)
+    monkeypatch.setattr(coverage, "load_postgis_boundary_records", lambda: [_record()])
+    product = {
+        "public_asset_uri": str(tmp_path / "new.tif"),
+        "ihv_storage_prefix": RERUN_PREFIX,
+    }
+    execution: dict[str, object] = {"state": "awaiting_public_cog", "report_paths": {}}
+    replaced = {"dataset_id": "old", "public_asset_uri": str(tmp_path / "old.tif")}
+
+    accepted = coverage.gate_cog_coverage(
+        product, execution, tmp_path, "rerun", replaced_map=replaced
+    )
+
+    assert accepted is (expected == "passed")
+    report = json.loads(
+        Path(str(execution["report_paths"]["cog_coverage_review"])).read_text()
+    )
+    assert report["status"] == expected
+    assert report["replaced_map"]["reason"] == "cog_validity_mask_missing"
+    measurement = report["measurements"][0]
+    assert measurement["valid_fraction"] == pytest.approx(1 - gap_rows / 100, abs=0.01)
+    assert measurement["replaced_valid_fraction"] is None
+    assert measurement["required_valid_fraction"] == 0.0
