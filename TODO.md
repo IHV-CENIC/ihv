@@ -57,6 +57,13 @@ done.
     [client trace](tmp/tasks/dev/pacific-client-trace-0354-20261130-CxjiJWFQ/README.md), and
     [lock and admission checks](tmp/tasks/dev/pacific-cross-node-lock-20261130-DTwlnlP4/README.md).
 
+- [WAIT] Remove duplicate copies from the Mac Studio drives. Set 1 holds 1,550 GiB of extra
+  copies on the NVMe and the internal drive, most of it the NVMe `IHV/SORTED` from before
+  September 21. Set 2 holds 137 GiB of twins inside the archive drive. Each delete needs the
+  same SHA-256 as the archive copy and an S3 copy. Set 3, the 1.75 TiB NVMe `IHV-UPLOAD`
+  mirror, first needs a one-way NVMe to archive flow.
+  [Candidates](tmp/tasks/storage/mac-disk-dedup-1225/README.md) Wait: our approval of each set.
+
 - [x] Copy the captures that only S3 holds onto the Mac archive drive. The spinning drive
       `ihv-studio-ext` must hold every capture, and the NVMe only the recent subset. No Mac
       drive held 853 files (50.07 GiB) in `IHV_UPLOAD/`. They reached S3 by Finder copies into

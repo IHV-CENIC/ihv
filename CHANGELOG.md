@@ -2,6 +2,11 @@
 
 ## 2026-12-25
 
+- Removed 8 duplicate files from Nextcloud (153.9 GB). They are the 7 copies that the push held
+  on December 24 and the 15 GB timeout test copy. Each had the same size and SHA-1 as its twin
+  in the `IHV` share. The script checked each pair again just before the delete. The files are
+  in the Nextcloud trash.
+  [Record](tmp/tasks/sensors/chirpstack-deadman-1224/README.md#duplicate-removal-on-nextcloud-december-25)
 - The Mac archive drive `ihv-studio-ext` now holds the captures that only S3 held: the i360
   June 9 videos, the Ironhorse March 26 M3M set, and 10 recovered videos. That is 507 files
   (45.3 GiB) at their S3 paths. A copy-only restore staged the files on the drive and checked
