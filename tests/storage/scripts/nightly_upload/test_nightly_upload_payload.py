@@ -72,6 +72,8 @@ def test_nightly_installer_support_copies_the_reconcile_package() -> None:
         "json_helpers.py",
         "duplicate_removal.py",
         "removal_ledger.py",
+        "archive_parity.py",
+        "metadata_file_contracts.py",
     ):
         assert helper in staged
     assert "preupload_reconcile_runtime.py" not in staged
@@ -177,6 +179,7 @@ macos_install_nightly_payload
         "storage.scripts.preupload.reconcile_backup_before_upload",
         "storage.scripts.locks.s3_operation_lock",
         "storage.scripts.removals.duplicate_removal",
+        "storage.scripts.archive_parity.archive_parity",
     ):
         import_proc = subprocess.run(
             [str(installed_python), "-m", module_name, "--help"],

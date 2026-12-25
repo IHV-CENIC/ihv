@@ -6,7 +6,9 @@ common/s3/copy_receipt.py
 common/s3/object_metadata.py
 common/s3/uri.py
 common/values/time_helpers.py
+ingestion/contracts/metadata_file_contracts.py
 storage/scripts/__init__.py
+storage/scripts/archive_parity/archive_parity.py
 storage/scripts/locks/local_operation_lock.py
 storage/scripts/locks/s3_operation_lock.py
 storage/scripts/locks/s3_operation_lock_stores.py

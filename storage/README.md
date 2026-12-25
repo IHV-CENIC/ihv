@@ -313,6 +313,7 @@ Each subfolder holds the scripts of one role:
 | `mac_watchdog/`        | The minute-level Mac Studio watchdog: the ChirpStack archive, storage job, disk, and Nextcloud checks, and the heartbeat |
 | `landing/`             | Media landing, the Nextcloud push, and the landing ledger that the two share                                             |
 | `removals/`            | The Mac duplicate removal tool and the removal ledger that the guards of the automations read                            |
+| `archive_parity/`      | The weekly job that copies each S3 capture that the archive drive lacks onto the drive                                   |
 
 The root keeps `common.sh`, the shell library that many scripts and images source. It also
 keeps the single tools: `nextcloud_temp_files.py`, `publish_cog.sh`, and
@@ -837,6 +838,33 @@ live APFS check with no-repair flags, macOS can still apply a deferred live repa
 retain its complete output. Do not issue an explicit repair command without a separate
 maintenance window with the upload and bisync agents stopped.
 
+### Copy S3 captures that the archive drive lacks
+
+Each Wednesday at 05:00 the `com.ihv.archive-parity` agent runs
+`storage.scripts.archive_parity.archive_parity`. The job lists the S3 prefixes `IHV_UPLOAD/`
+and `IHV/SORTED/` and the matching archive trees `IHV-UPLOAD` and `IHV/SORTED`. An S3 object is
+missing when no file is at its path and no file with the same name and size is in the searched
+archive folders. The name rule covers a sort in flight. The job copies only captures: media and
+their capture sidecars. It reports each other missing object and each size difference, and
+copies neither. It skips each path that the removal ledger names and the S3-only Dagster
+prefixes.
+
+The copy never replaces a file. `rclone copy --immutable` stages each missing capture in
+`/Volumes/ihv-studio-ext/.ihv-archive-parity/`, outside the synced trees, and
+`rclone check --one-way` compares the staged files with S3. Then the job takes the media-tree
+lock, lists the archive again, and links each staged file that is still missing to its path. It
+stops before a copy when the drive is not mounted, when a run would copy more than 2,000 files
+or 500 GiB, or when the drive would keep less than 50 GiB free. A staged file that fails its
+check or finds a file at its path stays in the stage folder for us to read.
+
+To see the result without a copy, we run
+`~/Library/Scripts/ihv/run-archive-parity.sh --dry-run` on the Mac Studio. The state file
+`~/Library/Application Support/IHV/archive-parity-state.json` feeds the watchdog check
+`archive-parity`. The check fails when a run stopped, when a staged file stayed, when no run
+finished in 8 days (`IHV_ARCHIVE_PARITY_MAX_AGE_SECONDS`), and for 24 hours after a copy
+(`IHV_ARCHIVE_PARITY_COPY_ALERT_SECONDS`). A copy means that the archive had lost a capture, so
+we find the cause.
+
 ### Align local sorted folders before upload
 
 A direct S3 reorganization of `SORTED` needs a matching local alignment, so old local paths do
@@ -912,9 +940,9 @@ records these guards and the native execution evidence.
 ## macOS LaunchAgents (`storage/macos/`)
 
 The LaunchAgents of the Mac Studio: the S3 and CephFS mounts, the nightly upload, media
-landing, the Nextcloud push, the bisync, the checksum audit, the ChirpStack backups, the
-watchdog, and the Nextcloud temporary-file audit. A test keeps this table equal to the files in
-the folder.
+landing, the Nextcloud push, the bisync, the checksum audit, the archive parity job, the
+ChirpStack backups, the watchdog, and the Nextcloud temporary-file audit. A test keeps this
+table equal to the files in the folder.
 
 | File                                                | Purpose                                                                                                                                         |
 | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -930,6 +958,7 @@ the folder.
 | `com.ihv.nextcloud-push.plist.tpl`                  | Pushes the trees one way to the Nextcloud shares every 10 minutes, and holds what the Mac removes                                               |
 | `com.ihv.ihv-upload-bisync.plist.tpl`               | Runs the `IHV-UPLOAD` bisync wrapper every 15 minutes                                                                                           |
 | `com.ihv.checksum-audit.plist.tpl`                  | Runs the read-only checksum audit on Sunday at 04:00 local time                                                                                 |
+| `com.ihv.archive-parity.plist.tpl`                  | Runs the archive parity job on Wednesday at 05:00 local time                                                                                    |
 | `com.ihv.chirpstack-archive-backup.plist.tpl`       | Backs up the ChirpStack archive database daily at 01:00 local time                                                                              |
 | `com.ihv.chirpstack-core-backup.plist.tpl`          | Backs up the ChirpStack core database daily at 01:10 local time                                                                                 |
 | `com.ihv.chirpstack-service-state-backup.plist.tpl` | Backs up the ChirpStack Redis and MQTT state daily at 01:20 local time                                                                          |
@@ -945,6 +974,7 @@ the folder.
 | `run-nextcloud-push.sh`                             | Called by the nextcloud-push LaunchAgent. Runs `storage.scripts.landing.nextcloud_push`                                                         |
 | `run-checksum-audit.sh`                             | Called by the checksum-audit LaunchAgent. Runs `upload_ihv_data.sh` in audit mode and writes its state file                                     |
 | `run-duplicate-removal.sh`                          | Removes the copies of an approved duplicate plan from the Mac drives and writes the removal ledger. We run it by hand                           |
+| `run-archive-parity.sh`                             | Called by the archive-parity LaunchAgent. Runs `storage.scripts.archive_parity.archive_parity`                                                  |
 | `run-chirpstack-database-backup.sh`                 | Dumps one ChirpStack database, `archive` or `core`, to encrypted local and West copies                                                          |
 | `run-chirpstack-service-state-backup.sh`            | Copies Redis and both MQTT persistence files to encrypted backups without stopping the services                                                 |
 | `run-mac-watchdog.sh`                               | Called by the watchdog and Nextcloud audit LaunchAgents. Starts a new agent log each month, then runs the agent module from the deployed bundle |
@@ -1308,7 +1338,8 @@ required `storage.scripts` package modules, and the shared `common.s3.cli`, `com
 The launcher invokes the package reconcile and nightly-state entrypoints directly. Report
 retrieval, processed-unsorted reconciliation, sorted-prefix alignment, and watchdog state
 therefore keep their explicit module dependencies. It creates `~/.config/ihv/upload.env` if
-missing, but does not overwrite an existing env file.
+missing, but does not overwrite an existing env file. The same mode also loads the
+`com.ihv.checksum-audit` and `com.ihv.archive-parity` agents.
 
 Prerequisites:
 

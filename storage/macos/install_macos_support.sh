@@ -204,6 +204,7 @@ macos_install_nightly_payload() {
     macos_install_copy_wrapper_script "run-nightly-upload.sh"
     macos_install_copy_wrapper_script "run-checksum-audit.sh"
     macos_install_copy_wrapper_script "run-duplicate-removal.sh"
+    macos_install_copy_wrapper_script "run-archive-parity.sh"
     cp "${MACOS_INSTALL_REPO_ROOT}/storage/scripts/nightly_upload/upload_ihv_data.sh" \
         "${MACOS_INSTALL_SCRIPTS_DIR}/upload_ihv_data.sh"
     chmod +x "${MACOS_INSTALL_SCRIPTS_DIR}/upload_ihv_data.sh"
@@ -216,6 +217,7 @@ macos_install_nightly_payload() {
     macos_install_source_list "nightly-upload"
     macos_install_plist "com.ihv.nightly-upload.plist.tpl"
     macos_install_plist "com.ihv.checksum-audit.plist.tpl"
+    macos_install_plist "com.ihv.archive-parity.plist.tpl"
 }
 
 macos_install_upload_bisync_payload() {

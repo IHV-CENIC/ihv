@@ -225,6 +225,7 @@ fi
 if [[ "${install_nightly_agent}" -eq 1 ]]; then
     macos_install_load_agent "com.ihv.nightly-upload" "${uid}"
     macos_install_load_agent "com.ihv.checksum-audit" "${uid}"
+    macos_install_load_agent "com.ihv.archive-parity" "${uid}"
 fi
 if [[ "${install_upload_bisync_agent}" -eq 1 ]]; then
     macos_install_load_agent "com.ihv.ihv-upload-bisync" "${uid}"

@@ -468,6 +468,7 @@ def test_collector_preserves_order_and_private_restart_observations(
         "media-landing",
         "nextcloud-push",
         "upload-bisync",
+        "archive-parity",
         "archive-backup",
         "core-backup",
         "service-state-backup",

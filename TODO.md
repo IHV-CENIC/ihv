@@ -68,10 +68,12 @@ done.
         each 15-minute run.
   - [ ] Nextcloud push: hold only a server file that the ledger, a reconcile move, or a rename
         explains.
-  - [ ] Reconcile: copy the S3 object of each `missing` row to the archive, and alert on the
-        count. About 2,125 rows each night since September.
+  - [ ] Reconcile: compare the about 2,125 `missing` rows of each night since September with
+        the first parity run. The parity job copies the S3 object of each real gap.
   - [x] Retire the `DELETE_REMOVED=1` upload mode. It now stops a copy with status 2.
-  - [ ] Add a weekly S3-to-archive parity job that skips the ledger paths.
+  - [x] Add a weekly S3-to-archive parity job that skips the ledger paths. It copies only
+        captures, never replaces a file, and the watchdog check `archive-parity` alerts on a
+        copy. [Parity](storage/README.md#copy-s3-captures-that-the-archive-drive-lacks)
   - [ ] Qualify each guard on the Mac with dry runs against the live trees.
 
 - [WAIT] Remove duplicate copies from the Mac Studio drives. Set 1 holds 1,550 GiB of extra

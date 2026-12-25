@@ -22,6 +22,7 @@ from storage.scripts.mac_watchdog import watchdog_media_landing
 from storage.scripts.mac_watchdog import watchdog_nextcloud_audit
 from storage.scripts.mac_watchdog import watchdog_nextcloud_push
 from storage.scripts.mac_watchdog import watchdog_upload_bisync
+from storage.scripts.mac_watchdog import watchdog_archive_parity
 from storage.scripts.mac_watchdog import watchdog_state_checks
 from sensors.chirpstack.local_archive.compose_commands import (
     compose_command as _compose_command,
@@ -231,6 +232,7 @@ def collect_checks(
             watchdog_media_landing.media_landing_check(config),
             watchdog_nextcloud_push.nextcloud_push_check(config),
             watchdog_upload_bisync.upload_bisync_check(config),
+            watchdog_archive_parity.archive_parity_check(config),
             watchdog_state_checks.archive_backup_check(config),
             watchdog_state_checks.companion_backup_check(config, "core-backup"),
             watchdog_state_checks.companion_backup_check(config, "service-state-backup"),

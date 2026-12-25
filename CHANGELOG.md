@@ -2,6 +2,13 @@
 
 ## 2026-12-25
 
+- A weekly job copies each S3 capture that the Mac archive drive lacks onto the drive. The
+  `com.ihv.archive-parity` agent compares `IHV_UPLOAD/` and `IHV/SORTED/` with the archive on
+  Wednesdays. It stages each missing capture, checks it against S3, and links it into place
+  under the media-tree lock without replacing a file. It skips the paths of the removal ledger,
+  so a removed duplicate does not come back. The new watchdog check `archive-parity` fails for
+  a day after a copy, because a copy means that the archive had lost a capture.
+  [Parity](storage/README.md#copy-s3-captures-that-the-archive-drive-lacks)
 - The pre-upload reconcile stores each unchanged report once. Each nightly run had saved a full
   copy of the Dagster `sorting-copy-report.json`, which stayed the same 142 MiB from September
   22 to December 22. A fetched report with the same bytes as the last run's copy now becomes a

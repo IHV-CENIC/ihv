@@ -75,6 +75,7 @@ Installation complete.
 Agent installed:
     com.ihv.nightly-upload - backs up ${local_dir} → s3://${S3_BUCKET}/${s3_prefix}/ nightly
     com.ihv.checksum-audit - compares local and S3 contents on Sunday at 04:00
+    com.ihv.archive-parity - copies S3 captures the archive drive lacks on Wednesday at 05:00
 
 No S3 or CephFS mount agents were installed, and no macFUSE-dependent setup was performed.
 
@@ -159,6 +160,7 @@ Agents installed:
     com.ihv.cephfs-mount - mounts CephFS WebDAV → ${cephfs_mount_point} at login
     com.ihv.nightly-upload - backs up ${local_dir} → s3://${S3_BUCKET}/${s3_prefix}/ nightly
     com.ihv.checksum-audit - compares local and S3 contents on Sunday at 04:00
+    com.ihv.archive-parity - copies S3 captures the archive drive lacks on Wednesday at 05:00
 
 Next steps:
   1. Edit credentials and paths:

@@ -71,6 +71,10 @@ class WatchdogConfig:
         upload_bisync_max_age_seconds: Maximum time since the last finished bisync run.
         upload_bisync_restore_alert_seconds: How long a restore by the hold guard keeps the
             check failing.
+        archive_parity_state_file: Internal-disk state of the weekly archive parity job.
+        archive_parity_max_age_seconds: Maximum time since the last finished parity run.
+        archive_parity_copy_alert_seconds: How long a copy of a lost capture keeps the check
+            failing.
         archive_backup_state_file: Encrypted archive backup completion state path.
         archive_backup_max_age_seconds: Maximum age of the last verified backup.
         checksum_audit_state_file: Independent weekly checksum-audit state path.
@@ -116,6 +120,9 @@ class WatchdogConfig:
     upload_bisync_state_file: Path
     upload_bisync_max_age_seconds: float
     upload_bisync_restore_alert_seconds: float
+    archive_parity_state_file: Path
+    archive_parity_max_age_seconds: float
+    archive_parity_copy_alert_seconds: float
     archive_backup_state_file: Path
     archive_backup_max_age_seconds: float
     checksum_audit_state_file: Path
@@ -221,6 +228,14 @@ class WatchdogConfig:
             ),
             upload_bisync_restore_alert_seconds=_positive_float_env(
                 "IHV_UPLOAD_BISYNC_RESTORE_ALERT_SECONDS", 21_600
+            ),
+            archive_parity_state_file=state_directory / "archive-parity-state.json",
+            # The job runs weekly, and a run can wait hours for the media lock.
+            archive_parity_max_age_seconds=_positive_float_env(
+                "IHV_ARCHIVE_PARITY_MAX_AGE_SECONDS", 691_200
+            ),
+            archive_parity_copy_alert_seconds=_positive_float_env(
+                "IHV_ARCHIVE_PARITY_COPY_ALERT_SECONDS", 86_400
             ),
             archive_backup_state_file=state_directory / "chirpstack-archive-backup-state.json",
             archive_backup_max_age_seconds=_positive_float_env(
