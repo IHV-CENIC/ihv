@@ -2,6 +2,12 @@
 
 ## 2026-12-25
 
+- The Nextcloud push leaves the excluded names out of the file list of its landed-file copy and
+  its server-side move, and only its syncs take `--exclude`. rclone 1.76 refuses a filter flag
+  next to `--files-from-raw`, so from 01:08 UTC on December 25 each run failed at its first
+  copy of landed files. Two tests run the copy and the move with the real rclone.
+  [Record](tmp/tasks/sensors/nextcloud-files-from-raw-1225/README.md)
+
 - Removed 8 duplicate files from Nextcloud (153.9 GB). They are the 7 copies that the push held
   on December 24 and the 15 GB timeout test copy. Each had the same size and SHA-1 as its twin
   in the `IHV` share. The script checked each pair again just before the delete. The files are

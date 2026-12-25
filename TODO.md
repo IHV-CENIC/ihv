@@ -74,6 +74,15 @@ done.
       videos. That is 507 files (45.3 GiB). The copy replaced no file, and each file has the S3
       size. [Record](tmp/tasks/storage/ext-archive-parity-1224/README.md)
 
+- [WAIT] Deploy the fix of the Nextcloud push of listed files to the Mac Studio. Since 01:08
+  UTC on December 25 each run fails with `--files-from-raw overrides all other filters`, so the
+  critical watchdog alert of `nextcloud-push` is on again. rclone 1.76 refuses `--exclude` next
+  to a file list, and the landed-file copy and the server-side move added both. The fix in
+  `main` leaves the excluded names out of each list, and a test runs both commands with the
+  real rclone. The hold rules stay as they are.
+  [Record](tmp/tasks/sensors/nextcloud-files-from-raw-1225/README.md) Wait: our approval to run
+  `storage/macos/install.sh --only-nextcloud-push` on the Mac Studio.
+
 - [x] Fix the Nextcloud push loop of large uploads, which kept the critical Mac watchdog alert
       of the check `nextcloud-push` on for 15 hours on December 24. The December 22 sort moved
       14 i360 files (188 GB) from the `IHV-UPLOAD` share to `IHV`, so the sync uploaded them

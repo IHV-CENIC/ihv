@@ -1125,6 +1125,11 @@ that request. For a file of 10 GB or more, the join takes more than 5 minutes, t
 default. rclone then sent the join again and got `423 Locked`, because the server still worked.
 Then it uploaded the whole file again. So each rclone command of the job has a 3-hour timeout.
 
+The landed-file copy and the server moves read a list of files. rclone refuses a filter flag
+next to `--files-from-raw`, so these commands leave the excluded names out of the list, and
+only the syncs take `--exclude`. A test runs both commands with the real rclone. From 01:08 UTC
+on December 25, 2026, each run failed, because both commands also had `--exclude`.
+
 rclone writes the log of each command at debug level, because only that level shows low-level
 retries. The job keeps the compressed log of a failed command in
 `~/Library/Logs/ihv/nextcloud-push-rclone/` and names it in the error. The folder keeps the

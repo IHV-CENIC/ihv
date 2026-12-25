@@ -9,6 +9,7 @@ import gzip
 import json
 import os
 from pathlib import Path
+import shutil
 import sqlite3
 import subprocess
 
@@ -808,3 +809,94 @@ def test_a_run_names_its_process_and_phase_while_it_works(tmp_path: Path) -> Non
     ]
     assert "running" not in state
     assert "running" not in json.loads(settings.state_file.read_text())
+
+
+class LocalServerRclone(FakeRclone):
+    """Run each listed copy and move with the real rclone, and a local folder as the server.
+
+    The fake records the other commands. rclone checks its flags before it reads a file, so
+    this run fails on a flag set that rclone refuses, as the Mac Studio run did.
+    """
+
+    def __init__(self, server: Path) -> None:
+        super().__init__()
+        binary = shutil.which("rclone")
+        assert binary, "These tests need rclone on PATH, as in the CI check image."
+        self.binary = binary
+        self.server = server
+
+    def __call__(self, command: Sequence[str]) -> None:
+        if command[1] not in ("copy", "move"):
+            super().__call__(command)
+            return
+        self.commands.append(list(command))
+        local = [self.binary, *(self._local(argument) for argument in command[1:])]
+        subprocess.run(local, check=True, capture_output=True, text=True, timeout=60)
+
+    def _local(self, argument: str) -> str:
+        if argument.startswith(REMOTE):
+            return str(self.server / argument.removeprefix(REMOTE))
+        return argument
+
+
+def test_rclone_copies_the_landed_files_and_leaves_out_excluded_names(tmp_path: Path) -> None:
+    """Copy landed files with a flag set that rclone accepts, without the excluded names.
+
+    rclone refuses ``--exclude`` next to ``--files-from-raw``, so the list itself leaves out
+    the names that the syncs exclude.
+    """
+
+    settings = _settings(tmp_path)
+    nvme = tmp_path / "nvme/IHV-UPLOAD"
+    server = tmp_path / "server"
+    rclone = LocalServerRclone(server)
+    _push(settings, rclone)
+    landed = ["M3M/a.MP4", "M3M/b.carved-chunking-1-2-3.mp4", "M3M/._a.MP4"]
+    for path in landed:
+        _write(nvme / path, b"video", 1_792_239_075)
+    _land(settings.landing_ledger, nvme, landed, 100)
+
+    state = _push(settings, rclone, now=NOW + timedelta(minutes=10))
+
+    assert state["status"] == "ok", state["reason"]
+    copy = rclone.of("copy")[0]
+    assert "--exclude" not in copy
+    shared = sorted(
+        path.relative_to(server / "IHV-UPLOAD").as_posix()
+        for path in (server / "IHV-UPLOAD").rglob("*")
+        if path.is_file()
+    )
+    assert shared == ["M3M/a.MP4"]
+    assert state["pushed_files"] == 3
+
+
+def test_a_landed_batch_of_excluded_names_runs_no_copy(tmp_path: Path) -> None:
+    """Record a batch of excluded names as sent, and start no rclone copy for it."""
+
+    settings = _settings(tmp_path)
+    nvme = tmp_path / "nvme/IHV-UPLOAD"
+    rclone = FakeRclone()
+    _push(settings, rclone)
+    _land(settings.landing_ledger, nvme, ["M3M/.DS_Store"], 100)
+
+    state = _push(settings, rclone, now=NOW + timedelta(minutes=10))
+    _push(settings, rclone, now=NOW + timedelta(minutes=20))
+
+    assert state["status"] == "ok"
+    assert rclone.of("copy") == []
+
+
+def test_rclone_moves_a_file_between_shares_with_the_move_flags(tmp_path: Path) -> None:
+    """Move a server file to its new share with a flag set that rclone accepts."""
+
+    settings, _fake = _moved_to_ihv(tmp_path)
+    server = tmp_path / "server"
+    _write(server / "IHV-UPLOAD/_unsorted/I360/VID_005.insv", b"video", 1_792_239_075)
+    rclone = LocalServerRclone(server)
+
+    state = _push(settings, rclone, now=NOW + timedelta(days=1))
+
+    assert state["share_moves"]["error"] == ""
+    assert "--exclude" not in rclone.of("move")[0]
+    assert (server / "IHV/SORTED/BLOCKS/B-North/i360/VID_005.insv").read_bytes() == b"video"
+    assert not (server / "IHV-UPLOAD/_unsorted/I360/VID_005.insv").exists()
