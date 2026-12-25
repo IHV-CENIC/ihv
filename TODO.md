@@ -57,12 +57,28 @@ done.
     [client trace](tmp/tasks/dev/pacific-client-trace-0354-20261130-CxjiJWFQ/README.md), and
     [lock and admission checks](tmp/tasks/dev/pacific-cross-node-lock-20261130-DTwlnlP4/README.md).
 
+- [/] Guard each automation that acts on a file missing on the Mac. A missing file alone must
+  never hide or remove another copy.
+  [Plan](tmp/tasks/storage/mac-disk-dedup-1225/README.md#plan-for-automations-that-act-on-a-missing-mac-file)
+  - [x] Lower the bisync brake to 1 percent of each tree, about 5,000 files.
+  - [ ] Add a removal ledger and a delete tool with plan and apply.
+  - [ ] Bisync: dry run first, and stop on a delete that no ledger line or reconcile move
+        explains.
+  - [ ] Nextcloud push: hold only a server file that the ledger, a reconcile move, or a rename
+        explains.
+  - [ ] Reconcile: copy the S3 object of each `missing` row to the archive, and alert on the
+        count. About 2,125 rows each night since September.
+  - [ ] Retire the `DELETE_REMOVED=1` upload mode.
+  - [ ] Add a weekly S3-to-archive parity job that skips the ledger paths.
+  - [ ] Qualify each guard on the Mac with dry runs against the live trees.
+
 - [WAIT] Remove duplicate copies from the Mac Studio drives. Set 1 holds 1,550 GiB of extra
   copies on the NVMe and the internal drive, most of it the NVMe `IHV/SORTED` from before
   September 21. Set 2 holds 137 GiB of twins inside the archive drive. Each delete needs the
   same SHA-256 as the archive copy and an S3 copy. The two `IHV-UPLOAD` folders stay a two-way
-  mirror by design, so they are not a candidate.
-  [Candidates](tmp/tasks/storage/mac-disk-dedup-1225/README.md) Wait: our approval of each set.
+  mirror by design, so they are not a candidate. Item 8 is done: 320 repeated reports became
+  hard links. [Candidates](tmp/tasks/storage/mac-disk-dedup-1225/README.md) Wait: the guards
+  above, then our approval of each set.
 
 - [x] Copy the captures that only S3 holds onto the Mac archive drive. The spinning drive
       `ihv-studio-ext` must hold every capture, and the NVMe only the recent subset. No Mac

@@ -986,10 +986,14 @@ An existing bisync baseline can adopt link tracking during a normal run. Do not 
 `INITIALIZE=1` to apply this update. The next normal run copies links that earlier runs
 skipped. The 30-minute file age rule also applies to links.
 
-The agent protects against mass deletion (`IHV_UPLOAD_BISYNC_MAX_DELETE=10` by default) and
-uses rclone recovery state under `/Volumes/ihv-studio-ext/.ihv-upload-bisync-state/`. Rclone
-evaluates the deletion threshold before it matches renames. A move affecting more than the
-configured percentage therefore still stops for operator review.
+The agent stops a run that would delete more than 1 percent of the files of either tree
+(`IHV_UPLOAD_BISYNC_MAX_DELETE=1` by default). rclone bisync reads `--max-delete` as a percent,
+not as a count. With about 508,000 files, 1 percent is about 5,000 deletes, and 10 percent was
+about 50,000. A test with rclone v1.76.0 let 15 of 200 deletes through at 10 and stopped 25
+of 200. Since September 21 a nightly reconcile has moved at most 14 files out of the tree. The
+agent uses rclone recovery state under `/Volumes/ihv-studio-ext/.ihv-upload-bisync-state/`.
+Rclone evaluates the deletion threshold before it matches renames. A move affecting more than
+the configured percentage therefore still stops for operator review.
 
 The optional final history-list comparison stays off. It takes hours at this tree scale, while
 a direct comparison takes seconds. Set `IHV_UPLOAD_BISYNC_CHECK_SYNC=true` for an explicitly

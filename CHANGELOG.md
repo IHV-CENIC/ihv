@@ -2,6 +2,18 @@
 
 ## 2026-12-25
 
+- The pre-upload reconcile stores each unchanged report once. Each nightly run had saved a full
+  copy of the Dagster `sorting-copy-report.json`, which stayed the same 142 MiB from September
+  22 to December 22. A fetched report with the same bytes as the last run's copy now becomes a
+  hard link to that copy. The new `preupload_report_history` command linked the 320 earlier
+  repeats on the archive drive and freed 13.2 GiB. Each report path keeps its bytes.
+  [Record](tmp/tasks/storage/mac-disk-dedup-1225/README.md)
+- The IHV-UPLOAD bisync brake is now 1 percent of the files of each tree, about 5,000 files.
+  rclone bisync reads `--max-delete` as a percent, so the old value 10 allowed about 50,000
+  deletes in one run. A test with the real rclone checks that 3 deletes of 200 files stop the
+  run.
+  [Plan](tmp/tasks/storage/mac-disk-dedup-1225/README.md#plan-for-automations-that-act-on-a-missing-mac-file)
+
 - The Nextcloud push leaves the excluded names out of the file list of its landed-file copy and
   its server-side move, and only its syncs take `--exclude`. rclone 1.76 refuses a filter flag
   next to `--files-from-raw`, so from 01:08 UTC on December 25 each run failed at its first

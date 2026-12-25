@@ -259,6 +259,32 @@ def test_bisync_run_keeps_deleted_and_replaced_files_in_volume_holds(
     }
 
 
+def test_bisync_default_brake_stops_deletes_above_one_percent(bisync_root: Path) -> None:
+    """The default brake is a percent: 3 deletes of 200 files stop the run, none applied."""
+    if shutil.which("rclone") is None:
+        pytest.skip("rclone is required for the local bisync integration test")
+    wrapper = _stage_wrapper(bisync_root)
+    volumes = bisync_root / "Volumes"
+    external = volumes / "ihv-studio-ext/IHV-UPLOAD"
+    nvme = volumes / "ihv-cenic-nvme/IHV-UPLOAD"
+    for root in (external, nvme):
+        root.mkdir(parents=True)
+        for index in range(200):
+            path = root / f"clip-{index:03d}.mp4"
+            path.write_text(f"clip {index}")
+            os.utime(path, (1_700_000_000, 1_700_000_000))
+    assert _run_wrapper(wrapper, bisync_root, INITIALIZE="1").returncode == 0
+
+    for index in range(3):
+        (external / f"clip-{index:03d}.mp4").unlink()
+    result = _run_wrapper(wrapper, bisync_root)
+
+    assert result.returncode != 0
+    assert "too many deletes" in result.stdout + result.stderr
+    assert len(list(nvme.glob("clip-*.mp4"))) == 200
+    assert not list(volumes.glob("*/IHV-UPLOAD-HOLD/**/*.mp4"))
+
+
 def test_bisync_agent_is_guarded_and_quarantines_conflicts_on_external() -> None:
     """The scheduled two-way sync protects both mounted volumes and conflict losers."""
 
@@ -277,7 +303,8 @@ def test_bisync_agent_is_guarded_and_quarantines_conflicts_on_external() -> None
     assert "--conflict-loser num" in script
     assert "--resilient" in script
     assert "--recover" in script
-    assert "--max-delete" in script
+    # bisync reads the value as a percent of each side, so the default stays at 1.
+    assert '--max-delete "${IHV_UPLOAD_BISYNC_MAX_DELETE:-1}"' in script
     assert "--track-renames" in script
     assert "--stats 10m\n    --stats-one-line\n    --stats-log-level NOTICE" in script
     assert (

@@ -143,7 +143,9 @@ filters=(
 bisync_args=(
     --workdir "${STATE_ROOT}"
     --compare "size,modtime"
-    --max-delete "${IHV_UPLOAD_BISYNC_MAX_DELETE:-10}"
+    # bisync reads --max-delete as a percent of the files of each side, not a count. With
+    # about 508,000 files, 1 is about 5,000 deletes. A nightly reconcile moves at most tens.
+    --max-delete "${IHV_UPLOAD_BISYNC_MAX_DELETE:-1}"
     --max-lock 2h
     # A run that holds the media-tree lock for long leaves its progress in the log.
     --stats 10m
