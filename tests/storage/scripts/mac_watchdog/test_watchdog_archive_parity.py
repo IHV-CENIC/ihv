@@ -78,13 +78,22 @@ def test_a_clean_run_and_an_old_copy_pass(tmp_path: Path) -> None:
         ),
         ({"failed_checks": 1}, "1 staged capture(s) failed the S3 check"),
         ({"staged_unplaced": 2}, "2 staged capture(s) were not placed"),
+        (
+            {
+                "dry_run": True,
+                "missing_captures": 3,
+                "missing_captures_listed": ["IHV_UPLOAD/a/b.lrv"],
+            },
+            "a dry run found 3 S3 capture(s) that the archive drive lacks, first "
+            "IHV_UPLOAD/a/b.lrv",
+        ),
         ({"finished_at": "not a time"}, "invalid timestamp"),
     ],
 )
 def test_stopped_stale_copying_or_leftover_runs_fail(
     tmp_path: Path, state: dict[str, Any], summary: str
 ) -> None:
-    """A stopped or stale run, a recent copy, a staged leftover, or a bad time fails."""
+    """A stopped or stale run, a copy, a leftover, a dry-run gap, or a bad time fails."""
 
     result = _check(tmp_path, **state)
 

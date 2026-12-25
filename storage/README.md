@@ -860,10 +860,10 @@ check or finds a file at its path stays in the stage folder for us to read.
 To see the result without a copy, we run
 `~/Library/Scripts/ihv/run-archive-parity.sh --dry-run` on the Mac Studio. The state file
 `~/Library/Application Support/IHV/archive-parity-state.json` feeds the watchdog check
-`archive-parity`. The check fails when a run stopped, when a staged file stayed, when no run
-finished in 8 days (`IHV_ARCHIVE_PARITY_MAX_AGE_SECONDS`), and for 24 hours after a copy
-(`IHV_ARCHIVE_PARITY_COPY_ALERT_SECONDS`). A copy means that the archive had lost a capture, so
-we find the cause.
+`archive-parity`. The check fails when a run stopped, when a staged file stayed, when a dry run
+found a missing capture, when no run finished in 8 days (`IHV_ARCHIVE_PARITY_MAX_AGE_SECONDS`),
+and for 24 hours after a copy (`IHV_ARCHIVE_PARITY_COPY_ALERT_SECONDS`). A copy means that the
+archive had lost a capture, so we find the cause.
 
 ### Align local sorted folders before upload
 

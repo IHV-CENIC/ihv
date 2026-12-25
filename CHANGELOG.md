@@ -25,7 +25,8 @@
   Wednesdays. It stages each missing capture, checks it against S3, and links it into place
   under the media-tree lock without replacing a file. It skips the paths of the removal ledger,
   so a removed duplicate does not come back. The new watchdog check `archive-parity` fails for
-  a day after a copy, because a copy means that the archive had lost a capture.
+  a day after a copy, because a copy means that the archive had lost a capture. It also fails
+  after a dry run that finds a missing capture.
   [Parity](storage/README.md#copy-s3-captures-that-the-archive-drive-lacks)
 - The node publisher stages the same registry and index on two dedicated CephFS claims. Each
   mount reads the new pair after a publish, with no image or service change. The weekly review
