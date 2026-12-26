@@ -2,6 +2,14 @@
 
 ## 2026-12-26
 
+- The watchdog check `nextcloud-push` counts the success age from the end of the last
+  successful run, the `updated_at` of an `ok` state, not from its start. After the forced sync
+  of 61 minutes on December 26 the check failed at 3713 s until the next 10-minute run.
+  [Record](tmp/tasks/sensors/nextcloud-refused-names-1226/README.md#follow-up-false-alert-after-a-long-sync)
+- Deployed the fix of the Nextcloud push for refused names to the Mac Studio at 19:44 UTC. One
+  forced sync from 20:39:22 to 21:40:46 UTC left out 52 refused names and synced both shares
+  with 0 errors. The watchdog check `nextcloud-push` passed again at 21:50:53 UTC.
+  [Record](tmp/tasks/sensors/nextcloud-refused-names-1226/README.md#forced-sync-and-result)
 - The rows check of `map_reflectance_verify_job` reads full pixels in windows of each block,
   never an overview, and ranks the NDVI correlation. Its reads of the overviews of the old and
   scaled COGs flagged 2 maps whose full pixels scale exactly.

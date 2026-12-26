@@ -149,19 +149,23 @@ done.
       v3. The `test` job now stops after 45 minutes, and `TESTING.md` says why.
       [Record](tmp/tasks/dev/ci-test-timeout-1226/README.md)
 
-- [WAIT] Deploy the fix of the Nextcloud push for the names that the server refuses. The last
-  push that passed started at 16:40:45 UTC on December 25. Each run after it failed, and the
-  critical watchdog alert of `nextcloud-push` was on again. The one-off copy of 360 S3-only
-  documents to the archive drive added 54 papers below `_reference/research-papers/`. Their
-  names hold `:`, `|`, `?`, or `*`. Nextcloud 35.0.4 on NRP refuses these names under its
-  Windows file name rules and answers 400 to each upload. The fix leaves out each name that the
-  server refuses, in the sync filters and in the listed copies. The state names them. Tests run
-  the filters in the real rclone. No file is at risk: S3 and the archive drive hold all 54. We
-  installed the fix with `storage/macos/install.sh --only-nextcloud-push` at 19:44 UTC on
-  December 26. The first run at 19:54 UTC pushed 354 landed files. The `IHV-UPLOAD` sync waits
-  16 hours after its fifth failure. Wait: that sync at 09:14 UTC on December 27, with
-  `refused_count` 54 and a passed watchdog check.
-  [Record](tmp/tasks/sensors/nextcloud-refused-names-1226/README.md)
+- [x] Deploy the fix of the Nextcloud push for the names that the server refuses. From 16:40:45
+      UTC on December 25 each run failed, and the critical watchdog alert of `nextcloud-push`
+      was on again. The copy of 360 S3-only documents to the archive drive added 54 papers
+      whose names Nextcloud 35.0.4 refuses under its Windows file name rules. The fix leaves
+      out each such name in the sync filters and the listed copies, and the state counts them.
+      We installed it at 19:44 UTC on December 26, and one forced sync ran from 20:39:22 to
+      21:40:46 UTC with our approval. It reported `refused=52` unique names, and 0 errors and 0
+      held files on both shares. The watchdog check passed at 21:50:53 UTC, and the archive
+      dead-man passed at 21:51:20 UTC. No file was at risk.
+      [Record](tmp/tasks/sensors/nextcloud-refused-names-1226/README.md#forced-sync-and-result)
+- [WAIT] Deploy the watchdog fix that counts the success age of the Nextcloud push from the end
+  of its last successful run. `run_state.py` sets `last_success_at` to the run start, so after
+  a sync of more than an hour the check failed until the next 10-minute run, at 3713 s after
+  the forced sync of December 26. The check now reads `updated_at` of an `ok` state, the end of
+  that run, and its two new tests pass. Both shares are next due together at 20:09:22 UTC on
+  December 27. Wait: our approval of the deploy with `./storage/macos/deploy_mac_watchdog.sh`.
+  [Follow-up](tmp/tasks/sensors/nextcloud-refused-names-1226/README.md#follow-up-false-alert-after-a-long-sync)
 
 - [WAIT] Roll out the next `ihv-alert-audit-backup` image with the fix of the CVAT failure
   record. On December 26 a West S3 read timed out in the first Pod of the East CVAT copy, and

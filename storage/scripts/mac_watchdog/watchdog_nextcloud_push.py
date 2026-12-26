@@ -14,6 +14,7 @@ but a stopped or stuck run still is.
 from __future__ import annotations
 
 from datetime import datetime, timezone
+from collections.abc import Mapping
 from typing import Any
 
 from common.io.json_helpers import load_json_object_or_empty
@@ -63,7 +64,7 @@ def nextcloud_push_check(
     }
     running = dict(payload.get("running") or {})
     try:
-        success_age = timestamp_age_seconds(payload.get("last_success_at"), observed_at)
+        success_age = timestamp_age_seconds(_success_end(payload), observed_at)
         run_age = (
             timestamp_age_seconds(running.get("started_at"), observed_at)
             if running and pid_is_alive(running.get("pid"))
@@ -124,6 +125,23 @@ def nextcloud_push_check(
     )
 
 
+def _success_end(payload: Mapping[str, Any]) -> Any:
+    """Return the end of the last successful run, or its start when the state has no end.
+
+    An ``ok`` state comes from a run that succeeded, and its ``updated_at`` is the end of that
+    run. The marker of a later run keeps the field. So a sync of more than an hour does not
+    fail the check after it ends, as it did at 3713 s on December 26.
+    """
+
+    if (
+        payload.get("status") == "ok"
+        and payload.get("last_success_at")
+        and payload.get("updated_at")
+    ):
+        return payload["updated_at"]
+    return payload.get("last_success_at")
+
+
 def nextcloud_push_verdict(
     *,
     status: str,
@@ -138,7 +156,7 @@ def nextcloud_push_verdict(
     Args:
         status: ``ok`` or ``failing`` from the last run, or an unknown value.
         reason: The last run's reason. Empty after a successful run.
-        success_age_seconds: Seconds since the last successful run began, or ``None`` when no
+        success_age_seconds: Seconds since the last successful run ended, or ``None`` when no
             run has succeeded.
         shares: Each share's ``last_sync_age_seconds``, ``blocked`` flag,
             ``server_only_count``, and ``server_replaced_count`` from its last sync report.

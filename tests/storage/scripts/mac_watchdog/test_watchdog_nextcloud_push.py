@@ -114,6 +114,38 @@ def test_success_older_than_an_hour_alerts(tmp_path: Path) -> None:
     assert result.summary == "nextcloud push last succeeded 3660s ago (limit 3600s)"
 
 
+def test_a_long_successful_run_counts_its_age_from_its_end(tmp_path: Path) -> None:
+    """Count the success age from the end of the last run, so a long sync gives no alert.
+
+    The forced sync of December 26 ran for 61 minutes. Counted from its start, the check
+    failed at 3713 s until the next 10-minute run.
+    """
+
+    result = _check(
+        tmp_path,
+        run_started_at=_ago(minutes=71),
+        last_success_at=_ago(minutes=71),
+        updated_at=_ago(minutes=10),
+    )
+
+    assert result.ok, result.summary
+    assert result.details["last_success_age_seconds"] == 600.0
+
+
+def test_a_successful_run_that_ended_over_an_hour_ago_alerts(tmp_path: Path) -> None:
+    """Alert when the end of the last successful run is older than the limit."""
+
+    result = _check(
+        tmp_path,
+        run_started_at=_ago(hours=3),
+        last_success_at=_ago(hours=3),
+        updated_at=_ago(hours=2),
+    )
+
+    assert not result.ok
+    assert result.summary == "nextcloud push last succeeded 7200s ago (limit 3600s)"
+
+
 def test_a_live_run_younger_than_its_limit_stands_in_for_a_recent_success(
     tmp_path: Path,
 ) -> None:
