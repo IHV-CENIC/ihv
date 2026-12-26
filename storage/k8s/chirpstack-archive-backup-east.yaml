@@ -47,16 +47,12 @@ spec:
           automountServiceAccountToken: false
           # The wrapper needs 10 seconds for the command, 2 for its readers, and the upload.
           terminationGracePeriodSeconds: 60
+          # Each run hashes the newest set, about 2.3 GB, on the East claim. From another region
+          # those reads took 23 minutes or passed the deadline, so the Pod needs us-east.
+          nodeSelector:
+            topology.kubernetes.io/region: us-east
           affinity:
             nodeAffinity:
-              preferredDuringSchedulingIgnoredDuringExecution:
-                - weight: 100
-                  preference:
-                    matchExpressions:
-                      - key: topology.kubernetes.io/region
-                        operator: In
-                        values:
-                          - us-east
               requiredDuringSchedulingIgnoredDuringExecution:
                 nodeSelectorTerms:
                   - matchExpressions:

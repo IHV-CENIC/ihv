@@ -126,13 +126,15 @@ done.
       of 12:11 UTC found only the 11 known findings, and the check passes.
       [Record](tmp/tasks/storage/media-sidecar-part-suffix-1225/README.md)
 
-- [WAIT] Decide whether CI Pods avoid the Intel Haswell nodes. Both failed `test` jobs of
-  December 26 ran on an Intel Xeon E5-2680 v3. The second ran to its end under the 45-minute
-  limit, but 40 tests timed out in setup at 30 s, mostly test PostgreSQL starts. The slow CPUs
-  have the node label `feature.node.kubernetes.io/cpu-model.id=63` (34 nodes), and a rule in
-  `k8s/ci/runner-values.yaml` could avoid it. Wait: our decision, because a runner change needs
-  approval.
-  [Record](tmp/tasks/dev/ci-test-timeout-1226/README.md#recommendation-ci-pods-avoid-haswell-nodes)
+- [WAIT] Decide how CI Pods avoid `gpn-cisco2-nautilus.greatplains.net`. Three `test` jobs on
+  December 26 ran on this Intel Xeon E5-2680 v3 node, and each failed: one at the 30-minute
+  limit, two with 27 and 40 setups that timed out at 30 s, mostly test PostgreSQL starts. Each
+  run on another node passed. Option 1: a new exclusion record with the hold `ci-runner-jobs`.
+  Option 2: a rule in `k8s/ci/runner-values.yaml` that avoids the label
+  `feature.node.kubernetes.io/cpu-model.id=63` on all 34 Haswell nodes. The retry of 10:15
+  passed on another Haswell node, so the fault follows the host and option 1 fits better. Wait:
+  our decision, because a new record and a runner change each need it.
+  [Record](tmp/tasks/dev/ci-test-timeout-1226/README.md#third-slow-run-pipeline-100194)
 
 - [x] Stop the follow-job test case that polls for 48 hours of fake time. In
       `test_the_summary_names_the_archive_bundle_folder_of_a_job_with_a_failure`, the case
@@ -157,6 +159,14 @@ done.
   the filters in the real rclone. No file is at risk: S3 and the archive drive hold all 54.
   Wait: our approval of the deploy with `storage/macos/install.sh --only-nextcloud-push`.
   [Record](tmp/tasks/sensors/nextcloud-refused-names-1226/README.md)
+
+- [WAIT] Roll out the next `ihv-alert-audit-backup` image with the fix of the CVAT failure
+  record. On December 26 a West S3 read timed out in the first Pod of the East CVAT copy, and
+  its retry passed. The failure record then raised `AttributeError`, because a botocore read
+  timeout has a `response` attribute of `None`. The fix reads the S3 code only from a dict, and
+  its test passes. The same build drops `wal_archive_receipt_check.py` from the image. Wait:
+  our approval of the pin rollout to the backup CronJobs.
+  [Record](tmp/tasks/dev/data-protection-check-1226/README.md#east-cvat-copy)
 
 - [x] Deploy the fix of the Nextcloud push of listed files to the Mac Studio. From 01:08 UTC on
       December 25 each run failed with `--files-from-raw overrides all other filters`, so the
@@ -1442,8 +1452,13 @@ done.
   `starlightdtn108.scidmz.northwestern.edu`, which makes the node a candidate for an exclusion
   record. One alert-audit WAL-G check got a refused connection, and two Dagster reports changed
   during one East artifact check. Later runs of each passed. The Pacific mirror Job ended at
-  its deadline. [Check](tmp/tasks/dev/data-protection-check-1225/README.md) Wait: the December
-  26 run.
+  its deadline. [Check](tmp/tasks/dev/data-protection-check-1225/README.md) The December 26
+  check at 18:05 UTC found 4 Jobs to review, and each CronJob passed later. The East ChirpStack
+  copy stopped at its deadline on a us-central node, because each run hashes about 2.3 GB on
+  the East claim. It now requires us-east. A West S3 read timed out in the first Pod of the
+  East CVAT copy, and its failure record lost the cause. One East alert-audit backup started
+  its container only at its deadline.
+  [Check](tmp/tasks/dev/data-protection-check-1226/README.md) Wait: the December 27 run.
 
 - [x] Deploy the bisync log change to the Mac Studio. From 12:15 to about 13:38 UTC on December
       20 one `IHV-UPLOAD` bisync run held the media-tree lock and changed no file. Media

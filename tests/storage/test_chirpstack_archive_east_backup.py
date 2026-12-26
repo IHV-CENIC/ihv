@@ -14,6 +14,21 @@ COPY_MANIFEST = ROOT / "storage/k8s/chirpstack-archive-backup-east.yaml"
 READBACK_MANIFEST = ROOT / "storage/k8s/chirpstack-archive-backup-east-readback.job.yaml"
 
 
+def test_east_copy_runs_in_the_region_of_its_claim() -> None:
+    """Require a us-east node, because each run hashes about 2.3 GB of the East claim.
+
+    On December 26 the hashes took 23 minutes from Korea and passed the deadline from
+    us-central. On December 14 a whole run took 8 minutes on a us-east node.
+    """
+
+    _claim, cronjob = manifest_documents(COPY_MANIFEST)
+    pod = pod_spec_of(cronjob)
+
+    assert pod["nodeSelector"] == {"topology.kubernetes.io/region": "us-east"}
+    node_affinity = pod["affinity"]["nodeAffinity"]
+    assert "preferredDuringSchedulingIgnoredDuringExecution" not in node_affinity
+
+
 def test_east_copy_keeps_completed_files_and_verifies_new_bytes() -> None:
     """Copy ciphertext into East CephFS without syncing source deletions."""
 

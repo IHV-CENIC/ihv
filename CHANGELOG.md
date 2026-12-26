@@ -2,6 +2,15 @@
 
 ## 2026-12-26
 
+- The East ChirpStack copy `chirpstack-archive-backup-east` requires a us-east node, not only
+  prefers one. Each hourly run hashes the newest set, about 2.3 GB, on the East CephFS claim.
+  On December 26 the hashes took 23 of the 29 minutes from Korea, and one run from us-central
+  stopped at its deadline.
+  [Record](tmp/tasks/dev/data-protection-check-1226/README.md#east-chirpstack-copy)
+- The failure record of the CVAT cloud copy keeps its safe cause after a botocore read timeout.
+  That error has a `response` attribute of `None`, so the record raised `AttributeError` on
+  December 26. The fix goes live with the next `ihv-alert-audit-backup` image.
+  [Record](tmp/tasks/dev/data-protection-check-1226/README.md#east-cvat-copy)
 - A follow-job test case whose Job never ends now stops at a 40 s timeout, not the default of
   48 hours of fake time. It took 1,072 s on a slow CI node.
   [Record](tmp/tasks/dev/ci-test-timeout-1226/README.md#second-slow-run-pipeline-100191)

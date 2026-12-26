@@ -349,9 +349,11 @@ def safe_error_details(error: BaseException) -> dict[str, Any]:
     names, error numbers, and S3 error codes leave the process.
     """
     details: dict[str, Any] = {"errorType": type(error).__name__}
-    if hasattr(error, "response"):
+    # A botocore read timeout also has a response attribute, but its value is None.
+    response = getattr(error, "response", None)
+    if isinstance(response, dict):
         details["operation"] = str(getattr(error, "operation_name", "unknown"))
-        details["code"] = str(error.response.get("Error", {}).get("Code", "unknown"))
+        details["code"] = str(response.get("Error", {}).get("Code", "unknown"))
     cause = error.reason if isinstance(error, urllib.error.URLError) else error
     if isinstance(cause, BaseException) and cause is not error:
         details["reason"] = type(cause).__name__

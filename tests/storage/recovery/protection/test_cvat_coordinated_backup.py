@@ -10,7 +10,7 @@ import subprocess
 from threading import Barrier
 import urllib.error
 
-from botocore.exceptions import ClientError
+from botocore.exceptions import ClientError, ReadTimeoutError
 import pytest
 import yaml
 
@@ -262,6 +262,11 @@ def test_run_logs_each_stage_before_it_starts(tmp_path, monkeypatch, capsys, fau
                 {"Error": {"Code": "SlowDown", "Message": "private-key"}}, "HeadObject"
             ),
             {"errorType": "ClientError", "operation": "HeadObject", "code": "SlowDown"},
+        ),
+        (
+            # A stalled S3 body read has a response attribute of None (December 26).
+            ReadTimeoutError(endpoint_url="https://private-host", error="private-key"),
+            {"errorType": "ReadTimeoutError"},
         ),
         (
             ValueError("CVAT source changed during the capture"),
