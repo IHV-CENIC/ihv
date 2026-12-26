@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-26
+
+- The Nextcloud push leaves out each file or folder name that the NRP Nextcloud refuses. These
+  are the characters `\ < > : " | ? *` and newline, the names that end in a space, a dot,
+  `.part`, or `.filepart`, the reserved device names, and `.htaccess`. Each sync adds two
+  rclone filters for these names, and each landed-file copy leaves them out of its list. The
+  state gives `refused_count` and the first 20 names. 54 papers with such names failed each run
+  from December 25. [Record](tmp/tasks/sensors/nextcloud-refused-names-1226/README.md)
+
 ## 2026-12-25
 
 - The Mac archive drive and S3 now hold each other's one-of-a-kind files. A one-off run of the

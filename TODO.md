@@ -124,6 +124,17 @@ done.
       of 12:11 UTC found only the 11 known findings, and the check passes.
       [Record](tmp/tasks/storage/media-sidecar-part-suffix-1225/README.md)
 
+- [WAIT] Deploy the fix of the Nextcloud push for the names that the server refuses. The last
+  push that passed started at 16:40:45 UTC on December 25. Each run after it failed, and the
+  critical watchdog alert of `nextcloud-push` was on again. The one-off copy of 360 S3-only
+  documents to the archive drive added 54 papers below `_reference/research-papers/`. Their
+  names hold `:`, `|`, `?`, or `*`. Nextcloud 35.0.4 on NRP refuses these names under its
+  Windows file name rules and answers 400 to each upload. The fix leaves out each name that the
+  server refuses, in the sync filters and in the listed copies. The state names them. Tests run
+  the filters in the real rclone. No file is at risk: S3 and the archive drive hold all 54.
+  Wait: our approval of the deploy with `storage/macos/install.sh --only-nextcloud-push`.
+  [Record](tmp/tasks/sensors/nextcloud-refused-names-1226/README.md)
+
 - [x] Deploy the fix of the Nextcloud push of listed files to the Mac Studio. From 01:08 UTC on
       December 25 each run failed with `--files-from-raw overrides all other filters`, so the
       critical watchdog alert of `nextcloud-push` was on again. rclone 1.76 refuses `--exclude`

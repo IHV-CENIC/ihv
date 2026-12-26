@@ -750,6 +750,8 @@ def test_a_file_moved_to_another_share_moves_on_the_server_before_the_syncs(
         "planned": 1,
         "moved": 1,
         "error": "",
+        "refused_count": 0,
+        "refused": [],
     }
 
 
@@ -868,6 +870,98 @@ def test_rclone_copies_the_landed_files_and_leaves_out_excluded_names(tmp_path: 
     )
     assert shared == ["M3M/a.MP4"]
     assert state["pushed_files"] == 3
+
+
+# Names that the Windows file name rules of Nextcloud 35 refuse, and near names that it takes.
+REFUSED = [
+    "Papers/WeatherBench 2: A benchmark.pdf",
+    "Papers/GRAF Weather Model | High Resolution.pdf",
+    "Papers/Should we trust AI?.pdf",
+    "Papers/star*.pdf",
+    'Papers/say "hi".pdf',
+    "Papers/a<b>.pdf",
+    "Papers/back\\slash.pdf",
+    "Papers/CON.txt",
+    "Papers/aux.tar.gz",
+    "Papers/lpt¹.doc",
+    "Papers/ends in a dot.",
+    "Papers/ends in a space ",
+    "Papers/download.PART",
+    "Papers/download.filepart",
+    "Papers/.htaccess",
+    "Bad: folder/inside.pdf",
+]
+ACCEPTED = [
+    "Papers/.con",
+    "Papers/console.txt",
+    "Papers/com10.txt",
+    "Papers/notes.partial",
+    "Papers/WeatherBench 2 - A benchmark.pdf",
+]
+
+
+def test_the_syncs_leave_out_each_name_that_nextcloud_refuses(tmp_path: Path) -> None:
+    """Run the sync filters in the real rclone, which keeps only the names the server takes.
+
+    On December 25, 2026, 54 papers with ``:``, ``|``, ``?`` or ``*`` in their names failed
+    each sync with 400 InvalidPath, so the share stayed out of date.
+    """
+
+    binary = shutil.which("rclone")
+    assert binary, "These tests need rclone on PATH, as in the CI check image."
+    for path in REFUSED + ACCEPTED:
+        _write(tmp_path / path, b"paper", 1_792_239_075)
+
+    listed = subprocess.run(
+        [binary, "lsf", "-R", "--files-only", *nextcloud_push._exclude_flags(), str(tmp_path)],
+        check=True,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+
+    assert sorted(listed.stdout.splitlines()) == sorted(ACCEPTED)
+
+
+def test_rclone_copies_no_landed_file_whose_path_nextcloud_refuses(tmp_path: Path) -> None:
+    """Leave a landed file out of the copy when the server refuses its name or a folder."""
+
+    settings = _settings(tmp_path)
+    nvme = tmp_path / "nvme/IHV-UPLOAD"
+    server = tmp_path / "server"
+    rclone = LocalServerRclone(server)
+    _push(settings, rclone)
+    landed = [*REFUSED, "Papers/console.txt"]
+    for path in landed:
+        _write(nvme / path, b"paper", 1_792_239_075)
+    _land(settings.landing_ledger, nvme, landed, 100)
+
+    state = _push(settings, rclone, now=NOW + timedelta(minutes=10))
+
+    assert state["status"] == "ok", state["reason"]
+    shared = sorted(
+        path.relative_to(server / "IHV-UPLOAD").as_posix()
+        for path in (server / "IHV-UPLOAD").rglob("*")
+        if path.is_file()
+    )
+    assert shared == ["Papers/console.txt"]
+
+
+def test_a_sync_records_the_names_that_nextcloud_refuses(tmp_path: Path) -> None:
+    """Name each refused file or folder in the state, to show what stays off the server."""
+
+    settings = _settings(tmp_path)
+    rclone = FakeRclone()
+    _push(settings, rclone)
+    for path in ["Papers/A: B.pdf", "Bad| folder/inside.pdf", "Papers/fine.pdf"]:
+        _write(tmp_path / "ext/IHV-UPLOAD" / path, b"paper", 1_792_239_075)
+
+    state = _push(settings, rclone, now=NOW + timedelta(days=1))
+
+    assert state["status"] == "ok"
+    moves = state["share_moves"]
+    assert (moves["refused_count"], moves["refused"]) == (2, ["A: B.pdf", "Bad| folder"])
+    assert "refused=2" in nextcloud_push.summary(state)
 
 
 def test_a_landed_batch_of_excluded_names_runs_no_copy(tmp_path: Path) -> None:

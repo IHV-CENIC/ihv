@@ -86,6 +86,20 @@ EXCLUDES = (
     ".owncloudsync.log",
 )
 EXCLUDED_NAMES = tuple(pattern.removeprefix("**/") for pattern in EXCLUDES)
+# The file and folder names that Nextcloud 35 refuses under its Windows file name rules, as
+# the public capabilities of nextcloud.nrp-nautilus.io gave them on December 26, 2026: a name
+# with one of these characters, a name that ends in a space, a dot, or a part extension, a
+# reserved device name before the first dot, and .htaccess. The server answers 400 to each
+# upload of such a name, so on December 25 one such file failed each sync. Python and the Go
+# regexp of rclone read the pattern alike. rclone shows a control character of a local name
+# as its Unicode picture, so only a listed copy meets a raw newline.
+REFUSED_NAME = (
+    r'(?i:[^/]*[\\<>:"|?*\n][^/]*|[^/]*[ .]|[^/]*\.(?:part|filepart)'
+    r"|(?:con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³])(?:\.[^/]*)?|\.htaccess)"
+)
+_REFUSED = re.compile(REFUSED_NAME)
+# The rclone filters of a refused file name and of each path below a refused folder name.
+REFUSED_EXCLUDES = ("{{" + REFUSED_NAME + "}}", "{{" + REFUSED_NAME + "}}/**")
 REPORT_SIGNS = {"=": "unchanged", "+": "uploaded", "*": "replaced", "-": "held", "!": "errors"}
 # rclone logs each rename at INFO level, with the old path in Go quotes.
 RENAMED = re.compile(r' INFO  : (?P<new>.+): Renamed from (?P<old>".*")$')
@@ -199,7 +213,8 @@ def run_push(
     ``force_sync``. The state stays ``failing`` while a share's last attempt failed.
 
     Before the syncs, the run moves on the server each file that the Mac moved from one share
-    to another. The state's ``share_moves`` gives the result of the last such pass.
+    to another. The state's ``share_moves`` gives the result of the last such pass, with the
+    names that the server refuses.
 
     A dry run only reports. It skips the landing push, plans the moves without a change,
     ignores the client, and writes no state or database, so it can review a sync at any time.
@@ -313,22 +328,41 @@ def _move_between_shares(
 
     Returns:
         The pass time, and the number of planned and moved files. ``error`` names the first
-        failed batch, or why the pass made no plan.
+        failed batch, or why the pass made no plan. ``refused`` gives the first 20 file and
+        folder names in the trees that the server refuses, which no sync or copy sends, and
+        ``refused_count`` counts them.
     """
 
-    result: dict[str, Any] = {"at": started.isoformat(), "planned": 0, "moved": 0, "error": ""}
+    result: dict[str, Any] = {
+        "at": started.isoformat(),
+        "planned": 0,
+        "moved": 0,
+        "error": "",
+        "refused_count": 0,
+        "refused": [],
+    }
     trees = [root for share in settings.shares for root in share.sources]
     if not all(_tree_ready(root) for root in trees):
         result["error"] = "a tree is missing or not mounted, so no move was planned"
         return result
+    refused: set[str] = set()
+
+    def excluded(name: str) -> bool:
+        """Leave out a name that the syncs exclude, and note each name the server refuses."""
+
+        if _REFUSED.fullmatch(name):
+            refused.add(name)
+        return _excluded(name)
+
     try:
         local = {
-            share.name: nextcloud_share_moves.local_files(share.sources, _excluded)
+            share.name: nextcloud_share_moves.local_files(share.sources, excluded)
             for share in settings.shares
         }
     except OSError as exc:
         result["error"] = f"a tree could not be read, so no move was planned: {exc}"
         return result
+    result.update(refused_count=len(refused), refused=sorted(refused)[:20])
     known = {share.name: _known_versions(database, share.name) for share in settings.shares}
     planned = nextcloud_share_moves.plan_moves(local, known)
     result["planned"] = len(planned)
@@ -371,7 +405,15 @@ def _count_moved(log: Path) -> int:
 def _excluded(name: str) -> bool:
     """Return whether the syncs leave out a file or folder of this name."""
 
-    return any(fnmatchcase(name, pattern) for pattern in EXCLUDED_NAMES)
+    return bool(_REFUSED.fullmatch(name)) or any(
+        fnmatchcase(name, pattern) for pattern in EXCLUDED_NAMES
+    )
+
+
+def _refused(path: str) -> bool:
+    """Return whether the server refuses the name of a file or of one of its folders."""
+
+    return any(_REFUSED.fullmatch(part) for part in path.split("/"))
 
 
 def _open_database(settings: PushSettings) -> sqlite3.Connection:
@@ -713,10 +755,11 @@ def _copy_files(
     """Copy the listed files of one tree, and return the failure, or an empty string.
 
     rclone refuses a filter flag next to ``--files-from-raw``, so the list leaves out the
-    names that the syncs exclude, and a list with no file left starts no copy.
+    names that the syncs exclude and each path below a folder name that the server refuses.
+    A list with no file left starts no copy.
     """
 
-    paths = [path for path in paths if not _excluded(Path(path).name)]
+    paths = [path for path in paths if not (_excluded(Path(path).name) or _refused(path))]
     if not paths:
         return ""
     share = destination.removeprefix(settings.remote)
@@ -837,7 +880,8 @@ def _exclude_flags() -> list[str]:
     excluded names out of its list.
     """
 
-    return [flag for pattern in EXCLUDES for flag in ("--exclude", pattern)]
+    patterns = (*EXCLUDES, *REFUSED_EXCLUDES)
+    return [flag for pattern in patterns for flag in ("--exclude", pattern)]
 
 
 def _tree_ready(root: Path) -> bool:
@@ -1003,6 +1047,9 @@ def summary(state: dict[str, Any]) -> str:
             f"{name}[{counts} server_only={record.get('server_only_count', 0)} "
             f"server_replaced={record.get('server_replaced_count', 0)}]"
         )
+    refused = int(dict(state.get("share_moves") or {}).get("refused_count") or 0)
+    if refused:
+        parts.append(f"refused={refused}")
     if state["reason"]:
         parts.append(state["reason"])
     return " ".join(parts)
