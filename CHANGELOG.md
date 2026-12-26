@@ -12,6 +12,11 @@
 - The archive parity job asks S3 for each object by its exact key. It had sent the NFC form of
   each name, and two objects whose keys a Mac uploaded in NFD were not found, so the run
   skipped them.
+- Removed 26 duplicate copies from the Mac NVMe holds (187.3 GiB), with our approval of each
+  plan: the 12 chunk pieces of `IHV-UPLOAD-HOLD/chunks/` and the 14 i360 files of the December
+  23 bisync hold. Before each removal the tool checked the copy, its archive twin, and its S3
+  copy again, and wrote a line to the removal ledger. The ledger copy in S3 matches the drive.
+  The next bisync run held and restored nothing.
 - The Mac duplicate removal tool asks S3 for each key of a plan by name. It had listed each
   whole prefix with MD5 sums, which sends one request for each multipart object: the plan of 14
   files below `IHV/SORTED` ran over an hour, and `apply` would have held the media-tree lock as
