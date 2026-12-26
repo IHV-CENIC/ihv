@@ -198,6 +198,49 @@ def test_a_plan_gives_the_flight_factors_and_new_keys_beside_the_old() -> None:
     assert plan["source_key"].endswith("/X/odm_orthophoto.cog.tif")
 
 
+FOLDER = "IHV/PUBLISHED/UGCS/Big-3/2026-05-27/m3m/X"
+LEGACY = f"s3://ihv-cenic/{FOLDER}/odm_orthophoto.legacy-h5.cog.tif"
+
+
+def _receipts(objects: dict[str, Any]) -> Any:
+    """Return a read_json of a fake bucket that holds these receipts by key."""
+
+    def read_json(bucket: str, key: str) -> Any:
+        assert bucket == "ihv-cenic"
+        return objects.get(key)
+
+    return read_json
+
+
+def test_a_map_takes_the_next_name_when_the_first_holds_another_cog() -> None:
+    """Two maps of one folder each get their own scaled COG and receipt."""
+    storage = _record()["storage_uri"]
+    other = {f"{FOLDER}/{scale.RECEIPT_NAME}": {"unscaled_storage_uri": LEGACY}}
+    assert scale.find_slot(_receipts({}), storage) == (1, None)
+    assert scale.find_slot(_receipts(other), storage) == (2, None)
+    own = {
+        **other,
+        f"{FOLDER}/odm_orthophoto.reflectance-2.json": {"unscaled_storage_uri": storage},
+    }
+    assert scale.find_slot(_receipts(own), storage)[0] == 2
+    assert scale.find_slot(_receipts(own), LEGACY)[0] == 1
+    plan = scale.plan_map(_record(), PHOTOS, factor_file_exists=False, slot=2)
+    assert plan["scaled_key"] == f"{FOLDER}/odm_orthophoto.reflectance-2.cog.tif"
+    assert plan["receipt_key"] == f"{FOLDER}/odm_orthophoto.reflectance-2.json"
+    assert plan["storage_uri"] == f"s3://ihv-cenic/{plan['scaled_key']}"
+    assert plan["public_asset_uri"].endswith("/X/odm_orthophoto.reflectance-2.cog.tif")
+
+
+def test_a_folder_without_a_free_name_refuses_the_map() -> None:
+    """The slots end, so a folder of other scaled COGs stops the plan."""
+    full = {
+        f"{FOLDER}/{scale.scaled_names(slot)[1]}": {"unscaled_storage_uri": f"{LEGACY}-{slot}"}
+        for slot in range(1, scale.MAX_SLOTS + 1)
+    }
+    with pytest.raises(scale.ScaleRefusal, match="no free name"):
+        scale.find_slot(_receipts(full), _record()["storage_uri"])
+
+
 def test_a_map_without_a_survey_flight_takes_the_medians() -> None:
     """A map whose flight showed no panel gets the survey medians."""
     plan = scale.plan_map(

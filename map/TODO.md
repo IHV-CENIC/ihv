@@ -893,12 +893,13 @@ done.
   run passed the 4 maps in 4 minutes. The second scale run registered 80 more maps. 6 of its
   Jobs ran out of disk. So `scale_cog` now removes the old COG from the disk earlier.
   [Run 2](../tmp/tasks/map/reflectance-calibration-1223/scale-run2-1225/README.md)
-  - Next: deploy the image with that fix, and scale the 5 maps again. Then run
+  - Next: deploy the image with that fix, and scale the 6 maps again. Then run
     `map_reflectance_verify_job` with `all_scaled: true`. Then rerun one map of several
     flights, and check the seams of two of its neighbouring flights with `seam_pairs`.
-  - [WAIT] Scale `derived-odm-h4-202601081557-002`. Its folder also holds the record
-    `derived-odm-h4-202601081557-002-alternate`, whose scaled legacy COG took the scaled key.
-    Wait: our decision on a second key name.
+  - [ ] Scale `derived-odm-h4-202601081557-002` in the next run. Its folder also holds the
+        record `derived-odm-h4-202601081557-002-alternate`, whose scaled legacy COG took the
+        first name. On December 25 we chose a second name in the same folder, and `find_slot`
+        now gives the map `odm_orthophoto.reflectance-2.cog.tif`.
 
 - [/] Check every public derived raster for bent rows and enclosed holes, and rerun the maps
   that fail with the pose recipe. `sweep.py` measures the row direction per block in 30 m tiles

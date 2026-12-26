@@ -153,6 +153,10 @@
   grows. So `scale_cog` now removes the local copy of the old COG after the intermediate GTiff,
   and the scale needs about 1.9 copies.
   [Record](tmp/tasks/map/reflectance-calibration-1223/scale-run2-1225/README.md)
+- A folder that holds the old COGs of two catalog records now gives each its own scaled COG and
+  receipt. The map that scales second takes `odm_orthophoto.reflectance-2.cog.tif` and
+  `odm_orthophoto.reflectance-2.json`. Before, the H4 map of 2026-01-08 `_002` could not scale,
+  because the scaled legacy COG of its alternate record held the only name.
 
 ## 2026-12-24
 
