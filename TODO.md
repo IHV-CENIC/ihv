@@ -332,7 +332,12 @@ done.
   15:07 PT on December 22 (about 21 TiB, up to five days). Next: enable the daily schedule
   after it passes. [Mirror](storage/regional-s3-artifacts.md#whole-bucket-mirror-in-east) Wait:
   the end of the seed Job. It copied 928 GiB by 00:53 UTC on December 23, and 7.73 TiB of the
-  7.95 TiB that it had listed by 05:22 UTC on December 24. The list still grows.
+  7.95 TiB that it had listed by 05:22 UTC on December 24. A disruption ended that Pod, and the
+  Job ignores such a Pod. Its second Pod started at 22:30 UTC on December 24 and had moved
+  11.43 TiB of the 11.73 TiB that it had listed by 22:45 UTC on December 26, at 13 to 44 MiB/s.
+  The list still grows. The Job deadline ends at 23:07:45 UTC on December 27. If the deadline
+  stops it, a new seed Job from the CronJob skips each object that matches, and that run needs
+  our approval.
 
 - [x] Stop the stream time-outs of the WAL-G receivers. Since 05:11 UTC on December 22 the Map
       PostGIS West receiver restarted 14 times, and the ThingsBoard native receiver 3 times,
@@ -1168,8 +1173,8 @@ done.
   skill can point at a tool only after it exists. We chose this order on December 23. The
   Splat, map, and Label Studio tools are in [splat/TODO.md](splat/TODO.md),
   [map/TODO.md](map/TODO.md), and [vision/TODO.md](vision/TODO.md).
-  [Survey](tmp/tasks/dev/tmp-audit-1222/README.md#code-to-promote) Wait: the first runs of the
-  two rollouts of December 24, and the area tools of `splat-release` and `gpu-trial`.
+  [Survey](tmp/tasks/dev/tmp-audit-1222/README.md#code-to-promote) Wait: the area tools of
+  `splat-release` and `gpu-trial`. The first runs of both rollouts of December 24 passed.
   - [x] Node review: add `review_record` and `review_time_rule --state`. `review_record` writes
         the keep, trim, and release decisions of one review from a JSON file, in the layout
         that Prettier gives the registry, and fails on any other change. `--state` adds whether
