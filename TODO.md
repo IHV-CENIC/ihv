@@ -133,7 +133,9 @@ done.
   Option 2: a rule in `k8s/ci/runner-values.yaml` that avoids the label
   `feature.node.kubernetes.io/cpu-model.id=63` on all 34 Haswell nodes. The retry of 10:15
   passed on another Haswell node, so the fault follows the host and option 1 fits better. Wait:
-  our decision, because a new record and a runner change each need it.
+  our decision, because a new record and a runner change each need it. The live runner list
+  also still holds `patternlab.calit2.optiputer.net`, which the December 26 node review
+  released, so the next runner upgrade carries that change too.
   [Record](tmp/tasks/dev/ci-test-timeout-1226/README.md#third-slow-run-pipeline-100194)
 
 - [x] Stop the follow-job test case that polls for 48 hours of fake time. In

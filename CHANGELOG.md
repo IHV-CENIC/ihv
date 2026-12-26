@@ -2,6 +2,10 @@
 
 ## 2026-12-26
 
+- `sync_live_lists` names a ConfigMap `manual` when a list in its text is stricter than the
+  registry. On December 26 it called the runner settings current, though their TOML list still
+  held the released host `patternlab`. The live sync of that review patched 50 CronJobs and 7
+  stateless Deployments. [Sync](tmp/tasks/dev/node-review-1226/README.md#live-sync)
 - Node review of December 26: `patternlab.calit2.optiputer.net` moved from the class `unusable`
   to `workload` with only the `reference-ingest` hold, after pinned probes of both archive
   dead-man CronJobs and the CVAT autoscaler ran there. `prp-gpu-2.t2.ucsd.edu` stays `unstable`

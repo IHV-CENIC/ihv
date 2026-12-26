@@ -269,8 +269,10 @@ def sync_object(
     ops = current_list_ops(live, data, consumers)
     if not ops:
         report = live_drift(data, {"consumers": [entry], "unchecked": []}, lambda _: live)
-        if report["drift"]:
-            return Result("manual", f"{len(report['drift'])} lists need its manifest")
+        # A stricter list in ConfigMap text, which keeps a released host, has no patch either.
+        lists = len(report["drift"]) + len(report["stricter"])
+        if lists:
+            return Result("manual", f"{lists} lists need its manifest")
         return Result("current", "its lists match the registry")
     meta = live["metadata"]
     patch = [

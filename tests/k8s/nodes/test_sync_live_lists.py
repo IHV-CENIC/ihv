@@ -376,6 +376,32 @@ def test_current_lists_and_configmap_text_need_no_patch(tmp_path: Path) -> None:
     assert results[1]["detail"] == "1 lists need its manifest"
 
 
+def test_a_stricter_list_in_configmap_text_needs_its_manifest(tmp_path: Path) -> None:
+    """Name a ConfigMap manual when its text list keeps a host that the registry released.
+
+    On December 26 the runner settings kept a released host in a TOML list, and the sync
+    called them current, though only a Helm upgrade can set that list.
+    """
+    toml = (
+        'key = "kubernetes.io/hostname"\n'
+        'operator = "NotIn"\n'
+        'values = ["d.example", "e.example", "x.example"]\n'
+    )
+    configmap = {
+        "kind": "ConfigMap",
+        "metadata": {"namespace": "ns", "name": "runner", "uid": "u", "resourceVersion": "1"},
+        "data": {"config.template.toml": toml},
+    }
+    consumers = [{**_consumer("ConfigMap", "runner"), "profiles": ["steps"]}]
+    cluster = FakeCluster([configmap])
+
+    results = _sync(cluster, [Target("ns", "ConfigMap", "runner")], tmp_path, consumers)
+
+    assert [r["status"] for r in results] == ["manual"]
+    assert results[0]["detail"] == "1 lists need its manifest"
+    assert cluster.patches() == []
+
+
 def test_drift_targets_name_each_object_once() -> None:
     """Drifted and stricter records of one object give one target, in report order."""
     record = {"kind": "Deployment", "namespace": "ns", "name": "web"}
