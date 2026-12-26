@@ -100,9 +100,11 @@ done.
   are in place. Step 1: each NVMe-only folder is on the archive and in S3 under
   `IHV/BACKUPS/mac-studio-nvme/`, and the archive holds all 360 files that only S3 held. Items
   2 and 4 are done: with our approval, the tool removed 26 NVMe hold copies (187.3 GiB), and
-  the next bisync held and restored nothing. Item 1 comes next, in plans of one capture block
-  each, so that each `apply` holds the media-tree lock for less than 30 minutes. Wait: our
-  approval of each set.
+  the next bisync held and restored nothing. The 10 plans of item 1 are built: 97,696 NVMe
+  `IHV/SORTED` copies (1,293.1 GiB), each with the same SHA-256 as its archive twin and an S3
+  copy, and no refusal but 2 Nextcloud chunk parts.
+  [Plans](tmp/tasks/storage/mac-disk-dedup-1225/README.md#plans-of-item-1-december-25) Wait:
+  our approval of each plan by its sum.
 
 - [x] Copy the captures that only S3 holds onto the Mac archive drive. The spinning drive
       `ihv-studio-ext` must hold every capture, and the NVMe only the recent subset. No Mac
