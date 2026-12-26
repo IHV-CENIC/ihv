@@ -156,8 +156,11 @@ done.
   names hold `:`, `|`, `?`, or `*`. Nextcloud 35.0.4 on NRP refuses these names under its
   Windows file name rules and answers 400 to each upload. The fix leaves out each name that the
   server refuses, in the sync filters and in the listed copies. The state names them. Tests run
-  the filters in the real rclone. No file is at risk: S3 and the archive drive hold all 54.
-  Wait: our approval of the deploy with `storage/macos/install.sh --only-nextcloud-push`.
+  the filters in the real rclone. No file is at risk: S3 and the archive drive hold all 54. We
+  installed the fix with `storage/macos/install.sh --only-nextcloud-push` at 19:44 UTC on
+  December 26. The first run at 19:54 UTC pushed 354 landed files. The `IHV-UPLOAD` sync waits
+  16 hours after its fifth failure. Wait: that sync at 09:14 UTC on December 27, with
+  `refused_count` 54 and a passed watchdog check.
   [Record](tmp/tasks/sensors/nextcloud-refused-names-1226/README.md)
 
 - [WAIT] Roll out the next `ihv-alert-audit-backup` image with the fix of the CVAT failure
@@ -167,6 +170,14 @@ done.
   its test passes. The same build drops `wal_archive_receipt_check.py` from the image. Wait:
   our approval of the pin rollout to the backup CronJobs.
   [Record](tmp/tasks/dev/data-protection-check-1226/README.md#east-cvat-copy)
+
+- [WAIT] Replace the Pacific ThingsBoard copy `thingsboard-postgres-pacific`. It needs WAL
+  segment `0000000B00000090000000CD`, which the primary removed, and it has no archive since
+  December 22. So it cannot catch up, and `thingsboard-mirror-refresh` failed each run from
+  16:40 UTC on December 25. The South-East copy refreshes, and four copies stream with no lag.
+  A new base backup needs the deletion of the Pacific claim, and Pacific Ceph still has 5
+  incomplete placement groups. Wait: our choice of option 1, 2, or 3, and our approval of each
+  deletion. [Record](tmp/tasks/sensors/thingsboard-pacific-wal-gap-1226/README.md#options)
 
 - [x] Deploy the fix of the Nextcloud push of listed files to the Mac Studio. From 01:08 UTC on
       December 25 each run failed with `--files-from-raw overrides all other filters`, so the

@@ -2,6 +2,11 @@
 
 ## 2026-12-26
 
+- The failure-bundle reader lists the bundles of a CronJob with one filtered rclone call, not
+  one call for each Job folder. On December 26 the CronJob
+  `ihv-chirpstack-archive-backup-deadman` had 1,874 Job folders, and the list with `--cronjob`
+  ran past the 1800 s life of the reader.
+  [Record](tmp/tasks/dev/data-protection-check-1226/README.md#bundle-reader-with---cronjob)
 - The East ChirpStack copy `chirpstack-archive-backup-east` requires a us-east node, not only
   prefers one. Each hourly run hashes the newest set, about 2.3 GB, on the East CephFS claim.
   On December 26 the hashes took 23 of the 29 minutes from Korea, and one run from us-central

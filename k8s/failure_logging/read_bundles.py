@@ -56,11 +56,19 @@ SIZE = re.compile(r"\d+[KMG]?")
 # rclone gives each file as PATH;SIZE;TIME, with the time in the UTC zone of the Pod.
 SEPARATOR = ";"
 RCLONE_TIME = "%Y-%m-%d %H:%M:%S"
-# Exit status 3 of rclone means "directory not found": a Job without a bundle.
+# Exit status 3 of rclone means "directory not found": a Job without a bundle. A CronJob can
+# have thousands of Job folders, so one filtered rclone call lists them all, with rclone's
+# parallel listing, in place of one call for each Job.
 LIST_SCRIPT = r"""base=$1; shift
 if [ "$1" = "--cronjob" ]; then
     jobs=$(rclone lsf --dirs-only "$base/") || exit $?
-    set -- $(printf '%s\n' "$jobs" | sed -n "s|^\($2-[0-9][0-9]*\)/\$|\1|p")
+    rules=$(mktemp) || exit 125
+    printf '%s\n' "$jobs" | sed -n "s|^\($2-[0-9][0-9]*\)/\$|+ /\1/**|p" >"$rules"
+    echo "- **" >>"$rules"
+    rclone lsf -R --files-only --format pst --separator ';' --filter-from "$rules" "$base/"
+    status=$?
+    rm -f "$rules"
+    exit "$status"
 fi
 files=$(mktemp) && errors=$(mktemp) || exit 125
 for job in "$@"; do

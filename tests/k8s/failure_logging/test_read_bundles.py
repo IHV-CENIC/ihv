@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 import os
 from pathlib import Path
+import shutil
 import subprocess
 from typing import Any
 
@@ -18,15 +19,17 @@ TOKEN = "glpat-abcdefghijklmnopqrst"
 # A stub of rclone for the two scripts. It reads the remote tree from the folder $TREE, where
 # each file stands for an S3 object, and it copies with cp.
 STUB = r"""#!/bin/sh
+echo "$*" >>"$TREE/calls"
 verb=$1; shift
 case "$verb" in
 lsf)
-    dirs=0; files=0
+    dirs=0; files=0; rules=
     while [ $# -gt 1 ]; do
         case "$1" in
         --dirs-only) dirs=1 ;;
         --files-only) files=1 ;;
         -R) ;;
+        --filter-from) rules=$2; shift ;;
         --format|--separator) shift ;;
         esac
         shift
@@ -35,6 +38,11 @@ lsf)
     [ -d "$path" ] || { echo "directory not found" >&2; exit 3; }
     if [ "$dirs" = 1 ]; then
         for entry in "$path"/*/; do basename "$entry" | sed 's|$|/|'; done
+    elif [ -n "$rules" ]; then
+        # Each rule "+ /JOB/**" keeps one top folder, as rclone's filter does.
+        cd "$path" && sed -n 's|^+ /\(.*\)/\*\*$|\1|p' "$rules" |
+            while read -r job; do [ -d "$job" ] && find "$job" -type f; done | sort |
+            sed 's|$|;5;2026-12-24 02:35:14|'
     else
         cd "$path" && find . -type f | sed 's|^\./||' | sort |
             sed 's|$|;5;2026-12-24 02:35:14|'
@@ -102,6 +110,68 @@ def test_list_script_lists_the_jobs_of_a_cronjob_and_skips_other_names(
     assert files[0].path == "logs/pod.log"
     assert files[0].size == 5
     assert files[0].time == datetime(2026, 12, 24, 2, 35, 14, tzinfo=UTC)
+
+
+def test_list_script_lists_all_jobs_of_a_cronjob_with_one_recursive_call(
+    rclone: dict[str, str],
+) -> None:
+    """One filtered rclone call lists every matching Job folder, not one call per Job.
+
+    On December 26 the CronJob ihv-chirpstack-archive-backup-deadman had 1,874 Job folders.
+    One call each ran past the 1800 s life of the reader.
+    """
+
+    result = run_script(
+        rb.LIST_SCRIPT, ["s3:ihv-cenic/_logs/job/ns", "--cronjob", "nightly"], rclone
+    )
+
+    assert result.returncode == 0, result.stderr
+    calls = (Path(rclone["TREE"]) / "calls").read_text().splitlines()
+    assert len(calls) == 2
+    assert calls[0].startswith("lsf --dirs-only ")
+    assert "--filter-from" in calls[1] and calls[1].startswith("lsf -R --files-only ")
+
+
+def test_list_script_filters_the_jobs_of_a_cronjob_with_the_real_rclone(
+    tmp_path: Path,
+) -> None:
+    """The real rclone filter keeps only NAME-digits folders and prints JOB/FOLDER/FILE."""
+
+    binary = shutil.which("rclone")
+    assert binary, "These tests need rclone on PATH, as in the CI check image."
+    base = tmp_path / "ns"
+    stamp = datetime(2026, 12, 24, 2, 35, 14, tzinfo=UTC).timestamp()
+    for name in (
+        "nightly-29960001/20261224T023507Z/logs/pod.log",
+        "nightly-29960002/20261224T033507Z/stdout.log",
+        "nightly-extra-1/20261224T013507Z/stdout.log",
+        "nightly/20261224T013507Z/stdout.log",
+        "other-29960003/20261224T023507Z/stdout.log",
+    ):
+        path = base / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("12345")
+        os.utime(path, (stamp, stamp))
+    env = {**os.environ, "TZ": "UTC", "RCLONE_CONFIG": str(tmp_path / "none.conf")}
+
+    result = run_script(rb.LIST_SCRIPT, [str(base), "--cronjob", "nightly"], env)
+
+    assert result.returncode == 0, result.stderr
+    assert sorted(result.stdout.splitlines()) == [
+        "nightly-29960001/20261224T023507Z/logs/pod.log;5;2026-12-24 02:35:14",
+        "nightly-29960002/20261224T033507Z/stdout.log;5;2026-12-24 02:35:14",
+    ]
+
+
+def test_list_script_lists_nothing_for_a_cronjob_without_jobs(rclone: dict[str, str]) -> None:
+    """A CronJob with no Job folder gives an empty listing and exit status 0."""
+
+    result = run_script(
+        rb.LIST_SCRIPT, ["s3:ihv-cenic/_logs/job/ns", "--cronjob", "weekly"], rclone
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert result.stdout == ""
 
 
 def test_list_script_skips_a_job_without_bundles_and_fails_on_other_errors(
