@@ -162,6 +162,13 @@
   receipt. The map that scales second takes `odm_orthophoto.reflectance-2.cog.tif` and
   `odm_orthophoto.reflectance-2.json`. Before, the H4 map of 2026-01-08 `_002` could not scale,
   because the scaled legacy COG of its alternate record held the only name.
+- The third `map_reflectance_scale_job` run scaled the 6 maps that ran out of disk or had no
+  name. It ran on image `747b9646`. Now 90 published single-flight maps hold reflectance. The
+  verify of all 90 passed 88, and its leave-one-out check matched the survey. It flagged
+  `derived-odm-202608071139-001` and one block of `derived-odm-cd-202512131639-004-cd`. Their
+  pixels scale exactly at full resolution and at overview 0. The rows check compares overviews,
+  and the old COG of the first map built its coarser levels another way.
+  [Record](tmp/tasks/map/reflectance-calibration-1223/verify-all-1226/README.md)
 
 ## 2026-12-24
 
