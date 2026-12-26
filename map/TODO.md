@@ -889,11 +889,16 @@ done.
   registered 4 Big route maps in 10 minutes. Their verify run read each block for hours. GDAL
   resampled each overview window at a fraction of a pixel. `_read` now reads whole pixels of
   the overview and samples them itself. A block of 150 m takes under a minute.
-  [Record](../tmp/tasks/map/reflectance-calibration-1223/verify-slow-1225/README.md)
-  - Next: deploy that image and verify the 4 maps. Then scale the other 86 with a higher
-    `limit`, and run `map_reflectance_verify_job` with `all_scaled: true`. Then rerun one map
-    of several flights, and check the seams of two of its neighbouring flights with
-    `seam_pairs`.
+  [Record](../tmp/tasks/map/reflectance-calibration-1223/verify-slow-1225/README.md) The verify
+  run passed the 4 maps in 4 minutes. The second scale run registered 80 more maps. 6 of its
+  Jobs ran out of disk. So `scale_cog` now removes the old COG from the disk earlier.
+  [Run 2](../tmp/tasks/map/reflectance-calibration-1223/scale-run2-1225/README.md)
+  - Next: deploy the image with that fix, and scale the 5 maps again. Then run
+    `map_reflectance_verify_job` with `all_scaled: true`. Then rerun one map of several
+    flights, and check the seams of two of its neighbouring flights with `seam_pairs`.
+  - [WAIT] Scale `derived-odm-h4-202601081557-002`. Its folder also holds the record
+    `derived-odm-h4-202601081557-002-alternate`, whose scaled legacy COG took the scaled key.
+    Wait: our decision on a second key name.
 
 - [/] Check every public derived raster for bent rows and enclosed holes, and rerun the maps
   that fail with the pose recipe. `sweep.py` measures the row direction per block in 30 m tiles

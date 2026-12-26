@@ -67,6 +67,85 @@ def test_each_band_scales_by_its_factor_and_clips_at_1(tmp_path: Path) -> None:
     assert result["median_ratios"]["R"] == pytest.approx(5.5, rel=1e-3)
 
 
+def test_the_source_can_leave_the_disk_before_the_cog_is_written(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The work folder never holds the source beside the overviews and the new COG."""
+    source = tmp_path / "odm_orthophoto.cog.tif"
+    _cog(source, size=64)
+    seen: list[bool] = []
+    real_copy = scale.copy_raster
+
+    def copy(*args: Any, **kwargs: Any) -> Any:
+        seen.append(source.exists())
+        return real_copy(*args, **kwargs)
+
+    monkeypatch.setattr(scale, "copy_raster", copy)
+    result = scale.scale_cog(source, tmp_path / scale.SCALED_NAME, FACTORS, remove_source=True)
+    assert seen == [False]
+    assert result["median_ratios"]["R"] == pytest.approx(5.5, rel=1e-3)
+    kept = tmp_path / "kept.cog.tif"
+    _cog(kept, size=64)
+    scale.scale_cog(kept, tmp_path / "kept.reflectance.cog.tif", FACTORS)
+    assert kept.exists()
+
+
+class _ScaleS3:
+    """A fake S3 that serves one COG and keeps what the scale uploads."""
+
+    def __init__(self, cog: Path) -> None:
+        self.cog = cog
+        self.uploads: dict[str, int] = {}
+        self.puts: dict[str, bytes] = {}
+
+    def download_file(self, bucket: str, key: str, path: str) -> None:
+        Path(path).write_bytes(self.cog.read_bytes())
+
+    def upload_file(self, path: str, bucket: str, key: str, ExtraArgs: dict) -> None:
+        self.uploads[key] = Path(path).stat().st_size
+
+    def head_object(self, Bucket: str, Key: str) -> dict[str, int]:
+        return {"ContentLength": self.uploads[Key]}
+
+    def put_object(self, Bucket: str, Key: str, Body: bytes, ContentType: str) -> None:
+        self.puts[Key] = Body
+
+
+class _ScaleRuntime:
+    """A fake runtime with one plan and the fake S3."""
+
+    def __init__(self, cog: Path) -> None:
+        self.s3 = _ScaleS3(cog)
+
+    def plan(self, dataset_id: str) -> dict[str, Any]:
+        return {
+            "bucket": "ihv-cenic",
+            "source_key": "maps/a/odm_orthophoto.cog.tif",
+            "scaled_key": f"maps/a/{scale.SCALED_NAME}",
+            "receipt_key": f"maps/a/{scale.RECEIPT_NAME}",
+            "unscaled_storage_uri": "s3://ihv-cenic/maps/a/odm_orthophoto.cog.tif",
+            "factors": FACTORS,
+        }
+
+    def exists(self, bucket: str, key: str) -> bool:
+        return False
+
+
+def test_a_scale_receipt_names_the_downloaded_source_after_its_removal(tmp_path: Path) -> None:
+    """The receipt keeps the digest of the source that the work folder no longer holds."""
+    cog = tmp_path / "published.cog.tif"
+    _cog(cog, size=64)
+    runtime = _ScaleRuntime(cog)
+    workdir = tmp_path / "work"
+    receipt = scale.run_scale(runtime, "a", workdir)
+    assert receipt["source_sha256"] == scale._sha256(cog)
+    assert sorted(path.name for path in workdir.iterdir()) == [scale.SCALED_NAME]
+    assert (
+        json.loads(runtime.s3.puts[f"maps/a/{scale.RECEIPT_NAME}"])["scaled_bytes"]
+        == (runtime.s3.uploads[f"maps/a/{scale.SCALED_NAME}"])
+    )
+
+
 def test_an_existing_output_is_never_overwritten(tmp_path: Path) -> None:
     """The new COG goes beside the old one and refuses a path that exists."""
     source = tmp_path / "odm_orthophoto.cog.tif"

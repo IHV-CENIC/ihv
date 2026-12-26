@@ -145,6 +145,14 @@
   samples them itself. One 150 m block of a Big route map now takes 56 s, with 3.6 s of CPU.
   Its band ratios match the factors, and NDVI matches its prediction.
   [Record](tmp/tasks/map/reflectance-calibration-1223/verify-slow-1225/README.md)
+- `map_reflectance_scale_job` scaled and registered 80 more single-flight maps, so 84 published
+  maps now hold reflectance. NRP evicted 6 scale Jobs whose scratch volume passed its limit.
+  The limit is three copies of the old COG and 2 GiB. A copy of one Job used 16 GiB for an old
+  COG of 5.3 GiB. The old COG, the intermediate GTiff, the temporary overviews, and the new COG
+  were on its disk at once. The file system also allocates space past the end of a file that
+  grows. So `scale_cog` now removes the local copy of the old COG after the intermediate GTiff,
+  and the scale needs about 1.9 copies.
+  [Record](tmp/tasks/map/reflectance-calibration-1223/scale-run2-1225/README.md)
 
 ## 2026-12-24
 

@@ -13,8 +13,8 @@ state:
 - else the run scales the map in a Kubernetes Job.
 
 The Job runs ``reflectance_scale scale`` in the map Dagster image. It reads and writes
-512-pixel windows, so it requests 2 CPU and 2 GiB. Its disk holds the old COG, the intermediate
-GTiff, and the new COG, so the run sizes it from the old COG. At most
+512-pixel windows, so it requests 2 CPU and 2 GiB. The run sizes its disk from the old COG, as
+:func:`scratch_gib` explains. At most
 :data:`MAX_ACTIVE_JOBS` Jobs run at once. The run waits for each Job, then registers the new
 COG with its factors in the catalog and the STAC item. A Job of an earlier run that is still
 active is followed, not submitted again. The Job writes the new COG beside the old one and
@@ -144,7 +144,14 @@ def scaled_maps(cursor: Any, schema: str) -> list[str]:
 
 
 def scratch_gib(source_bytes: int) -> int:
-    """Return the disk of a scale Job: three copies of the old COG and 2 GiB."""
+    """Return the disk of a scale Job: three copies of the old COG and 2 GiB.
+
+    The scale needs at most about 1.9 copies of the old COG at once: the intermediate GTiff,
+    the temporary overviews, and the new COG, after the Job removes its copy of the old COG.
+    The file system also reserves space past the end of a file that grows, and the size limit
+    of the volume counts that space. On December 25 one map of 5.3 GiB used 16 GiB while the
+    Job kept its copy of the old COG to the end, and maps of 5 to 16 GiB failed at that limit.
+    """
 
     return math.ceil(3 * source_bytes / _GIB) + 2
 

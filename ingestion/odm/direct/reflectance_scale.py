@@ -24,8 +24,10 @@ that exists, so it never overwrites an object, and it never deletes one. ``regis
 the catalog record and its STAC item at the new COG and records the factors under
 ``processing_metadata.reflectance_calibration``, with the old COG as ``unscaled_storage_uri``.
 
-The scale reads and writes 512-pixel windows, so 2 CPU and 2 GiB serve any map. Its disk holds
-the old COG, an intermediate GTiff, and the new COG.
+The scale reads and writes 512-pixel windows, so 2 CPU and 2 GiB serve any map. Its disk first
+holds the old COG and an intermediate GTiff. ``scale`` then removes its local copy of the old
+COG, before GDAL writes the overviews of the new COG to a temporary file and the new COG. That
+local copy is not an S3 object.
 """
 
 from __future__ import annotations
@@ -110,7 +112,12 @@ def band_map(descriptions: Sequence[str | None], colorinterp: Sequence[Any]) -> 
 
 
 def scale_cog(
-    source: Path, output: Path, factors: Mapping[str, float], *, source_uri: str | None = None
+    source: Path,
+    output: Path,
+    factors: Mapping[str, float],
+    *,
+    source_uri: str | None = None,
+    remove_source: bool = False,
 ) -> dict[str, Any]:
     """Write a new COG whose bands are the source bands times their factors, clipped to 1.
 
@@ -118,11 +125,17 @@ def scale_cog(
     the source. A pixel scales where the alpha band is above 0 and the value is not nodata, as
     ODM clips a scaled photo to 1.
 
+    The scale writes an intermediate GTiff first. GDAL then writes the overviews of the new COG
+    to a temporary file, and the new COG. With ``remove_source``, the source leaves the disk
+    before those two files, so the disk never holds the source, the intermediate, the
+    overviews, and the new COG at once.
+
     Args:
         source: Published COG on local disk.
         output: New COG path. An existing path is refused.
         factors: Factor of each band.
         source_uri: Location of the source to record in the tags of the new COG.
+        remove_source: Remove the local source once the intermediate holds its pixels.
 
     Returns:
         The bands, the factors, the count of valid and clipped pixels of each band, and the
@@ -135,29 +148,32 @@ def scale_cog(
 
     if output.exists():
         raise FileExistsError(output)
-    with rasterio.open(source) as src:
-        if not all(np.issubdtype(np.dtype(kind), np.floating) for kind in src.dtypes):
-            raise ValueError(f"{source.name} is not a float reflectance COG: {src.dtypes}")
-        bands = band_map(src.descriptions, src.colorinterp)
-        alpha = next(
-            (i for i, c in enumerate(src.colorinterp, start=1) if c == ColorInterp.alpha), None
-        )
-        nodata = src.nodata
-        profile = src.profile.copy()
-        profile.update(
-            driver="GTiff",
-            tiled=True,
-            blockxsize=_BLOCK,
-            blockysize=_BLOCK,
-            compress="deflate",
-            predictor=3,
-            BIGTIFF="YES",
-        )
-        valid = {name: 0 for name in bands.values()}
-        clipped = {name: 0 for name in bands.values()}
-        with TemporaryDirectory(prefix="reflectance-scale-", dir=output.parent) as temp:
-            intermediate = Path(temp) / "scaled.tif"
-            candidate = Path(temp) / "scaled.cog.tif"
+    with TemporaryDirectory(prefix="reflectance-scale-", dir=output.parent) as temp:
+        intermediate = Path(temp) / "scaled.tif"
+        candidate = Path(temp) / "scaled.cog.tif"
+        with rasterio.open(source) as src:
+            if not all(np.issubdtype(np.dtype(kind), np.floating) for kind in src.dtypes):
+                raise ValueError(f"{source.name} is not a float reflectance COG: {src.dtypes}")
+            bands = band_map(src.descriptions, src.colorinterp)
+            before = band_medians(source)
+            alpha = next(
+                (i for i, c in enumerate(src.colorinterp, start=1) if c == ColorInterp.alpha),
+                None,
+            )
+            nodata = src.nodata
+            reference = _grid(src)
+            profile = src.profile.copy()
+            profile.update(
+                driver="GTiff",
+                tiled=True,
+                blockxsize=_BLOCK,
+                blockysize=_BLOCK,
+                compress="deflate",
+                predictor=3,
+                BIGTIFF="YES",
+            )
+            valid = {name: 0 for name in bands.values()}
+            clipped = {name: 0 for name in bands.values()}
             with rasterio.open(intermediate, "w", **profile) as target:
                 target.colorinterp = src.colorinterp
                 target.descriptions = src.descriptions
@@ -176,19 +192,20 @@ def scale_cog(
                     IHV_REFLECTANCE_FACTORS=json.dumps(dict(factors), sort_keys=True),
                     IHV_REFLECTANCE_SOURCE=source_uri or source.name,
                 )
-            copy_raster(
-                intermediate,
-                candidate,
-                driver="COG",
-                BLOCKSIZE=_BLOCK,
-                COMPRESS="DEFLATE",
-                PREDICTOR="YES",
-                RESAMPLING="AVERAGE",
-                BIGTIFF="YES",
-            )
-            _check_copy(src, candidate)
-            os.link(candidate, output)
-    before = band_medians(source)
+        if remove_source:
+            source.unlink()
+        copy_raster(
+            intermediate,
+            candidate,
+            driver="COG",
+            BLOCKSIZE=_BLOCK,
+            COMPRESS="DEFLATE",
+            PREDICTOR="YES",
+            RESAMPLING="AVERAGE",
+            BIGTIFF="YES",
+        )
+        _check_copy(reference, candidate)
+        os.link(candidate, output)
     after = band_medians(output)
     return {
         "bands": {str(index): name for index, name in bands.items()},
@@ -231,19 +248,32 @@ def _alpha_bands(colorinterp: Sequence[Any]) -> list[int]:
     ]
 
 
-def _check_copy(source: Any, candidate: Path) -> None:
-    """Refuse a new COG that lost the grid or the band semantics of the source."""
+def _grid(dataset: Any) -> tuple[Any, ...]:
+    """Return the grid and the band semantics of an open raster, which a copy must keep."""
+
+    return (
+        dataset.width,
+        dataset.height,
+        dataset.count,
+        dataset.crs,
+        dataset.transform,
+        _alpha_bands(dataset.colorinterp),
+        dataset.descriptions,
+        dataset.nodata,
+    )
+
+
+def _check_copy(reference: tuple[Any, ...], candidate: Path) -> None:
+    """Refuse a new COG that lost the grid or the band semantics of the source.
+
+    Args:
+        reference: :func:`_grid` of the source, read while the source was open.
+        candidate: New COG on local disk.
+    """
 
     with rasterio.open(candidate) as result:
         if (
-            result.width != source.width
-            or result.height != source.height
-            or result.count != source.count
-            or result.crs != source.crs
-            or result.transform != source.transform
-            or _alpha_bands(result.colorinterp) != _alpha_bands(source.colorinterp)
-            or result.descriptions != source.descriptions
-            or result.nodata != source.nodata
+            _grid(result) != reference
             or result.tags(ns="IMAGE_STRUCTURE").get("LAYOUT") != "COG"
         ):
             raise ValueError(
@@ -460,8 +490,13 @@ def run_scale(runtime: Any, dataset_id: str, workdir: Path) -> dict[str, Any]:
     source = workdir / "source.cog.tif"
     output = workdir / SCALED_NAME
     runtime.s3.download_file(bucket, plan["source_key"], str(source))
+    source_sha256 = _sha256(source)
     result = scale_cog(
-        source, output, plan["factors"], source_uri=plan["unscaled_storage_uri"]
+        source,
+        output,
+        plan["factors"],
+        source_uri=plan["unscaled_storage_uri"],
+        remove_source=True,
     )
     digest = _sha256(output)
     runtime.s3.upload_file(
@@ -476,7 +511,7 @@ def run_scale(runtime: Any, dataset_id: str, workdir: Path) -> dict[str, Any]:
     receipt = {
         **plan,
         **result,
-        "source_sha256": _sha256(source),
+        "source_sha256": source_sha256,
         "scaled_sha256": digest,
         "scaled_bytes": output.stat().st_size,
         "scaled_at": _now(),
