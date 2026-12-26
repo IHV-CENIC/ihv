@@ -107,31 +107,33 @@ def test_december_3_probe_releases_keep_unprobed_holds():
         assert not _node_profiles(data, node)
         assert node not in bridge
 
-    # patternlab is Unusable since its December 19 image pull faults, so the bridge avoids it.
+    # Since the December 26 probes, patternlab keeps only the reference ingest hold.
     patternlab = "patternlab.calit2.optiputer.net"
-    assert _node_profiles(data, patternlab) == set(data["profiles"])
+    assert _node_profiles(data, patternlab) == {"reference-ingest"}
     prp_gpu_2 = _node_profiles(data, "prp-gpu-2.t2.ucsd.edu")
     assert {"cvat-tls-cephfs-health", "thingsboard-kafka", "core-services"} <= prp_gpu_2
 
 
-def test_december_19_image_pull_faults_hold_patternlab_again():
-    """Hold patternlab from every workload after its December 19 image pull faults.
+def test_december_26_probes_trim_patternlab_to_reference_ingest():
+    """Keep only the reference ingest hold of patternlab after its December 26 probes.
 
-    The December 3 probe released it from the deadman Jobs. On December 19 it could not pull
-    the failure runtime image, so two deadman Jobs, one autoscaler Job, and pinned probes of
-    both failed at their deadlines. A node that cannot pull our images is Unusable.
+    On December 19 the node could not pull the failure runtime image, so it became Unusable.
+    On December 26 pinned probes of both deadman CronJobs and the CVAT autoscaler pulled the
+    image and ran there. The reference ingest CronJob writes to Qdrant and has no safe probe.
     """
     data = load_manifest(MANIFEST)
     node = "patternlab.calit2.optiputer.net"
-    assert data["nodes"][node]["classes"] == ["unusable"]
-    assert "tmp/tasks/dev/alert-audit-1219/README.md" in data["nodes"][node]["evidence"]
+    record = data["nodes"][node]
+    assert record["classes"] == ["workload"]
+    assert record["holds"] == ["reference-ingest"]
+    assert "tmp/tasks/dev/node-review-1226/README.md" in record["evidence"]
     for path in (
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/chirpstack-archive-backup-deadman.yaml",
         "vision/cvat/k8s/cvat-import-worker-autoscaler.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
     ):
-        assert node in (ROOT / path).read_text()
+        assert node not in (ROOT / path).read_text()
 
 
 def test_december_17_deadman_faults_hold_prp_gpu_2_again():

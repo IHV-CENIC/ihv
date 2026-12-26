@@ -875,7 +875,7 @@ done.
   for diagnostics. Keep each hold until its workload passes. Track exact CronJob ownership when
   qualifying natural runs.
   [Reviewer and ownership audit](tmp/tasks/dev/cron-integrity-2330-20261126-KHDsmC/README.md#cronjob-ownership)
-  Wait: the December 25, 26, 29, and 30 reviews in the subtasks.
+  Wait: the reviews from December 28 in the subtasks.
   - [x] Review the seven records due December 23. `k8s-haosu-11` left the registry after three
         rounds of pinned autoscaler copies passed. On `k8s-haosu-23` the kubelet could not stop
         one copy's Pod sandbox, so it keeps its three holds. Five `unstable` records had
@@ -887,17 +887,21 @@ done.
         autoscaler can use `k8s-haosu-11`. We applied it at 02:01 UTC on December 23, after
         `kubectl diff` showed only that host line. Routine node-review applies need no
         approval.
-  - [WAIT] Review the three records kept on December 23 that remain on their dates: `prp-gpu-2`
-    on December 26, `k8s-haosu-12` on December 29, and the three holds of `k8s-haosu-23` on
-    December 30. The December 25 review kept `hcc-chase-shor-c4709`, `hcc-nrp-sec-c1109`, and
-    `nrp-01.laccd.edu`. [Dates](tmp/tasks/dev/node-review-1223/README.md#time-rule) Wait: their
-    review dates.
-  - [WAIT] Recheck `patternlab.calit2.optiputer.net` with pinned probes of the archive dead-man
-    and CVAT autoscaler. From 22:45 UTC on December 19 it could not pull the 17 MiB failure
-    runtime image, and probes of both failed the same pull after 10 minutes. Its record moved
-    from January 2 to December 26.
-    [Recheck](tmp/tasks/dev/alert-audit-1219/README.md#recheck-at-2300) Wait: its review date,
-    December 26.
+  - [WAIT] Review the three records kept on December 23 that remain on their dates:
+    `k8s-haosu-12` on December 29, and the three holds of `k8s-haosu-23` and the record of
+    `prp-gpu-2` on December 30. The December 25 review kept `hcc-chase-shor-c4709`,
+    `hcc-nrp-sec-c1109`, and `nrp-01.laccd.edu`. The December 26 review kept `prp-gpu-2`, which
+    was not Ready from 19:21 to 19:40 UTC that day.
+    [Dates](tmp/tasks/dev/node-review-1223/README.md#time-rule)
+    [December 26 review](tmp/tasks/dev/node-review-1226/README.md#review-at-2205-utc) Wait:
+    their review dates.
+  - [x] Recheck `patternlab.calit2.optiputer.net` with pinned probes of the archive dead-man
+        and CVAT autoscaler. From 22:45 UTC on December 19 it could not pull the 17 MiB failure
+        runtime image, and probes of both failed the same pull after 10 minutes.
+        [Recheck](tmp/tasks/dev/alert-audit-1219/README.md#recheck-at-2300) On December 26 the
+        pinned probes pulled the image in 984 ms and ran, so the record has the class
+        `workload` with only the `reference-ingest` hold, due January 23.
+        [December 26 review](tmp/tasks/dev/node-review-1226/README.md#review-at-2205-utc)
   - [WAIT] Review the 22 rules kept on December 22. Each node still had a fault or a taint that
     blocks a probe. `k8s-chase-ci-05` now also reports `GPUFailed`, and `k8s-chase-ci-01` still
     has 0 GPUs. [December 22 review](tmp/tasks/dev/node-review-1222/README.md) Wait: their

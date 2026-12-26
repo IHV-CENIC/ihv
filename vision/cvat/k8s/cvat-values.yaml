@@ -122,7 +122,6 @@ cvat:
                       - nautilus-ext-gpu01.fullerton.edu
                       - nautilus02.hsrn.nyu.edu
                       - nrp-01.laccd.edu
-                      - patternlab.calit2.optiputer.net
                       - ry-gpu-15.sdsc.optiputer.net
                       - ry-gpu-16.sdsc.optiputer.net
                       - tusk-ps.sox.net
@@ -340,7 +339,6 @@ cvat:
                     - nautilus-ext-gpu01.fullerton.edu
                     - nautilus02.hsrn.nyu.edu
                     - nrp-01.laccd.edu
-                    - patternlab.calit2.optiputer.net
                     - ry-gpu-15.sdsc.optiputer.net
                     - ry-gpu-16.sdsc.optiputer.net
                     - tusk-ps.sox.net
@@ -438,7 +436,6 @@ clickhouse:
                   - nautilus-ext-gpu01.fullerton.edu
                   - nautilus02.hsrn.nyu.edu
                   - nrp-01.laccd.edu
-                  - patternlab.calit2.optiputer.net
                   - ry-gpu-15.sdsc.optiputer.net
                   - ry-gpu-16.sdsc.optiputer.net
                   - tusk-ps.sox.net
@@ -523,7 +520,6 @@ redis:
                     - nautilus-it-gpu06.fullerton.edu
                     - nautilus02.hsrn.nyu.edu
                     - nrp-01.laccd.edu
-                    - patternlab.calit2.optiputer.net
                     - prp-gpu-2.t2.ucsd.edu
                     - ry-gpu-06.sdsc.optiputer.net
                     - ry-gpu-08.sdsc.optiputer.net

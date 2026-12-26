@@ -42,7 +42,6 @@ spec:
                       - nautilus-it-gpu05.fullerton.edu
                       - nautilus-it-gpu06.fullerton.edu
                       - nautilus02.hsrn.nyu.edu
-                      - patternlab.calit2.optiputer.net
                       - ry-gpu-15.sdsc.optiputer.net
                       - ry-gpu-16.sdsc.optiputer.net
                       - service-01.nrp.mghpcc.org

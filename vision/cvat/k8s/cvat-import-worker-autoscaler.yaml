@@ -76,7 +76,6 @@ spec:
                           - prp-gpu-2.t2.ucsd.edu
                           - k8s-haosu-03.sdsc.optiputer.net
                           - k8s-haosu-23.sdsc.optiputer.net
-                          - patternlab.calit2.optiputer.net
                           - service-01.nrp.mghpcc.org
                           - bw6600-01.ts.fresnostate.edu
                           - cph-blade12.humboldt.edu

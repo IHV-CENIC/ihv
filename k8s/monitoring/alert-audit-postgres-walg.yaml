@@ -83,7 +83,6 @@ spec:
                       - nautilus-ext-gpu01.fullerton.edu
                       - nautilus02.hsrn.nyu.edu
                       - nrp-01.laccd.edu
-                      - patternlab.calit2.optiputer.net
                       - ry-gpu-15.sdsc.optiputer.net
                       - ry-gpu-16.sdsc.optiputer.net
                       - tusk-ps.sox.net
@@ -116,7 +115,6 @@ spec:
                       - nautilus-ext-gpu01.fullerton.edu
                       - nautilus02.hsrn.nyu.edu
                       - nrp-01.laccd.edu
-                      - patternlab.calit2.optiputer.net
                       - prp-gpu-2.t2.ucsd.edu
                       - ry-gpu-06.sdsc.optiputer.net
                       - ry-gpu-08.sdsc.optiputer.net
@@ -324,7 +322,6 @@ spec:
                           - k8s-haosu-21.sdsc.optiputer.net
                           - k8s-haosu-22.sdsc.optiputer.net
                           - nrp-01.laccd.edu
-                          - patternlab.calit2.optiputer.net
                           - prp-gpu-2.t2.ucsd.edu
                           - ry-gpu-06.sdsc.optiputer.net
                           - ry-gpu-08.sdsc.optiputer.net
@@ -359,7 +356,6 @@ spec:
                           - nautilus-ext-gpu01.fullerton.edu
                           - nautilus02.hsrn.nyu.edu
                           - nrp-01.laccd.edu
-                          - patternlab.calit2.optiputer.net
                           - prp-gpu-2.t2.ucsd.edu
                           - ry-gpu-06.sdsc.optiputer.net
                           - ry-gpu-08.sdsc.optiputer.net
@@ -550,7 +546,6 @@ spec:
                           - k8s-haosu-21.sdsc.optiputer.net
                           - k8s-haosu-22.sdsc.optiputer.net
                           - nrp-01.laccd.edu
-                          - patternlab.calit2.optiputer.net
                           - prp-gpu-2.t2.ucsd.edu
                           - ry-gpu-06.sdsc.optiputer.net
                           - ry-gpu-08.sdsc.optiputer.net
@@ -585,7 +580,6 @@ spec:
                           - nautilus-ext-gpu01.fullerton.edu
                           - nautilus02.hsrn.nyu.edu
                           - nrp-01.laccd.edu
-                          - patternlab.calit2.optiputer.net
                           - prp-gpu-2.t2.ucsd.edu
                           - ry-gpu-06.sdsc.optiputer.net
                           - ry-gpu-08.sdsc.optiputer.net
@@ -799,7 +793,6 @@ spec:
                           - k8s-haosu-21.sdsc.optiputer.net
                           - k8s-haosu-22.sdsc.optiputer.net
                           - nrp-01.laccd.edu
-                          - patternlab.calit2.optiputer.net
                           - prp-gpu-2.t2.ucsd.edu
                           - ry-gpu-06.sdsc.optiputer.net
                           - ry-gpu-08.sdsc.optiputer.net
@@ -834,7 +827,6 @@ spec:
                           - nautilus-ext-gpu01.fullerton.edu
                           - nautilus02.hsrn.nyu.edu
                           - nrp-01.laccd.edu
-                          - patternlab.calit2.optiputer.net
                           - prp-gpu-2.t2.ucsd.edu
                           - ry-gpu-06.sdsc.optiputer.net
                           - ry-gpu-08.sdsc.optiputer.net

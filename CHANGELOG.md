@@ -2,6 +2,12 @@
 
 ## 2026-12-26
 
+- Node review of December 26: `patternlab.calit2.optiputer.net` moved from the class `unusable`
+  to `workload` with only the `reference-ingest` hold, after pinned probes of both archive
+  dead-man CronJobs and the CVAT autoscaler ran there. `prp-gpu-2.t2.ucsd.edu` stays `unstable`
+  until December 30, because it was not Ready from 19:21 to 19:40 UTC. The host lists of 67 IHV
+  manifests and of `mcp/k8s/qdrant.yaml` no longer name `patternlab`.
+  [Review](tmp/tasks/dev/node-review-1226/README.md#review-at-2205-utc)
 - The watchdog check `nextcloud-push` counts the success age from the end of the last
   successful run, the `updated_at` of an `ok` state, not from its start. After the forced sync
   of 61 minutes on December 26 the check failed at 3713 s until the next 10-minute run.
