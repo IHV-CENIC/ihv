@@ -287,6 +287,96 @@ def test_a_window_past_the_map_edge_reads_no_valid_pixel_there(tmp_path: Path) -
     assert np.allclose(bands["R"][:, 100:], BASE["R"])
 
 
+def test_a_long_block_side_reads_4_windows_of_full_pixels(monkeypatch) -> None:
+    """A side of 256 pixels past a limit of 64 takes 4 windows of 16, and a side of 40 one."""
+    monkeypatch.setattr(reflectance_verify, "MAX_SIDE", 64)
+    monkeypatch.setattr(reflectance_verify, "SAMPLE_SIDE", 16)
+    windows = reflectance_verify.sample_windows(
+        (500000.0, 4256996.0, 500025.6, 4257000.0), 0.1
+    )
+    assert [shape for _, shape in windows] == [(40, 16)] * 4
+    assert [round(bounds[0], 1) for bounds, _ in windows] == [
+        500002.4,
+        500008.8,
+        500015.2,
+        500021.6,
+    ]
+    assert {(bounds[1], bounds[3]) for bounds, _ in windows} == {(4256996.0, 4257000.0)}
+    small = reflectance_verify.sample_windows((500000.0, 4256996.0, 500004.0, 4257000.0), 0.1)
+    assert small == [((500000.0, 4256996.0, 500004.0, 4257000.0), (40, 40))]
+
+
+def test_the_rank_correlation_is_1_for_any_rising_function() -> None:
+    """NDVI after an exact scale rises with NDVI before, but not on a line."""
+    before = np.linspace(0.1, 0.9, 50)
+    assert reflectance_verify.rank_correlation(before, np.exp(8 * before)) == pytest.approx(
+        1.0
+    )
+    assert reflectance_verify.rank_correlation(before, -before) == pytest.approx(-1.0)
+    assert reflectance_verify._ranks(np.array([0.5, 0.2, 0.5, 0.9])).tolist() == [
+        2.5,
+        1,
+        2.5,
+        4,
+    ]
+
+
+def _noise_map(path: Path, values: np.ndarray, overviews: Resampling) -> None:
+    """Write a tiled 256-pixel map of values, with overviews from one resampling method."""
+    with rasterio.open(
+        path,
+        "w",
+        driver="GTiff",
+        width=256,
+        height=256,
+        count=5,
+        dtype="float32",
+        crs="EPSG:32610",
+        transform=Affine(0.1, 0, 500000, 0, -0.1, 4257000),
+        photometric="MINISBLACK",
+        ALPHA="YES",
+        tiled=True,
+        blockxsize=64,
+        blockysize=64,
+    ) as raster:
+        raster.descriptions = ("Red", "Green", "NIR", "RedEdge", None)
+        raster.colorinterp = (ColorInterp.gray,) * 4 + (ColorInterp.alpha,)
+        raster.write(values)
+        raster.build_overviews([2, 4, 8], overviews)
+
+
+def test_the_rows_check_reads_full_pixels_where_the_overviews_differ(
+    tmp_path: Path, monkeypatch
+) -> None:
+    """The old COG of one map had overviews of another method than its scaled COG.
+
+    Here the map before keeps single pixels in its overviews and the map after their means. A
+    read of the overviews would pair a single pixel with a mean of 16, so the NDVI order would
+    not hold. The windows of full pixels pair each pixel with itself times its factor.
+    """
+    monkeypatch.setattr(reflectance_verify, "MAX_SIDE", 64)
+    monkeypatch.setattr(reflectance_verify, "SAMPLE_SIDE", 16)
+    rng = np.random.default_rng(7)
+    values = np.empty((5, 256, 256), dtype="float32")
+    values[0] = rng.uniform(0.01, 0.03, (256, 256))
+    values[1] = rng.uniform(0.01, 0.03, (256, 256))
+    values[2] = rng.uniform(0.03, 0.08, (256, 256))
+    values[3] = rng.uniform(0.02, 0.05, (256, 256))
+    values[4] = 255.0
+    scale = np.array([FACTORS_A[band] for band in BANDS] + [1.0], dtype="float32")
+    _noise_map(tmp_path / "before.tif", values, Resampling.nearest)
+    _noise_map(tmp_path / "after.tif", values * scale[:, None, None], Resampling.average)
+    block = _square(500000, 4256974.4, 500025.6, 4257000)
+    result = reflectance_verify.row_medians(
+        str(tmp_path / "before.tif"), str(tmp_path / "after.tif"), block, FACTORS_A
+    )
+    assert result["canopy_pixels"] == pytest.approx(0.4 * 16 * 16 * 16, rel=0.01)
+    for band in BANDS:
+        assert result["bands"][band]["ratio"] == pytest.approx(FACTORS_A[band], rel=1e-4)
+    assert result["ndvi"]["correlation"] == pytest.approx(1.0, abs=1e-4)
+    assert reflectance_verify.row_problems(result, FACTORS_A) == []
+
+
 def test_an_odm_calibrated_map_checks_its_rows_by_the_scale_and_has_no_seams(
     tmp_path: Path,
 ) -> None:

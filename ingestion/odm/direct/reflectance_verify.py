@@ -12,7 +12,7 @@ check. Each result is JSON:
 - ``rows``: one block in a map before and after scaling. Over the vine canopy, the pixels of
   the block whose NDVI before scaling is in the top 40%, the median of each band and of NDVI.
   A band should scale by its factor. NDVI changes by what the ratio of the NIR and red
-  factors predicts, and the canopy keeps its NDVI pattern (correlation near 1).
+  factors predicts, and the canopy keeps the order of its NDVI (rank correlation near 1).
 
 The block outlines come from the ``vineyard_block`` boundaries of the live PostGIS catalog, as
 in the orthophoto review. ``--blocks-geojson`` reads a FeatureCollection instead.
@@ -25,8 +25,10 @@ Recovery commands, where the catalog and S3 are reachable::
     python -m ingestion.odm.direct.reflectance_verify rows BEFORE.tif AFTER.tif --block P \\
         [--factors '{"G": 5.3, ...}'] [--blocks-geojson PATH]
 
-A path can be a local file, an HTTPS URL, or an ``s3://`` URI. Each read is decimated to at
-most 2048 pixels on its longer side, so a check needs little memory.
+A path can be a local file, an HTTPS URL, or an ``s3://`` URI. The seams check decimates each
+read to at most 2048 pixels on its longer side. The rows check reads full pixels in windows of
+a block, at most 2048 by 2048 pixels in all, as the overviews of a COG before and after can
+come from different methods. So a check needs little memory.
 """
 
 from __future__ import annotations
@@ -67,6 +69,9 @@ from ingestion.odm.direct.reflectance_scale import (
 )
 
 MAX_SIDE = 2048
+# Along a side of a block longer than MAX_SIDE, the rows check reads 4 windows of 512 pixels.
+SAMPLE_SIDE = 512
+SAMPLES = 4
 CANOPY_QUANTILE = 0.6
 # A band median over the canopy must change by its factor within 2%.
 RATIO_TOLERANCE = 0.02
@@ -149,6 +154,56 @@ def _shape(bounds: Sequence[float], resolution: float) -> tuple[int, int]:
         max(1, math.floor(height / scale + 1e-6)),
         max(1, math.floor(width / scale + 1e-6)),
     )
+
+
+def _spans(low: float, high: float, resolution: float) -> list[tuple[float, float, int]]:
+    """Return the full-resolution spans of one side of a block, with their pixel counts."""
+
+    pixels = max(1, math.floor((high - low) / resolution + 1e-6))
+    if pixels <= MAX_SIDE:
+        return [(low, low + pixels * resolution, pixels)]
+    step = (high - low) / SAMPLES
+    side = SAMPLE_SIDE * resolution
+    return [
+        (
+            low + (index + 0.5) * step - side / 2,
+            low + (index + 0.5) * step + side / 2,
+            SAMPLE_SIDE,
+        )
+        for index in range(SAMPLES)
+    ]
+
+
+def sample_windows(
+    bounds: Sequence[float], resolution: float
+) -> list[tuple[tuple[float, float, float, float], tuple[int, int]]]:
+    """Return windows of full pixels over bounds, each with its shape.
+
+    A side of at most :data:`MAX_SIDE` pixels takes one span. A longer side takes
+    :data:`SAMPLES` spans of :data:`SAMPLE_SIDE` pixels at even steps, 2048 pixels in all. So
+    the windows hold at most 2048 by 2048 pixels.
+    """
+
+    left, bottom, right, top = bounds
+    return [
+        ((x0, y0, x1, y1), (rows, cols))
+        for y0, y1, rows in _spans(bottom, top, resolution)
+        for x0, x1, cols in _spans(left, right, resolution)
+    ]
+
+
+def _ranks(values: np.ndarray) -> np.ndarray:
+    """Return the rank of each value from 1, with equal values at their mean rank."""
+
+    _, inverse, counts = np.unique(values, return_inverse=True, return_counts=True)
+    ends = np.cumsum(counts)
+    return (ends - (counts - 1) / 2.0)[inverse]
+
+
+def rank_correlation(a: np.ndarray, b: np.ndarray) -> float:
+    """Return the Spearman correlation of two arrays, 1 when b rises with a."""
+
+    return float(np.corrcoef(_ranks(a), _ranks(b))[0, 1])
 
 
 def ndvi(bands: Mapping[str, np.ndarray], factors: Mapping[str, float] | None = None):
@@ -246,23 +301,31 @@ def row_medians(
 
     Returns:
         The canopy pixel count, the median of each band and its ratio, and the NDVI medians,
-        their predicted value, and the correlation of NDVI before and after.
+        their predicted value, and the rank correlation of NDVI before and after.
     """
 
     with rasterio.open(before) as src:
         projected = transform_geom("EPSG:4326", src.crs, dict(geometry))
         resolution = abs(src.transform.a)
-    bounds = geometry_bounds(projected)
-    shape = _shape(bounds, resolution)
-    transform = transform_from_bounds(*bounds, shape[1], shape[0])
-    inside = rasterize([(projected, 1)], out_shape=shape, transform=transform).astype(bool)
-    bands_before, mask_before = _read(before, bounds, shape)
-    bands_after, mask_after = _read(after, bounds, shape)
-    valid = inside & mask_before & mask_after
-    if not valid.any():
+    reads: list[tuple[dict[str, np.ndarray], dict[str, np.ndarray]]] = []
+    for bounds, shape in sample_windows(geometry_bounds(projected), resolution):
+        transform = transform_from_bounds(*bounds, shape[1], shape[0])
+        inside = rasterize([(projected, 1)], out_shape=shape, transform=transform).astype(bool)
+        window_before, mask_before = _read(before, bounds, shape)
+        window_after, mask_after = _read(after, bounds, shape)
+        valid = inside & mask_before & mask_after
+        reads.append(
+            (
+                {band: values[valid] for band, values in window_before.items()},
+                {band: values[valid] for band, values in window_after.items()},
+            )
+        )
+    bands_before = {band: np.concatenate([b[band] for b, _ in reads]) for band in reads[0][0]}
+    bands_after = {band: np.concatenate([a[band] for _, a in reads]) for band in reads[0][1]}
+    if not bands_before["NIR"].size:
         raise ValueError("the block has no valid pixel in both maps")
     ndvi_before = ndvi(bands_before)
-    canopy = valid & (ndvi_before >= np.quantile(ndvi_before[valid], CANOPY_QUANTILE))
+    canopy = ndvi_before >= np.quantile(ndvi_before, CANOPY_QUANTILE)
     ndvi_after = ndvi(bands_after)
     result: dict[str, Any] = {"canopy_pixels": int(canopy.sum()), "bands": {}}
     for band in bands_before:
@@ -280,7 +343,7 @@ def row_medians(
         "before": round(float(np.median(ndvi_before[canopy])), 4),
         "after": round(float(np.median(ndvi_after[canopy])), 4),
         "correlation": (
-            round(float(np.corrcoef(ndvi_before[canopy], ndvi_after[canopy])[0, 1]), 4)
+            round(rank_correlation(ndvi_before[canopy], ndvi_after[canopy]), 4)
             if varies
             else None
         ),

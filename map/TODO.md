@@ -897,9 +897,10 @@ done.
   passed 88. It flagged 2 maps whose data scale exactly, because the rows check compares
   overviews that the old COG built another way.
   [Verify](../tmp/tasks/map/reflectance-calibration-1223/verify-all-1226/README.md)
-  - Next: make the rows check read full-resolution sample windows of each block and rank the
-    NDVI correlation, then verify the 2 flagged maps again. Then rerun one map of several
-    flights, and check the seams of two of its neighbouring flights with `seam_pairs`.
+  - The rows check now reads full pixels in windows of each block and ranks the NDVI
+    correlation. On the test maps the old check flagged R at 6.60 for a factor of 5.0. Next:
+    verify the 2 flagged maps again after the scale with the new medians. Then rerun one map of
+    several flights, and check the seams of two of its neighbouring flights with `seam_pairs`.
   - [/] Use the medians of 14 panel shots. On December 26 a search of every M3M capture for
     marker 63 found 7 more shots from 3 m to 15 m, and we measured them. The medians move to G
     5.41, R 5.24, RE 4.79, and NIR 4.15, each by at most 0.9 standard errors, and NDVI rises by

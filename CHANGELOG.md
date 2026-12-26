@@ -2,6 +2,9 @@
 
 ## 2026-12-26
 
+- The rows check of `map_reflectance_verify_job` reads full pixels in windows of each block,
+  never an overview, and ranks the NDVI correlation. Its reads of the overviews of the old and
+  scaled COGs flagged 2 maps whose full pixels scale exactly.
 - `map_reflectance_scale_job` scales a map whose ODM run applied the medians of an earlier
   survey. The Job multiplies the published COG by the new median over the old one in each band
   that took the median, as ODM multiplies each photo by one factor in a band. A band from a

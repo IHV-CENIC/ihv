@@ -411,10 +411,14 @@ same checks stay as commands for a recovery run.
   factors of each flight. In a map of both flights ODM blends their photos, so that step shows
   at the seam. A band whose step grows past the larger of its step before and 3% flags the
   pair.
-- `rows` reads each block under a scaled map, before and after the scale. Over the vine canopy,
-  the top 40% of the block by NDVI, each band median must change by its factor within 2%. NDVI
-  must match the NDVI that the factors predict within 0.01, with a correlation of 0.98 or more
-  to the NDVI before. A block with fewer than 200 canopy pixels is left out.
+- `rows` reads each block under a scaled map, before and after the scale. It reads full pixels,
+  never an overview, as the overviews of an old COG can come from another method than those of
+  its scaled COG. A block side of at most 2,048 pixels reads whole, and a longer side reads 4
+  windows of 512 pixels. Over the vine canopy, the top 40% of the block by NDVI, each band
+  median must change by its factor within 2%. NDVI must match the NDVI that the factors predict
+  within 0.01, with a rank correlation of 0.98 or more to the NDVI before. An exact scale keeps
+  the order of NDVI, so its rank correlation is 1. A block with fewer than 200 canopy pixels is
+  left out.
 
 `seams` and `rows` wait on the first maps of the new image and the first scaled maps.
 
