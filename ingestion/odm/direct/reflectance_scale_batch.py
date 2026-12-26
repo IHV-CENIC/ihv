@@ -5,7 +5,8 @@ and the scale plan of :mod:`ingestion.odm.direct.reflectance_scale`, and puts th
 state:
 
 - ``scaled``: the record has the factors that the survey gives it. Nothing changes.
-- ``calibrated``: ODM gave each photo its factor, as the factor file of the ODM output shows.
+- ``calibrated``: ODM gave each photo the factor that the survey gives it now, as the factor
+  file of the ODM output shows, or its flights took different factors in a band.
 - ``refused``: the plan refuses the map, such as a map of several flights, which needs a rerun.
 - ``incomplete``: the scaled COG exists without its receipt. We never overwrite it, so the map
   waits for our review.
@@ -14,7 +15,8 @@ state:
 
 A map that this module scaled before, and that the survey now gives other factors, takes the
 last two states. Its Job scales the old COG again into a free name slot, and its result names
-the factors that it replaces.
+the factors that it replaces. So does a map whose ODM run applied the medians of an earlier
+survey. Its Job multiplies the published COG by the new medians over the old ones.
 
 The Job runs ``reflectance_scale scale`` in the map Dagster image. It reads and writes
 512-pixel windows, so it requests 2 CPU and 2 GiB. The run sizes its disk from the old COG, as

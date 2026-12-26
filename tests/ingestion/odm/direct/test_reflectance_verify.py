@@ -285,3 +285,41 @@ def test_a_window_past_the_map_edge_reads_no_valid_pixel_there(tmp_path: Path) -
     assert not mask[:, :100].any()
     assert mask[:, 100:].all()
     assert np.allclose(bands["R"][:, 100:], BASE["R"])
+
+
+def test_an_odm_calibrated_map_checks_its_rows_by_the_scale_and_has_no_seams(
+    tmp_path: Path,
+) -> None:
+    """The rows check compares the maps by the scale; seams need a map before the factors."""
+    ratio = {band: 1.02 for band in FACTORS_A}
+    _map(tmp_path / "odm.tif", 500000, BASE)
+    reflectance_scale.scale_cog(tmp_path / "odm.tif", tmp_path / "odm-after.tif", ratio)
+
+    class _OdmRuntime(_Runtime):
+        def record(self, dataset_id: str) -> dict:
+            if dataset_id != "odm":
+                return super().record(dataset_id)
+            return {
+                "dataset_id": "odm",
+                "storage_uri": str(self.tmp_path / "odm-after.tif"),
+                "processing_metadata": {
+                    reflectance_scale.METADATA_KEY: {
+                        "method": "post_odm_band_scale",
+                        "unscaled_storage_uri": str(self.tmp_path / "odm.tif"),
+                        "factors": FACTORS_A,
+                        "scale": ratio,
+                        "odm_factors": FACTORS_B,
+                    }
+                },
+            }
+
+    result = reflectance_verify.verify(
+        _OdmRuntime(tmp_path),
+        dataset_ids=["odm"],
+        seam_pairs=[["odm", "a"]],
+        outlines_loader=lambda: [BlockOutline("P", BLOCK)],
+        loo=False,
+    )
+    rows, seams = result["checks"]
+    assert rows["status"] == "pass"
+    assert seams["status"] == "error" and "factors of its ODM run" in seams["detail"]

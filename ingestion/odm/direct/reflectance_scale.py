@@ -33,6 +33,13 @@ do, the map scales again. The new scale reads the old COG of the map, not its sc
 writes to the next free name slot. The scaled COG of the earlier scale stays, and the record
 names it under ``replaced``.
 
+A map whose ODM run applied the factors holds the factor file of that run. Its plan keeps each
+band that a panel shot gave, and gives each band that took the survey median the median of now.
+The scale multiplies the published COG by the new factor over the factor of the run, the
+``scale`` of the plan. ODM multiplies each photo by one factor in a band and blends the photos,
+so this gives the map that a rerun would give. A map whose flights took different factors in a
+band needs a rerun.
+
 The scale reads and writes 512-pixel windows, so 2 CPU and 2 GiB serve any map. Its disk first
 holds the old COG and an intermediate GTiff. ``scale`` then removes its local copy of the old
 COG, before GDAL writes the overviews of the new COG to a temporary file and the new COG. That
@@ -379,7 +386,7 @@ def plan_map(
     record: Mapping[str, Any],
     photos: Sequence[Mapping[str, Any]] | None,
     *,
-    factor_file_exists: bool,
+    odm_factors: Mapping[str, Any] | None,
     survey: Mapping[str, Any] | None = None,
     slot: int = 1,
 ) -> dict[str, Any]:
@@ -391,17 +398,20 @@ def plan_map(
     Args:
         record: Catalog record of the map.
         photos: ``images.json`` of the map's ODM output, or None when it is missing.
-        factor_file_exists: Whether the ODM output holds a reflectance factor file.
+        odm_factors: Reflectance factor file of the map's ODM output, or None when ODM applied
+            no factors.
         survey: Panel survey, by default the tracked one.
         slot: Name slot of the scaled COG in the folder, from :func:`find_slot`.
 
     Returns:
-        The dataset, the old and new keys and URLs, the factors, the flight match, and the
-        earlier scale that the plan replaces, or None.
+        The dataset, the old and new keys and URLs, the factors, the ``scale`` that multiplies
+        the old COG, the factors that ODM applied or None, the flight match, and the earlier
+        scale that the plan replaces, or None.
 
     Raises:
-        ScaleRefusal: If the map is not a multispectral orthomosaic, has factors from ODM, has
-            the factors of the survey already, has no photo list, or holds several flights.
+        ScaleRefusal: If the map is not a multispectral orthomosaic, has the factors of the
+            survey already, has flights of different ODM factors in a band, has no photo
+            list, or holds several flights.
     """
 
     dataset_id = str(record["dataset_id"])
@@ -409,18 +419,18 @@ def plan_map(
         raise ScaleRefusal("not_multispectral", f"{dataset_id} is not a {MODALITY}")
     processing = record.get("processing_metadata") or {}
     earlier = processing.get(METADATA_KEY)
-    if factor_file_exists or (earlier is not None and earlier.get("method") != METHOD):
+    if earlier is not None and earlier.get("method") != METHOD:
         raise ScaleRefusal("calibrated", f"{dataset_id} has reflectance factors already")
-    if photos is None:
-        raise ScaleRefusal(
-            "no_photo_list", f"{dataset_id} has no images.json in its ODM output"
-        )
-    flights = reflectance_table.survey_flights(survey or reflectance_table.load_survey())
-    try:
-        flight, match = reflectance_table.match_flight(photos, flights)
-    except ValueError as error:
-        raise ScaleRefusal("several_flights", f"{dataset_id}: {error}") from error
-    chosen = flight or reflectance_table.median_flight()
+    if odm_factors is None:
+        base = None
+        chosen, match = _survey_flight(dataset_id, photos, survey)
+    else:
+        base, chosen = odm_flight(dataset_id, odm_factors)
+        match = "odm"
+        if earlier is None and chosen["factors"] == base:
+            raise ScaleRefusal(
+                "calibrated", f"{dataset_id} has reflectance factors already, from ODM"
+            )
     if earlier is not None and earlier.get("factors") == chosen["factors"]:
         raise ScaleRefusal("current", f"{dataset_id} has the factors of the survey already")
     if earlier is None:
@@ -446,10 +456,84 @@ def plan_map(
         "match": match,
         "method": chosen["method"],
         "factors": chosen["factors"],
+        "scale": dict(chosen["factors"])
+        if base is None
+        else {band: chosen["factors"][band] / base[band] for band in panel_factors.BANDS},
+        "odm_factors": base,
         "band_methods": chosen["band_methods"],
         "panel_shots": chosen["panel_shots"],
         "spread": chosen["spread"],
         "replaces": None if earlier is None else _earlier_scale(record, earlier),
+    }
+
+
+def _survey_flight(
+    dataset_id: str,
+    photos: Sequence[Mapping[str, Any]] | None,
+    survey: Mapping[str, Any] | None,
+) -> tuple[dict[str, Any], str]:
+    """Return the survey flight of a map of one flight and how it matched, or the medians."""
+
+    if photos is None:
+        raise ScaleRefusal(
+            "no_photo_list", f"{dataset_id} has no images.json in its ODM output"
+        )
+    flights = reflectance_table.survey_flights(survey or reflectance_table.load_survey())
+    try:
+        flight, match = reflectance_table.match_flight(photos, flights)
+    except ValueError as error:
+        raise ScaleRefusal("several_flights", f"{dataset_id}: {error}") from error
+    return flight or reflectance_table.median_flight(), match
+
+
+def odm_flight(
+    dataset_id: str, odm_factors: Mapping[str, Any]
+) -> tuple[dict[str, float], dict[str, Any]]:
+    """Return the factors that ODM applied to a map, and the factors that it takes now.
+
+    A band that a panel shot gave keeps its factor. A band that took the survey median takes
+    the median of now.
+
+    Args:
+        dataset_id: Catalog dataset of the map, for the messages.
+        odm_factors: Factor file of the map's ODM output.
+
+    Returns:
+        The factor of each band that ODM applied, and a flight record with the new factors.
+
+    Raises:
+        ScaleRefusal: ``calibrated`` if the flights of the file took different factors in a
+            band, as one scale of the map then cannot stand for a rerun.
+    """
+
+    flights = list(odm_factors.get("flights") or [])
+    if not flights:
+        raise ScaleRefusal("calibrated", f"{dataset_id} has a factor file without flights")
+    base: dict[str, float] = {}
+    factors: dict[str, float] = {}
+    methods: dict[str, str] = {}
+    for band in panel_factors.BANDS:
+        values = {float(flight["factors"][band]) for flight in flights}
+        if len(values) != 1:
+            raise ScaleRefusal(
+                "calibrated",
+                f"{dataset_id}: its flights took different {band} factors in ODM, so it "
+                "needs a rerun",
+            )
+        base[band] = values.pop()
+        median = all(flight["band_methods"][band] == "median" for flight in flights)
+        methods[band] = "median" if median else "panel"
+        factors[band] = panel_factors.MEDIAN_FACTORS[band] if median else base[band]
+    flight_methods = {str(flight["method"]) for flight in flights}
+    return base, {
+        "flight": ",".join(str(flight["flight"]) for flight in flights),
+        "method": flight_methods.pop() if len(flight_methods) == 1 else "mixed",
+        "factors": factors,
+        "band_methods": methods,
+        "panel_shots": [
+            shot for flight in flights for shot in flight.get("panel_shots") or []
+        ],
+        "spread": {},
     }
 
 
@@ -495,6 +579,8 @@ def calibrated_record(record: Mapping[str, Any], receipt: Mapping[str, Any]) -> 
         "flight": receipt["flight"],
         "match": receipt["match"],
         "factors": receipt["factors"],
+        "scale": receipt.get("scale", receipt["factors"]),
+        **({"odm_factors": receipt["odm_factors"]} if receipt.get("odm_factors") else {}),
         "band_methods": receipt["band_methods"],
         "panel_shots": receipt["panel_shots"],
         "panel": panel_factors.PANEL["name"],
@@ -576,12 +662,14 @@ class LiveRuntime:
         prefix = str(record.get("ihv_storage_prefix") or "")
         bucket, _ = parse_s3_uri(str(record["storage_uri"]))
         photos = self.read_json(bucket, odm_output_key(prefix, "images.json"))
-        factor_file = self.exists(bucket, odm_output_key(prefix, panel_factors.FACTORS_NAME))
-        plan = plan_map(record, photos, factor_file_exists=factor_file)
+        odm_factors = self.read_json(
+            bucket, odm_output_key(prefix, panel_factors.FACTORS_NAME)
+        )
+        plan = plan_map(record, photos, odm_factors=odm_factors)
         slot, _ = find_slot(self.read_json, plan["unscaled_storage_uri"], plan["factors"])
         if slot == 1:
             return plan
-        return plan_map(record, photos, factor_file_exists=factor_file, slot=slot)
+        return plan_map(record, photos, odm_factors=odm_factors, slot=slot)
 
     def register(self, dataset_id: str) -> dict[str, Any]:
         """Point the catalog record of a scaled map at its new COG."""
@@ -612,7 +700,7 @@ def run_scale(runtime: Any, dataset_id: str, workdir: Path) -> dict[str, Any]:
     result = scale_cog(
         source,
         output,
-        plan["factors"],
+        plan["scale"],
         source_uri=plan["unscaled_storage_uri"],
         remove_source=True,
     )

@@ -125,6 +125,7 @@ class _ScaleRuntime:
             "receipt_key": f"maps/a/{scale.RECEIPT_NAME}",
             "unscaled_storage_uri": "s3://ihv-cenic/maps/a/odm_orthophoto.cog.tif",
             "factors": FACTORS,
+            "scale": FACTORS,
         }
 
     def exists(self, bucket: str, key: str) -> bool:
@@ -190,7 +191,7 @@ PHOTOS = [
 
 def test_a_plan_gives_the_flight_factors_and_new_keys_beside_the_old() -> None:
     """The Big 3 map of May 27 takes its own panel factors."""
-    plan = scale.plan_map(_record(), PHOTOS, factor_file_exists=False)
+    plan = scale.plan_map(_record(), PHOTOS, odm_factors=None)
     assert plan["match"] == "stem" and plan["method"] == "panel"
     assert plan["factors"]["NIR"] == pytest.approx(4.297, abs=1e-3)
     assert plan["scaled_key"].endswith("/X/" + scale.SCALED_NAME)
@@ -235,7 +236,7 @@ def test_a_map_takes_the_next_name_when_the_first_holds_another_cog() -> None:
     }
     assert scale.find_slot(_receipts(own), storage, SLOT_FACTORS)[0] == 2
     assert scale.find_slot(_receipts(own), LEGACY, SLOT_FACTORS)[0] == 1
-    plan = scale.plan_map(_record(), PHOTOS, factor_file_exists=False, slot=2)
+    plan = scale.plan_map(_record(), PHOTOS, odm_factors=None, slot=2)
     assert plan["scaled_key"] == f"{FOLDER}/odm_orthophoto.reflectance-2.cog.tif"
     assert plan["receipt_key"] == f"{FOLDER}/odm_orthophoto.reflectance-2.json"
     assert plan["storage_uri"] == f"s3://ihv-cenic/{plan['scaled_key']}"
@@ -276,9 +277,33 @@ def test_a_new_scale_of_a_map_takes_the_next_free_name_and_keeps_the_earlier_one
 def test_a_map_without_a_survey_flight_takes_the_medians() -> None:
     """A map whose flight showed no panel gets the survey medians."""
     plan = scale.plan_map(
-        _record(), [{"filename": "DJI_20260801120000_0001_MS_G.TIF"}], factor_file_exists=False
+        _record(), [{"filename": "DJI_20260801120000_0001_MS_G.TIF"}], odm_factors=None
     )
     assert plan["method"] == "median" and plan["factors"] == panel_factors.MEDIAN_FACTORS
+
+
+OLD_MEDIANS = {"G": 5.31, "R": 5.24, "RE": 4.74, "NIR": 4.06}
+
+
+def _odm_flight(flight: int, factors: dict[str, float], methods: dict[str, str]) -> dict:
+    """Return one flight of an ODM factor file."""
+    kinds = set(methods.values())
+    return {
+        "flight": flight,
+        "method": "median" if kinds == {"median"} else "panel",
+        "factors": factors,
+        "band_methods": methods,
+        "panel_shots": [] if kinds == {"median"} else ["DJI_20251217115532_0001"],
+    }
+
+
+ALL_MEDIAN = dict.fromkeys(panel_factors.BANDS, "median")
+MIXED_ODM = {
+    "flights": [
+        _odm_flight(0, OLD_MEDIANS, ALL_MEDIAN),
+        _odm_flight(1, {**OLD_MEDIANS, "G": 5.6}, {**ALL_MEDIAN, "G": "panel"}),
+    ]
+}
 
 
 @pytest.mark.parametrize(
@@ -287,23 +312,23 @@ def test_a_map_without_a_survey_flight_takes_the_medians() -> None:
         (
             _record(modality="rgb_orthomosaic"),
             PHOTOS,
-            False,
+            None,
             "not_multispectral",
             "not a multispectral",
         ),
-        (_record(), PHOTOS, True, "calibrated", "factors already"),
+        (_record(), PHOTOS, MIXED_ODM, "calibrated", "different G factors"),
         (
             _record(processing_metadata={scale.METADATA_KEY: {}}),
             PHOTOS,
-            False,
+            None,
             "calibrated",
             "factors already",
         ),
-        (_record(), None, False, "no_photo_list", "no images.json"),
+        (_record(), None, None, "no_photo_list", "no images.json"),
         (
             _record(),
             PHOTOS + [{"filename": "DJI_20260527150951_0001_MS_G.TIF"}],
-            False,
+            None,
             "several_flights",
             "2 flights",
         ),
@@ -312,7 +337,7 @@ def test_a_map_without_a_survey_flight_takes_the_medians() -> None:
 def test_a_plan_refuses_what_it_cannot_scale(record, photos, exists, code, message) -> None:
     """Other maps, scaled maps, maps without a photo list, and multi-flight maps stop."""
     with pytest.raises(scale.ScaleRefusal, match=message) as refusal:
-        scale.plan_map(record, photos, factor_file_exists=exists)
+        scale.plan_map(record, photos, odm_factors=exists)
     assert refusal.value.code == code
 
 
@@ -341,16 +366,16 @@ def _scaled_record(factors: dict[str, float]) -> dict[str, Any]:
 
 def test_a_scaled_map_with_the_survey_factors_is_current() -> None:
     """A map whose recorded factors equal the survey's plans nothing."""
-    factors = scale.plan_map(_record(), PHOTOS, factor_file_exists=False)["factors"]
+    factors = scale.plan_map(_record(), PHOTOS, odm_factors=None)["factors"]
     with pytest.raises(scale.ScaleRefusal, match="factors of the survey already") as refusal:
-        scale.plan_map(_scaled_record(factors), PHOTOS, factor_file_exists=False)
+        scale.plan_map(_scaled_record(factors), PHOTOS, odm_factors=None)
     assert refusal.value.code == "current"
 
 
 def test_a_scaled_map_with_other_factors_plans_again_from_its_old_cog() -> None:
     """The new plan reads the old COG, writes the next name, and names what it replaces."""
     old = {"G": 5.31, "R": 5.24, "RE": 4.74, "NIR": 4.06}
-    plan = scale.plan_map(_scaled_record(old), PHOTOS, factor_file_exists=False, slot=2)
+    plan = scale.plan_map(_scaled_record(old), PHOTOS, odm_factors=None, slot=2)
     assert plan["source_key"] == f"{FOLDER}/odm_orthophoto.cog.tif"
     assert plan["unscaled_storage_uri"] == _record()["storage_uri"]
     assert plan["unscaled_public_asset_uri"] == _record()["public_asset_uri"]
@@ -364,7 +389,7 @@ def test_a_new_scale_moves_the_record_and_keeps_the_earlier_scale() -> None:
     """Register points at the new COG and lists the earlier scale under replaced."""
     old = {"G": 5.31, "R": 5.24, "RE": 4.74, "NIR": 4.06}
     record = _scaled_record(old)
-    plan = scale.plan_map(record, PHOTOS, factor_file_exists=False, slot=2)
+    plan = scale.plan_map(record, PHOTOS, odm_factors=None, slot=2)
     receipt = {**plan, "scaled_at": "2026-12-26T08:00:00Z"}
     updated = scale.calibrated_record(record, receipt)
     calibration = updated["processing_metadata"][scale.METADATA_KEY]
@@ -380,7 +405,7 @@ def test_a_new_scale_moves_the_record_and_keeps_the_earlier_scale() -> None:
 def test_the_record_points_at_the_new_cog_and_keeps_the_old_one() -> None:
     """Register moves the record to the scaled COG and records the factors and the old URI."""
     record = _record()
-    plan = scale.plan_map(record, PHOTOS, factor_file_exists=False)
+    plan = scale.plan_map(record, PHOTOS, odm_factors=None)
     receipt = {**plan, "scaled_at": "2026-12-24T08:00:00Z"}
     updated = scale.calibrated_record(record, receipt)
     calibration = updated["processing_metadata"][scale.METADATA_KEY]
@@ -403,7 +428,7 @@ class _Runtime:
     def plan(self, dataset_id: str) -> dict[str, Any]:
         if dataset_id == "two-flights":
             raise ValueError("the map holds 2 flights, but post-ODM scaling needs one")
-        return scale.plan_map(_record(dataset_id=dataset_id), PHOTOS, factor_file_exists=False)
+        return scale.plan_map(_record(dataset_id=dataset_id), PHOTOS, odm_factors=None)
 
 
 def test_the_plan_command_reports_refusals_and_exits_1(capsys) -> None:
@@ -428,7 +453,7 @@ def test_register_takes_the_receipt_of_the_plan_once(monkeypatch) -> None:
     import ingestion.workflows.pipeline as pipeline
 
     old = {"G": 5.31, "R": 5.24, "RE": 4.74, "NIR": 4.06}
-    plan = scale.plan_map(_scaled_record(old), PHOTOS, factor_file_exists=False, slot=2)
+    plan = scale.plan_map(_scaled_record(old), PHOTOS, odm_factors=None, slot=2)
     receipt = {**plan, "scaled_at": "2026-12-26T08:00:00Z"}
 
     class _Live:
@@ -438,7 +463,7 @@ def test_register_takes_the_receipt_of_the_plan_once(monkeypatch) -> None:
             self.saved = _scaled_record(old)
 
         def plan(self, dataset_id: str) -> dict[str, Any]:
-            return scale.plan_map(self.saved, PHOTOS, factor_file_exists=False, slot=2)
+            return scale.plan_map(self.saved, PHOTOS, odm_factors=None, slot=2)
 
         def read_json(self, bucket: str, key: str) -> Any:
             return receipt if key == plan["receipt_key"] else None
@@ -458,3 +483,41 @@ def test_register_takes_the_receipt_of_the_plan_once(monkeypatch) -> None:
     with pytest.raises(scale.ScaleRefusal) as refusal:
         scale.run_register(live, "derived-odm-big-3")
     assert refusal.value.code == "current"
+
+
+def test_a_map_of_odm_medians_scales_by_the_new_medians_over_the_old() -> None:
+    """ODM applied the old medians, so the map scales by their ratio, without a photo list."""
+    odm = {"flights": [_odm_flight(0, OLD_MEDIANS, ALL_MEDIAN)]}
+    plan = scale.plan_map(_record(), None, odm_factors=odm)
+    assert plan["match"] == "odm" and plan["method"] == "median"
+    assert plan["factors"] == panel_factors.MEDIAN_FACTORS
+    assert plan["odm_factors"] == OLD_MEDIANS
+    for band in panel_factors.BANDS:
+        expected = panel_factors.MEDIAN_FACTORS[band] / OLD_MEDIANS[band]
+        assert plan["scale"][band] == pytest.approx(expected)
+    assert plan["source_key"].endswith("/X/odm_orthophoto.cog.tif")
+    receipt = {**plan, "scaled_at": "2026-12-26T08:00:00Z"}
+    calibration = scale.calibrated_record(_record(), receipt)["processing_metadata"][
+        scale.METADATA_KEY
+    ]
+    assert calibration["scale"] == plan["scale"]
+    assert calibration["odm_factors"] == OLD_MEDIANS
+
+
+def test_a_band_of_an_odm_panel_shot_keeps_its_factor() -> None:
+    """A band from the panel stays; a flight with its panel in every band needs nothing."""
+    panel = {**OLD_MEDIANS, "G": 5.6}
+    odm = {"flights": [_odm_flight(0, panel, {**ALL_MEDIAN, "G": "panel"})]}
+    plan = scale.plan_map(_record(), None, odm_factors=odm)
+    assert plan["factors"]["G"] == 5.6 and plan["scale"]["G"] == 1.0
+    assert plan["factors"]["NIR"] == panel_factors.MEDIAN_FACTORS["NIR"]
+    own = {"flights": [_odm_flight(0, panel, dict.fromkeys(panel_factors.BANDS, "panel"))]}
+    with pytest.raises(scale.ScaleRefusal, match="from ODM") as refusal:
+        scale.plan_map(_record(), None, odm_factors=own)
+    assert refusal.value.code == "calibrated"
+
+
+def test_a_plain_map_scales_by_its_factors() -> None:
+    """Without ODM factors the scale of the plan is the factors themselves."""
+    plan = scale.plan_map(_record(), PHOTOS, odm_factors=None)
+    assert plan["scale"] == plan["factors"] and plan["odm_factors"] is None

@@ -904,10 +904,11 @@ done.
     marker 63 found 7 more shots from 3 m to 15 m, and we measured them. The medians move to G
     5.41, R 5.24, RE 4.79, and NIR 4.15, each by at most 0.9 standard errors, and NDVI rises by
     about 0.01. We chose to use them and to scale the maps again. `map_reflectance_scale_job`
-    with `all_scaled: true` scales a map again from its old COG into the next free name. Next:
-    publish and roll out the `ihv-odm` and Dagster images, then run the scale with
-    `all_scaled: true` and the verify.
-    [Search](../tmp/tasks/map/reflectance-calibration-1223/panel-search-1226/README.md)
+    with `all_scaled: true` scales a map again from its old COG into the next free name. A map
+    whose ODM run applied the old medians scales by the new medians over the old ones. Next:
+    publish and roll out the `ihv-odm` and Dagster images. Then run the scale with
+    `all_scaled: true`, and with `all_single_flight: true` for the maps of ODM factors, and the
+    verify. [Search](../tmp/tasks/map/reflectance-calibration-1223/panel-search-1226/README.md)
     [Measurement](../tmp/tasks/map/reflectance-calibration-1223/panel-measure-1226/README.md)
   - [x] Scale `derived-odm-h4-202601081557-002`. Its folder also holds the record
         `derived-odm-h4-202601081557-002-alternate`, whose scaled legacy COG took the first

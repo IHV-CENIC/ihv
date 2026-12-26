@@ -2,6 +2,13 @@
 
 ## 2026-12-26
 
+- `map_reflectance_scale_job` scales a map whose ODM run applied the medians of an earlier
+  survey. The Job multiplies the published COG by the new median over the old one in each band
+  that took the median, as ODM multiplies each photo by one factor in a band. A band from a
+  panel shot keeps its factor. The record keeps the multiplier as `scale` and the factors of
+  the run as `odm_factors`, and the rows check compares the COGs by `scale`. A map whose
+  flights took different factors in a band still needs a rerun.
+  [Measurement](tmp/tasks/map/reflectance-calibration-1223/panel-measure-1226/README.md)
 - The reflectance survey medians come from 14 panel shots: G 5.41, R 5.24, RE 4.79, and NIR
   4.15, where 7 shots gave G 5.31, R 5.24, RE 4.74, and NIR 4.06. A search of all 65,317 M3M
   captures of the archive for marker 63 found 7 more shots from 3 m to 15 m, and

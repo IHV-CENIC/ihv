@@ -380,6 +380,15 @@ scaled COG of the earlier scale stays. Register points the record at the new COG
 earlier scale under `replaced` in `processing_metadata.reflectance_calibration`. A map whose
 factors match the survey stays `scaled`.
 
+A map whose ODM run applied factors holds the factor file of that run. The scale keeps each
+band that a panel shot gave, and gives each band that took the survey median the median of now.
+The Job multiplies the published COG by the new factor over the factor of the run, as ODM
+multiplies each photo by one factor in a band and blends them. The record keeps the absolute
+factors in `factors`, the multiplier in `scale`, and the factors of the run in `odm_factors`.
+The rows check compares the two COGs by `scale`. A map whose flights took different factors in
+a band stays `calibrated` and needs a rerun. `all_single_flight: true` finds these maps, as
+they have no `reflectance_calibration` yet.
+
 Both paths lower NDVI, as the NIR factor is about 0.79 times the red factor. With the medians,
 an NDVI of 0.80 becomes 0.75 and an NDVI of 0.30 becomes 0.19. That is the calibration, not a
 fault.

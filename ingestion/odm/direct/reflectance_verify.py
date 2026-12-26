@@ -59,7 +59,12 @@ from ingestion.odm.direct.orthophoto_quality_review import (
     gdal_source,
     load_block_outlines,
 )
-from ingestion.odm.direct.reflectance_scale import METADATA_KEY, ScaleRefusal, band_map
+from ingestion.odm.direct.reflectance_scale import (
+    METADATA_KEY,
+    METHOD,
+    ScaleRefusal,
+    band_map,
+)
 
 MAX_SIDE = 2048
 CANOPY_QUANTILE = 0.6
@@ -346,11 +351,12 @@ def scaled_map_rows(
 
     calibration = (record.get("processing_metadata") or {}).get(METADATA_KEY) or {}
     result: dict[str, Any] = {"dataset_id": record["dataset_id"], "check": "rows"}
-    if calibration.get("method") != "post_odm_band_scale":
+    if calibration.get("method") != METHOD:
         return {**result, "status": "not_scaled"}
     before = gdal_source(str(calibration["unscaled_storage_uri"]))
     after = gdal_source(str(record["storage_uri"]))
-    factors = calibration["factors"]
+    # The scale multiplies the old COG. It equals the factors unless ODM applied factors first.
+    factors = calibration.get("scale") or calibration["factors"]
     blocks = {}
     for outline in _blocks_over(before, outlines):
         try:
@@ -370,12 +376,14 @@ def _seam_side(runtime: Any, dataset_id: str) -> tuple[str, dict[str, float]]:
 
     record = runtime.record(dataset_id)
     calibration = (record.get("processing_metadata") or {}).get(METADATA_KEY) or {}
-    if calibration.get("method") == "post_odm_band_scale":
-        return gdal_source(str(calibration["unscaled_storage_uri"])), dict(
-            calibration["factors"]
+    scaled = calibration.get("method") == METHOD
+    plan = calibration if scaled else runtime.plan(dataset_id)
+    if plan.get("odm_factors"):
+        raise ValueError(
+            f"{dataset_id} holds the factors of its ODM run, with no map before them"
         )
-    plan = runtime.plan(dataset_id)
-    return gdal_source(str(record["storage_uri"])), dict(plan["factors"])
+    source = calibration["unscaled_storage_uri"] if scaled else record["storage_uri"]
+    return gdal_source(str(source)), dict(plan["factors"])
 
 
 def seam_check(runtime: Any, dataset_a: str, dataset_b: str) -> dict[str, Any]:
