@@ -126,6 +126,20 @@ done.
       of 12:11 UTC found only the 11 known findings, and the check passes.
       [Record](tmp/tasks/storage/media-sidecar-part-suffix-1225/README.md)
 
+- [WAIT] Decide whether CI Pods avoid the Intel Haswell nodes. Both failed `test` jobs of
+  December 26 ran on an Intel Xeon E5-2680 v3. The second ran to its end under the 45-minute
+  limit, but 40 tests timed out in setup at 30 s, mostly test PostgreSQL starts. The slow CPUs
+  have the node label `feature.node.kubernetes.io/cpu-model.id=63` (34 nodes), and a rule in
+  `k8s/ci/runner-values.yaml` could avoid it. Wait: our decision, because a runner change needs
+  approval.
+  [Record](tmp/tasks/dev/ci-test-timeout-1226/README.md#recommendation-ci-pods-avoid-haswell-nodes)
+
+- [x] Stop the follow-job test case that polls for 48 hours of fake time. In
+      `test_the_summary_names_the_archive_bundle_folder_of_a_job_with_a_failure`, the case
+      whose Job never ends used the default `--timeout`, so it made 11,520 poll rounds. It took
+      1,072 s on the slow CI node. It now passes `--timeout 40`, and the four cases take 0.23
+      s. [Record](tmp/tasks/dev/ci-test-timeout-1226/README.md#second-slow-run-pipeline-100191)
+
 - [x] Give the NRP `test` job time for slow nodes. The `test` job of pipeline 100184 stopped at
       its 30-minute limit at 96% of the main suite on an Intel Xeon E5-2680 v3. Its retry
       passed in 22 minutes. The suite time follows the CPU and the load of the node: in the two

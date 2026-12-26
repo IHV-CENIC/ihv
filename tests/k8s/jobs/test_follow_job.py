@@ -1242,7 +1242,8 @@ def test_the_summary_names_the_archive_bundle_folder_of_a_job_with_a_failure(
         {MAIN: [line(1, "done")]},
     )
 
-    _, summary = follow_fake(monkeypatch, tmp_path, fake)
+    # A Job that never ends polls until the timeout, so a short one keeps the case fast.
+    _, summary = follow_fake(monkeypatch, tmp_path, fake, "--timeout", "40")
 
     assert summary["bundle"] == bundle
 

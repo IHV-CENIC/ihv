@@ -2,6 +2,9 @@
 
 ## 2026-12-26
 
+- A follow-job test case whose Job never ends now stops at a 40 s timeout, not the default of
+  48 hours of fake time. It took 1,072 s on a slow CI node.
+  [Record](tmp/tasks/dev/ci-test-timeout-1226/README.md#second-slow-run-pipeline-100191)
 - The NRP `test` check job stops after 45 minutes, not 30. Its time follows the CPU and the
   load of the node, and on December 26 it reached 30 minutes on an Intel Xeon E5-2680 v3.
   [Record](tmp/tasks/dev/ci-test-timeout-1226/README.md)
