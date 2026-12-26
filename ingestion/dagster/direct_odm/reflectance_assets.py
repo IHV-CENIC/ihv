@@ -2,11 +2,13 @@
 
 ``map_reflectance_scale_job`` materializes ``map_reflectance_scale``. It runs
 :func:`ingestion.odm.direct.reflectance_scale_batch.scale_maps` on the maps of
-``dataset_ids``, or on each listed published multispectral map without factors when
-``all_single_flight`` is true. ``dry_run`` defaults to true, so a run writes nothing until we
-set it to false. Each map gets its state in the run metadata. A refused map, such as a map of
-several flights, is listed with its reason. The run fails when a Job or a registration fails,
-or when a scaled COG has no receipt.
+``dataset_ids``, on each listed published multispectral map without factors when
+``all_single_flight`` is true, or on each map that the post-ODM scale calibrated when
+``all_scaled`` is true. The last choice scales a map again where the survey gives it other
+factors now, and leaves the other maps ``scaled``. ``dry_run`` defaults to true, so a run
+writes nothing until we set it to false. Each map gets its state in the run metadata. A refused
+map, such as a map of several flights, is listed with its reason. The run fails when a Job or a
+registration fails, or when a scaled COG has no receipt.
 
 ``map_reflectance_verify_job`` materializes ``map_reflectance_verify``. It runs the rows check
 on the scaled maps of ``dataset_ids``, or on every scaled map when ``all_scaled`` is true, the
@@ -60,6 +62,7 @@ REFLECTANCE_RUN_K8S_TAGS = {
 REFLECTANCE_SCALE_DEFAULTS: dict[str, Any] = {
     "dataset_ids": [],
     "all_single_flight": False,
+    "all_scaled": False,
     "limit": 4,
     "dry_run": True,
     # The run launcher sets this variable to its own job_image, the map Dagster image.
@@ -110,17 +113,22 @@ def _table(rows: Sequence[Mapping[str, Any]], columns: Sequence[str]) -> str:
     return "\n".join(lines)
 
 
-def _chosen_ids(config: Mapping[str, Any], every: str) -> list[str] | None:
-    """Return the configured datasets, or None when the run takes every map of ``every``.
+def _chosen_ids(
+    config: Mapping[str, Any], every: Sequence[str]
+) -> tuple[list[str], str | None]:
+    """Return the configured datasets, or the one key of ``every`` that the config sets.
 
     Raises:
-        Failure: If the config gives both datasets and ``every``, or neither.
+        Failure: Unless the config gives datasets or sets one key of ``every``, and no more.
     """
 
     ids = [str(value).strip() for value in config["dataset_ids"] if str(value).strip()]
-    if bool(ids) == bool(config[every]):
-        raise Failure(f"give dataset_ids or set {every}, not both and not neither")
-    return ids or None
+    chosen = [key for key in every if config[key]]
+    if len(chosen) + bool(ids) != 1:
+        raise Failure(
+            f"give dataset_ids or set one of {', '.join(every)}, and no more than one of them"
+        )
+    return ids, (chosen[0] if chosen else None)
 
 
 @asset(
@@ -135,6 +143,7 @@ def _chosen_ids(config: Mapping[str, Any], every: str) -> list[str] | None:
         {
             "dataset_ids": Array(String),
             "all_single_flight": Bool,
+            "all_scaled": Bool,
             "limit": Int,
             "dry_run": Bool,
             "image": String,
@@ -161,7 +170,7 @@ def map_reflectance_scale(context) -> Any:
     config = _runtime_config_from_defaults(
         REFLECTANCE_SCALE_DEFAULTS, context.op_execution_context.op_config
     )
-    chosen = _chosen_ids(config, "all_single_flight")
+    ids, every = _chosen_ids(config, ("all_single_flight", "all_scaled"))
     image = str(config["image"]).strip()
     if not config["dry_run"] and not image:
         raise Failure(f"give image or set {ORTHOPHOTO_REVIEW_IMAGE_ENV} to write")
@@ -169,7 +178,11 @@ def map_reflectance_scale(context) -> Any:
         raise Failure("limit must be at least 1")
     runtime = _runtime()
     try:
-        dataset_ids = chosen or _query(runtime, batch.single_flight_candidates)
+        queries = {
+            "all_single_flight": batch.single_flight_candidates,
+            "all_scaled": batch.scaled_maps,
+        }
+        dataset_ids = ids or _query(runtime, queries[str(every)])
         summary = batch.scale_maps(
             runtime,
             None if config["dry_run"] else _batch_api(),

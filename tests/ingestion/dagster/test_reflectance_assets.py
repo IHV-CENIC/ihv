@@ -92,10 +92,25 @@ def test_a_dry_run_of_all_single_flight_maps_lists_the_refused_ones(monkeypatch)
     assert runtime.closed
 
 
+def test_a_dry_run_of_all_scaled_maps_reads_the_scaled_query(monkeypatch) -> None:
+    """``all_scaled`` takes the maps of the post-ODM scale, to scale again where needed."""
+    runtime = _Runtime()
+    monkeypatch.setattr(assets, "_runtime", lambda: runtime)
+    result = _materialize(assets.map_reflectance_scale, {"all_scaled": True})
+    assert result.success
+    assert _metadata(result, "map_reflectance_scale")["counts"].value == {
+        "refused": 1,
+        "would_scale": 1,
+    }
+    assert "post_odm_band_scale" in runtime.queries[0]
+
+
 @pytest.mark.parametrize(
     "config",
     [
         {"dataset_ids": ["big-3"], "all_single_flight": True},
+        {"all_single_flight": True, "all_scaled": True},
+        {"dataset_ids": ["big-3"], "all_scaled": True},
         {},
         {"dataset_ids": ["big-3"], "dry_run": False, "image": ""},
         {"dataset_ids": ["big-3"], "limit": 0},

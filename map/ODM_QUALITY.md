@@ -313,8 +313,10 @@ The rule takes a home shot from 3 m to 15 m above takeoff. A band of that shot c
 spot holds at least 20 pixels, with a coefficient of variation of 0.06 or less, no pixel at
 65,000 or more, and a factor from 0.7 to 1.4 times the median. A flight takes the median of its
 counting shots for each band. A band with no counting shot takes the median of our survey, with
-method `median`. The survey medians are G 5.31, R 5.24, RE 4.74, and NIR 4.06. A shot from the
-ground reads 12% to 15% low, as the open case lies on the landing pad next to the camera.
+method `median`. The survey medians are G 5.41, R 5.24, RE 4.79, and NIR 4.15, from 14 panel
+shots. Until December 26 they were G 5.31, R 5.24, RE 4.74, and NIR 4.06, from 7 shots. A shot
+from the ground reads 12% to 15% low, as the open case lies on the landing pad next to the
+camera.
 
 Our edit writes the SHA-256 of the factor file to a stamp beside the undistorted images. ODM
 reuses finished undistorted images. So the processor stops with exit 93 before ODM when the
@@ -324,45 +326,62 @@ factors. A processor that runs an image without our edit stops with exit 2, as t
 missing.
 
 [reflectance_table.py](../ingestion/odm/direct/reflectance_table.py) applies the same rule to
-the panel values of our December 22 survey of all M3M sets, in
-[reflectance_panel_survey.json](../ingestion/config/reflectance_panel_survey.json). Its factor
-table follows. B North 2026-06-26 has one panel shot, but from the ground, so it takes the
-medians. The two H4 shots, 35 seconds apart, agree within 2.8%.
+the panel values of our survey, in
+[reflectance_panel_survey.json](../ingestion/config/reflectance_panel_survey.json). Our
+December 22 survey of the home shots of all M3M sets gave 8 shots. On December 26 a search of
+every M3M capture of the archive for marker 63 gave 7 more shots from 3 m to 15 m, and
+`panel_factors.py` in ODM 3.6.2 measured them. The panel shows on no flight after June
+26, 2026. The factor table follows. B North 2026-06-26 has one panel shot, but from the ground,
+so it takes the medians. The two H4 shots, 35 seconds apart, agree within 2.8%. The two shots
+of the unsorted June 1 flight, 21 minutes apart, differ by 8% in G. Big 2 `_002` shows the
+marker in its red frame only, so its other bands take the medians.
 
-| Survey flight          | G     | R     | RE    | NIR   | Method |
-| ---------------------- | ----- | ----- | ----- | ----- | ------ |
-| B North 2026-06-05     | 5.969 | 5.692 | 5.029 | 4.429 | panel  |
-| B North 2026-06-26     | 5.31  | 5.24  | 4.74  | 4.06  | median |
-| Cd 2025-12-17 `_011`   | 5.306 | 5.406 | 4.736 | 4.026 | panel  |
-| H4 2026-06-03          | 5.023 | 4.893 | 4.275 | 3.965 | panel  |
-| Big 2 route 2026-05-27 | 5.202 | 5.041 | 4.394 | 4.065 | panel  |
-| Big 3 route 2026-05-27 | 5.414 | 5.238 | 4.932 | 4.297 | panel  |
-| Big 4 route 2026-05-27 | 5.706 | 5.477 | 4.914 | 4.468 | panel  |
+| Survey flight                              | G     | R     | RE    | NIR   | Method |
+| ------------------------------------------ | ----- | ----- | ----- | ----- | ------ |
+| B North 2026-06-05                         | 5.969 | 5.692 | 5.029 | 4.429 | panel  |
+| B North 2026-06-26                         | 5.41  | 5.24  | 4.79  | 4.15  | median |
+| Cd 2025-12-17 `_011` (2 shots)             | 5.464 | 5.406 | 4.813 | 4.088 | panel  |
+| F 2026-06-05 `_004`                        | 5.520 | 5.524 | 4.790 | 4.345 | panel  |
+| F 2026-06-05 `_005`                        | 5.501 | 5.475 | 4.816 | 4.159 | panel  |
+| H4 2026-06-03                              | 5.023 | 4.893 | 4.275 | 3.965 | panel  |
+| Unsorted 2026-06-01 `DJI_202606011407_003` | 5.148 | 4.910 | 4.225 | 3.729 | panel  |
+| Unsorted 2026-06-05 `DJI_202606051241_003` | 5.856 | 5.616 | 4.871 | 4.402 | panel  |
+| Big 2 route 2026-05-27 `_002` (red only)   | 5.41  | 5.212 | 4.79  | 4.15  | panel  |
+| Big 2 route 2026-05-27 `_003`              | 5.202 | 5.041 | 4.394 | 4.065 | panel  |
+| Big 3 route 2026-05-27                     | 5.414 | 5.238 | 4.932 | 4.297 | panel  |
+| Big 4 route 2026-05-27                     | 5.706 | 5.477 | 4.914 | 4.468 | panel  |
 
 The maps that we published before the step get a scale per band after ODM. For a map of one
 flight, one factor per band scales each photo, so the scale of the map gives the same result.
 `map_reflectance_scale_job` in Dagster does this work
 ([reflectance_scale_batch.py](../ingestion/odm/direct/reflectance_scale_batch.py)). Its config
-takes `dataset_ids`, or `all_single_flight: true` for each listed published multispectral map
-without factors. `limit` bounds the maps of one run, 4 by default. `dry_run` is true by
-default, so the run reads only until we set it to false. For each map the run reads the photo
-list of the ODM output. It refuses a map of several flights and a map that is not a
-multispectral orthomosaic, and lists them with their reason. A map takes the factors of the
-survey flight whose panel shot is in its photo list, or within the flight gap of its first or
-last capture. Other maps take the medians. The run then submits a Kubernetes Job for each map,
-at most 4 at once, with 2 CPU, 2 GiB, and disk for three copies of the old COG. The Job writes
-`odm_orthophoto.reflectance.cog.tif` and its receipt beside the old COG. It refuses a key that
-exists and deletes nothing. The run waits for each Job. Then it points the catalog record and
-its STAC item at the new COG, records the factors under
-`processing_metadata.reflectance_calibration`, and keeps the old COG as `unscaled_storage_uri`.
-The run metadata gives the state of each map. A failed Job or registration fails the run, and
-so does a scaled COG without a receipt. A later run follows the Jobs of an earlier run and
-registers their maps. The `plan`, `scale`, and `register` commands of
-[reflectance_scale.py](../ingestion/odm/direct/reflectance_scale.py) stay as a recovery path. A
-map of several flights needs a rerun.
+takes `dataset_ids`, `all_single_flight: true` for each listed published multispectral map
+without factors, or `all_scaled: true` for each map that this job scaled before. `limit` bounds
+the maps of one run, 4 by default. `dry_run` is true by default, so the run reads only until we
+set it to false. For each map the run reads the photo list of the ODM output. It refuses a map
+of several flights and a map that is not a multispectral orthomosaic, and lists them with their
+reason. A map takes the factors of the survey flight whose panel shot is in its photo list, or
+within the flight gap of its first or last capture. Other maps take the medians. The run then
+submits a Kubernetes Job for each map, at most 4 at once, with 2 CPU, 2 GiB, and disk for three
+copies of the old COG. The Job writes `odm_orthophoto.reflectance.cog.tif` and its receipt
+beside the old COG. It refuses a key that exists and deletes nothing. The run waits for each
+Job. Then it points the catalog record and its STAC item at the new COG, records the factors
+under `processing_metadata.reflectance_calibration`, and keeps the old COG as
+`unscaled_storage_uri`. The run metadata gives the state of each map. A failed Job or
+registration fails the run, and so does a scaled COG without a receipt. A later run follows the
+Jobs of an earlier run and registers their maps. The `plan`, `scale`, and `register` commands
+of [reflectance_scale.py](../ingestion/odm/direct/reflectance_scale.py) stay as a recovery
+path. A map of several flights needs a rerun.
 
-Both paths lower NDVI, as the NIR factor is about 0.77 times the red factor. With the medians,
-an NDVI of 0.80 becomes 0.75 and an NDVI of 0.30 becomes 0.18. That is the calibration, not a
+When the survey gives a scaled map other factors, as a new panel shot or new survey medians do,
+`all_scaled: true` scales it again. The plan reads the old COG of the map, not its scaled COG.
+The Job writes to the next free name, such as `odm_orthophoto.reflectance-2.cog.tif`, and the
+scaled COG of the earlier scale stays. Register points the record at the new COG and lists the
+earlier scale under `replaced` in `processing_metadata.reflectance_calibration`. A map whose
+factors match the survey stays `scaled`.
+
+Both paths lower NDVI, as the NIR factor is about 0.79 times the red factor. With the medians,
+an NDVI of 0.80 becomes 0.75 and an NDVI of 0.30 becomes 0.19. That is the calibration, not a
 fault.
 
 `map_reflectance_verify_job` in Dagster checks that the medians cause nothing unexpected
@@ -372,11 +391,12 @@ and `loo`, true by default. The block outlines come from the `vineyard_block` bo
 live PostGIS catalog, as in the orthophoto review. A flag or a read error fails the run. The
 same checks stay as commands for a recovery run.
 
-- `loo` takes each of the 6 flights with a panel, and sets the medians of the other 5 against
-  its own factors. The largest error is G 12.0%, R 10.6%, RE 14.9%, and NIR 9.4%. The root mean
-  square is about 7%, and 9.3% for RE. The NIR and red errors partly cancel in NDVI. The
-  largest NDVI error is 0.040 at NDVI 0.3 (Cd) and 0.015 at NDVI 0.8. So a flight without a
-  panel lands within about 15% of its true scale in each band.
+- `loo` takes each of the 11 flights with a panel, and sets the medians of the other flights
+  against its own factors, in each band that its panel gives. The largest error is G 9.7%, R
+  10.6%, RE 14.1%, and NIR 11.6%. The root mean square is 6% to 7%. The NIR and red errors
+  partly cancel in NDVI. The largest NDVI error is 0.027 at NDVI 0.3 and 0.011 at NDVI 0.8,
+  both for Big 3. So a flight without a panel lands within about 15% of its true scale in each
+  band.
 - `seams` reads two maps of neighbouring flights of one block, before the factors. On their
   overlap it gives the step between the flights in each band and in NDVI, before and after the
   factors of each flight. In a map of both flights ODM blends their photos, so that step shows

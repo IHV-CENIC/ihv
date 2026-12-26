@@ -216,7 +216,7 @@ def test_the_rows_command_reads_outlines_from_a_feature_collection(
 def test_the_loo_command_prints_the_survey_check(capsys) -> None:
     """``loo`` needs no map."""
     assert reflectance_verify.main(["loo"]) == 0
-    assert len(json.loads(capsys.readouterr().out)["flights"]) == 6
+    assert len(json.loads(capsys.readouterr().out)["flights"]) == 11
 
 
 def _checkerboard_map(path: Path, size: int = 256) -> None:

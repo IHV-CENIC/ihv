@@ -29,6 +29,9 @@ def _plan(dataset_id: str) -> dict[str, Any]:
     }
 
 
+OLD_FACTORS = {"G": 5.31, "R": 5.24, "RE": 4.74, "NIR": 4.06}
+
+
 class _Runtime:
     """A fake catalog and S3 where each map has a role by its name."""
 
@@ -39,7 +42,11 @@ class _Runtime:
     def record(self, dataset_id: str) -> dict[str, Any]:
         if dataset_id == "missing":
             raise FileNotFoundError(dataset_id)
-        processing = {scale.METADATA_KEY: {"factors": {}}} if dataset_id == "done" else {}
+        processing = (
+            {scale.METADATA_KEY: {"factors": OLD_FACTORS}}
+            if dataset_id in {"done", "stale"}
+            else {}
+        )
         return {
             "dataset_id": dataset_id,
             "storage_uri": "s3://x/y.tif",
@@ -51,6 +58,10 @@ class _Runtime:
             raise scale.ScaleRefusal("several_flights", "the map holds 2 flights")
         if dataset_id == "odm":
             raise scale.ScaleRefusal("calibrated", "odm has reflectance factors already")
+        if dataset_id == "done":
+            raise scale.ScaleRefusal("current", "done has the factors of the survey already")
+        if dataset_id == "stale":
+            return {**_plan(dataset_id), "replaces": {"factors": OLD_FACTORS}}
         return _plan(dataset_id)
 
     def exists(self, bucket: str, key: str) -> bool:
@@ -132,7 +143,7 @@ def test_a_dry_run_sorts_each_map_and_writes_nothing() -> None:
     runtime = _Runtime()
     runtime.put("half", "scaled_key")
     runtime.put("receipt", "scaled_key", "receipt_key")
-    ids = ["done", "odm", "two-flights", "missing", "half", "receipt", "a", "b", "a"]
+    ids = ["done", "odm", "two-flights", "missing", "half", "receipt", "stale", "b", "stale"]
     summary = batch.scale_maps(runtime, None, ids, _settings(limit=1, dry_run=True))
     assert _states(summary) == {
         "done": "scaled",
@@ -141,9 +152,13 @@ def test_a_dry_run_sorts_each_map_and_writes_nothing() -> None:
         "missing": "refused",
         "half": "incomplete",
         "receipt": "would_register",
-        "a": "would_scale",
+        "stale": "would_scale",
         "b": "deferred",
     }
+    maps = {found["dataset_id"]: found for found in summary["maps"]}
+    assert maps["done"]["factors"] == OLD_FACTORS
+    assert maps["stale"]["replaced_factors"] == OLD_FACTORS
+    assert maps["b"]["replaced_factors"] is None
     refused = {found["dataset_id"]: found for found in summary["maps"]}["two-flights"]
     assert refused["reason"] == "several_flights" and "2 flights" in refused["detail"]
     assert summary["counts"]["refused"] == 2
@@ -285,16 +300,8 @@ def test_a_map_that_another_run_registered_meanwhile_stays_scaled() -> None:
     """Two runs of the same map: the second one finds the factors and registers nothing."""
 
     class _Raced(_Runtime):
-        def __init__(self) -> None:
-            super().__init__()
-            self.reads = 0
-
-        def record(self, dataset_id: str) -> dict[str, Any]:
-            self.reads += 1
-            record = super().record(dataset_id)
-            if self.reads > 1:
-                record["processing_metadata"] = {scale.METADATA_KEY: {"factors": {}}}
-            return record
+        def register(self, dataset_id: str) -> dict[str, Any]:
+            raise scale.ScaleRefusal("current", f"{dataset_id} has the factors already")
 
     runtime = _Raced()
     api = _BatchApi(runtime)

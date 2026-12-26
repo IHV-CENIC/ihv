@@ -212,18 +212,29 @@ def _receipts(objects: dict[str, Any]) -> Any:
     return read_json
 
 
+SLOT_FACTORS = {"G": 5.4, "R": 5.2, "RE": 4.9, "NIR": 4.3}
+
+
 def test_a_map_takes_the_next_name_when_the_first_holds_another_cog() -> None:
     """Two maps of one folder each get their own scaled COG and receipt."""
     storage = _record()["storage_uri"]
-    other = {f"{FOLDER}/{scale.RECEIPT_NAME}": {"unscaled_storage_uri": LEGACY}}
-    assert scale.find_slot(_receipts({}), storage) == (1, None)
-    assert scale.find_slot(_receipts(other), storage) == (2, None)
+    other = {
+        f"{FOLDER}/{scale.RECEIPT_NAME}": {
+            "unscaled_storage_uri": LEGACY,
+            "factors": SLOT_FACTORS,
+        }
+    }
+    assert scale.find_slot(_receipts({}), storage, SLOT_FACTORS) == (1, None)
+    assert scale.find_slot(_receipts(other), storage, SLOT_FACTORS) == (2, None)
     own = {
         **other,
-        f"{FOLDER}/odm_orthophoto.reflectance-2.json": {"unscaled_storage_uri": storage},
+        f"{FOLDER}/odm_orthophoto.reflectance-2.json": {
+            "unscaled_storage_uri": storage,
+            "factors": SLOT_FACTORS,
+        },
     }
-    assert scale.find_slot(_receipts(own), storage)[0] == 2
-    assert scale.find_slot(_receipts(own), LEGACY)[0] == 1
+    assert scale.find_slot(_receipts(own), storage, SLOT_FACTORS)[0] == 2
+    assert scale.find_slot(_receipts(own), LEGACY, SLOT_FACTORS)[0] == 1
     plan = scale.plan_map(_record(), PHOTOS, factor_file_exists=False, slot=2)
     assert plan["scaled_key"] == f"{FOLDER}/odm_orthophoto.reflectance-2.cog.tif"
     assert plan["receipt_key"] == f"{FOLDER}/odm_orthophoto.reflectance-2.json"
@@ -238,7 +249,28 @@ def test_a_folder_without_a_free_name_refuses_the_map() -> None:
         for slot in range(1, scale.MAX_SLOTS + 1)
     }
     with pytest.raises(scale.ScaleRefusal, match="no free name"):
-        scale.find_slot(_receipts(full), _record()["storage_uri"])
+        scale.find_slot(_receipts(full), _record()["storage_uri"], SLOT_FACTORS)
+
+
+def test_a_new_scale_of_a_map_takes_the_next_free_name_and_keeps_the_earlier_one() -> None:
+    """A receipt of the same old COG with other factors holds an earlier scale, which stays."""
+    storage = _record()["storage_uri"]
+    earlier = {
+        f"{FOLDER}/{scale.RECEIPT_NAME}": {
+            "unscaled_storage_uri": storage,
+            "factors": {**SLOT_FACTORS, "NIR": 4.06},
+        }
+    }
+    assert scale.find_slot(_receipts(earlier), storage, SLOT_FACTORS) == (2, None)
+    again = {
+        **earlier,
+        f"{FOLDER}/odm_orthophoto.reflectance-2.json": {
+            "unscaled_storage_uri": storage,
+            "factors": SLOT_FACTORS,
+        },
+    }
+    slot, receipt = scale.find_slot(_receipts(again), storage, SLOT_FACTORS)
+    assert slot == 2 and receipt is not None and receipt["factors"] == SLOT_FACTORS
 
 
 def test_a_map_without_a_survey_flight_takes_the_medians() -> None:
@@ -284,6 +316,67 @@ def test_a_plan_refuses_what_it_cannot_scale(record, photos, exists, code, messa
     assert refusal.value.code == code
 
 
+def _scaled_record(factors: dict[str, float]) -> dict[str, Any]:
+    """Return the record of the Big 3 map after a scale with these factors."""
+    record = _record()
+    return _record(
+        storage_uri=f"s3://ihv-cenic/{FOLDER}/{scale.SCALED_NAME}",
+        public_asset_uri=record["public_asset_uri"].replace(
+            "odm_orthophoto.cog.tif", scale.SCALED_NAME
+        ),
+        processing_metadata={
+            "tool": "opendronemap",
+            scale.METADATA_KEY: {
+                "method": scale.METHOD,
+                "flight_method": "median",
+                "factors": factors,
+                "receipt_uri": f"s3://ihv-cenic/{FOLDER}/{scale.RECEIPT_NAME}",
+                "unscaled_storage_uri": record["storage_uri"],
+                "unscaled_public_asset_uri": record["public_asset_uri"],
+                "scaled_at": "2026-12-25T08:00:00Z",
+            },
+        },
+    )
+
+
+def test_a_scaled_map_with_the_survey_factors_is_current() -> None:
+    """A map whose recorded factors equal the survey's plans nothing."""
+    factors = scale.plan_map(_record(), PHOTOS, factor_file_exists=False)["factors"]
+    with pytest.raises(scale.ScaleRefusal, match="factors of the survey already") as refusal:
+        scale.plan_map(_scaled_record(factors), PHOTOS, factor_file_exists=False)
+    assert refusal.value.code == "current"
+
+
+def test_a_scaled_map_with_other_factors_plans_again_from_its_old_cog() -> None:
+    """The new plan reads the old COG, writes the next name, and names what it replaces."""
+    old = {"G": 5.31, "R": 5.24, "RE": 4.74, "NIR": 4.06}
+    plan = scale.plan_map(_scaled_record(old), PHOTOS, factor_file_exists=False, slot=2)
+    assert plan["source_key"] == f"{FOLDER}/odm_orthophoto.cog.tif"
+    assert plan["unscaled_storage_uri"] == _record()["storage_uri"]
+    assert plan["unscaled_public_asset_uri"] == _record()["public_asset_uri"]
+    assert plan["scaled_key"] == f"{FOLDER}/odm_orthophoto.reflectance-2.cog.tif"
+    assert plan["replaces"]["factors"] == old
+    assert plan["replaces"]["storage_uri"].endswith("/X/" + scale.SCALED_NAME)
+    assert plan["factors"] != old
+
+
+def test_a_new_scale_moves_the_record_and_keeps_the_earlier_scale() -> None:
+    """Register points at the new COG and lists the earlier scale under replaced."""
+    old = {"G": 5.31, "R": 5.24, "RE": 4.74, "NIR": 4.06}
+    record = _scaled_record(old)
+    plan = scale.plan_map(record, PHOTOS, factor_file_exists=False, slot=2)
+    receipt = {**plan, "scaled_at": "2026-12-26T08:00:00Z"}
+    updated = scale.calibrated_record(record, receipt)
+    calibration = updated["processing_metadata"][scale.METADATA_KEY]
+    assert updated["storage_uri"].endswith("/X/odm_orthophoto.reflectance-2.cog.tif")
+    assert calibration["factors"] == plan["factors"]
+    assert calibration["unscaled_storage_uri"] == _record()["storage_uri"]
+    assert calibration["replaced"][0]["factors"] == old
+    assert calibration["replaced"][0]["storage_uri"] == record["storage_uri"]
+    with pytest.raises(ValueError, match="these reflectance factors already"):
+        scale.calibrated_record(updated, receipt)
+
+
 def test_the_record_points_at_the_new_cog_and_keeps_the_old_one() -> None:
     """Register moves the record to the scaled COG and records the factors and the old URI."""
     record = _record()
@@ -296,10 +389,9 @@ def test_the_record_points_at_the_new_cog_and_keeps_the_old_one() -> None:
     assert calibration["unscaled_storage_uri"] == record["storage_uri"]
     assert calibration["factors"] == plan["factors"]
     assert updated["processing_metadata"]["tool"] == "opendronemap"
-    with pytest.raises(ValueError, match="factors already"):
-        scale.calibrated_record(
-            updated, {**receipt, "unscaled_storage_uri": updated["storage_uri"]}
-        )
+    assert "replaced" not in calibration
+    with pytest.raises(ValueError, match="another COG"):
+        scale.calibrated_record(record, {**receipt, "unscaled_storage_uri": LEGACY})
 
 
 class _Runtime:
@@ -327,3 +419,42 @@ def test_scale_and_register_take_one_map() -> None:
     """A write mode acts on one map at a time."""
     with pytest.raises(SystemExit):
         scale.main(["scale", "a", "b"], runtime_factory=_Runtime)
+
+
+def test_register_takes_the_receipt_of_the_plan_once(monkeypatch) -> None:
+    """Register reads the receipt in the name slot of the plan; after it the map is current."""
+    from types import SimpleNamespace
+
+    import ingestion.workflows.pipeline as pipeline
+
+    old = {"G": 5.31, "R": 5.24, "RE": 4.74, "NIR": 4.06}
+    plan = scale.plan_map(_scaled_record(old), PHOTOS, factor_file_exists=False, slot=2)
+    receipt = {**plan, "scaled_at": "2026-12-26T08:00:00Z"}
+
+    class _Live:
+        store = object()
+
+        def __init__(self) -> None:
+            self.saved = _scaled_record(old)
+
+        def plan(self, dataset_id: str) -> dict[str, Any]:
+            return scale.plan_map(self.saved, PHOTOS, factor_file_exists=False, slot=2)
+
+        def read_json(self, bucket: str, key: str) -> Any:
+            return receipt if key == plan["receipt_key"] else None
+
+        def record(self, dataset_id: str) -> dict[str, Any]:
+            return self.saved
+
+    live = _Live()
+
+    def register_dataset(record: dict[str, Any], store: Any) -> Any:
+        live.saved = record
+        return SimpleNamespace(to_dict=lambda: record)
+
+    monkeypatch.setattr(pipeline, "register_dataset", register_dataset)
+    result = scale.run_register(live, "derived-odm-big-3")
+    assert result["storage_uri"].endswith("/X/odm_orthophoto.reflectance-2.cog.tif")
+    with pytest.raises(scale.ScaleRefusal) as refusal:
+        scale.run_register(live, "derived-odm-big-3")
+    assert refusal.value.code == "current"

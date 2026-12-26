@@ -17,15 +17,21 @@ catalog are available::
     python -m ingestion.odm.direct.reflectance_scale register DATASET_ID
 
 ``plan`` reads only. It loads the catalog record and the ``images.json`` of the map's ODM
-output, refuses a map of several flights, a map that is not a multispectral orthomosaic, and a
-map with factors already, and prints the factors and the new keys. ``scale`` writes the new
-COG ``odm_orthophoto.reflectance.cog.tif`` and its receipt beside the old COG. When two
-catalog records share a folder, the map that scales second takes
+output, refuses a map of several flights, a map that is not a multispectral orthomosaic, a map
+whose ODM run gave the factors, and a map that has the factors of the survey already. It prints
+the factors and the new keys. ``scale`` writes the new COG
+``odm_orthophoto.reflectance.cog.tif`` and its receipt beside the old COG. When two catalog
+records share a folder, the map that scales second takes
 ``odm_orthophoto.reflectance-2.cog.tif`` and its receipt, as :func:`find_slot` explains. It
 refuses a key that exists, so it never overwrites an object, and it never deletes one.
 ``register`` points the catalog record and its STAC item at the new COG and records the factors
 under ``processing_metadata.reflectance_calibration``, with the old COG as
 ``unscaled_storage_uri``.
+
+When the survey gives a scaled map other factors, as a new panel shot or new survey medians
+do, the map scales again. The new scale reads the old COG of the map, not its scaled COG, and
+writes to the next free name slot. The scaled COG of the earlier scale stays, and the record
+names it under ``replaced``.
 
 The scale reads and writes 512-pixel windows, so 2 CPU and 2 GiB serve any map. Its disk first
 holds the old COG and an intermediate GTiff. ``scale`` then removes its local copy of the old
@@ -63,6 +69,7 @@ RECEIPT_NAME = "odm_orthophoto.reflectance.json"
 # A folder holds the scaled COGs of at most this many old COGs, one in each name slot.
 MAX_SLOTS = 9
 METADATA_KEY = "reflectance_calibration"
+METHOD = "post_odm_band_scale"
 MODALITY = "multispectral_orthomosaic"
 BAND_ALIASES = {
     "red": "R",
@@ -81,8 +88,9 @@ class ScaleRefusal(ValueError):
     """Why a published map cannot take the post-ODM scale.
 
     Attributes:
-        code: ``not_multispectral``, ``calibrated``, ``no_photo_list``, ``several_flights``, or
-            ``no_free_name``.
+        code: ``not_multispectral``, ``calibrated``, ``current``, ``no_photo_list``,
+            ``several_flights``, or ``no_free_name``. ``current`` is a map that has the factors
+            of the survey already.
     """
 
     def __init__(self, code: str, message: str) -> None:
@@ -112,16 +120,19 @@ def scaled_names(slot: int) -> tuple[str, str]:
 
 
 def find_slot(
-    read_json: Callable[[str, str], Any], storage_uri: str
+    read_json: Callable[[str, str], Any], storage_uri: str, factors: Mapping[str, float]
 ) -> tuple[int, Mapping[str, Any] | None]:
-    """Return the name slot of a map's scaled COG, and the receipt of the map in it.
+    """Return the name slot of a map's scaled COG with some factors, and its receipt there.
 
-    A slot is the map's own when its receipt names the map's old COG, and free when it has no
-    receipt. A slot whose receipt names another old COG of the folder belongs to that COG.
+    A slot is the map's own when its receipt names the map's old COG and these factors, and
+    free when it has no receipt. A slot whose receipt names another old COG of the folder
+    belongs to that COG. A slot whose receipt names the map's old COG with other factors holds
+    an earlier scale of the map, which stays.
 
     Args:
         read_json: Reads a JSON object of S3 by bucket and key, or gives None.
-        storage_uri: Old COG of the map, as the catalog record names it.
+        storage_uri: Old COG of the map, before any scale.
+        factors: Factor of each band of the scale.
 
     Returns:
         The first own or free slot, and the receipt of the map there, or None.
@@ -134,7 +145,11 @@ def find_slot(
     folder = key.rsplit("/", 1)[0]
     for slot in range(1, MAX_SLOTS + 1):
         receipt = read_json(bucket, f"{folder}/{scaled_names(slot)[1]}")
-        if receipt is None or receipt.get("unscaled_storage_uri") == storage_uri:
+        if receipt is None:
+            return slot, None
+        if receipt.get("unscaled_storage_uri") == storage_uri and receipt.get(
+            "factors"
+        ) == dict(factors):
             return slot, receipt
     raise ScaleRefusal(
         "no_free_name", f"{folder} has no free name for the scaled COG of {storage_uri}"
@@ -370,6 +385,9 @@ def plan_map(
 ) -> dict[str, Any]:
     """Return the scale plan of one published map, or raise why it cannot scale.
 
+    A map that this module scaled before plans from its old COG again, when the survey gives
+    it other factors now. The plan then names the scale that it replaces.
+
     Args:
         record: Catalog record of the map.
         photos: ``images.json`` of the map's ODM output, or None when it is missing.
@@ -378,18 +396,20 @@ def plan_map(
         slot: Name slot of the scaled COG in the folder, from :func:`find_slot`.
 
     Returns:
-        The dataset, the old and new keys and URLs, the factors, and the flight match.
+        The dataset, the old and new keys and URLs, the factors, the flight match, and the
+        earlier scale that the plan replaces, or None.
 
     Raises:
-        ScaleRefusal: If the map is not a multispectral orthomosaic, has factors already, has
-            no photo list, or holds several flights.
+        ScaleRefusal: If the map is not a multispectral orthomosaic, has factors from ODM, has
+            the factors of the survey already, has no photo list, or holds several flights.
     """
 
     dataset_id = str(record["dataset_id"])
     if record.get("modality") != MODALITY:
         raise ScaleRefusal("not_multispectral", f"{dataset_id} is not a {MODALITY}")
     processing = record.get("processing_metadata") or {}
-    if factor_file_exists or METADATA_KEY in processing:
+    earlier = processing.get(METADATA_KEY)
+    if factor_file_exists or (earlier is not None and earlier.get("method") != METHOD):
         raise ScaleRefusal("calibrated", f"{dataset_id} has reflectance factors already")
     if photos is None:
         raise ScaleRefusal(
@@ -401,8 +421,14 @@ def plan_map(
     except ValueError as error:
         raise ScaleRefusal("several_flights", f"{dataset_id}: {error}") from error
     chosen = flight or reflectance_table.median_flight()
-    storage = str(record["storage_uri"])
-    public = str(record.get("public_asset_uri") or "")
+    if earlier is not None and earlier.get("factors") == chosen["factors"]:
+        raise ScaleRefusal("current", f"{dataset_id} has the factors of the survey already")
+    if earlier is None:
+        storage = str(record["storage_uri"])
+        public = str(record.get("public_asset_uri") or "")
+    else:
+        storage = str(earlier["unscaled_storage_uri"])
+        public = str(earlier.get("unscaled_public_asset_uri") or "")
     bucket, key = parse_s3_uri(storage)
     folder = key.rsplit("/", 1)[0]
     scaled_name, receipt_name = scaled_names(slot)
@@ -423,21 +449,48 @@ def plan_map(
         "band_methods": chosen["band_methods"],
         "panel_shots": chosen["panel_shots"],
         "spread": chosen["spread"],
+        "replaces": None if earlier is None else _earlier_scale(record, earlier),
+    }
+
+
+def _earlier_scale(record: Mapping[str, Any], earlier: Mapping[str, Any]) -> dict[str, Any]:
+    """Return the scaled COG and the factors of the scale that a record holds now."""
+
+    return {
+        "storage_uri": record["storage_uri"],
+        "public_asset_uri": record.get("public_asset_uri"),
+        "factors": earlier.get("factors"),
+        "flight_method": earlier.get("flight_method"),
+        "receipt_uri": earlier.get("receipt_uri"),
+        "scaled_at": earlier.get("scaled_at"),
     }
 
 
 def calibrated_record(record: Mapping[str, Any], receipt: Mapping[str, Any]) -> dict[str, Any]:
-    """Return the catalog record that points at the scaled COG and records its factors."""
+    """Return the catalog record that points at the scaled COG and records its factors.
+
+    A record that this module scaled before keeps that scale first in ``replaced``.
+
+    Raises:
+        ValueError: If the receipt scales another old COG, or gives the record's factors.
+    """
 
     updated = copy.deepcopy(dict(record))
-    if updated["storage_uri"] != receipt["unscaled_storage_uri"]:
-        raise ValueError("the receipt belongs to another COG of the record")
     processing = dict(updated.get("processing_metadata") or {})
-    if METADATA_KEY in processing:
-        raise ValueError(f"{updated['dataset_id']} has reflectance factors already")
+    earlier = processing.get(METADATA_KEY)
+    unscaled = (
+        updated["storage_uri"] if earlier is None else earlier.get("unscaled_storage_uri")
+    )
+    if unscaled != receipt["unscaled_storage_uri"]:
+        raise ValueError("the receipt belongs to another COG of the record")
+    replaced: list[dict[str, Any]] = []
+    if earlier is not None:
+        if earlier.get("factors") == receipt["factors"]:
+            raise ValueError(f"{updated['dataset_id']} has these reflectance factors already")
+        replaced = [_earlier_scale(updated, earlier), *earlier.get("replaced", [])]
     processing[METADATA_KEY] = {
         "values": "reflectance",
-        "method": "post_odm_band_scale",
+        "method": METHOD,
         "flight_method": receipt["method"],
         "flight": receipt["flight"],
         "match": receipt["match"],
@@ -450,6 +503,7 @@ def calibrated_record(record: Mapping[str, Any], receipt: Mapping[str, Any]) -> 
         "unscaled_storage_uri": receipt["unscaled_storage_uri"],
         "unscaled_public_asset_uri": receipt["unscaled_public_asset_uri"],
         "scaled_at": receipt["scaled_at"],
+        **({"replaced": replaced} if replaced else {}),
     }
     updated["processing_metadata"] = processing
     updated["storage_uri"] = receipt["storage_uri"]
@@ -523,7 +577,10 @@ class LiveRuntime:
         bucket, _ = parse_s3_uri(str(record["storage_uri"]))
         photos = self.read_json(bucket, odm_output_key(prefix, "images.json"))
         factor_file = self.exists(bucket, odm_output_key(prefix, panel_factors.FACTORS_NAME))
-        slot, _ = find_slot(self.read_json, str(record["storage_uri"]))
+        plan = plan_map(record, photos, factor_file_exists=factor_file)
+        slot, _ = find_slot(self.read_json, plan["unscaled_storage_uri"], plan["factors"])
+        if slot == 1:
+            return plan
         return plan_map(record, photos, factor_file_exists=factor_file, slot=slot)
 
     def register(self, dataset_id: str) -> dict[str, Any]:
@@ -587,14 +644,20 @@ def run_scale(runtime: Any, dataset_id: str, workdir: Path) -> dict[str, Any]:
 
 
 def run_register(runtime: Any, dataset_id: str) -> dict[str, Any]:
-    """Point the catalog record of a map at its scaled COG and record the factors."""
+    """Point the catalog record of a map at the scaled COG of its plan and record the factors.
+
+    Raises:
+        ScaleRefusal: ``current`` if the record has the factors of the plan already.
+        ValueError: If the name slot of the plan has no receipt.
+    """
 
     from ingestion.workflows.pipeline import register_dataset
 
-    record = runtime.record(dataset_id)
-    _, receipt = find_slot(runtime.read_json, str(record["storage_uri"]))
+    plan = runtime.plan(dataset_id)
+    receipt = runtime.read_json(plan["bucket"], plan["receipt_key"])
     if receipt is None:
         raise ValueError(f"{dataset_id} has no scale receipt. Run scale first")
+    record = runtime.record(dataset_id)
     saved = register_dataset(calibrated_record(record, receipt), runtime.store)
     return {
         "dataset_id": dataset_id,

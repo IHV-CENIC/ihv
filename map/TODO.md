@@ -900,6 +900,15 @@ done.
   - Next: make the rows check read full-resolution sample windows of each block and rank the
     NDVI correlation, then verify the 2 flagged maps again. Then rerun one map of several
     flights, and check the seams of two of its neighbouring flights with `seam_pairs`.
+  - [/] Use the medians of 14 panel shots. On December 26 a search of every M3M capture for
+    marker 63 found 7 more shots from 3 m to 15 m, and we measured them. The medians move to G
+    5.41, R 5.24, RE 4.79, and NIR 4.15, each by at most 0.9 standard errors, and NDVI rises by
+    about 0.01. We chose to use them and to scale the maps again. `map_reflectance_scale_job`
+    with `all_scaled: true` scales a map again from its old COG into the next free name. Next:
+    publish and roll out the `ihv-odm` and Dagster images, then run the scale with
+    `all_scaled: true` and the verify.
+    [Search](../tmp/tasks/map/reflectance-calibration-1223/panel-search-1226/README.md)
+    [Measurement](../tmp/tasks/map/reflectance-calibration-1223/panel-measure-1226/README.md)
   - [x] Scale `derived-odm-h4-202601081557-002`. Its folder also holds the record
         `derived-odm-h4-202601081557-002-alternate`, whose scaled legacy COG took the first
         name. On December 25 we chose a second name in the same folder, and the map now has

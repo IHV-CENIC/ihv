@@ -1,7 +1,8 @@
 """Build the reflectance factors of our panel survey and match them to a published map.
 
 ``ingestion/config/reflectance_panel_survey.json`` holds the panel value of each band of each
-home shot that showed our panel in the December 22 survey of all M3M sets. This module applies
+shot that showed our panel in the December 22 survey of all M3M sets, and in the December 26
+search of every M3M capture for its marker. This module applies
 the rule of ``ingestion/odm/image/panel_factors.py`` to those values. So the factor table of
 the maps that we published before the reflectance step uses the same rule as a new ODM run.
 
@@ -104,8 +105,9 @@ def leave_one_out(survey: Mapping[str, Any]) -> dict[str, Any]:
     """Return the error of the medians for each survey flight with a panel.
 
     For each such flight, the medians come from the panel shots of the other flights. The
-    error of a band is that median over the flight's own factor, minus 1. The NDVI error is
-    the change that those NIR and red errors give a pixel at each of :data:`NDVI_LEVELS`.
+    error of a band is that median over the flight's own factor, minus 1, for each band that
+    the flight's panel gives. The NDVI error is the change that those NIR and red errors give a
+    pixel at each of :data:`NDVI_LEVELS`, for a flight whose panel gives both bands.
     """
 
     shots = survey_shots(survey)
@@ -124,10 +126,14 @@ def leave_one_out(survey: Mapping[str, Any]) -> dict[str, Any]:
                 "flight": flight["flight"],
                 "medians": medians,
                 "errors": errors,
-                "ndvi_errors": {
-                    str(ndvi): round(ndvi_with(ndvi, errors["NIR"], errors["R"]) - ndvi, 4)
-                    for ndvi in NDVI_LEVELS
-                },
+                "ndvi_errors": (
+                    {
+                        str(ndvi): round(ndvi_with(ndvi, errors["NIR"], errors["R"]) - ndvi, 4)
+                        for ndvi in NDVI_LEVELS
+                    }
+                    if {"NIR", "R"} <= errors.keys()
+                    else {}
+                ),
             }
         )
     summary: dict[str, Any] = {

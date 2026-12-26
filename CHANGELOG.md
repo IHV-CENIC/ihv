@@ -2,6 +2,17 @@
 
 ## 2026-12-26
 
+- The reflectance survey medians come from 14 panel shots: G 5.41, R 5.24, RE 4.79, and NIR
+  4.15, where 7 shots gave G 5.31, R 5.24, RE 4.74, and NIR 4.06. A search of all 65,317 M3M
+  captures of the archive for marker 63 found 7 more shots from 3 m to 15 m, and
+  `panel_factors.py` in ODM 3.6.2 measured them. Each median moves by at most 0.9 standard
+  errors, and NDVI rises by about 0.01. A map of one of the new panel flights takes the factors
+  of that flight. `map_reflectance_scale_job` takes `all_scaled: true`, and scales a map again
+  from its old COG when the survey gives it other factors. The new COG takes the next free
+  name, and the earlier scaled COG stays. Leave-one-out now takes a flight whose panel gives
+  the red band only.
+  [Search](tmp/tasks/map/reflectance-calibration-1223/panel-search-1226/README.md)
+  [Measurement](tmp/tasks/map/reflectance-calibration-1223/panel-measure-1226/README.md)
 - The failure-bundle reader lists the bundles of a CronJob with one filtered rclone call, not
   one call for each Job folder. On December 26 the CronJob
   `ihv-chirpstack-archive-backup-deadman` had 1,874 Job folders, and the list with `--cronjob`

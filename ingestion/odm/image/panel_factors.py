@@ -56,9 +56,11 @@ PANEL = {
 }
 BANDS = ("G", "R", "RE", "NIR")
 REFLECTANCE = {"G": 0.1096, "R": 0.1081, "RE": 0.1069, "NIR": 0.1049}
-# The median of the 7 panel shots from 3 m to 15 m of our survey, as
-# ingestion/config/reflectance_panel_survey.json holds it.
-MEDIAN_FACTORS = {"G": 5.31, "R": 5.24, "RE": 4.74, "NIR": 4.06}
+# The median of the 14 panel shots from 3 m to 15 m of our survey, as
+# ingestion/config/reflectance_panel_survey.json holds it. Each band has 13 values, because two
+# shots miss the marker in some bands. Until December 26 the 7 shots of December 22 gave
+# G 5.31, R 5.24, RE 4.74, and NIR 4.06.
+MEDIAN_FACTORS = {"G": 5.41, "R": 5.24, "RE": 4.79, "NIR": 4.15}
 HEIGHT_RANGE_M = (3.0, 15.0)
 MIN_PANEL_PIXELS = 20
 MAX_PANEL_CV = 0.06

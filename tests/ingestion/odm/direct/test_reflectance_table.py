@@ -7,13 +7,21 @@ import pytest
 from ingestion.odm.direct import reflectance_table as table
 from ingestion.odm.image import panel_factors
 
-# The version 2 factors of our December 22 survey, from its factors-v2.json.
+# The version 2 factors of our December 22 survey, from its factors-v2.json, for the flights
+# that the December 26 search gave no new shot.
 SURVEY_V2 = {
     "BLOCKS/B-North/2026-06-05/m3m/DJI_202606051222_002": (5.969, 5.692, 5.029, 4.429),
-    "BLOCKS/Cd/2025-12-17/m3m/DJI_202512171148_011": (5.306, 5.406, 4.736, 4.026),
     "UGCS/Big-2/2026-05-27/m3m/DJI_202605271338_003": (5.201, 5.041, 4.394, 4.065),
     "UGCS/Big-3/2026-05-27/m3m/DJI_202605271438_005": (5.414, 5.238, 4.932, 4.297),
     "UGCS/Big-4/2026-05-27/m3m/DJI_202605271502_006": (5.706, 5.477, 4.914, 4.468),
+}
+# The factors of the flights of the December 26 measurement. Cd takes the mean of its shots
+# 0001 and 0002 where both give a band. None is a band without the marker.
+DECEMBER_26 = {
+    "BLOCKS/Cd/2025-12-17/m3m/DJI_202512171148_011": (5.464, 5.406, 4.813, 4.088),
+    "BLOCKS/F/2026-06-05/m3m/DJI_202606051257_004": (5.520, 5.524, 4.790, 4.345),
+    "BLOCKS/F/2026-06-05/m3m/DJI_202606051315_005": (5.501, 5.475, 4.816, 4.160),
+    "UGCS/Big-2/2026-05-27/m3m/DJI_202605271323_002": (None, 5.212, None, None),
 }
 
 
@@ -29,6 +37,13 @@ def test_the_rule_gives_the_survey_factors_and_drops_the_ground_shot() -> None:
     for name, factors in SURVEY_V2.items():
         found = tuple(flights[name]["factors"][band] for band in panel_factors.BANDS)
         assert found == pytest.approx(factors, abs=2e-3)
+    for name, factors in DECEMBER_26.items():
+        for band, factor in zip(panel_factors.BANDS, factors, strict=True):
+            if factor is None:
+                assert flights[name]["band_methods"][band] == "median"
+                assert flights[name]["factors"][band] == panel_factors.MEDIAN_FACTORS[band]
+            else:
+                assert flights[name]["factors"][band] == pytest.approx(factor, abs=2e-3)
     ground = flights["BLOCKS/B-North/2026-06-26/m3m/DJI_202606261337_008"]
     assert ground["method"] == "median" and ground["shots"][0]["reasons"] == ["height"]
     h4 = flights["BLOCKS/H4/2026-06-03/m3m/DJI_202606031418_006"]
@@ -36,13 +51,20 @@ def test_the_rule_gives_the_survey_factors_and_drops_the_ground_shot() -> None:
 
 
 def test_leave_one_out_covers_each_panel_flight() -> None:
-    """Six flights have a panel; the medians of the others stay within 15% of each."""
+    """Eleven flights have a panel; the medians of the others stay within 15% of each."""
     result = table.leave_one_out(table.load_survey())
-    assert len(result["flights"]) == 6
+    assert len(result["flights"]) == 11
     for band in panel_factors.BANDS:
-        assert result["summary"][band]["flights"] == 6
+        assert result["summary"][band]["flights"] == (11 if band == "R" else 10)
         assert result["summary"][band]["max_abs"] < 0.15
     assert result["summary"]["ndvi_max_abs"] < 0.05
+
+
+def test_leave_one_out_gives_no_ndvi_error_without_a_panel_nir_and_red() -> None:
+    """A flight whose panel gives red alone has a red error and no NDVI error."""
+    rows = {row["flight"]: row for row in table.leave_one_out(table.load_survey())["flights"]}
+    red_only = rows["UGCS/Big-2/2026-05-27/m3m/DJI_202605271323_002"]
+    assert set(red_only["errors"]) == {"R"} and red_only["ndvi_errors"] == {}
 
 
 def test_ndvi_with_equal_errors_does_not_move() -> None:

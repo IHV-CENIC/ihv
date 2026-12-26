@@ -4,13 +4,17 @@
 and the scale plan of :mod:`ingestion.odm.direct.reflectance_scale`, and puts the map in one
 state:
 
-- ``scaled``: the record has its factors already. Nothing changes.
+- ``scaled``: the record has the factors that the survey gives it. Nothing changes.
 - ``calibrated``: ODM gave each photo its factor, as the factor file of the ODM output shows.
 - ``refused``: the plan refuses the map, such as a map of several flights, which needs a rerun.
 - ``incomplete``: the scaled COG exists without its receipt. We never overwrite it, so the map
   waits for our review.
 - the receipt exists: the run registers the map.
 - else the run scales the map in a Kubernetes Job.
+
+A map that this module scaled before, and that the survey now gives other factors, takes the
+last two states. Its Job scales the old COG again into a free name slot, and its result names
+the factors that it replaces.
 
 The Job runs ``reflectance_scale scale`` in the map Dagster image. It reads and writes
 512-pixel windows, so it requests 2 CPU and 2 GiB. The run sizes its disk from the old COG, as
@@ -48,7 +52,7 @@ from ingestion.odm.direct.batch_job_support import (
 )
 from ingestion.odm.direct.batch_kubernetes import job_state, unfinished_jobs
 from ingestion.odm.direct.orthophoto_quality_job import submission_failure_reason
-from ingestion.odm.direct.reflectance_scale import METADATA_KEY, MODALITY, ScaleRefusal
+from ingestion.odm.direct.reflectance_scale import METADATA_KEY, METHOD, MODALITY, ScaleRefusal
 
 SCALE_APPLICATION = "map-reflectance-scale"
 SCALE_STAGE = "reflectance-scale"
@@ -135,8 +139,7 @@ def scaled_maps(cursor: Any, schema: str) -> list[str]:
         f"""
         select d.dataset_id
         from {schema}.map_catalog_datasets d
-        where d.record #>> '{{processing_metadata,{METADATA_KEY},method}}'
-              = 'post_odm_band_scale'
+        where d.record #>> '{{processing_metadata,{METADATA_KEY},method}}' = '{METHOD}'
         order by d.capture_start desc nulls last, d.dataset_id
         """
     )
@@ -210,6 +213,7 @@ def _plan_fields(plan: Mapping[str, Any]) -> dict[str, Any]:
         "match": plan["match"],
         "flight": plan["flight"],
         "storage_uri": plan["storage_uri"],
+        "replaced_factors": (plan.get("replaces") or {}).get("factors"),
     }
 
 
@@ -220,10 +224,13 @@ def _register(runtime: ScaleRuntime, dataset_id: str, result: dict[str, Any]) ->
     """
 
     try:
-        if METADATA_KEY in (runtime.record(dataset_id).get("processing_metadata") or {}):
-            result.update(status="scaled")
-            return
         saved = runtime.register(dataset_id)
+    except ScaleRefusal as refusal:
+        if refusal.code == "current":
+            result.update(status="scaled")
+        else:
+            result.update(status="register_failed", detail=str(refusal))
+        return
     except (ValueError, FileNotFoundError) as error:
         result.update(status="register_failed", detail=str(error))
         return
@@ -244,18 +251,17 @@ def _triage(
         except FileNotFoundError:
             result.update(status="refused", reason="not_in_catalog")
             continue
-        calibration = (record.get("processing_metadata") or {}).get(METADATA_KEY)
-        if calibration:
-            result.update(
-                status="scaled",
-                storage_uri=record.get("storage_uri"),
-                factors=calibration.get("factors"),
-            )
-            continue
         try:
             plan = runtime.plan(dataset_id)
         except ScaleRefusal as refusal:
-            if refusal.code == "calibrated":
+            if refusal.code == "current":
+                calibration = (record.get("processing_metadata") or {}).get(METADATA_KEY) or {}
+                result.update(
+                    status="scaled",
+                    storage_uri=record.get("storage_uri"),
+                    factors=calibration.get("factors"),
+                )
+            elif refusal.code == "calibrated":
                 result.update(status="calibrated")
             else:
                 result.update(status="refused", reason=refusal.code, detail=str(refusal))
