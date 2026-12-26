@@ -49,6 +49,9 @@ build:
 
 test:
   extends: .check
+  # The suite time follows the CPU of the node. On December 26, 2026 the job passed 30 minutes on
+  # an Intel Xeon E5-2680 v3, and its retry took 22 minutes on an AMD EPYC 7402P.
+  timeout: 45m
   variables:
     KUBERNETES_CPU_REQUEST: "4"
     KUBERNETES_CPU_LIMIT: "4"

@@ -77,7 +77,8 @@ pipeline that we start from the Run pipeline form.
   the TiTiler image itself.
 - The jobs run as the `ihv-check-jobs` service account, which no Role binds. They also unset
   the cluster API address, so a test cannot reach the cluster.
-- Each job stops after 30 minutes, and `titiler-cases` after 15 minutes.
+- The `test` job stops after 45 minutes, `titiler-cases` after 15 minutes, and each other job
+  after 30 minutes.
 - The tests see our local environment. `tests/conftest.py` removes `CI`, `CI_*`, and `GITLAB_*`
   before each test, so a test that needs a CI variable sets it.
 - GitLab emails the pusher when a job fails. Fix the failure with a new commit.
@@ -157,8 +158,11 @@ shorten the job.
 
 - The push checks start after the push. A commit that fails them stays on `main` until a new
   commit repairs it.
-- The NRP `test` job took 7 to 23 of its 30 minutes in six passing pipelines on December 20.
-  The time changes with the runner node. A slower node or a larger suite can reach the limit.
+- The NRP `test` job took 7 to 23 minutes in six passing pipelines on December 20. The time
+  changes with the runner node. On December 26 the job of pipeline 100184 reached its limit,
+  then 30 minutes, at 96% of the main suite on an Intel Xeon E5-2680 v3. Its retry took 22
+  minutes on an AMD EPYC 7402P, which took 16 to 18 minutes the day before. So the job has 45
+  minutes. A slower node or a larger suite can still reach the limit.
 - Only `DatasetSelectionList` and `FieldCaptureAccountCard` have component tests. The other
   React components have only source-text checks in `tests/map/frontend`.
 - The `ci-check` image holds the requirements of the commit that built it. A newer requirement

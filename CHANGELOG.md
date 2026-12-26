@@ -2,6 +2,9 @@
 
 ## 2026-12-26
 
+- The NRP `test` check job stops after 45 minutes, not 30. Its time follows the CPU and the
+  load of the node, and on December 26 it reached 30 minutes on an Intel Xeon E5-2680 v3.
+  [Record](tmp/tasks/dev/ci-test-timeout-1226/README.md)
 - The Nextcloud push leaves out each file or folder name that the NRP Nextcloud refuses. These
   are the characters `\ < > : " | ? *` and newline, the names that end in a space, a dot,
   `.part`, or `.filepart`, the reserved device names, and `.htaccess`. Each sync adds two

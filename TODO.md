@@ -124,6 +124,13 @@ done.
       of 12:11 UTC found only the 11 known findings, and the check passes.
       [Record](tmp/tasks/storage/media-sidecar-part-suffix-1225/README.md)
 
+- [x] Give the NRP `test` job time for slow nodes. The `test` job of pipeline 100184 stopped at
+      its 30-minute limit at 96% of the main suite on an Intel Xeon E5-2680 v3. Its retry
+      passed in 22 minutes. The suite time follows the CPU and the load of the node: in the two
+      days before, the main suite took 439 s on a Xeon Gold 6430 and 892 s on a Xeon E5-2697
+      v3. The `test` job now stops after 45 minutes, and `TESTING.md` says why.
+      [Record](tmp/tasks/dev/ci-test-timeout-1226/README.md)
+
 - [WAIT] Deploy the fix of the Nextcloud push for the names that the server refuses. The last
   push that passed started at 16:40:45 UTC on December 25. Each run after it failed, and the
   critical watchdog alert of `nextcloud-push` was on again. The one-off copy of 360 S3-only
