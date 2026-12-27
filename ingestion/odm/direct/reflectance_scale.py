@@ -217,8 +217,9 @@ def scale_cog(
         remove_source: Remove the local source once the intermediate holds its pixels.
 
     Returns:
-        The bands, the factors, the count of valid and clipped pixels of each band, and the
-        median of each band before and after on a sample of the valid pixels.
+        The bands, the factors as ``scale``, the count of valid and clipped pixels of each
+        band, and the median of each band before and after on a sample of the valid pixels. A
+        receipt takes this result over its plan, and keeps the target ``factors`` of the plan.
 
     Raises:
         FileExistsError: If the output exists.
@@ -288,7 +289,7 @@ def scale_cog(
     after = band_medians(output)
     return {
         "bands": {str(index): name for index, name in bands.items()},
-        "factors": dict(factors),
+        "scale": dict(factors),
         "valid_pixels": valid,
         "clipped_pixels": clipped,
         "medians_before": before,

@@ -906,10 +906,15 @@ done.
     5.41, R 5.24, RE 4.79, and NIR 4.15, each by at most 0.9 standard errors, and NDVI rises by
     about 0.01. We chose to use them and to scale the maps again. `map_reflectance_scale_job`
     with `all_scaled: true` scales a map again from its old COG into the next free name. A map
-    whose ODM run applied the old medians scales by the new medians over the old ones. Next:
-    publish and roll out the `ihv-odm` and Dagster images. Then run the scale with
-    `all_scaled: true`, and with `all_single_flight: true` for the maps of ODM factors, and the
-    verify. [Search](../tmp/tasks/map/reflectance-calibration-1223/panel-search-1226/README.md)
+    whose ODM run applied the old medians scales by the new medians over the old ones. On
+    December 26 the scale run with `all_scaled: true` registered 86 maps, and 3 were current. A
+    second run scaled B North 2026-08-17 `_005` after a broken S3 read. Its 4 maps of ODM
+    factors scaled, but each receipt gave the ratio as `factors`, so the register step looked
+    in the next name and failed. The receipt now keeps the factors of the plan. Next: verify
+    the scaled maps, and roll out the fix. Then correct the 4 receipts in place, or scale the 4
+    maps again into the next name, as we decide.
+    [Rescale](../tmp/tasks/map/reflectance-calibration-1223/rescale-1226/README.md)
+    [Search](../tmp/tasks/map/reflectance-calibration-1223/panel-search-1226/README.md)
     [Measurement](../tmp/tasks/map/reflectance-calibration-1223/panel-measure-1226/README.md)
   - [x] Scale `derived-odm-h4-202601081557-002`. Its folder also holds the record
         `derived-odm-h4-202601081557-002-alternate`, whose scaled legacy COG took the first

@@ -20,6 +20,11 @@
   forced sync from 20:39:22 to 21:40:46 UTC left out 52 refused names and synced both shares
   with 0 errors. The watchdog check `nextcloud-push` passed again at 21:50:53 UTC.
   [Record](tmp/tasks/sensors/nextcloud-refused-names-1226/README.md#forced-sync-and-result)
+- The receipt of a scaled map keeps the factors of its plan, beside the ratio that its COG took
+  as `scale`. On December 27 the receipts of 4 maps whose ODM run applied the old medians gave
+  the ratio as `factors`. So the register step looked for them in the next name and failed. The
+  scale run with `all_scaled: true` registered 86 maps with the 14-shot medians, and 3 were
+  current. [Rescale](tmp/tasks/map/reflectance-calibration-1223/rescale-1226/README.md)
 - The rows check of `map_reflectance_verify_job` reads full pixels in windows of each block,
   never an overview, and ranks the NDVI correlation. Its reads of the overviews of the old and
   scaled COGs flagged 2 maps whose full pixels scale exactly.

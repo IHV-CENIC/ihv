@@ -114,8 +114,9 @@ class _ScaleS3:
 class _ScaleRuntime:
     """A fake runtime with one plan and the fake S3."""
 
-    def __init__(self, cog: Path) -> None:
+    def __init__(self, cog: Path, *, ratio: dict[str, float] | None = None) -> None:
         self.s3 = _ScaleS3(cog)
+        self.ratio = ratio or FACTORS
 
     def plan(self, dataset_id: str) -> dict[str, Any]:
         return {
@@ -125,7 +126,7 @@ class _ScaleRuntime:
             "receipt_key": f"maps/a/{scale.RECEIPT_NAME}",
             "unscaled_storage_uri": "s3://ihv-cenic/maps/a/odm_orthophoto.cog.tif",
             "factors": FACTORS,
-            "scale": FACTORS,
+            "scale": self.ratio,
         }
 
     def exists(self, bucket: str, key: str) -> bool:
@@ -145,6 +146,30 @@ def test_a_scale_receipt_names_the_downloaded_source_after_its_removal(tmp_path:
         json.loads(runtime.s3.puts[f"maps/a/{scale.RECEIPT_NAME}"])["scaled_bytes"]
         == (runtime.s3.uploads[f"maps/a/{scale.SCALED_NAME}"])
     )
+
+
+def test_a_receipt_keeps_the_factors_of_its_plan_beside_the_scale_of_its_cog(
+    tmp_path: Path,
+) -> None:
+    """A map of ODM factors scales by a ratio, and its receipt still names the plan's factors.
+
+    The slot search matches a receipt by these factors, so the register step finds it.
+    """
+    cog = tmp_path / "published.cog.tif"
+    _cog(cog, size=64)
+    ratio = {band: 1.02 for band in FACTORS}
+    runtime = _ScaleRuntime(cog, ratio=ratio)
+    receipt = scale.run_scale(runtime, "a", tmp_path / "work")
+    stored = json.loads(runtime.s3.puts[f"maps/a/{scale.RECEIPT_NAME}"])
+    assert receipt["factors"] == stored["factors"] == FACTORS
+    assert receipt["scale"] == stored["scale"] == ratio
+    assert receipt["median_ratios"]["R"] == pytest.approx(1.02, rel=1e-3)
+    slot, found = scale.find_slot(
+        lambda bucket, key: stored if key == f"maps/a/{scale.RECEIPT_NAME}" else None,
+        "s3://ihv-cenic/maps/a/odm_orthophoto.cog.tif",
+        FACTORS,
+    )
+    assert slot == 1 and found == stored
 
 
 def test_an_existing_output_is_never_overwritten(tmp_path: Path) -> None:
