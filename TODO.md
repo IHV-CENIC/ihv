@@ -55,8 +55,9 @@ done.
         which still reports 5 incomplete placement groups and slow metadata I/O.
         [Stall](tmp/tasks/dev/pacific-mirror-stall-1223/README.md) The Job moved 0 B until the
         deadline, and it failed with `DeadlineExceeded` at 17:51 UTC on December 25. Pacific
-        Ceph still had 5 incomplete placement groups. The next run at 10:13 UTC on December 26
-        will most likely stall the same way.
+        Ceph still had 5 incomplete placement groups. The run of December 26 stalled the same
+        way after its inventory, and it failed at its deadline at 06:13:08 UTC on December 27.
+        At 09:05 UTC Pacific Ceph still had 5 incomplete placement groups.
         [Deadline](tmp/tasks/dev/pacific-mirror-stall-1223/README.md#deadline-on-december-25)
   - The previous retry expired on December 2. Pacific Ceph reported slow metadata I/O and five
     incomplete placement groups on December 3. The December 22 probes tested client access.
@@ -1511,7 +1512,10 @@ done.
   the East claim. It now requires us-east. A West S3 read timed out in the first Pod of the
   East CVAT copy, and its failure record lost the cause. One East alert-audit backup started
   its container only at its deadline.
-  [Check](tmp/tasks/dev/data-protection-check-1226/README.md) Wait: the December 27 run.
+  [Check](tmp/tasks/dev/data-protection-check-1226/README.md) The December 27 check at 08:55
+  UTC found 4 Jobs to review, each with a known cause. The new one is the Pacific mirror run of
+  December 26, which stalled on Pacific Ceph. The bucket mirror seed was near its deadline.
+  [Check](tmp/tasks/dev/data-protection-check-1227/README.md) Wait: the December 28 run.
 
 - [x] Deploy the bisync log change to the Mac Studio. From 12:15 to about 13:38 UTC on December
       20 one `IHV-UPLOAD` bisync run held the media-tree lock and changed no file. Media
