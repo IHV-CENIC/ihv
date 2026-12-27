@@ -189,6 +189,15 @@ done.
   [Record](tmp/tasks/dev/pacific-mirror-stall-1223/README.md#log-lost-at-the-deadline) Wait:
   our approval of the apply of each CronJob from `HEAD`, because each writes data.
 
+- [WAIT] Load the checksum-audit LaunchAgent with `LowPriorityIO` on the Mac Studio. Commit
+  `fae15bbfa` sets the key, so the audit's reads of the external disk yield to the landing walk
+  and the bisync. `storage/macos/install.sh --only-nightly` reloads the agent with `bootout`,
+  which would stop the audit run of December 27, so we load it after that run ends, at about
+  02:00 UTC on December 28. The watchdog grace of the same commit already stops the false
+  `media-landing` alerts during an audit.
+  [Audit](tmp/tasks/dev/alert-audit-1227/README.md#mac-studio-media-landing-check-during-the-weekly-checksum-audit)
+  Wait: the end of the checksum audit run of December 27.
+
 - [WAIT] Replace the Pacific ThingsBoard copy `thingsboard-postgres-pacific`. It needs WAL
   segment `0000000B00000090000000CD`, which the primary removed, and it has no archive since
   December 22. So it cannot catch up, and `thingsboard-mirror-refresh` failed each run from
