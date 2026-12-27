@@ -53,8 +53,9 @@ spec:
             app.kubernetes.io/name: ihv-data-mirror-east
             app.kubernetes.io/part-of: ihv-data-protection
         spec:
-          # The kubelet ends a stalled Pod 60 s before the Job deadline, so the archive keeps its log.
-          activeDeadlineSeconds: 71940
+          # The kubelet stops a stalled Pod 90 s before the Job deadline and kills it after the
+          # 60 s grace period, so the Pod fails first and the archive keeps its log.
+          activeDeadlineSeconds: 71910
           restartPolicy: Never
           automountServiceAccountToken: false
           terminationGracePeriodSeconds: 60

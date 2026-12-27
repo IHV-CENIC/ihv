@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-27
+
+- A CronJob Pod deadline now sits 60 s below its Job deadline. When the grace period and 30 s
+  is longer, the gap is that sum. Then the hard kill of the kubelet ends a stalled Pod before
+  the Job controller deletes it. On December 27 the Pacific mirror run lost its log at its
+  deadline. Its grace period of 60 s equaled that gap. Eight CronJobs that write data get the
+  new deadline in their manifests.
+  [Record](tmp/tasks/dev/pacific-mirror-stall-1223/README.md#log-lost-at-the-deadline)
+
 ## 2026-12-26
 
 - `sync_live_lists` names a ConfigMap `manual` when a list in its text is stricter than the

@@ -177,6 +177,17 @@ done.
   our approval of the pin rollout to the backup CronJobs.
   [Record](tmp/tasks/dev/data-protection-check-1226/README.md#east-cvat-copy)
 
+- [WAIT] Apply the new Pod deadlines of 8 CronJobs that write data. On December 27 the Pacific
+  mirror run `ihv-data-mirror-pacific-29971333` left no log at its deadline. Its grace period
+  of 60 s equaled the gap between its Pod and Job deadlines. So the Job controller deleted the
+  Pod before the hard kill. The test of CronJob Pod deadlines now asks for a gap of 60 s. When
+  the grace period and 30 s is longer, it asks for that sum. The new gap moves the Pod deadline
+  of `chirpstack-archive-backup-east`, `ihv-data-mirror-east`, `ihv-data-mirror-pacific`,
+  `map-dagster-artifacts-east`, `qdrant-snapshot-east`, and both `regional-s3-artifacts`
+  CronJobs 30 s earlier. It moves the Pod deadline of `ihv-s3-to-cephfs-nightly` 150 s earlier.
+  [Record](tmp/tasks/dev/pacific-mirror-stall-1223/README.md#log-lost-at-the-deadline) Wait:
+  our approval of the apply of each CronJob from `HEAD`, because each writes data.
+
 - [WAIT] Replace the Pacific ThingsBoard copy `thingsboard-postgres-pacific`. It needs WAL
   segment `0000000B00000090000000CD`, which the primary removed, and it has no archive since
   December 22. So it cannot catch up, and `thingsboard-mirror-refresh` failed each run from
@@ -247,8 +258,12 @@ done.
   and 24 the same slow pulls from the NRP registry failed 7 runs of 4 other CronJobs on 6
   nodes. So option A removes only the Docker Hub pull. Option C gives the short CronJobs a Pod
   deadline that covers a slow pull.
-  [Slow pulls](tmp/tasks/dev/alert-audit-1224/README.md#slow-pulls) Wait: our choice of option
-  A, B, or C.
+  [Slow pulls](tmp/tasks/dev/alert-audit-1224/README.md#slow-pulls) After the SDSC haosu
+  reboots of December 27, slow pulls failed 4 more short runs from 03:43 to 04:30 UTC. On
+  `k8s-haosu-05` the 17 MiB runtime image took 10 to 12 minutes, and the other pulls waited
+  behind it.
+  [Reboot wave](tmp/tasks/dev/alert-audit-1227/README.md#slow-pulls-on-k8s-haosu-05-from-0415-utc)
+  Wait: our choice of option A, B, or C.
 
 - [x] Stop `tmp/` from filling up. Audit the tracked and untracked files in `tmp/` and in the
       session scratchpads. Untrack the task records and artifacts, as
@@ -955,8 +970,11 @@ done.
     review released it. On December 26 it was not Ready twice: three archive dead-man runs
     failed there from 19:12 to 19:25 UTC, and it was Ready again at 20:08:57 UTC. A backup
     dead-man Pod scheduled there at 00:56:00 UTC on December 27 never started, and the node was
-    Ready again at 01:28:10 UTC. It has the taint `nautilus.io/kured-node-reboot`. In the same
-    hours `k8s-haosu-05` and `k8s-haosu-07` were not Ready once each.
+    Ready again at 01:28:10 UTC. It has the taint `nautilus.io/kured-node-reboot`. It was not
+    Ready again until 02:33:24 UTC. `k8s-haosu-05`, `-07` (twice), `-09`, `-12`, and `-23` were
+    also not Ready from 23:25 UTC on December 26 to 02:51 UTC on December 27. Several had the
+    kured taint. So the outages hit the SDSC haosu group. A record for one node would not keep
+    the small Jobs off the next node of the wave.
     [Failures](tmp/tasks/dev/alert-audit-1227/README.md) Wait: our decision.
   - [x] Review the 14 records kept on December 11. Done December 18. `bak-hpc1`,
         `hcc-prp-c5038` and `starlightdtn108` left the registry, and four more nodes left the
