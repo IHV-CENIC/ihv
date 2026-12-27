@@ -322,6 +322,16 @@ def test_a_new_scale_of_a_map_takes_the_next_free_name_and_keeps_the_earlier_one
     assert slot == 2 and receipt is not None and receipt["factors"] == SLOT_FACTORS
 
 
+def test_a_map_of_two_flights_without_a_panel_day_takes_the_medians() -> None:
+    """Each flight of a day without a panel shot takes the medians, so one scale serves all."""
+    photos = [
+        {"filename": "DJI_20260801120000_0001_MS_G.TIF"},
+        {"filename": "DJI_20260801130000_0001_MS_G.TIF"},
+    ]
+    plan = scale.plan_map(_record(), photos, odm_factors=None)
+    assert plan["match"] == "none" and plan["factors"] == panel_factors.MEDIAN_FACTORS
+
+
 def test_a_map_without_a_survey_flight_takes_the_medians() -> None:
     """A map whose flight showed no panel gets the survey medians."""
     plan = scale.plan_map(

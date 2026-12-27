@@ -2,6 +2,11 @@
 
 ## 2026-12-27
 
+- The post-ODM scale serves a map of several flights when each flight takes the same factors.
+  Each flight of the map matches the survey on its own. On a day without a panel shot each
+  flight takes the medians, so one scale per band gives the pixels that a rerun would give. Of
+  the 42 maps of several flights, 35 lie on such days and scale this way. The 7 maps of panel
+  days take different factors per flight and still need a rerun.
 - Rolled out the Dagster image `cc3c85f6` of `76c3ee61d` at 21:34 UTC, with no run in flight.
   It holds the home-shot rule that takes a stop at the pad in the middle of a flight. The image
   check passed, and the first direct ODM batch on it, `13e8af8b` at 21:41 UTC, succeeded.

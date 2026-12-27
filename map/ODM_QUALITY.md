@@ -382,21 +382,23 @@ flight, one factor per band scales each photo, so the scale of the map gives the
 takes `dataset_ids`, `all_single_flight: true` for each listed published multispectral map
 without factors, or `all_scaled: true` for each map that this job scaled before. `limit` bounds
 the maps of one run, 4 by default. `dry_run` is true by default, so the run reads only until we
-set it to false. For each map the run reads the photo list of the ODM output. It refuses a map
-of several flights and a map that is not a multispectral orthomosaic, and lists them with their
-reason. A map takes the factors of the survey flight whose panel shot is in its photo list, or
-within the flight gap of its first or last capture. Other maps take the panel shots of their
-day, as a flight in ODM does, else the medians. The run then submits a Kubernetes Job for each
-map, at most 4 at once, with 2 CPU, 2 GiB, and disk for three copies of the old COG. The Job
-writes `odm_orthophoto.reflectance.cog.tif` and its receipt beside the old COG. It refuses a
-key that exists and deletes nothing. The run waits for each Job. Then it points the catalog
+set it to false. For each map the run reads the photo list of the ODM output. Each flight of
+the map takes its factors by the rule below. It refuses a map whose flights take different
+factors and a map that is not a multispectral orthomosaic, and lists them with their reason. A
+map of several flights on days without a panel shot takes the medians in each flight, so one
+scale serves it. A map takes the factors of the survey flight whose panel shot is in its photo
+list, or within the flight gap of its first or last capture. Other maps take the panel shots of
+their day, as a flight in ODM does, else the medians. The run then submits a Kubernetes Job for
+each map, at most 4 at once, with 2 CPU, 2 GiB, and disk for three copies of the old COG. The
+Job writes `odm_orthophoto.reflectance.cog.tif` and its receipt beside the old COG. It refuses
+a key that exists and deletes nothing. The run waits for each Job. Then it points the catalog
 record and its STAC item at the new COG, records the factors under
 `processing_metadata.reflectance_calibration`, and keeps the old COG as `unscaled_storage_uri`.
 The run metadata gives the state of each map. A failed Job or registration fails the run, and
 so does a scaled COG without a receipt. A later run follows the Jobs of an earlier run and
 registers their maps. The `plan`, `scale`, and `register` commands of
 [reflectance_scale.py](../ingestion/odm/direct/reflectance_scale.py) stay as a recovery path. A
-map of several flights needs a rerun.
+map whose flights take different factors needs a rerun.
 
 When the survey gives a scaled map other factors, as a new panel shot or new survey medians do,
 `all_scaled: true` scales it again. The plan reads the old COG of the map, not its scaled COG.

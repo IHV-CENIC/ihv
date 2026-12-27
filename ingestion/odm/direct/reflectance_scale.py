@@ -1,11 +1,13 @@
-"""Scale a published single-flight multispectral map to reflectance with its panel factors.
+"""Scale a published multispectral map to reflectance with the panel factors of its flights.
 
 New ODM runs give each photo the factor of its flight, see
 :mod:`ingestion.odm.direct.reflectance_step`. This module serves the maps that we published
 before that step. The factors of a map of one flight scale each band of its published COG, as
-a per-photo factor of one flight scales the whole map. A map of several flights needs a rerun,
-so the module refuses it. The factors come from :mod:`ingestion.odm.direct.reflectance_table`:
-the survey flight of the map, else the panel shots of its day, else the survey medians.
+a per-photo factor of one flight scales the whole map. A map of several flights scales the
+same way when each flight takes the same factors, as on a day without a panel shot. Else it
+needs a rerun, so the module refuses it. The factors come from
+:mod:`ingestion.odm.direct.reflectance_table`: the survey flight of the map, else the panel
+shots of its day, else the survey medians.
 
 In production ``map_reflectance_scale_job`` runs these steps from Dagster, as
 :mod:`ingestion.odm.direct.reflectance_scale_batch` explains. Its scale Jobs run the ``scale``
@@ -17,9 +19,9 @@ catalog are available::
     python -m ingestion.odm.direct.reflectance_scale register DATASET_ID
 
 ``plan`` reads only. It loads the catalog record and the ``images.json`` of the map's ODM
-output, refuses a map of several flights, a map that is not a multispectral orthomosaic, a map
-whose ODM run gave the factors, and a map that has the factors of the survey already. It prints
-the factors and the new keys. ``scale`` writes the new COG
+output, refuses a map of flights that take different factors, a map that is not a
+multispectral orthomosaic, a map whose ODM run gave the factors, and a map that has the factors
+of the survey already. It prints the factors and the new keys. ``scale`` writes the new COG
 ``odm_orthophoto.reflectance.cog.tif`` and its receipt beside the old COG. When two catalog
 records share a folder, the map that scales second takes
 ``odm_orthophoto.reflectance-2.cog.tif`` and its receipt, as :func:`find_slot` explains. It
@@ -446,7 +448,7 @@ def plan_map(
     Raises:
         ScaleRefusal: If the map is not a multispectral orthomosaic, has the factors of the
             survey already, has flights of different ODM factors in a band, has no photo
-            list, or holds several flights.
+            list, or holds flights that take different factors.
     """
 
     dataset_id = str(record["dataset_id"])
@@ -512,7 +514,7 @@ def _survey_flight(
     photos: Sequence[Mapping[str, Any]] | None,
     survey: Mapping[str, Any] | None,
 ) -> tuple[dict[str, Any], str]:
-    """Return the survey flight of a map of one flight and how it matched, or the medians."""
+    """Return the survey flight of a map and how it matched, or the medians."""
 
     if photos is None:
         raise ScaleRefusal(

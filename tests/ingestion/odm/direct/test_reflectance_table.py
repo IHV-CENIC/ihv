@@ -114,8 +114,19 @@ def test_a_map_on_a_panel_day_without_its_own_panel_takes_the_line_of_its_day() 
     assert flight["factors"]["G"] == pytest.approx(5.2015, abs=1e-3)
 
 
+def test_a_map_of_flights_that_take_the_same_factors_scales_once() -> None:
+    """Flights of days without a panel shot, or after the last hover of one day, agree."""
+    flights = table.survey_flights(table.load_survey())
+    two_days = _photos("DJI_20260801120000_0001", "DJI_20260802120000_0001")
+    assert table.match_flight(two_days, flights) == (None, "none")
+    after = _photos("DJI_20251217150000_0001", "DJI_20251217160000_0001")
+    flight, how = table.match_flight(after, flights)
+    assert how == "day" and flight is not None
+    assert flight["factors"] == {"G": 5.6217, "R": 5.4058, "RE": 4.8904, "NIR": 4.1508}
+
+
 def test_a_map_of_two_flights_is_refused() -> None:
-    """Post-ODM scaling serves maps of one flight only."""
+    """Two flights that take different factors need a rerun, as one scale cannot serve both."""
     with pytest.raises(ValueError, match="2 flights"):
         table.match_flight(
             _photos("DJI_20260527134050_0001", "DJI_20260527144150_0001"),

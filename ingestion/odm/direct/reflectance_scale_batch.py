@@ -7,7 +7,8 @@ state:
 - ``scaled``: the record has the factors that the survey gives it. Nothing changes.
 - ``calibrated``: ODM gave each photo the factor that the survey gives it now, as the factor
   file of the ODM output shows, or its flights took different factors in a band.
-- ``refused``: the plan refuses the map, such as a map of several flights, which needs a rerun.
+- ``refused``: the plan refuses the map, such as a map of flights that take different factors,
+  which needs a rerun.
 - ``incomplete``: the scaled COG exists without its receipt. We never overwrite it, so the map
   waits for our review.
 - the receipt exists: the run registers the map.
@@ -114,7 +115,7 @@ class ScaleSettings:
 def single_flight_candidates(cursor: Any, schema: str) -> list[str]:
     """Return the listed published multispectral maps without factors, newest first.
 
-    The plan of each map refuses the maps of several flights among them.
+    The plan of each map refuses the maps among them whose flights take different factors.
     """
 
     cursor.execute(

@@ -152,7 +152,10 @@ def leave_one_out(survey: Mapping[str, Any]) -> dict[str, Any]:
 def match_flight(
     photos: Sequence[Mapping[str, Any]], flights: Sequence[Mapping[str, Any]]
 ) -> tuple[dict[str, Any] | None, str]:
-    """Return the survey flight of the one flight of a map, and how it matched.
+    """Return the survey flight of the flights of a map, and how it matched.
+
+    Each flight of the map matches on its own. One scale serves the map when each flight takes
+    the same factors, as on a day without a panel shot, where each flight takes the medians.
 
     Args:
         photos: The photo list of the map's ODM output, ``images.json``.
@@ -163,20 +166,39 @@ def match_flight(
         flight and ``time`` when its shots lie within the flight gap of the map's captures.
         Else the flight of :func:`median_flight` with the factors of its day and ``day``, when
         its camera date has a panel shot. Else None and ``none``. A band that the flight of
-        ``stem`` or ``time`` lacks takes the factor of the day too.
+        ``stem`` or ``time`` lacks takes the factor of the day too. A map of several flights
+        gives the match of its first flight.
 
     Raises:
-        ValueError: If the photo list holds no capture, or captures of more than one flight.
+        ValueError: If the photo list holds no capture, or flights that take different factors.
     """
 
-    captures = home_shots.captures_from_photos(photos)
-    split = home_shots.split_flights(captures)
-    if len(split) != 1:
-        raise ValueError(f"the map holds {len(split)} flights, but post-ODM scaling needs one")
-    stems = {capture.stem for capture in split[0]}
-    start, end = split[0][0].time, split[0][-1].time
-    at = panel_factors.flight_time({"first": split[0][0].stem, "last": split[0][-1].stem})
+    split = home_shots.split_flights(home_shots.captures_from_photos(photos))
+    if not split:
+        raise ValueError("the map holds no DJI capture")
     pool = [shot for flight in flights for shot in flight["shots"] if shot["panel"]]
+    matches = [_match_one(captures, flights, pool) for captures in split]
+    chosen = {
+        tuple(sorted((flight or median_flight())["factors"].items())) for flight, _ in matches
+    }
+    if len(chosen) != 1:
+        raise ValueError(
+            f"the map holds {len(split)} flights that take different factors, so it needs a "
+            "rerun"
+        )
+    return matches[0]
+
+
+def _match_one(
+    captures: Sequence[home_shots.Capture],
+    flights: Sequence[Mapping[str, Any]],
+    pool: Sequence[Mapping[str, Any]],
+) -> tuple[dict[str, Any] | None, str]:
+    """Return the survey flight of one flight of a map, and how it matched."""
+
+    stems = {capture.stem for capture in captures}
+    start, end = captures[0].time, captures[-1].time
+    at = panel_factors.flight_time({"first": captures[0].stem, "last": captures[-1].stem})
     for flight in flights:
         if any(shot["stem"] in stems for shot in flight["shots"]):
             return panel_factors.fill_from_day(flight, at, pool), "stem"
