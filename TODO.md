@@ -347,13 +347,15 @@ done.
   deletes and checks every West object. The seed Job `s3-bucket-mirror-east-seed` started at
   15:07 PT on December 22 (about 21 TiB, up to five days). Next: enable the daily schedule
   after it passes. [Mirror](storage/regional-s3-artifacts.md#whole-bucket-mirror-in-east) Wait:
-  the end of the seed Job. It copied 928 GiB by 00:53 UTC on December 23, and 7.73 TiB of the
-  7.95 TiB that it had listed by 05:22 UTC on December 24. A disruption ended that Pod, and the
-  Job ignores such a Pod. Its second Pod started at 22:30 UTC on December 24 and had moved
-  11.43 TiB of the 11.73 TiB that it had listed by 22:45 UTC on December 26, at 13 to 44 MiB/s.
-  The list still grows. The Job deadline ends at 23:07:45 UTC on December 27. If the deadline
-  stops it, a new seed Job from the CronJob skips each object that matches, and that run needs
-  our approval.
+  our approval of a new seed run. The seed Job copied 928 GiB by 00:53 UTC on December 23, and
+  7.73 TiB of the 7.95 TiB that it had listed by 05:22 UTC on December 24. A disruption ended
+  that Pod, and the Job ignores such a Pod. Its second Pod started at 22:30 UTC on December 24
+  and had moved 11.43 TiB of the 11.73 TiB that it had listed by 22:45 UTC on December 26, at
+  13 to 44 MiB/s. The Job deadline stopped it at 23:07:45 UTC on December 27. At its last line,
+  23:00:10 UTC, the second Pod had moved 13.539 TiB of the 13.647 TiB that it had listed, and 5
+  objects had failed with HTTP 502. Its failure wrapper kept the log under the resource name
+  `s3-bucket-mirror-east`. [Seed](tmp/tasks/storage/bucket-mirror-seed-1227/README.md) A new
+  seed Job from the CronJob skips each object that matches, and that run needs our approval.
 
 - [x] Stop the stream time-outs of the WAL-G receivers. Since 05:11 UTC on December 22 the Map
       PostGIS West receiver restarted 14 times, and the ThingsBoard native receiver 3 times,
@@ -990,6 +992,8 @@ done.
     the node ran past the Job deadline of 300 s. The delete of the Pod cancels its pull. So the
     image does not reach the node, and each run of these CronJobs that lands there fails.
     [Slow pulls](tmp/tasks/dev/alert-audit-1227/README.md#tls-checks-on-k8s-haosu-07-at-1415-utc)
+    [Cancelled pulls](tmp/tasks/dev/alert-audit-1227/README.md#run-pod-checks-on-k8s-haosu-07-from-1640-utc)
+    [Autoscaler](tmp/tasks/dev/alert-audit-1227/README.md#cvat-autoscaler-stopped-from-1942-to-2024-utc)
     Wait: our decision.
   - [x] Review the 14 records kept on December 11. Done December 18. `bak-hpc1`,
         `hcc-prp-c5038` and `starlightdtn108` left the registry, and four more nodes left the
