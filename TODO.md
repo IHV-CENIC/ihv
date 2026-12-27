@@ -967,15 +967,17 @@ done.
     [Candidate](tmp/tasks/dev/node-review-1225/README.md#candidate-starlightdtn108scidmznorthwesternedu)
     Wait: our decision.
   - [WAIT] Decide on an exclusion record for `k8s-haosu-11.sdsc.optiputer.net`. The December 23
-    review released it. On December 26 it was not Ready twice: three archive dead-man runs
-    failed there from 19:12 to 19:25 UTC, and it was Ready again at 20:08:57 UTC. A backup
-    dead-man Pod scheduled there at 00:56:00 UTC on December 27 never started, and the node was
-    Ready again at 01:28:10 UTC. It has the taint `nautilus.io/kured-node-reboot`. It was not
-    Ready again until 02:33:24 UTC. `k8s-haosu-05`, `-07` (twice), `-09`, `-12`, and `-23` were
-    also not Ready from 23:25 UTC on December 26 to 02:51 UTC on December 27. Several had the
-    kured taint. So the outages hit the SDSC haosu group. A record for one node would not keep
-    the small Jobs off the next node of the wave.
-    [Failures](tmp/tasks/dev/alert-audit-1227/README.md) Wait: our decision.
+    review released it. On December 26 from 14:40 to 14:53 UTC its container runtime did not
+    stop the container of a failed-Job archive run.
+    [Archive run](tmp/tasks/dev/alert-audit-1227/README.md#failed-job-archive-run-on-k8s-haosu-11-at-1425-utc-on-december-26)
+    Then it was not Ready twice: three archive dead-man runs failed there from 19:12 to 19:25
+    UTC, and it was Ready again at 20:08:57 UTC. A backup dead-man Pod scheduled there at
+    00:56:00 UTC on December 27 never started, and the node was Ready again at 01:28:10 UTC. It
+    has the taint `nautilus.io/kured-node-reboot`. It was not Ready again until 02:33:24 UTC.
+    `k8s-haosu-05`, `-07` (twice), `-09`, `-12`, and `-23` were also not Ready from 23:25 UTC
+    on December 26 to 02:51 UTC on December 27. Several had the kured taint. So the outages hit
+    the SDSC haosu group. A record for one node would not keep the small Jobs off the next node
+    of the wave. [Failures](tmp/tasks/dev/alert-audit-1227/README.md) Wait: our decision.
   - [x] Review the 14 records kept on December 11. Done December 18. `bak-hpc1`,
         `hcc-prp-c5038` and `starlightdtn108` left the registry, and four more nodes left the
         profiles that their copies cleared. All 26 copies passed, and the Northwestern DNS
