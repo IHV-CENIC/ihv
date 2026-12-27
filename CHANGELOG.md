@@ -2,6 +2,10 @@
 
 ## 2026-12-27
 
+- Rolled out the Dagster image `cc3c85f6` of `76c3ee61d` at 21:34 UTC, with no run in flight.
+  It holds the home-shot rule that takes a stop at the pad in the middle of a flight. The image
+  check passed, and the first direct ODM batch on it, `13e8af8b` at 21:41 UTC, succeeded.
+  [Rollout](tmp/tasks/map/dagster-rollout-1227c/README.md)
 - A flight without its own panel shot takes the panel shots of its camera date, in ODM and in
   the scale of published maps. `panel_factors.day_factors` groups the panel shots of a day into
   hovers at most 2 minutes apart. Each band takes the line between the hovers before and after
