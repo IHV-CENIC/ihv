@@ -984,7 +984,11 @@ done.
     but from 12:00 to 14:25 UTC its pulls from the NRP registry failed 6 of our short runs:
     three run Pod checks, one CVAT autoscaler run, and the CVAT and PostGIS TLS checks. The
     other runs of these CronJobs passed on other nodes, and the PostGIS check read a valid
-    certificate.
+    certificate. By 20:24 UTC we saw at least 15 failed runs there. From 19:42 to 20:24 UTC
+    four CVAT autoscaler runs in a row waited there about 10 minutes each. In that time the
+    autoscaler could start at most one other run. Each pull of `ihv-operations` that we saw on
+    the node ran past the Job deadline of 300 s. The delete of the Pod cancels its pull. So the
+    image does not reach the node, and each run of these CronJobs that lands there fails.
     [Slow pulls](tmp/tasks/dev/alert-audit-1227/README.md#tls-checks-on-k8s-haosu-07-at-1415-utc)
     Wait: our decision.
   - [x] Review the 14 records kept on December 11. Done December 18. `bak-hpc1`,
