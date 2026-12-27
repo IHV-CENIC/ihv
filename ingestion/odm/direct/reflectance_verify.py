@@ -80,6 +80,9 @@ NDVI_TOLERANCE = 0.01
 MIN_CORRELATION = 0.98
 MIN_NDVI_SPREAD = 1e-4
 MIN_CANOPY_PIXELS = 200
+# The scale clips at 1.0, as ODM does. A block with more than 1% of its pixels at 1.0 holds
+# source values that no reflectance explains.
+MAX_CLIPPED_SHARE = 0.01
 # A seam step of 3% or less is within the noise of the overlap.
 SEAM_NOISE = 0.03
 
@@ -301,19 +304,26 @@ def row_medians(
 
     Returns:
         The canopy pixel count, the median of each band and its ratio, and the NDVI medians,
-        their predicted value, and the rank correlation of NDVI before and after.
+        their predicted value, and the rank correlation of NDVI before and after. A pixel at
+        1.0 in a band after holds no ratio, so the values leave it out, and ``clipped_share``
+        gives the share of such pixels in the block.
     """
 
     with rasterio.open(before) as src:
         projected = transform_geom("EPSG:4326", src.crs, dict(geometry))
         resolution = abs(src.transform.a)
     reads: list[tuple[dict[str, np.ndarray], dict[str, np.ndarray]]] = []
+    pixels = clipped_pixels = 0
     for bounds, shape in sample_windows(geometry_bounds(projected), resolution):
         transform = transform_from_bounds(*bounds, shape[1], shape[0])
         inside = rasterize([(projected, 1)], out_shape=shape, transform=transform).astype(bool)
         window_before, mask_before = _read(before, bounds, shape)
         window_after, mask_after = _read(after, bounds, shape)
         valid = inside & mask_before & mask_after
+        clipped = valid & np.any([values >= 1.0 for values in window_after.values()], axis=0)
+        pixels += int(valid.sum())
+        clipped_pixels += int(clipped.sum())
+        valid &= ~clipped
         reads.append(
             (
                 {band: values[valid] for band, values in window_before.items()},
@@ -327,7 +337,11 @@ def row_medians(
     ndvi_before = ndvi(bands_before)
     canopy = ndvi_before >= np.quantile(ndvi_before, CANOPY_QUANTILE)
     ndvi_after = ndvi(bands_after)
-    result: dict[str, Any] = {"canopy_pixels": int(canopy.sum()), "bands": {}}
+    result: dict[str, Any] = {
+        "canopy_pixels": int(canopy.sum()),
+        "clipped_share": round(clipped_pixels / pixels, 4),
+        "bands": {},
+    }
     for band in bands_before:
         median_before = float(np.median(bands_before[band][canopy]))
         median_after = float(np.median(bands_after[band][canopy]))
@@ -359,6 +373,8 @@ def row_problems(result: Mapping[str, Any], factors: Mapping[str, float]) -> lis
     """Return what in one rows result the factors do not explain, or nothing."""
 
     problems = []
+    if result.get("clipped_share", 0.0) > MAX_CLIPPED_SHARE:
+        problems.append(f"{result['clipped_share']:.1%} of the block clips at 1.0")
     for band, values in result["bands"].items():
         if abs(values["ratio"] / factors[band] - 1.0) > RATIO_TOLERANCE:
             problems.append(f"{band} changed by {values['ratio']}, not {factors[band]}")

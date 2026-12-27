@@ -172,6 +172,29 @@ def test_a_receipt_keeps_the_factors_of_its_plan_beside_the_scale_of_its_cog(
     assert slot == 1 and found == stored
 
 
+class _TakenRuntime(_ScaleRuntime):
+    """A fake runtime whose slot is free when the Job starts and taken before it uploads."""
+
+    def __init__(self, cog: Path) -> None:
+        super().__init__(cog)
+        self.checks = 0
+
+    def exists(self, bucket: str, key: str) -> bool:
+        self.checks += 1
+        return self.checks > 2
+
+
+def test_a_scale_refuses_a_name_slot_that_another_job_took_meanwhile(tmp_path: Path) -> None:
+    """The Job checks its slot again before the upload, so it never goes over another COG."""
+    cog = tmp_path / "published.cog.tif"
+    _cog(cog, size=64)
+    runtime = _TakenRuntime(cog)
+    with pytest.raises(FileExistsError, match="never overwrite"):
+        scale.run_scale(runtime, "a", tmp_path / "work")
+    assert runtime.checks == 3
+    assert runtime.s3.uploads == {} and runtime.s3.puts == {}
+
+
 def test_an_existing_output_is_never_overwritten(tmp_path: Path) -> None:
     """The new COG goes beside the old one and refuses a path that exists."""
     source = tmp_path / "odm_orthophoto.cog.tif"
@@ -425,6 +448,35 @@ def test_a_new_scale_moves_the_record_and_keeps_the_earlier_scale() -> None:
     assert calibration["replaced"][0]["storage_uri"] == record["storage_uri"]
     with pytest.raises(ValueError, match="these reflectance factors already"):
         scale.calibrated_record(updated, receipt)
+
+
+def test_a_record_whose_scaled_cog_another_map_took_scales_again() -> None:
+    """The receipt beside the record's COG names another old COG, so the map is not current.
+
+    On December 27 the Jobs of two maps of one folder took one name slot, and the later upload
+    went over the COG of the other map.
+    """
+    factors = scale.plan_map(_record(), PHOTOS, odm_factors=None)["factors"]
+    record = _scaled_record(factors)
+    receipt_key = f"{FOLDER}/{scale.RECEIPT_NAME}"
+    own = {receipt_key: {"unscaled_storage_uri": _record()["storage_uri"], "factors": factors}}
+    taken = {receipt_key: {"unscaled_storage_uri": LEGACY, "factors": factors}}
+    assert scale.taken_scale(_receipts(own), record) is None
+    assert scale.taken_scale(_receipts({}), record) is None
+    assert scale.taken_scale(_receipts(taken), _record()) is None
+    assert scale.taken_scale(_receipts(taken), record) == LEGACY
+    slot, _ = scale.find_slot(_receipts(taken), _record()["storage_uri"], factors)
+    plan = scale.plan_map(record, PHOTOS, odm_factors=None, slot=slot, taken_by=LEGACY)
+    assert plan["scaled_key"] == f"{FOLDER}/odm_orthophoto.reflectance-2.cog.tif"
+    assert plan["factors"] == factors
+    receipt = {**plan, "scaled_at": "2026-12-27T10:00:00Z"}
+    with pytest.raises(ValueError, match="these reflectance factors already"):
+        scale.calibrated_record(record, receipt)
+    updated = scale.calibrated_record(record, receipt, taken_by=LEGACY)
+    replaced = updated["processing_metadata"][scale.METADATA_KEY]["replaced"][0]
+    assert updated["storage_uri"] == plan["storage_uri"]
+    assert replaced["taken_by"] == LEGACY
+    assert replaced["storage_uri"] == record["storage_uri"]
 
 
 def test_the_record_points_at_the_new_cog_and_keeps_the_old_one() -> None:

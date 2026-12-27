@@ -308,3 +308,84 @@ def test_a_map_that_another_run_registered_meanwhile_stays_scaled() -> None:
     summary = batch.scale_maps(runtime, api, ["a"], _settings(), sleep=lambda _: None)
     assert _states(summary) == {"a": "scaled"}
     assert runtime.registered == []
+
+
+PAIR = "IHV/PUBLISHED/pair"
+
+
+class _SharedRuntime(_Runtime):
+    """Maps named pair-* share one folder, and each plan takes the first slot it can own."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.owners: dict[str, str] = {}
+        self.overwritten: list[str] = []
+
+    def plan(self, dataset_id: str) -> dict[str, Any]:
+        if not dataset_id.startswith("pair"):
+            return super().plan(dataset_id)
+        for slot in range(1, scale.MAX_SLOTS + 1):
+            scaled, receipt = scale.scaled_names(slot)
+            if self.owners.get(f"{PAIR}/{receipt}", dataset_id) == dataset_id:
+                return {
+                    **_plan(dataset_id),
+                    "scaled_key": f"{PAIR}/{scaled}",
+                    "receipt_key": f"{PAIR}/{receipt}",
+                    "storage_uri": f"s3://{BUCKET}/{PAIR}/{scaled}",
+                }
+        raise AssertionError("no free slot")
+
+    def write(self, dataset_id: str, plan: dict[str, Any]) -> None:
+        for name in ("scaled_key", "receipt_key"):
+            if (BUCKET, plan[name]) in self.objects:
+                self.overwritten.append(plan[name])
+            self.objects.add((BUCKET, plan[name]))
+        self.owners[plan["receipt_key"]] = dataset_id
+
+    def register(self, dataset_id: str) -> dict[str, Any]:
+        if self.owners.get(self.plan(dataset_id)["receipt_key"], dataset_id) != dataset_id:
+            raise ValueError("the receipt belongs to another COG of the record")
+        return super().register(dataset_id)
+
+
+class _PlanningBatchApi(_BatchApi):
+    """Jobs plan their name slot when they start, as the scale command does."""
+
+    runtime: _SharedRuntime
+
+    def create_namespaced_job(self, *, namespace: str, body: dict[str, Any]) -> None:
+        super().create_namespaced_job(namespace=namespace, body=body)
+        job = self.jobs[body["metadata"]["name"]]
+        job["plan"] = self.runtime.plan(job["dataset"])
+
+    def read_namespaced_job(self, *, name: str, namespace: str) -> dict[str, Any]:
+        job = self.jobs[name]
+        job["reads"] += 1
+        if job["reads"] < self.reads:
+            return {"status": {}}
+        if not job.get("written"):
+            job["written"] = True
+            self.runtime.write(job["dataset"], job["plan"])
+        return {"status": {"succeeded": 1}}
+
+
+def test_maps_of_one_folder_scale_one_at_a_time_into_their_own_slots() -> None:
+    """The second map of a folder waits for the first, then plans the next free slot.
+
+    On December 27 both Jobs of a folder planned the same free slot, and the later upload
+    went over the scaled COG and the receipt of the other map.
+    """
+    runtime = _SharedRuntime()
+    api = _PlanningBatchApi(runtime)
+    summary = batch.scale_maps(
+        runtime, api, ["pair-a", "pair-b", "c"], _settings(), sleep=lambda _: None
+    )
+    assert _states(summary) == {
+        "pair-a": "registered",
+        "pair-b": "registered",
+        "c": "registered",
+    }
+    assert runtime.overwritten == []
+    assert runtime.owners[f"{PAIR}/{scale.RECEIPT_NAME}"] == "pair-a"
+    assert runtime.owners[f"{PAIR}/odm_orthophoto.reflectance-2.json"] == "pair-b"
+    assert api.most_active == 2

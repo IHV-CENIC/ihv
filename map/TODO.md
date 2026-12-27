@@ -898,9 +898,10 @@ done.
   overviews that the old COG built another way.
   [Verify](../tmp/tasks/map/reflectance-calibration-1223/verify-all-1226/README.md)
   - The rows check now reads full pixels in windows of each block and ranks the NDVI
-    correlation. On the test maps the old check flagged R at 6.60 for a factor of 5.0. Next:
-    verify the 2 flagged maps again after the scale with the new medians. Then rerun one map of
-    several flights, and check the seams of two of its neighbouring flights with `seam_pairs`.
+    correlation. On the test maps the old check flagged R at 6.60 for a factor of 5.0. On
+    December 27 it passed `derived-odm-202608071139-001`. The Cd map flags from clipped pixels,
+    as the next item says. Next: rerun one map of several flights, and check the seams of two
+    of its neighbouring flights with `seam_pairs`.
   - [/] Use the medians of 14 panel shots. On December 26 a search of every M3M capture for
     marker 63 found 7 more shots from 3 m to 15 m, and we measured them. The medians move to G
     5.41, R 5.24, RE 4.79, and NIR 4.15, each by at most 0.9 standard errors, and NDVI rises by
@@ -910,9 +911,14 @@ done.
     December 26 the scale run with `all_scaled: true` registered 86 maps, and 3 were current. A
     second run scaled B North 2026-08-17 `_005` after a broken S3 read. Its 4 maps of ODM
     factors scaled, but each receipt gave the ratio as `factors`, so the register step looked
-    in the next name and failed. The receipt now keeps the factors of the plan. Next: verify
-    the scaled maps, and roll out the fix. Then correct the 4 receipts in place, or scale the 4
-    maps again into the next name, as we decide.
+    in the next name and failed. The receipt now keeps the factors of the plan. On December 27
+    the verify passed 87 of 90 maps. The scaled COG of
+    `derived-odm-h4-202601081557-002-alternate` holds the other map of its folder, as both Jobs
+    took one free name. `derived-odm-cd-202512131639-004-cd` clips 12.6% of the canopy of block
+    Cd at 1.0, from source NIR up to 0.63. The scale run now gives each folder one Job at a
+    time, and the rows check leaves out clipped pixels. Next: roll out the fixes, scale the
+    alternate again, and verify it and the Cd map. Then correct the 4 receipts in place, or
+    scale the 4 maps again into the next name, as we decide.
     [Rescale](../tmp/tasks/map/reflectance-calibration-1223/rescale-1226/README.md)
     [Search](../tmp/tasks/map/reflectance-calibration-1223/panel-search-1226/README.md)
     [Measurement](../tmp/tasks/map/reflectance-calibration-1223/panel-measure-1226/README.md)

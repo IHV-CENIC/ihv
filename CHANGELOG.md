@@ -2,6 +2,19 @@
 
 ## 2026-12-27
 
+- The reflectance scale run gives each folder one Job at a time. On December 27 the Jobs of
+  `derived-odm-h4-202601081557-002` and its `-alternate` record, which share a folder, both
+  took the free name `odm_orthophoto.reflectance-3.cog.tif`. The upload at 03:08 UTC went over
+  the COG and the receipt of the alternate from 03:05, so its record showed the pixels of the
+  other map. The run now plans each map again before its Job, and the Job checks its name again
+  before the upload. A record whose scaled COG holds the scale of another map is not current,
+  so the next run scales it into a free name.
+  [Verify](tmp/tasks/map/reflectance-calibration-1223/rescale-1226/README.md#verify-run-3015540e-from-0441-utc-december-27)
+- The rows check of `map_reflectance_verify_job` leaves out pixels at 1.0 after the scale, and
+  flags a block where more than 1% of the pixels clip. On December 27 block Cd of
+  `derived-odm-cd-202512131639-004-cd` held 12.6% of its canopy at 1.0, from source NIR up to
+  0.63. The other pixels scaled exactly. The verify of 90 maps passed 87.
+  [Clip check](tmp/tasks/map/reflectance-calibration-1223/rescale-1226/README.md#derived-odm-cd-202512131639-004-cd-clipped-pixels-in-block-cd)
 - A CronJob Pod deadline now sits 60 s below its Job deadline. When the grace period and 30 s
   is longer, the gap is that sum. Then the hard kill of the kubelet ends a stalled Pod before
   the Job controller deletes it. On December 27 the Pacific mirror run lost its log at its

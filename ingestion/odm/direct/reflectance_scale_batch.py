@@ -20,11 +20,11 @@ survey. Its Job multiplies the published COG by the new medians over the old one
 
 The Job runs ``reflectance_scale scale`` in the map Dagster image. It reads and writes
 512-pixel windows, so it requests 2 CPU and 2 GiB. The run sizes its disk from the old COG, as
-:func:`scratch_gib` explains. At most
-:data:`MAX_ACTIVE_JOBS` Jobs run at once. The run waits for each Job, then registers the new
-COG with its factors in the catalog and the STAC item. A Job of an earlier run that is still
-active is followed, not submitted again. The Job writes the new COG beside the old one and
-never sends an S3 delete.
+:func:`scratch_gib` explains. At most :data:`MAX_ACTIVE_JOBS` Jobs run at once, and one at a
+time for the maps of one folder, as the Job of a map plans its name slot when it starts. The
+run waits for each Job, then registers the new COG with its factors in the catalog and the STAC
+item. A Job of an earlier run that is still active is followed, not submitted again. The Job
+writes the new COG beside the old one and never sends an S3 delete.
 
 ``limit`` bounds the maps that one run scales. Maps over the limit are ``deferred``. With
 ``dry_run`` the run reads only, and reports ``would_scale`` and ``would_register``.
@@ -239,6 +239,48 @@ def _register(runtime: ScaleRuntime, dataset_id: str, result: dict[str, Any]) ->
     result.update(status="registered", storage_uri=saved["storage_uri"])
 
 
+def _sort(
+    runtime: ScaleRuntime, dataset_id: str, result: dict[str, Any]
+) -> tuple[str, dict[str, Any] | None]:
+    """Set the state of one map from its record and plan, and return the next step for it.
+
+    Returns:
+        ``("scale", plan)``, ``("register", plan)``, or ``("", None)`` when the map has a
+        final state.
+    """
+
+    try:
+        record = runtime.record(dataset_id)
+    except FileNotFoundError:
+        result.update(status="refused", reason="not_in_catalog")
+        return "", None
+    try:
+        plan = runtime.plan(dataset_id)
+    except ScaleRefusal as refusal:
+        if refusal.code == "current":
+            calibration = (record.get("processing_metadata") or {}).get(METADATA_KEY) or {}
+            result.update(
+                status="scaled",
+                storage_uri=record.get("storage_uri"),
+                factors=calibration.get("factors"),
+            )
+        elif refusal.code == "calibrated":
+            result.update(status="calibrated")
+        else:
+            result.update(status="refused", reason=refusal.code, detail=str(refusal))
+        return "", None
+    result.update(_plan_fields(plan))
+    if runtime.exists(plan["bucket"], plan["receipt_key"]):
+        return "register", plan
+    if runtime.exists(plan["bucket"], plan["scaled_key"]):
+        result.update(
+            status="incomplete",
+            detail="the scaled COG exists without its receipt, and we never overwrite it",
+        )
+        return "", None
+    return "scale", plan
+
+
 def _triage(
     runtime: ScaleRuntime, dataset_ids: Sequence[str], results: dict[str, dict[str, Any]]
 ) -> tuple[list[dict[str, Any]], list[str]]:
@@ -247,38 +289,19 @@ def _triage(
     to_scale: list[dict[str, Any]] = []
     to_register: list[str] = []
     for dataset_id in dict.fromkeys(dataset_ids):
-        result = results[dataset_id] = {"dataset_id": dataset_id}
-        try:
-            record = runtime.record(dataset_id)
-        except FileNotFoundError:
-            result.update(status="refused", reason="not_in_catalog")
-            continue
-        try:
-            plan = runtime.plan(dataset_id)
-        except ScaleRefusal as refusal:
-            if refusal.code == "current":
-                calibration = (record.get("processing_metadata") or {}).get(METADATA_KEY) or {}
-                result.update(
-                    status="scaled",
-                    storage_uri=record.get("storage_uri"),
-                    factors=calibration.get("factors"),
-                )
-            elif refusal.code == "calibrated":
-                result.update(status="calibrated")
-            else:
-                result.update(status="refused", reason=refusal.code, detail=str(refusal))
-            continue
-        result.update(_plan_fields(plan))
-        if runtime.exists(plan["bucket"], plan["receipt_key"]):
+        results[dataset_id] = {"dataset_id": dataset_id}
+        step, plan = _sort(runtime, dataset_id, results[dataset_id])
+        if step == "register":
             to_register.append(dataset_id)
-        elif runtime.exists(plan["bucket"], plan["scaled_key"]):
-            result.update(
-                status="incomplete",
-                detail="the scaled COG exists without its receipt, and we never overwrite it",
-            )
-        else:
+        elif step == "scale" and plan is not None:
             to_scale.append(plan)
     return to_scale, to_register
+
+
+def _folder(plan: Mapping[str, Any]) -> str:
+    """Return the folder of the scaled COG of a plan."""
+
+    return str(plan["scaled_key"]).rsplit("/", 1)[0]
 
 
 def scale_maps(
@@ -319,18 +342,31 @@ def scale_maps(
         _register(runtime, dataset_id, results[dataset_id])
     earlier = unfinished_jobs(batch_api, _SELECTOR)
     pending = list(to_scale)
+    plans: dict[str, dict[str, Any]] = {}
     active: dict[str, str] = {}
     deadline = clock() + settings.max_wait_seconds
     while pending or active:
         while pending and len(active) < MAX_ACTIVE_JOBS:
-            plan = pending.pop(0)
-            dataset_id = plan["dataset_id"]
+            # The Job of a map plans its name slot when it starts. So one Job at a time scales
+            # a map of a folder, and the run plans each map again before its Job, when the
+            # receipt of the Job before it holds its slot.
+            busy = {_folder(plans[dataset_id]) for dataset_id in active}
+            index = next((i for i, p in enumerate(pending) if _folder(p) not in busy), None)
+            if index is None:
+                break
+            dataset_id = pending.pop(index)["dataset_id"]
+            step, fresh = _sort(runtime, dataset_id, results[dataset_id])
+            if step == "register":
+                _register(runtime, dataset_id, results[dataset_id])
+            if step != "scale" or fresh is None:
+                continue
+            plans[dataset_id] = fresh
             name = earlier.get(kubernetes_slug(dataset_id)[:63])
             if name is None:
                 job = build_scale_job(
                     dataset_id=dataset_id,
-                    source_key=plan["source_key"],
-                    source_bytes=runtime.size(plan["bucket"], plan["source_key"]),
+                    source_key=fresh["source_key"],
+                    source_bytes=runtime.size(fresh["bucket"], fresh["source_key"]),
                     image=settings.image,
                     batch_id=settings.batch_id,
                 )
@@ -352,7 +388,7 @@ def scale_maps(
             if state == "running":
                 continue
             del active[dataset_id]
-            plan = next(p for p in to_scale if p["dataset_id"] == dataset_id)
+            plan = plans[dataset_id]
             if runtime.exists(plan["bucket"], plan["receipt_key"]):
                 _register(runtime, dataset_id, results[dataset_id])
             else:

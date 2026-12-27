@@ -110,6 +110,45 @@ def test_rows_scale_by_their_factors_and_ndvi_moves_as_predicted(tmp_path: Path)
     assert reflectance_verify.row_problems(mixed, FACTORS_A) == ["NDVI correlation 0.5"]
 
 
+def test_rows_leave_out_pixels_that_the_scale_clipped_and_report_their_share(
+    tmp_path: Path,
+) -> None:
+    """A pixel at 1.0 after the scale holds no ratio, so it stays out of the medians and NDVI.
+
+    On December 27 the Cd block of a map held NIR up to 0.63 before a factor of 4.15. Its
+    clipped pixels made the NDVI correlation 0.88, while the other pixels scaled exactly.
+    """
+    rng = np.random.default_rng(7)
+    values = {
+        "R": rng.uniform(0.005, 0.02, (200, 200)),
+        "G": rng.uniform(0.01, 0.03, (200, 200)),
+        "NIR": rng.uniform(0.03, 0.08, (200, 200)),
+        "RE": rng.uniform(0.02, 0.05, (200, 200)),
+    }
+    # Rows 0 to 39 lie above y 4256996, and the block holds 20 of its 160 rows there.
+    values["NIR"][:40] = rng.uniform(0.3, 0.6, (40, 200))
+    before = tmp_path / "before.tif"
+    _map(before, 500000, {band: 1.0 for band in BANDS})
+    with rasterio.open(before, "r+") as raster:
+        for index, band in enumerate(BANDS, start=1):
+            raster.write(values[band].astype("float32"), index)
+    after = tmp_path / "after.tif"
+    reflectance_scale.scale_cog(before, after, FACTORS_A)
+    result = reflectance_verify.row_medians(str(before), str(after), BLOCK, FACTORS_A)
+    assert result["clipped_share"] == pytest.approx(0.125, abs=0.01)
+    for band in BANDS:
+        assert result["bands"][band]["ratio"] == pytest.approx(FACTORS_A[band], rel=1e-3)
+    assert result["ndvi"]["correlation"] == pytest.approx(1.0, abs=1e-6)
+    assert result["ndvi"]["after"] == pytest.approx(
+        result["ndvi"]["predicted_after"], abs=1e-4
+    )
+    assert reflectance_verify.row_problems(result, FACTORS_A) == [
+        f"{result['clipped_share']:.1%} of the block clips at 1.0"
+    ]
+    few = {**result, "clipped_share": 0.005}
+    assert reflectance_verify.row_problems(few, FACTORS_A) == []
+
+
 def test_seam_problems_flag_a_step_that_the_factors_make_larger() -> None:
     """A step that shrinks or stays within the noise passes."""
     steps = {

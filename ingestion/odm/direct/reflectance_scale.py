@@ -163,6 +163,35 @@ def find_slot(
     )
 
 
+def taken_scale(read_json: Callable[[str, str], Any], record: Mapping[str, Any]) -> str | None:
+    """Return the old COG of another map whose scale holds the scaled COG of a record, or None.
+
+    On December 27, the Jobs of two maps of one folder took one free name slot, and the later
+    upload went over the scaled COG and the receipt of the other map. The record of that map
+    then points at the pixels of the other map. A record whose scaled COG has no receipt, or a
+    receipt of its own old COG, gives None.
+
+    Args:
+        read_json: Reads a JSON object of S3 by bucket and key, or gives None.
+        record: Catalog record of the map.
+    """
+
+    earlier = (record.get("processing_metadata") or {}).get(METADATA_KEY) or {}
+    if earlier.get("method") != METHOD:
+        return None
+    bucket, key = parse_s3_uri(str(record["storage_uri"]))
+    folder, name = key.rsplit("/", 1)
+    slot = next((n for n in range(1, MAX_SLOTS + 1) if scaled_names(n)[0] == name), None)
+    if slot is None:
+        return None
+    receipt = read_json(bucket, f"{folder}/{scaled_names(slot)[1]}")
+    if receipt is None or receipt.get("unscaled_storage_uri") == earlier.get(
+        "unscaled_storage_uri"
+    ):
+        return None
+    return str(receipt.get("unscaled_storage_uri"))
+
+
 def band_map(descriptions: Sequence[str | None], colorinterp: Sequence[Any]) -> dict[int, str]:
     """Return the band of each data band of a COG, by its 1-based index.
 
@@ -390,11 +419,13 @@ def plan_map(
     odm_factors: Mapping[str, Any] | None,
     survey: Mapping[str, Any] | None = None,
     slot: int = 1,
+    taken_by: str | None = None,
 ) -> dict[str, Any]:
     """Return the scale plan of one published map, or raise why it cannot scale.
 
     A map that this module scaled before plans from its old COG again, when the survey gives
-    it other factors now. The plan then names the scale that it replaces.
+    it other factors now, or when the scale of another map took its scaled COG. The plan then
+    names the scale that it replaces.
 
     Args:
         record: Catalog record of the map.
@@ -403,6 +434,8 @@ def plan_map(
             no factors.
         survey: Panel survey, by default the tracked one.
         slot: Name slot of the scaled COG in the folder, from :func:`find_slot`.
+        taken_by: Old COG of the other map whose scale took the scaled COG of the record,
+            from :func:`taken_scale`, or None.
 
     Returns:
         The dataset, the old and new keys and URLs, the factors, the ``scale`` that multiplies
@@ -432,7 +465,11 @@ def plan_map(
             raise ScaleRefusal(
                 "calibrated", f"{dataset_id} has reflectance factors already, from ODM"
             )
-    if earlier is not None and earlier.get("factors") == chosen["factors"]:
+    if (
+        earlier is not None
+        and taken_by is None
+        and earlier.get("factors") == chosen["factors"]
+    ):
         raise ScaleRefusal("current", f"{dataset_id} has the factors of the survey already")
     if earlier is None:
         storage = str(record["storage_uri"])
@@ -551,10 +588,14 @@ def _earlier_scale(record: Mapping[str, Any], earlier: Mapping[str, Any]) -> dic
     }
 
 
-def calibrated_record(record: Mapping[str, Any], receipt: Mapping[str, Any]) -> dict[str, Any]:
+def calibrated_record(
+    record: Mapping[str, Any], receipt: Mapping[str, Any], *, taken_by: str | None = None
+) -> dict[str, Any]:
     """Return the catalog record that points at the scaled COG and records its factors.
 
-    A record that this module scaled before keeps that scale first in ``replaced``.
+    A record that this module scaled before keeps that scale first in ``replaced``. When the
+    scale of another map took the scaled COG of the record, as :func:`taken_scale` finds,
+    the receipt can give the record's factors again, and ``replaced`` names that other map.
 
     Raises:
         ValueError: If the receipt scales another old COG, or gives the record's factors.
@@ -570,9 +611,10 @@ def calibrated_record(record: Mapping[str, Any], receipt: Mapping[str, Any]) -> 
         raise ValueError("the receipt belongs to another COG of the record")
     replaced: list[dict[str, Any]] = []
     if earlier is not None:
-        if earlier.get("factors") == receipt["factors"]:
+        if taken_by is None and earlier.get("factors") == receipt["factors"]:
             raise ValueError(f"{updated['dataset_id']} has these reflectance factors already")
-        replaced = [_earlier_scale(updated, earlier), *earlier.get("replaced", [])]
+        lost = {"taken_by": taken_by} if taken_by else {}
+        replaced = [{**_earlier_scale(updated, earlier), **lost}, *earlier.get("replaced", [])]
     processing[METADATA_KEY] = {
         "values": "reflectance",
         "method": METHOD,
@@ -666,11 +708,12 @@ class LiveRuntime:
         odm_factors = self.read_json(
             bucket, odm_output_key(prefix, panel_factors.FACTORS_NAME)
         )
-        plan = plan_map(record, photos, odm_factors=odm_factors)
+        taken_by = taken_scale(self.read_json, record)
+        plan = plan_map(record, photos, odm_factors=odm_factors, taken_by=taken_by)
         slot, _ = find_slot(self.read_json, plan["unscaled_storage_uri"], plan["factors"])
         if slot == 1:
             return plan
-        return plan_map(record, photos, odm_factors=odm_factors, slot=slot)
+        return plan_map(record, photos, odm_factors=odm_factors, slot=slot, taken_by=taken_by)
 
     def register(self, dataset_id: str) -> dict[str, Any]:
         """Point the catalog record of a scaled map at its new COG."""
@@ -683,16 +726,22 @@ class LiveRuntime:
         self.store.close()
 
 
+def _refuse_existing(runtime: Any, plan: Mapping[str, Any]) -> None:
+    """Raise FileExistsError if the scaled COG or the receipt of a plan exists."""
+
+    for key in (plan["scaled_key"], plan["receipt_key"]):
+        if runtime.exists(plan["bucket"], key):
+            raise FileExistsError(
+                f"s3://{plan['bucket']}/{key} exists, and we never overwrite an object"
+            )
+
+
 def run_scale(runtime: Any, dataset_id: str, workdir: Path) -> dict[str, Any]:
     """Write the scaled COG and its receipt of one map beside its COG, never over an object."""
 
     plan = runtime.plan(dataset_id)
     bucket = plan["bucket"]
-    for key in (plan["scaled_key"], plan["receipt_key"]):
-        if runtime.exists(bucket, key):
-            raise FileExistsError(
-                f"s3://{bucket}/{key} exists, and we never overwrite an object"
-            )
+    _refuse_existing(runtime, plan)
     workdir.mkdir(parents=True, exist_ok=True)
     source = workdir / "source.cog.tif"
     output = workdir / SCALED_NAME
@@ -706,6 +755,8 @@ def run_scale(runtime: Any, dataset_id: str, workdir: Path) -> dict[str, Any]:
         remove_source=True,
     )
     digest = _sha256(output)
+    # Another Job can take the name slot while this one scales.
+    _refuse_existing(runtime, plan)
     runtime.s3.upload_file(
         str(output),
         bucket,
@@ -747,7 +798,10 @@ def run_register(runtime: Any, dataset_id: str) -> dict[str, Any]:
     if receipt is None:
         raise ValueError(f"{dataset_id} has no scale receipt. Run scale first")
     record = runtime.record(dataset_id)
-    saved = register_dataset(calibrated_record(record, receipt), runtime.store)
+    taken_by = taken_scale(runtime.read_json, record)
+    saved = register_dataset(
+        calibrated_record(record, receipt, taken_by=taken_by), runtime.store
+    )
     return {
         "dataset_id": dataset_id,
         "storage_uri": saved.to_dict()["storage_uri"],
