@@ -97,6 +97,7 @@ spec:
                       - ry-gpu-16.sdsc.optiputer.net
                       - tusk-ps.sox.net
                       - ucsd-nrp.cern.ch
+                      - k8s-haosu-07.sdsc.optiputer.net
       containers:
         # The app runs migrations and `label-studio init` at start, then uwsgi on port 8000.
         - name: app
@@ -358,6 +359,7 @@ spec:
                       - ry-gpu-16.sdsc.optiputer.net
                       - tusk-ps.sox.net
                       - ucsd-nrp.cern.ch
+                      - k8s-haosu-07.sdsc.optiputer.net
       containers:
         - name: rclone
           image: rclone/rclone:1.75.0@sha256:b06aed988cf5967de7c25be5925240983981c757f4ed1ac9d2fa659d51d60548

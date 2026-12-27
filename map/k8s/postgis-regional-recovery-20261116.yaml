@@ -74,6 +74,7 @@ spec:
                   - suncave-14
                   - tusk-ps.sox.net
                   - ucsd-nrp.cern.ch
+                  - k8s-haosu-07.sdsc.optiputer.net
       preferredDuringSchedulingIgnoredDuringExecution:
         # Prefer MGHPCC, the only site whose path to East Ceph we measured.
         - weight: 100
@@ -324,6 +325,7 @@ spec:
                   - suncave-14
                   - tusk-ps.sox.net
                   - ucsd-nrp.cern.ch
+                  - k8s-haosu-07.sdsc.optiputer.net
   postgresql:
     parameters:
       max_connections: "100"

@@ -173,7 +173,8 @@ def test_december_16_review_releases_probed_and_west_only_profiles():
     seconds. The CVAT autoscaler selects us-west nodes only, so its holds on these us-central
     and us-east nodes have no effect. Holds with no native copy stay. The CVAT TLS check
     stalled at container start on ``k8s-haosu-03`` and ``k8s-haosu-07``, so it gained both.
-    The December 25 review released ``k8s-haosu-07`` after its TLS probes passed.
+    The December 25 review released ``k8s-haosu-07`` after its TLS probes passed. On December
+    27 each pull of our images there stalled, so it came back as ``unusable``.
     """
     data = load_manifest(MANIFEST)
 
@@ -197,8 +198,36 @@ def test_december_16_review_releases_probed_and_west_only_profiles():
     tls = (ROOT / "vision/cvat/k8s/cvat-postgres-tls-health.yaml").read_text()
     assert "k8s-haosu-03.sdsc.optiputer.net" in data["profiles"]["cvat-tls-cephfs-health"]
     assert "k8s-haosu-03.sdsc.optiputer.net" in tls
-    assert "k8s-haosu-07.sdsc.optiputer.net" not in data["nodes"]
-    assert "k8s-haosu-07.sdsc.optiputer.net" not in tls
+    haosu07 = data["nodes"]["k8s-haosu-07.sdsc.optiputer.net"]
+    assert (haosu07["last_reviewed"], haosu07["classes"]) == ("2026-12-27", ["unusable"])
+    assert "holds" not in haosu07
+    assert "k8s-haosu-07.sdsc.optiputer.net" in tls
+
+
+def test_zookeeper_takes_the_broker_list():
+    """Keep each ThingsBoard ZooKeeper member off the nodes that the Kafka brokers avoid.
+
+    On December 27 member 0 moved from ``chi-dgx-node04`` to ``ry-gpu-08`` and then to
+    ``k8s-haosu-07`` after node outages. Kafka avoided both, but ZooKeeper had no list.
+    """
+    data = load_manifest(MANIFEST)
+    path = ROOT / "sensors/thingsboard/k8s/native/01-coordination.yaml"
+    (zookeeper,) = [
+        doc
+        for doc in yaml.safe_load_all(path.read_text())
+        if doc
+        and doc["kind"] == "StatefulSet"
+        and doc["metadata"]["name"] == "thingsboard-native-zookeeper"
+    ]
+    affinity = zookeeper["spec"]["template"]["spec"]["affinity"]["nodeAffinity"]
+    (term,) = affinity["requiredDuringSchedulingIgnoredDuringExecution"]["nodeSelectorTerms"]
+    (expression,) = term["matchExpressions"]
+    assert (expression["key"], expression["operator"]) == ("kubernetes.io/hostname", "NotIn")
+    assert expression["values"] == data["profiles"]["thingsboard-kafka"]
+    assert {"ry-gpu-08.sdsc.optiputer.net", "k8s-haosu-07.sdsc.optiputer.net"} <= set(
+        expression["values"]
+    )
+    assert "# node-exclusions: thingsboard-kafka" in path.read_text()
 
 
 def test_december_8_flapping_node_leaves_the_minute_level_jobs():
@@ -225,11 +254,12 @@ def test_cvat_releases_keep_other_workload_exclusions():
     autoscaler = (ROOT / "vision/cvat/k8s/cvat-import-worker-autoscaler.yaml").read_text()
     assert "# node-exclusions: cvat-autoscaler" in autoscaler
 
-    # The September 29 release covers the CVAT autoscaler. The alert senders hold the node
-    # separately, after their own December 5 failures there.
+    # The September 29 release covered the CVAT autoscaler. On December 27 each pull of our
+    # images on haosu-07 stalled, so the node is Unusable, and every profile avoids it again.
     haosu07 = "k8s-haosu-07.sdsc.optiputer.net"
-    assert haosu07 not in data["profiles"]["cvat-autoscaler"]
-    assert haosu07 not in autoscaler
+    assert data["nodes"][haosu07]["classes"] == ["unusable"]
+    assert haosu07 in data["profiles"]["cvat-autoscaler"]
+    assert haosu07 in autoscaler
 
 
 def test_minute_alert_senders_avoid_nodes_where_their_startup_stalled():
@@ -237,11 +267,11 @@ def test_minute_alert_senders_avoid_nodes_where_their_startup_stalled():
     # The sync check above keeps each sender manifest in step with these profiles.
     data = load_manifest(MANIFEST)
     senders = {"archive-deadman", "email-bridge", "cvat-tls-cephfs-health", "map-tls-health"}
-    # On December 18 alert sender copies passed on haosu-07, and on December 25 its TLS
-    # probes passed, so the node left the registry.
+    # On December 25 haosu-07 left the registry after its TLS probes passed. On December 27
+    # the pulls of the senders and TLS checks stalled there, so it is Unusable.
     haosu07 = "k8s-haosu-07.sdsc.optiputer.net"
-    assert haosu07 not in data["nodes"]
-    assert not _node_profiles(data, haosu07)
+    assert data["nodes"][haosu07]["classes"] == ["unusable"]
+    assert senders <= _node_profiles(data, haosu07)
     # haosu-03 reported CPUFailed, so it is Unstable, which covers each sender.
     haosu03 = _node_profiles(data, "k8s-haosu-03.sdsc.optiputer.net")
     assert senders | {"cvat-autoscaler"} <= haosu03

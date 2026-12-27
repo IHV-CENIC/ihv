@@ -88,6 +88,7 @@ spec:
                       - ry-gpu-16.sdsc.optiputer.net
                       - tusk-ps.sox.net
                       - ucsd-nrp.cern.ch
+                      - k8s-haosu-07.sdsc.optiputer.net
                   - key: kubernetes.io/hostname
                     operator: NotIn
                     values: # node-exclusions: walg-archive
@@ -126,6 +127,7 @@ spec:
                       - tusk-ps.sox.net
                       - ucm-fiona01.ucmerced.edu
                       - ucsd-nrp.cern.ch
+                      - k8s-haosu-07.sdsc.optiputer.net
       securityContext:
         runAsNonRoot: true
         runAsUser: 26
@@ -324,6 +326,7 @@ spec:
                           - suncave-14
                           - tusk-ps.sox.net
                           - ucsd-nrp.cern.ch
+                          - k8s-haosu-07.sdsc.optiputer.net
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: walg-archive
@@ -362,6 +365,7 @@ spec:
                           - tusk-ps.sox.net
                           - ucm-fiona01.ucmerced.edu
                           - ucsd-nrp.cern.ch
+                          - k8s-haosu-07.sdsc.optiputer.net
           securityContext:
             runAsNonRoot: true
             runAsUser: 26
@@ -542,6 +546,7 @@ spec:
                           - suncave-14
                           - tusk-ps.sox.net
                           - ucsd-nrp.cern.ch
+                          - k8s-haosu-07.sdsc.optiputer.net
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: walg-archive
@@ -580,6 +585,7 @@ spec:
                           - tusk-ps.sox.net
                           - ucm-fiona01.ucmerced.edu
                           - ucsd-nrp.cern.ch
+                          - k8s-haosu-07.sdsc.optiputer.net
           securityContext:
             runAsNonRoot: true
             runAsUser: 26
@@ -783,6 +789,7 @@ spec:
                           - suncave-14
                           - tusk-ps.sox.net
                           - ucsd-nrp.cern.ch
+                          - k8s-haosu-07.sdsc.optiputer.net
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: walg-archive
@@ -821,6 +828,7 @@ spec:
                           - tusk-ps.sox.net
                           - ucm-fiona01.ucmerced.edu
                           - ucsd-nrp.cern.ch
+                          - k8s-haosu-07.sdsc.optiputer.net
           securityContext:
             runAsNonRoot: true
             # wal-g looks up its user, and ihv-wal-g knows only UID 26. The restore step runs as

@@ -56,6 +56,7 @@ spec:
                       - service-01.nrp.mghpcc.org
                       - tusk-ps.sox.net
                       - ucsd-nrp.cern.ch
+                      - k8s-haosu-07.sdsc.optiputer.net
       initContainers:
         - name: fetch-runtime-and-model
           image: amazon/aws-cli:2.36.25

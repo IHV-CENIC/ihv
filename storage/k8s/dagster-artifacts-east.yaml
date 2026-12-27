@@ -106,6 +106,7 @@ spec:
                           - suncave-14
                           - tusk-ps.sox.net
                           - ucsd-nrp.cern.ch
+                          - k8s-haosu-07.sdsc.optiputer.net
 
           securityContext:
             runAsNonRoot: false

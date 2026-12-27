@@ -87,6 +87,7 @@ spec:
                           - ry-gpu-16.sdsc.optiputer.net
                           - tusk-ps.sox.net
                           - ucsd-nrp.cern.ch
+                          - k8s-haosu-07.sdsc.optiputer.net
           securityContext:
             runAsNonRoot: false
             runAsUser: 0
@@ -247,6 +248,7 @@ spec:
                           - ry-gpu-16.sdsc.optiputer.net
                           - tusk-ps.sox.net
                           - ucsd-nrp.cern.ch
+                          - k8s-haosu-07.sdsc.optiputer.net
           securityContext:
             runAsNonRoot: false
             runAsUser: 0

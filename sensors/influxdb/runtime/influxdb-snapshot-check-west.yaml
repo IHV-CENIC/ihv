@@ -92,6 +92,7 @@ spec:
                           - tusk-ps.sox.net
                           - ucm-fiona01.ucmerced.edu
                           - ucsd-nrp.cern.ch
+                          - k8s-haosu-07.sdsc.optiputer.net
           restartPolicy: Never
           schedulerName: default-scheduler
           securityContext: {}

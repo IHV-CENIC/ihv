@@ -154,7 +154,8 @@
       "suncave-14",
       "tusk-ps.sox.net",
       "ucm-fiona01.ucmerced.edu",
-      "ucsd-nrp.cern.ch"
+      "ucsd-nrp.cern.ch",
+      "k8s-haosu-07.sdsc.optiputer.net"
     ],
     "monitoring": [
       "k8s-chase-ci-05.calit2.optiputer.net",
@@ -191,7 +192,8 @@
       "ry-gpu-08.sdsc.optiputer.net",
       "suncave-14",
       "tusk-ps.sox.net",
-      "ucsd-nrp.cern.ch"
+      "ucsd-nrp.cern.ch",
+      "k8s-haosu-07.sdsc.optiputer.net"
     ],
     "map-tls-health": [
       "k8s-chase-ci-05.calit2.optiputer.net",
@@ -229,7 +231,8 @@
       "ry-gpu-08.sdsc.optiputer.net",
       "suncave-14",
       "tusk-ps.sox.net",
-      "ucsd-nrp.cern.ch"
+      "ucsd-nrp.cern.ch",
+      "k8s-haosu-07.sdsc.optiputer.net"
     ],
     "archive-heartbeat": [
       "k8s-chase-ci-05.calit2.optiputer.net",
@@ -266,7 +269,8 @@
       "suncave-14",
       "tusk-ps.sox.net",
       "ucm-fiona01.ucmerced.edu",
-      "ucsd-nrp.cern.ch"
+      "ucsd-nrp.cern.ch",
+      "k8s-haosu-07.sdsc.optiputer.net"
     ],
     "email-bridge": [
       "nrp-01.laccd.edu",
@@ -303,7 +307,8 @@
       "suncave-14",
       "tusk-ps.sox.net",
       "ucm-fiona01.ucmerced.edu",
-      "ucsd-nrp.cern.ch"
+      "ucsd-nrp.cern.ch",
+      "k8s-haosu-07.sdsc.optiputer.net"
     ],
     "archive-deadman": [
       "nrp-01.laccd.edu",
@@ -340,7 +345,8 @@
       "ry-gpu-16.sdsc.optiputer.net",
       "suncave-14",
       "tusk-ps.sox.net",
-      "ucsd-nrp.cern.ch"
+      "ucsd-nrp.cern.ch",
+      "k8s-haosu-07.sdsc.optiputer.net"
     ],
     "cvat-tls-cephfs-health": [
       "prp-gpu-2.t2.ucsd.edu",
@@ -377,7 +383,8 @@
       "suncave-14",
       "tusk-ps.sox.net",
       "ucm-fiona01.ucmerced.edu",
-      "ucsd-nrp.cern.ch"
+      "ucsd-nrp.cern.ch",
+      "k8s-haosu-07.sdsc.optiputer.net"
     ],
     "internet2-hartford": [
       "service-01.nrp.mghpcc.org",
@@ -414,7 +421,8 @@
       "suncave-14",
       "tusk-ps.sox.net",
       "ucm-fiona01.ucmerced.edu",
-      "ucsd-nrp.cern.ch"
+      "ucsd-nrp.cern.ch",
+      "k8s-haosu-07.sdsc.optiputer.net"
     ],
     "csub-storage": [
       "service-01.nrp.mghpcc.org",
@@ -451,7 +459,8 @@
       "suncave-14",
       "tusk-ps.sox.net",
       "ucm-fiona01.ucmerced.edu",
-      "ucsd-nrp.cern.ch"
+      "ucsd-nrp.cern.ch",
+      "k8s-haosu-07.sdsc.optiputer.net"
     ],
     "dagster-runs": [
       "k8s-chase-ci-05.calit2.optiputer.net",
@@ -489,7 +498,8 @@
       "suncave-14",
       "tusk-ps.sox.net",
       "ucsd-nrp.cern.ch",
-      "k8s-igrok-05.calit2.optiputer.net"
+      "k8s-igrok-05.calit2.optiputer.net",
+      "k8s-haosu-07.sdsc.optiputer.net"
     ],
     "dagster-health": [
       "k8s-chase-ci-05.calit2.optiputer.net",
@@ -526,7 +536,8 @@
       "ry-gpu-08.sdsc.optiputer.net",
       "suncave-14",
       "ucm-fiona01.ucmerced.edu",
-      "ucsd-nrp.cern.ch"
+      "ucsd-nrp.cern.ch",
+      "k8s-haosu-07.sdsc.optiputer.net"
     ],
     "dagster-services": [
       "ry-gpu-15.sdsc.optiputer.net",
@@ -563,7 +574,8 @@
       "suncave-14",
       "tusk-ps.sox.net",
       "ucm-fiona01.ucmerced.edu",
-      "ucsd-nrp.cern.ch"
+      "ucsd-nrp.cern.ch",
+      "k8s-haosu-07.sdsc.optiputer.net"
     ],
     "dagster-steps": [
       "k8s-chase-ci-05.calit2.optiputer.net",
@@ -588,7 +600,8 @@
       "ry-gpu-15.sdsc.optiputer.net",
       "ry-gpu-16.sdsc.optiputer.net",
       "tusk-ps.sox.net",
-      "ucsd-nrp.cern.ch"
+      "ucsd-nrp.cern.ch",
+      "k8s-haosu-07.sdsc.optiputer.net"
     ],
     "reference-ingest": [
       "hcc-chase-shor-c4705.unl.edu",
@@ -619,7 +632,8 @@
       "ry-gpu-16.sdsc.optiputer.net",
       "service-01.nrp.mghpcc.org",
       "tusk-ps.sox.net",
-      "ucsd-nrp.cern.ch"
+      "ucsd-nrp.cern.ch",
+      "k8s-haosu-07.sdsc.optiputer.net"
     ],
     "ml-build": [
       "k8s-chase-ci-02.calit2.optiputer.net",
@@ -645,7 +659,8 @@
       "ry-gpu-15.sdsc.optiputer.net",
       "ry-gpu-16.sdsc.optiputer.net",
       "service-01.nrp.mghpcc.org",
-      "tusk-ps.sox.net"
+      "tusk-ps.sox.net",
+      "k8s-haosu-07.sdsc.optiputer.net"
     ],
     "cvat-autoscaler": [
       "k8s-chase-ci-05.calit2.optiputer.net",
@@ -683,7 +698,8 @@
       "suncave-14",
       "tusk-ps.sox.net",
       "ucm-fiona01.ucmerced.edu",
-      "ucsd-nrp.cern.ch"
+      "ucsd-nrp.cern.ch",
+      "k8s-haosu-07.sdsc.optiputer.net"
     ],
     "purpleair": [
       "hcc-nrp-sec-c1109.unl.edu",
@@ -720,7 +736,8 @@
       "suncave-14",
       "tusk-ps.sox.net",
       "ucm-fiona01.ucmerced.edu",
-      "ucsd-nrp.cern.ch"
+      "ucsd-nrp.cern.ch",
+      "k8s-haosu-07.sdsc.optiputer.net"
     ],
     "weather-gov": [
       "nautilus-ext-gpu01.fullerton.edu",
@@ -757,7 +774,8 @@
       "suncave-14",
       "tusk-ps.sox.net",
       "ucm-fiona01.ucmerced.edu",
-      "ucsd-nrp.cern.ch"
+      "ucsd-nrp.cern.ch",
+      "k8s-haosu-07.sdsc.optiputer.net"
     ],
     "notebook-gpu": [
       "nautilus-it-gpu05.fullerton.edu",
@@ -787,7 +805,8 @@
       "ry-gpu-16.sdsc.optiputer.net",
       "service-01.nrp.mghpcc.org",
       "tusk-ps.sox.net",
-      "ucsd-nrp.cern.ch"
+      "ucsd-nrp.cern.ch",
+      "k8s-haosu-07.sdsc.optiputer.net"
     ],
     "sam3-gpu": [
       "bw6600-01.ts.fresnostate.edu",
@@ -817,7 +836,8 @@
       "ry-gpu-16.sdsc.optiputer.net",
       "service-01.nrp.mghpcc.org",
       "tusk-ps.sox.net",
-      "ucsd-nrp.cern.ch"
+      "ucsd-nrp.cern.ch",
+      "k8s-haosu-07.sdsc.optiputer.net"
     ],
     "sam3-dirt": [
       "bw6600-01.ts.fresnostate.edu",
@@ -842,7 +862,8 @@
       "ry-gpu-16.sdsc.optiputer.net",
       "service-01.nrp.mghpcc.org",
       "tusk-ps.sox.net",
-      "ucsd-nrp.cern.ch"
+      "ucsd-nrp.cern.ch",
+      "k8s-haosu-07.sdsc.optiputer.net"
     ],
     "map-west-outage-recovery": [
       "cph-blade12.humboldt.edu",
@@ -879,7 +900,8 @@
       "suncave-14",
       "tusk-ps.sox.net",
       "ucm-fiona01.ucmerced.edu",
-      "ucsd-nrp.cern.ch"
+      "ucsd-nrp.cern.ch",
+      "k8s-haosu-07.sdsc.optiputer.net"
     ],
     "influx-full-backup-west": [
       "bw6600-01.ts.fresnostate.edu",
@@ -916,7 +938,8 @@
       "suncave-14",
       "tusk-ps.sox.net",
       "ucm-fiona01.ucmerced.edu",
-      "ucsd-nrp.cern.ch"
+      "ucsd-nrp.cern.ch",
+      "k8s-haosu-07.sdsc.optiputer.net"
     ],
     "influx-restore-west": [
       "bw6600-01.ts.fresnostate.edu",
@@ -953,7 +976,8 @@
       "suncave-14",
       "tusk-ps.sox.net",
       "ucm-fiona01.ucmerced.edu",
-      "ucsd-nrp.cern.ch"
+      "ucsd-nrp.cern.ch",
+      "k8s-haosu-07.sdsc.optiputer.net"
     ],
     "dagster-artifacts-east": [
       "k8s-chase-ci-07.calit2.optiputer.net",
@@ -990,7 +1014,8 @@
       "ry-gpu-16.sdsc.optiputer.net",
       "suncave-14",
       "tusk-ps.sox.net",
-      "ucsd-nrp.cern.ch"
+      "ucsd-nrp.cern.ch",
+      "k8s-haosu-07.sdsc.optiputer.net"
     ],
     "s3-cephfs-mirror": [
       "nautilus-ext-gpu01.fullerton.edu",
@@ -1027,7 +1052,8 @@
       "suncave-14",
       "tusk-ps.sox.net",
       "ucm-fiona01.ucmerced.edu",
-      "ucsd-nrp.cern.ch"
+      "ucsd-nrp.cern.ch",
+      "k8s-haosu-07.sdsc.optiputer.net"
     ],
     "thingsboard-kafka": [
       "nautilus-it-cpu13.fullerton.edu",
@@ -1065,7 +1091,8 @@
       "suncave-14",
       "tusk-ps.sox.net",
       "ucm-fiona01.ucmerced.edu",
-      "ucsd-nrp.cern.ch"
+      "ucsd-nrp.cern.ch",
+      "k8s-haosu-07.sdsc.optiputer.net"
     ],
     "audit-backup-central": [
       "service-01.nrp.mghpcc.org",
@@ -1102,7 +1129,8 @@
       "suncave-14",
       "tusk-ps.sox.net",
       "ucm-fiona01.ucmerced.edu",
-      "ucsd-nrp.cern.ch"
+      "ucsd-nrp.cern.ch",
+      "k8s-haosu-07.sdsc.optiputer.net"
     ],
     "cvat-redis": [
       "fiona-dtn-1.calit2.uci.edu",
@@ -1140,7 +1168,8 @@
       "suncave-14",
       "tusk-ps.sox.net",
       "ucm-fiona01.ucmerced.edu",
-      "ucsd-nrp.cern.ch"
+      "ucsd-nrp.cern.ch",
+      "k8s-haosu-07.sdsc.optiputer.net"
     ],
     "cvat-backend-backup": [
       "nautilus-it-gpu06.fullerton.edu",
@@ -1177,7 +1206,8 @@
       "suncave-14",
       "tusk-ps.sox.net",
       "ucm-fiona01.ucmerced.edu",
-      "ucsd-nrp.cern.ch"
+      "ucsd-nrp.cern.ch",
+      "k8s-haosu-07.sdsc.optiputer.net"
     ],
     "cvat-coordinated-backup": [
       "k8s-haosu-15.sdsc.optiputer.net",
@@ -1214,7 +1244,8 @@
       "suncave-14",
       "tusk-ps.sox.net",
       "ucm-fiona01.ucmerced.edu",
-      "ucsd-nrp.cern.ch"
+      "ucsd-nrp.cern.ch",
+      "k8s-haosu-07.sdsc.optiputer.net"
     ],
     "direct-odm-resubmitter": [
       "k8s-haosu-06.sdsc.optiputer.net",
@@ -1251,7 +1282,8 @@
       "suncave-14",
       "tusk-ps.sox.net",
       "ucm-fiona01.ucmerced.edu",
-      "ucsd-nrp.cern.ch"
+      "ucsd-nrp.cern.ch",
+      "k8s-haosu-07.sdsc.optiputer.net"
     ],
     "ci-runner-jobs": [
       "bw6600-01.ts.fresnostate.edu",
@@ -1276,7 +1308,8 @@
       "ry-gpu-16.sdsc.optiputer.net",
       "service-01.nrp.mghpcc.org",
       "tusk-ps.sox.net",
-      "ucsd-nrp.cern.ch"
+      "ucsd-nrp.cern.ch",
+      "k8s-haosu-07.sdsc.optiputer.net"
     ],
     "jupyterhub-hub": [
       "bw6600-01.ts.fresnostate.edu",
@@ -1313,7 +1346,8 @@
       "suncave-14",
       "tusk-ps.sox.net",
       "ucm-fiona01.ucmerced.edu",
-      "ucsd-nrp.cern.ch"
+      "ucsd-nrp.cern.ch",
+      "k8s-haosu-07.sdsc.optiputer.net"
     ],
     "core-services": [
       "ucm-fiona01.ucmerced.edu",
@@ -1350,7 +1384,8 @@
       "ry-gpu-15.sdsc.optiputer.net",
       "ry-gpu-16.sdsc.optiputer.net",
       "tusk-ps.sox.net",
-      "ucsd-nrp.cern.ch"
+      "ucsd-nrp.cern.ch",
+      "k8s-haosu-07.sdsc.optiputer.net"
     ],
     "walg-archive": [
       "nautilus-it-gpu05.fullerton.edu",
@@ -1387,7 +1422,8 @@
       "suncave-14",
       "tusk-ps.sox.net",
       "ucm-fiona01.ucmerced.edu",
-      "ucsd-nrp.cern.ch"
+      "ucsd-nrp.cern.ch",
+      "k8s-haosu-07.sdsc.optiputer.net"
     ]
   },
   "nodes": {
@@ -1523,6 +1559,13 @@
       ],
       "last_reviewed": "2026-12-22",
       "review_due": "2026-12-29",
+      "classes": ["unusable"]
+    },
+    "k8s-haosu-07.sdsc.optiputer.net": {
+      "reason": "Added on December 27. From 12:00 to 23:20 UTC each pull of our images on the node stalled and ended in ErrImagePull with context canceled, about 10 minutes after its start: at least 16 short runs failed at their deadlines, and ZooKeeper member 0 could not pull its init image from 22:12 UTC. The node was also not Ready five times on December 26 and 27.",
+      "evidence": ["tmp/tasks/dev/alert-audit-1227/README.md"],
+      "last_reviewed": "2026-12-27",
+      "review_due": "2027-01-03",
       "classes": ["unusable"]
     },
     "k8s-haosu-17.sdsc.optiputer.net": {

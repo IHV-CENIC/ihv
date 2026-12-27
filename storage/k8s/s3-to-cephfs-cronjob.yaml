@@ -137,6 +137,7 @@ spec:
                           - tusk-ps.sox.net
                           - ucm-fiona01.ucmerced.edu
                           - ucsd-nrp.cern.ch
+                          - k8s-haosu-07.sdsc.optiputer.net
           initContainers:
             - name: install-runtime-scripts
               image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:22c97e977841344ca836e7b42ae44b4278592c6fda9f4ec1a8f8df6245660279
@@ -436,6 +437,7 @@ spec:
                           - tusk-ps.sox.net
                           - ucm-fiona01.ucmerced.edu
                           - ucsd-nrp.cern.ch
+                          - k8s-haosu-07.sdsc.optiputer.net
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: cvat-tls-cephfs-health
@@ -474,6 +476,7 @@ spec:
                           - tusk-ps.sox.net
                           - ucm-fiona01.ucmerced.edu
                           - ucsd-nrp.cern.ch
+                          - k8s-haosu-07.sdsc.optiputer.net
           containers:
             - name: free-space-health
               image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:22c97e977841344ca836e7b42ae44b4278592c6fda9f4ec1a8f8df6245660279

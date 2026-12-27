@@ -300,6 +300,7 @@ hub:
                     - tusk-ps.sox.net
                     - ucm-fiona01.ucmerced.edu
                     - ucsd-nrp.cern.ch
+                    - k8s-haosu-07.sdsc.optiputer.net
                 - key: kubernetes.io/hostname
                   operator: NotIn
                   values: # node-exclusions: core-services
@@ -338,6 +339,7 @@ hub:
                     - ry-gpu-16.sdsc.optiputer.net
                     - tusk-ps.sox.net
                     - ucsd-nrp.cern.ch
+                    - k8s-haosu-07.sdsc.optiputer.net
         preferredDuringSchedulingIgnoredDuringExecution:
           - weight: 100
             preference:
@@ -404,6 +406,7 @@ proxy:
                       - ry-gpu-16.sdsc.optiputer.net
                       - tusk-ps.sox.net
                       - ucsd-nrp.cern.ch
+                      - k8s-haosu-07.sdsc.optiputer.net
           preferredDuringSchedulingIgnoredDuringExecution:
             - weight: 100
               preference:
@@ -546,6 +549,7 @@ singleuser:
                   - service-01.nrp.mghpcc.org
                   - tusk-ps.sox.net
                   - ucsd-nrp.cern.ch
+                  - k8s-haosu-07.sdsc.optiputer.net
               - key: topology.kubernetes.io/region
                 operator: In
                 values: ["us-west"]
@@ -584,6 +588,7 @@ singleuser:
                   - service-01.nrp.mghpcc.org
                   - tusk-ps.sox.net
                   - ucsd-nrp.cern.ch
+                  - k8s-haosu-07.sdsc.optiputer.net
               - key: topology.kubernetes.io/region
                 operator: In
                 values: ["us-west"]

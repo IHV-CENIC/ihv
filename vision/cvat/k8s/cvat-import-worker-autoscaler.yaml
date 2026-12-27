@@ -102,6 +102,7 @@ spec:
                           - tusk-ps.sox.net
                           - ucm-fiona01.ucmerced.edu
                           - ucsd-nrp.cern.ch
+                          - k8s-haosu-07.sdsc.optiputer.net
           securityContext:
             seccompProfile:
               type: RuntimeDefault

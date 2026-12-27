@@ -2,6 +2,11 @@
 
 ## 2026-12-27
 
+- `k8s-haosu-07` is back in the node registry as `unusable`. From 12:00 UTC on December 27 each
+  pull of our images there stalled until it was cancelled, and at least 16 short runs failed.
+  The ZooKeeper StatefulSet of ThingsBoard now takes the `thingsboard-kafka` hostname list, so
+  its members avoid the nodes that the brokers avoid. Before, member 0 moved to `ry-gpu-08` and
+  then to `k8s-haosu-07` after node outages. [Record](tmp/tasks/dev/node-review-1227/README.md)
 - The Mac Studio `media-landing` check gives both of its limits 2 more hours while the weekly
   checksum audit runs with a live process inside its own deadline. On December 27 the audit's
   reads of the external disk made the hourly landing walk take up to 74 minutes, and the check

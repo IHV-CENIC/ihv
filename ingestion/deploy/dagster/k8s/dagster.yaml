@@ -109,11 +109,11 @@ data:
           - MAP_CAPTURE_GALLERY_URI=s3://ihv-cenic/IHV/PUBLISHED/SOURCES
           - MAP_SORTED_MEDIA_URI=s3://ihv-cenic/IHV/SORTED/
           - MAP_SORTED_EXTRACTOR_RESOURCE_PROFILE=throughput
-          - MAP_SORTED_MEDIA_STEP_AVOID_NODES=k8s-chase-ci-05.calit2.optiputer.net,nautilus-it-gpu05.fullerton.edu,nautilus-it-gpu06.fullerton.edu,nautilus-ext-gpu01.fullerton.edu,dtn-sp.testbeds.rnp.br,service-01.nrp.mghpcc.org,bw6600-01.ts.fresnostate.edu,cph-blade12.humboldt.edu,cph-blade16.humboldt.edu,gpu-01.csusb.edu,hcc-chase-shor-c4705.unl.edu,k8s-chase-ci-02.calit2.optiputer.net,k8s-haosu-06.sdsc.optiputer.net,k8s-haosu-15.sdsc.optiputer.net,k8s-haosu-17.sdsc.optiputer.net,k8s-haosu-18.sdsc.optiputer.net,k8s-haosu-21.sdsc.optiputer.net,k8s-haosu-22.sdsc.optiputer.net,nautilus02.hsrn.nyu.edu,ry-gpu-15.sdsc.optiputer.net,ry-gpu-16.sdsc.optiputer.net,tusk-ps.sox.net,ucsd-nrp.cern.ch # node-exclusions-csv: dagster-steps
+          - MAP_SORTED_MEDIA_STEP_AVOID_NODES=k8s-chase-ci-05.calit2.optiputer.net,nautilus-it-gpu05.fullerton.edu,nautilus-it-gpu06.fullerton.edu,nautilus-ext-gpu01.fullerton.edu,dtn-sp.testbeds.rnp.br,service-01.nrp.mghpcc.org,bw6600-01.ts.fresnostate.edu,cph-blade12.humboldt.edu,cph-blade16.humboldt.edu,gpu-01.csusb.edu,hcc-chase-shor-c4705.unl.edu,k8s-chase-ci-02.calit2.optiputer.net,k8s-haosu-06.sdsc.optiputer.net,k8s-haosu-15.sdsc.optiputer.net,k8s-haosu-17.sdsc.optiputer.net,k8s-haosu-18.sdsc.optiputer.net,k8s-haosu-21.sdsc.optiputer.net,k8s-haosu-22.sdsc.optiputer.net,nautilus02.hsrn.nyu.edu,ry-gpu-15.sdsc.optiputer.net,ry-gpu-16.sdsc.optiputer.net,tusk-ps.sox.net,ucsd-nrp.cern.ch,k8s-haosu-07.sdsc.optiputer.net # node-exclusions-csv: dagster-steps
           - MAP_SORTED_MEDIA_STEP_BACKOFF_LIMIT=2
           - MAP_SORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS=14400
           - MAP_SORTED_MEDIA_SET_POD_CONCURRENCY=12
-          - MAP_UNSORTED_MEDIA_STEP_AVOID_NODES=k8s-chase-ci-05.calit2.optiputer.net,nautilus-it-gpu05.fullerton.edu,nautilus-it-gpu06.fullerton.edu,nautilus-ext-gpu01.fullerton.edu,dtn-sp.testbeds.rnp.br,service-01.nrp.mghpcc.org,bw6600-01.ts.fresnostate.edu,cph-blade12.humboldt.edu,cph-blade16.humboldt.edu,gpu-01.csusb.edu,hcc-chase-shor-c4705.unl.edu,k8s-chase-ci-02.calit2.optiputer.net,k8s-haosu-06.sdsc.optiputer.net,k8s-haosu-15.sdsc.optiputer.net,k8s-haosu-17.sdsc.optiputer.net,k8s-haosu-18.sdsc.optiputer.net,k8s-haosu-21.sdsc.optiputer.net,k8s-haosu-22.sdsc.optiputer.net,nautilus02.hsrn.nyu.edu,ry-gpu-15.sdsc.optiputer.net,ry-gpu-16.sdsc.optiputer.net,tusk-ps.sox.net,ucsd-nrp.cern.ch # node-exclusions-csv: dagster-steps
+          - MAP_UNSORTED_MEDIA_STEP_AVOID_NODES=k8s-chase-ci-05.calit2.optiputer.net,nautilus-it-gpu05.fullerton.edu,nautilus-it-gpu06.fullerton.edu,nautilus-ext-gpu01.fullerton.edu,dtn-sp.testbeds.rnp.br,service-01.nrp.mghpcc.org,bw6600-01.ts.fresnostate.edu,cph-blade12.humboldt.edu,cph-blade16.humboldt.edu,gpu-01.csusb.edu,hcc-chase-shor-c4705.unl.edu,k8s-chase-ci-02.calit2.optiputer.net,k8s-haosu-06.sdsc.optiputer.net,k8s-haosu-15.sdsc.optiputer.net,k8s-haosu-17.sdsc.optiputer.net,k8s-haosu-18.sdsc.optiputer.net,k8s-haosu-21.sdsc.optiputer.net,k8s-haosu-22.sdsc.optiputer.net,nautilus02.hsrn.nyu.edu,ry-gpu-15.sdsc.optiputer.net,ry-gpu-16.sdsc.optiputer.net,tusk-ps.sox.net,ucsd-nrp.cern.ch,k8s-haosu-07.sdsc.optiputer.net # node-exclusions-csv: dagster-steps
           - MAP_UNSORTED_MEDIA_STEP_BACKOFF_LIMIT=2
           - MAP_UNSORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS=14400
           - MAP_UNSORTED_MEDIA_SET_POD_CONCURRENCY=12
@@ -210,6 +210,7 @@ data:
                             - tusk-ps.sox.net
                             - ucsd-nrp.cern.ch
                             - k8s-igrok-05.calit2.optiputer.net
+                            - k8s-haosu-07.sdsc.optiputer.net
           container_config:
             resources:
               requests:
@@ -411,6 +412,7 @@ spec:
                       - tusk-ps.sox.net
                       - ucm-fiona01.ucmerced.edu
                       - ucsd-nrp.cern.ch
+                      - k8s-haosu-07.sdsc.optiputer.net
       initContainers:
         - name: install-queue-reader
           image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:5cb177484e4b1c2d1ba28131a43461c4d25f434243b75a6691631350278a5efd
@@ -472,7 +474,7 @@ spec:
             - name: MAP_REVIEW_ACTION_COPY_WORKERS
               value: "4"
             - name: MAP_SORTED_MEDIA_STEP_AVOID_NODES
-              value: k8s-chase-ci-05.calit2.optiputer.net,nautilus-it-gpu05.fullerton.edu,nautilus-it-gpu06.fullerton.edu,nautilus-ext-gpu01.fullerton.edu,dtn-sp.testbeds.rnp.br,service-01.nrp.mghpcc.org,bw6600-01.ts.fresnostate.edu,cph-blade12.humboldt.edu,cph-blade16.humboldt.edu,gpu-01.csusb.edu,hcc-chase-shor-c4705.unl.edu,k8s-chase-ci-02.calit2.optiputer.net,k8s-haosu-06.sdsc.optiputer.net,k8s-haosu-15.sdsc.optiputer.net,k8s-haosu-17.sdsc.optiputer.net,k8s-haosu-18.sdsc.optiputer.net,k8s-haosu-21.sdsc.optiputer.net,k8s-haosu-22.sdsc.optiputer.net,nautilus02.hsrn.nyu.edu,ry-gpu-15.sdsc.optiputer.net,ry-gpu-16.sdsc.optiputer.net,tusk-ps.sox.net,ucsd-nrp.cern.ch # node-exclusions-csv: dagster-steps
+              value: k8s-chase-ci-05.calit2.optiputer.net,nautilus-it-gpu05.fullerton.edu,nautilus-it-gpu06.fullerton.edu,nautilus-ext-gpu01.fullerton.edu,dtn-sp.testbeds.rnp.br,service-01.nrp.mghpcc.org,bw6600-01.ts.fresnostate.edu,cph-blade12.humboldt.edu,cph-blade16.humboldt.edu,gpu-01.csusb.edu,hcc-chase-shor-c4705.unl.edu,k8s-chase-ci-02.calit2.optiputer.net,k8s-haosu-06.sdsc.optiputer.net,k8s-haosu-15.sdsc.optiputer.net,k8s-haosu-17.sdsc.optiputer.net,k8s-haosu-18.sdsc.optiputer.net,k8s-haosu-21.sdsc.optiputer.net,k8s-haosu-22.sdsc.optiputer.net,nautilus02.hsrn.nyu.edu,ry-gpu-15.sdsc.optiputer.net,ry-gpu-16.sdsc.optiputer.net,tusk-ps.sox.net,ucsd-nrp.cern.ch,k8s-haosu-07.sdsc.optiputer.net # node-exclusions-csv: dagster-steps
             - name: MAP_SORTED_MEDIA_STEP_BACKOFF_LIMIT
               value: "2"
             - name: MAP_SORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS
@@ -480,7 +482,7 @@ spec:
             - name: MAP_SORTED_MEDIA_SET_POD_CONCURRENCY
               value: "12"
             - name: MAP_UNSORTED_MEDIA_STEP_AVOID_NODES
-              value: k8s-chase-ci-05.calit2.optiputer.net,nautilus-it-gpu05.fullerton.edu,nautilus-it-gpu06.fullerton.edu,nautilus-ext-gpu01.fullerton.edu,dtn-sp.testbeds.rnp.br,service-01.nrp.mghpcc.org,bw6600-01.ts.fresnostate.edu,cph-blade12.humboldt.edu,cph-blade16.humboldt.edu,gpu-01.csusb.edu,hcc-chase-shor-c4705.unl.edu,k8s-chase-ci-02.calit2.optiputer.net,k8s-haosu-06.sdsc.optiputer.net,k8s-haosu-15.sdsc.optiputer.net,k8s-haosu-17.sdsc.optiputer.net,k8s-haosu-18.sdsc.optiputer.net,k8s-haosu-21.sdsc.optiputer.net,k8s-haosu-22.sdsc.optiputer.net,nautilus02.hsrn.nyu.edu,ry-gpu-15.sdsc.optiputer.net,ry-gpu-16.sdsc.optiputer.net,tusk-ps.sox.net,ucsd-nrp.cern.ch # node-exclusions-csv: dagster-steps
+              value: k8s-chase-ci-05.calit2.optiputer.net,nautilus-it-gpu05.fullerton.edu,nautilus-it-gpu06.fullerton.edu,nautilus-ext-gpu01.fullerton.edu,dtn-sp.testbeds.rnp.br,service-01.nrp.mghpcc.org,bw6600-01.ts.fresnostate.edu,cph-blade12.humboldt.edu,cph-blade16.humboldt.edu,gpu-01.csusb.edu,hcc-chase-shor-c4705.unl.edu,k8s-chase-ci-02.calit2.optiputer.net,k8s-haosu-06.sdsc.optiputer.net,k8s-haosu-15.sdsc.optiputer.net,k8s-haosu-17.sdsc.optiputer.net,k8s-haosu-18.sdsc.optiputer.net,k8s-haosu-21.sdsc.optiputer.net,k8s-haosu-22.sdsc.optiputer.net,nautilus02.hsrn.nyu.edu,ry-gpu-15.sdsc.optiputer.net,ry-gpu-16.sdsc.optiputer.net,tusk-ps.sox.net,ucsd-nrp.cern.ch,k8s-haosu-07.sdsc.optiputer.net # node-exclusions-csv: dagster-steps
             - name: MAP_UNSORTED_MEDIA_STEP_BACKOFF_LIMIT
               value: "2"
             - name: MAP_UNSORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS
@@ -682,6 +684,7 @@ spec:
                       - tusk-ps.sox.net
                       - ucm-fiona01.ucmerced.edu
                       - ucsd-nrp.cern.ch
+                      - k8s-haosu-07.sdsc.optiputer.net
       initContainers:
         - name: install-queue-reader
           image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:5cb177484e4b1c2d1ba28131a43461c4d25f434243b75a6691631350278a5efd
@@ -756,7 +759,7 @@ spec:
                 fieldRef:
                   fieldPath: metadata.namespace
             - name: MAP_SORTED_MEDIA_STEP_AVOID_NODES
-              value: k8s-chase-ci-05.calit2.optiputer.net,nautilus-it-gpu05.fullerton.edu,nautilus-it-gpu06.fullerton.edu,nautilus-ext-gpu01.fullerton.edu,dtn-sp.testbeds.rnp.br,service-01.nrp.mghpcc.org,bw6600-01.ts.fresnostate.edu,cph-blade12.humboldt.edu,cph-blade16.humboldt.edu,gpu-01.csusb.edu,hcc-chase-shor-c4705.unl.edu,k8s-chase-ci-02.calit2.optiputer.net,k8s-haosu-06.sdsc.optiputer.net,k8s-haosu-15.sdsc.optiputer.net,k8s-haosu-17.sdsc.optiputer.net,k8s-haosu-18.sdsc.optiputer.net,k8s-haosu-21.sdsc.optiputer.net,k8s-haosu-22.sdsc.optiputer.net,nautilus02.hsrn.nyu.edu,ry-gpu-15.sdsc.optiputer.net,ry-gpu-16.sdsc.optiputer.net,tusk-ps.sox.net,ucsd-nrp.cern.ch # node-exclusions-csv: dagster-steps
+              value: k8s-chase-ci-05.calit2.optiputer.net,nautilus-it-gpu05.fullerton.edu,nautilus-it-gpu06.fullerton.edu,nautilus-ext-gpu01.fullerton.edu,dtn-sp.testbeds.rnp.br,service-01.nrp.mghpcc.org,bw6600-01.ts.fresnostate.edu,cph-blade12.humboldt.edu,cph-blade16.humboldt.edu,gpu-01.csusb.edu,hcc-chase-shor-c4705.unl.edu,k8s-chase-ci-02.calit2.optiputer.net,k8s-haosu-06.sdsc.optiputer.net,k8s-haosu-15.sdsc.optiputer.net,k8s-haosu-17.sdsc.optiputer.net,k8s-haosu-18.sdsc.optiputer.net,k8s-haosu-21.sdsc.optiputer.net,k8s-haosu-22.sdsc.optiputer.net,nautilus02.hsrn.nyu.edu,ry-gpu-15.sdsc.optiputer.net,ry-gpu-16.sdsc.optiputer.net,tusk-ps.sox.net,ucsd-nrp.cern.ch,k8s-haosu-07.sdsc.optiputer.net # node-exclusions-csv: dagster-steps
             - name: MAP_SORTED_MEDIA_STEP_BACKOFF_LIMIT
               value: "2"
             - name: MAP_SORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS
@@ -764,7 +767,7 @@ spec:
             - name: MAP_SORTED_MEDIA_SET_POD_CONCURRENCY
               value: "12"
             - name: MAP_UNSORTED_MEDIA_STEP_AVOID_NODES
-              value: k8s-chase-ci-05.calit2.optiputer.net,nautilus-it-gpu05.fullerton.edu,nautilus-it-gpu06.fullerton.edu,nautilus-ext-gpu01.fullerton.edu,dtn-sp.testbeds.rnp.br,service-01.nrp.mghpcc.org,bw6600-01.ts.fresnostate.edu,cph-blade12.humboldt.edu,cph-blade16.humboldt.edu,gpu-01.csusb.edu,hcc-chase-shor-c4705.unl.edu,k8s-chase-ci-02.calit2.optiputer.net,k8s-haosu-06.sdsc.optiputer.net,k8s-haosu-15.sdsc.optiputer.net,k8s-haosu-17.sdsc.optiputer.net,k8s-haosu-18.sdsc.optiputer.net,k8s-haosu-21.sdsc.optiputer.net,k8s-haosu-22.sdsc.optiputer.net,nautilus02.hsrn.nyu.edu,ry-gpu-15.sdsc.optiputer.net,ry-gpu-16.sdsc.optiputer.net,tusk-ps.sox.net,ucsd-nrp.cern.ch # node-exclusions-csv: dagster-steps
+              value: k8s-chase-ci-05.calit2.optiputer.net,nautilus-it-gpu05.fullerton.edu,nautilus-it-gpu06.fullerton.edu,nautilus-ext-gpu01.fullerton.edu,dtn-sp.testbeds.rnp.br,service-01.nrp.mghpcc.org,bw6600-01.ts.fresnostate.edu,cph-blade12.humboldt.edu,cph-blade16.humboldt.edu,gpu-01.csusb.edu,hcc-chase-shor-c4705.unl.edu,k8s-chase-ci-02.calit2.optiputer.net,k8s-haosu-06.sdsc.optiputer.net,k8s-haosu-15.sdsc.optiputer.net,k8s-haosu-17.sdsc.optiputer.net,k8s-haosu-18.sdsc.optiputer.net,k8s-haosu-21.sdsc.optiputer.net,k8s-haosu-22.sdsc.optiputer.net,nautilus02.hsrn.nyu.edu,ry-gpu-15.sdsc.optiputer.net,ry-gpu-16.sdsc.optiputer.net,tusk-ps.sox.net,ucsd-nrp.cern.ch,k8s-haosu-07.sdsc.optiputer.net # node-exclusions-csv: dagster-steps
             - name: MAP_UNSORTED_MEDIA_STEP_BACKOFF_LIMIT
               value: "2"
             - name: MAP_UNSORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS
