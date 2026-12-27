@@ -8,7 +8,9 @@ the maps that we published before the reflectance step uses the same rule as a n
 
 A published map gets the factors of the survey flight whose panel shot lies in its own photo
 list, or within :data:`~ingestion.odm.direct.home_shots.FLIGHT_GAP_S` seconds of its first or
-last capture. A map with no such flight gets the survey medians.
+last capture. A map with no such flight takes the panel shots of its camera date, as
+:func:`~ingestion.odm.image.panel_factors.day_factors` gives them at the middle of the map's
+flight. A band that neither gives takes the survey median.
 
 ``python -m ingestion.odm.direct.reflectance_table`` prints the factor table and the
 leave-one-out check of the medians as JSON.
@@ -16,11 +18,9 @@ leave-one-out check of the medians as JSON.
 
 from __future__ import annotations
 
-import calendar
 import json
 import statistics
 import sys
-import time
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
@@ -38,12 +38,6 @@ def load_survey(path: Path = SURVEY) -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def stem_time(stem: str) -> int:
-    """Return the capture time of a DJI capture name in whole seconds."""
-
-    return calendar.timegm(time.strptime(stem[4:18], "%Y%m%d%H%M%S"))
-
-
 def survey_shots(survey: Mapping[str, Any]) -> list[dict[str, Any]]:
     """Return the panel review of each survey shot, with its set and capture time."""
 
@@ -52,7 +46,9 @@ def survey_shots(survey: Mapping[str, Any]) -> list[dict[str, Any]]:
         record = panel_factors.shot_record(
             str(shot["stem"]), float(shot["height_m"]), dict(shot["bands"])
         )
-        shots.append({**record, "set": shot["set"], "time": stem_time(str(shot["stem"]))})
+        shots.append(
+            {**record, "set": shot["set"], "time": panel_factors.stem_time(str(shot["stem"]))}
+        )
     return shots
 
 
@@ -165,7 +161,9 @@ def match_flight(
     Returns:
         The flight and ``stem`` when a panel shot of it is in the photo list. Else the nearest
         flight and ``time`` when its shots lie within the flight gap of the map's captures.
-        Else None and ``none``.
+        Else the flight of :func:`median_flight` with the factors of its day and ``day``, when
+        its camera date has a panel shot. Else None and ``none``. A band that the flight of
+        ``stem`` or ``time`` lacks takes the factor of the day too.
 
     Raises:
         ValueError: If the photo list holds no capture, or captures of more than one flight.
@@ -176,10 +174,12 @@ def match_flight(
     if len(split) != 1:
         raise ValueError(f"the map holds {len(split)} flights, but post-ODM scaling needs one")
     stems = {capture.stem for capture in split[0]}
+    start, end = split[0][0].time, split[0][-1].time
+    at = panel_factors.flight_time({"first": split[0][0].stem, "last": split[0][-1].stem})
+    pool = [shot for flight in flights for shot in flight["shots"] if shot["panel"]]
     for flight in flights:
         if any(shot["stem"] in stems for shot in flight["shots"]):
-            return dict(flight), "stem"
-    start, end = split[0][0].time, split[0][-1].time
+            return panel_factors.fill_from_day(flight, at, pool), "stem"
     near = []
     for flight in flights:
         gaps = [
@@ -190,8 +190,11 @@ def match_flight(
         if gaps:
             near.append((min(gaps), str(flight["flight"]), flight))
     if near:
-        return dict(min(near, key=lambda item: item[:2])[2]), "time"
-    return None, "none"
+        return panel_factors.fill_from_day(
+            min(near, key=lambda item: item[:2])[2], at, pool
+        ), "time"
+    day = panel_factors.fill_from_day(median_flight(), at, pool)
+    return (day, "day") if day["method"] == "day" else (None, "none")
 
 
 def median_flight() -> dict[str, Any]:

@@ -594,6 +594,52 @@ def test_a_band_of_an_odm_panel_shot_keeps_its_factor() -> None:
     assert refusal.value.code == "calibrated"
 
 
+def _timed(flight: dict, first: str, last: str) -> dict:
+    """Return an ODM flight with the capture names of its first and last photo."""
+    return {**flight, "first": first, "last": last}
+
+
+def test_an_odm_map_of_medians_on_a_panel_day_takes_the_factors_of_its_day() -> None:
+    """Cd 13:25 of December 17 lies after both panel shots, so each band takes the nearest."""
+    odm = {
+        "flights": [
+            _timed(
+                _odm_flight(0, OLD_MEDIANS, ALL_MEDIAN),
+                "DJI_20251217132500_0001",
+                "DJI_20251217134000_0400",
+            )
+        ]
+    }
+    plan = scale.plan_map(_record(), None, odm_factors=odm)
+    assert plan["method"] == "day"
+    assert set(plan["band_methods"].values()) == {"day"}
+    # The shot at 12:04:06 gives G, RE, and NIR; red comes only from the shot at 11:55:32.
+    assert plan["factors"] == {"G": 5.6217, "R": 5.4058, "RE": 4.8904, "NIR": 4.1508}
+    assert plan["scale"]["G"] == pytest.approx(5.6217 / OLD_MEDIANS["G"])
+    assert plan["day_shots"]["R"] == ["DJI_20251217115532_0001"]
+
+
+def test_odm_flights_that_take_other_factors_of_their_day_need_a_rerun() -> None:
+    """One scale cannot stand for two flights whose times on a panel day differ."""
+    odm = {
+        "flights": [
+            _timed(
+                _odm_flight(0, OLD_MEDIANS, ALL_MEDIAN),
+                "DJI_20260527123000_0001",
+                "DJI_20260527124000_0200",
+            ),
+            _timed(
+                _odm_flight(1, OLD_MEDIANS, ALL_MEDIAN),
+                "DJI_20260527140000_0001",
+                "DJI_20260527142000_0200",
+            ),
+        ]
+    }
+    with pytest.raises(scale.ScaleRefusal, match="needs a rerun") as refusal:
+        scale.plan_map(_record(), None, odm_factors=odm)
+    assert refusal.value.code == "calibrated"
+
+
 def test_a_plain_map_scales_by_its_factors() -> None:
     """Without ODM factors the scale of the plan is the factors themselves."""
     plan = scale.plan_map(_record(), PHOTOS, odm_factors=None)

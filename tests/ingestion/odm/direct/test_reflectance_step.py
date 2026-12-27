@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import subprocess
 from pathlib import Path
 
 import pytest
 
-from ingestion.odm.direct import reflectance_step
+from ingestion.odm.direct import reflectance_step, reflectance_table
 from ingestion.odm.direct.batch_process_job import build_direct_odm_job
 from ingestion.odm.direct.local_job import build_local_odm_job
 from ingestion.odm.image import ihv_reflectance, panel_factors
@@ -97,7 +98,10 @@ def _workspace(tmp_path: Path) -> tuple[Path, Path]:
 def test_stamp_checks(tmp_path: Path) -> None:
     """Undistorted images need the stamp of this factor file, before and after ODM."""
     factors, stamp = _workspace(tmp_path)
-    before = reflectance_step.factor_script(str(tmp_path)).split("\n", 1)[1]
+    script = reflectance_step.factor_script(str(tmp_path))
+    before = script[
+        script.index("\n", script.index(f"python3 {reflectance_step.SCRIPT}")) + 1 :
+    ]
     after = reflectance_step.stamp_check(str(tmp_path))
     assert _run(before).returncode == 0
     assert _run(after).returncode == reflectance_step.STAMP_EXIT
@@ -110,3 +114,12 @@ def test_stamp_checks(tmp_path: Path) -> None:
     stamp.write_text(hashlib.sha256(factors.read_bytes()).hexdigest() + "\n")
     assert _run(before).returncode == 0
     assert _run(after).returncode == 0
+
+
+def test_the_step_gives_the_script_the_panel_shots_of_the_survey(tmp_path: Path) -> None:
+    """Before the factor script, the processor writes each survey shot to the workspace."""
+    script = reflectance_step.factor_script(str(tmp_path))
+    head = script[: script.index(f"python3 {reflectance_step.SCRIPT}")]
+    subprocess.run(["bash", "-c", head], check=True)
+    written = json.loads((tmp_path / panel_factors.DAY_SHOTS_NAME).read_text())
+    assert written == reflectance_table.load_survey()["shots"]

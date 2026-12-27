@@ -5,7 +5,7 @@ New ODM runs give each photo the factor of its flight, see
 before that step. The factors of a map of one flight scale each band of its published COG, as
 a per-photo factor of one flight scales the whole map. A map of several flights needs a rerun,
 so the module refuses it. The factors come from :mod:`ingestion.odm.direct.reflectance_table`:
-the survey flight of the map, else the survey medians.
+the survey flight of the map, else the panel shots of its day, else the survey medians.
 
 In production ``map_reflectance_scale_job`` runs these steps from Dagster, as
 :mod:`ingestion.odm.direct.reflectance_scale_batch` explains. Its scale Jobs run the ``scale``
@@ -34,7 +34,8 @@ writes to the next free name slot. The scaled COG of the earlier scale stays, an
 names it under ``replaced``.
 
 A map whose ODM run applied the factors holds the factor file of that run. Its plan keeps each
-band that a panel shot gave, and gives each band that took the survey median the median of now.
+band that a panel shot gave, and gives each band that took the survey median the factor of its
+day, else the median of now.
 The scale multiplies the published COG by the new factor over the factor of the run, the
 ``scale`` of the plan. ODM multiplies each photo by one factor in a band and blends the photos,
 so this gives the map that a rerun would give. A map whose flights took different factors in a
@@ -459,7 +460,7 @@ def plan_map(
         base = None
         chosen, match = _survey_flight(dataset_id, photos, survey)
     else:
-        base, chosen = odm_flight(dataset_id, odm_factors)
+        base, chosen = odm_flight(dataset_id, odm_factors, survey)
         match = "odm"
         if earlier is None and chosen["factors"] == base:
             raise ScaleRefusal(
@@ -500,6 +501,7 @@ def plan_map(
         "odm_factors": base,
         "band_methods": chosen["band_methods"],
         "panel_shots": chosen["panel_shots"],
+        "day_shots": chosen.get("day_shots") or {},
         "spread": chosen["spread"],
         "replaces": None if earlier is None else _earlier_scale(record, earlier),
     }
@@ -525,31 +527,45 @@ def _survey_flight(
 
 
 def odm_flight(
-    dataset_id: str, odm_factors: Mapping[str, Any]
+    dataset_id: str, odm_factors: Mapping[str, Any], survey: Mapping[str, Any] | None = None
 ) -> tuple[dict[str, float], dict[str, Any]]:
     """Return the factors that ODM applied to a map, and the factors that it takes now.
 
-    A band that a panel shot gave keeps its factor. A band that took the survey median takes
-    the median of now.
+    A band that a panel shot or the day gave in ODM keeps its factor. A band that took the
+    survey median takes the factor of its day, as
+    :func:`~ingestion.odm.image.panel_factors.day_factors` gives it at the middle of each
+    flight, else the median of now.
 
     Args:
         dataset_id: Catalog dataset of the map, for the messages.
         odm_factors: Factor file of the map's ODM output.
+        survey: Panel survey, by default the tracked one.
 
     Returns:
         The factor of each band that ODM applied, and a flight record with the new factors.
 
     Raises:
         ScaleRefusal: ``calibrated`` if the flights of the file took different factors in a
-            band, as one scale of the map then cannot stand for a rerun.
+            band, or take different factors of their days now, as one scale of the map then
+            cannot stand for a rerun.
     """
 
     flights = list(odm_factors.get("flights") or [])
     if not flights:
         raise ScaleRefusal("calibrated", f"{dataset_id} has a factor file without flights")
+    pool = [
+        shot
+        for shot in reflectance_table.survey_shots(survey or reflectance_table.load_survey())
+        if shot["panel"]
+    ]
+    days = []
+    for flight in flights:
+        at = panel_factors.flight_time(flight)
+        days.append({} if at is None else panel_factors.day_factors(at, pool))
     base: dict[str, float] = {}
     factors: dict[str, float] = {}
     methods: dict[str, str] = {}
+    day_shots: dict[str, list[str]] = {}
     for band in panel_factors.BANDS:
         values = {float(flight["factors"][band]) for flight in flights}
         if len(values) != 1:
@@ -559,18 +575,35 @@ def odm_flight(
                 "needs a rerun",
             )
         base[band] = values.pop()
-        median = all(flight["band_methods"][band] == "median" for flight in flights)
-        methods[band] = "median" if median else "panel"
-        factors[band] = panel_factors.MEDIAN_FACTORS[band] if median else base[band]
+        kinds = {str(flight["band_methods"][band]) for flight in flights}
+        if kinds != {"median"}:
+            methods[band] = kinds.pop() if len(kinds) == 1 else "panel"
+            factors[band] = base[band]
+            continue
+        filled = {day[band]["factor"] if band in day else None for day in days}
+        if len(filled) != 1:
+            raise ScaleRefusal(
+                "calibrated",
+                f"{dataset_id}: its flights take different {band} factors of their day, so "
+                "it needs a rerun",
+            )
+        value = filled.pop()
+        if value is None:
+            methods[band], factors[band] = "median", panel_factors.MEDIAN_FACTORS[band]
+        else:
+            methods[band], factors[band] = "day", value
+            day_shots[band] = sorted({stem for day in days for stem in day[band]["shots"]})
     flight_methods = {str(flight["method"]) for flight in flights}
+    method = flight_methods.pop() if len(flight_methods) == 1 else "mixed"
     return base, {
         "flight": ",".join(str(flight["flight"]) for flight in flights),
-        "method": flight_methods.pop() if len(flight_methods) == 1 else "mixed",
+        "method": "day" if method == "median" and day_shots else method,
         "factors": factors,
         "band_methods": methods,
         "panel_shots": [
             shot for flight in flights for shot in flight.get("panel_shots") or []
         ],
+        "day_shots": day_shots,
         "spread": {},
     }
 

@@ -329,11 +329,18 @@ keeps the factor file with the ODM output.
 The rule takes a home shot from 3 m to 15 m above takeoff. A band of that shot counts when its
 spot holds at least 20 pixels, with a coefficient of variation of 0.06 or less, no pixel at
 65,000 or more, and a factor from 0.7 to 1.4 times the median. A flight takes the median of its
-counting shots for each band. A band with no counting shot takes the median of our survey, with
-method `median`. The survey medians are G 5.41, R 5.24, RE 4.79, and NIR 4.15, from 14 panel
-shots. Until December 26 they were G 5.31, R 5.24, RE 4.74, and NIR 4.06, from 7 shots. A shot
-from the ground reads 12% to 15% low, as the open case lies on the landing pad next to the
-camera.
+counting shots for each band. A band with no counting shot takes the panel shots of the same
+camera date, with method `day`. They come from the other flights of the set and from our
+survey: before the script runs, the processor writes the survey shots to
+`odm-day-panel-shots.json`. Shots at most 2 minutes apart form one hover, with the median time
+and the median factor of each band. The band takes the line between the hovers before and after
+the middle of the flight, else the nearest hover. Within one day the factor falls as the sun
+climbs, and the nearest shot of the same day comes within 4% to 5% of the flight's own panel.
+Between days no weather, UV, date, or drone value predicts the factor better than about 10%. So
+a band of a day without a panel shot takes the median of our survey, with method `median`. The
+survey medians are G 5.41, R 5.24, RE 4.79, and NIR 4.15, from 14 panel shots. Until December
+26 they were G 5.31, R 5.24, RE 4.74, and NIR 4.06, from 7 shots. A shot from the ground reads
+12% to 15% low, as the open case lies on the landing pad next to the camera.
 
 Our edit writes the SHA-256 of the factor file to a stamp beside the undistorted images. ODM
 reuses finished undistorted images. So the processor stops with exit 93 before ODM when the
@@ -378,17 +385,18 @@ the maps of one run, 4 by default. `dry_run` is true by default, so the run read
 set it to false. For each map the run reads the photo list of the ODM output. It refuses a map
 of several flights and a map that is not a multispectral orthomosaic, and lists them with their
 reason. A map takes the factors of the survey flight whose panel shot is in its photo list, or
-within the flight gap of its first or last capture. Other maps take the medians. The run then
-submits a Kubernetes Job for each map, at most 4 at once, with 2 CPU, 2 GiB, and disk for three
-copies of the old COG. The Job writes `odm_orthophoto.reflectance.cog.tif` and its receipt
-beside the old COG. It refuses a key that exists and deletes nothing. The run waits for each
-Job. Then it points the catalog record and its STAC item at the new COG, records the factors
-under `processing_metadata.reflectance_calibration`, and keeps the old COG as
-`unscaled_storage_uri`. The run metadata gives the state of each map. A failed Job or
-registration fails the run, and so does a scaled COG without a receipt. A later run follows the
-Jobs of an earlier run and registers their maps. The `plan`, `scale`, and `register` commands
-of [reflectance_scale.py](../ingestion/odm/direct/reflectance_scale.py) stay as a recovery
-path. A map of several flights needs a rerun.
+within the flight gap of its first or last capture. Other maps take the panel shots of their
+day, as a flight in ODM does, else the medians. The run then submits a Kubernetes Job for each
+map, at most 4 at once, with 2 CPU, 2 GiB, and disk for three copies of the old COG. The Job
+writes `odm_orthophoto.reflectance.cog.tif` and its receipt beside the old COG. It refuses a
+key that exists and deletes nothing. The run waits for each Job. Then it points the catalog
+record and its STAC item at the new COG, records the factors under
+`processing_metadata.reflectance_calibration`, and keeps the old COG as `unscaled_storage_uri`.
+The run metadata gives the state of each map. A failed Job or registration fails the run, and
+so does a scaled COG without a receipt. A later run follows the Jobs of an earlier run and
+registers their maps. The `plan`, `scale`, and `register` commands of
+[reflectance_scale.py](../ingestion/odm/direct/reflectance_scale.py) stay as a recovery path. A
+map of several flights needs a rerun.
 
 When the survey gives a scaled map other factors, as a new panel shot or new survey medians do,
 `all_scaled: true` scales it again. The plan reads the old COG of the map, not its scaled COG.
@@ -398,13 +406,14 @@ earlier scale under `replaced` in `processing_metadata.reflectance_calibration`.
 factors match the survey stays `scaled`.
 
 A map whose ODM run applied factors holds the factor file of that run. The scale keeps each
-band that a panel shot gave, and gives each band that took the survey median the median of now.
-The Job multiplies the published COG by the new factor over the factor of the run, as ODM
-multiplies each photo by one factor in a band and blends them. The record keeps the absolute
-factors in `factors`, the multiplier in `scale`, and the factors of the run in `odm_factors`.
-The rows check compares the two COGs by `scale`. A map whose flights took different factors in
-a band stays `calibrated` and needs a rerun. `all_single_flight: true` finds these maps, as
-they have no `reflectance_calibration` yet.
+band that a panel shot or its day gave, and gives each band that took the survey median the
+factor of its day, else the median of now. When the flights of a map take different factors of
+their day, the map needs a rerun. The Job multiplies the published COG by the new factor over
+the factor of the run, as ODM multiplies each photo by one factor in a band and blends them.
+The record keeps the absolute factors in `factors`, the multiplier in `scale`, and the factors
+of the run in `odm_factors`. The rows check compares the two COGs by `scale`. A map whose
+flights took different factors in a band stays `calibrated` and needs a rerun.
+`all_single_flight: true` finds these maps, as they have no `reflectance_calibration` yet.
 
 Both paths lower NDVI, as the NIR factor is about 0.79 times the red factor. With the medians,
 an NDVI of 0.80 becomes 0.75 and an NDVI of 0.30 becomes 0.19. That is the calibration, not a

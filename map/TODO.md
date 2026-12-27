@@ -915,9 +915,10 @@ done.
     shot. A day without a panel shot keeps the medians while we look for a better fallback. No
     weather, UV, date, or drone value predicts a day better than about 10%, but the day offset
     scales all bands together, so NDVI moves by at most 0.021.
-    [Station and fallback](../tmp/tasks/map/reflectance-calibration-1223/uv-1227/README.md)
-    Next: build the same-day rule into `panel_factors.py` and `reflectance_table.py`, then
-    rerun the 42 maps.
+    [Station and fallback](../tmp/tasks/map/reflectance-calibration-1223/uv-1227/README.md) The
+    rule is in `panel_factors.py`, `reflectance_table.py`, and `reflectance_scale.py`. Next:
+    publish the `ihv-odm` image and pin it, then scale the maps of panel days again and rerun
+    the 42 maps.
   - [WAIT] Use the medians of 14 panel shots. On December 26 a search of every M3M capture for
     marker 63 found 7 more shots from 3 m to 15 m, and we measured them. The medians move to G
     5.41, R 5.24, RE 4.79, and NIR 4.15, each by at most 0.9 standard errors, and NDVI rises by

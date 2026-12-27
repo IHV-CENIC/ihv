@@ -2,6 +2,15 @@
 
 ## 2026-12-27
 
+- A flight without its own panel shot takes the panel shots of its camera date, in ODM and in
+  the scale of published maps. `panel_factors.day_factors` groups the panel shots of a day into
+  hovers at most 2 minutes apart. Each band takes the line between the hovers before and after
+  the middle of the flight, else the nearest hover. A band of a day without a panel shot keeps
+  the survey median. Before the factor script runs, the processor writes the survey shots to
+  `odm-day-panel-shots.json`, so ODM runs take the rule with the next `ihv-odm` image. A
+  published map of a panel day plans method `day` and scales again into the next free name. An
+  ODM map whose flights take different factors of their day in a band needs a rerun.
+  [Station and fallback](tmp/tasks/map/reflectance-calibration-1223/uv-1227/README.md)
 - The home-shot rule of `ingestion/odm/direct/home_shots.py` also takes a stop at the pad in
   the middle of a flight. A slow capture in or within 30 m of I, H2, or H4 is a home shot when
   it lies at least 12 m below the median GPS altitude of its flight, or lies outside the mapped

@@ -18,12 +18,18 @@ The rule for each home shot of a flight:
 4. The factor lies within 0.7 to 1.4 times the median factor of our survey.
 
 A home shot that passes in at least one band is a panel shot. A flight takes the median of its
-panel shots in each band, and the survey median in a band that no panel shot gives. A flight
-with no panel shot takes the survey medians, with method ``median``.
+panel shots in each band. A band that no panel shot of the flight gives takes the panel shots
+of the same camera date, from the other flights of the set and from our survey: the line
+between the hovers before and after the middle of the flight, else the nearest hover, as
+:func:`day_factors` explains. Within one day the factor follows the sun, but between days no
+value that we measure predicts it, so a band of a day without a panel shot keeps the survey
+median. A flight with no panel shot takes method ``day`` when its day fills a band, else
+``median``.
 
 In the ODM layer image the processor runs ``python3 /opt/ihv-odm/panel_factors.py WORKDIR``
-after the home-shot step. The script reads ``odm-home-shot-review.json`` and the photo list,
-and measures the held home shots with ``opendm.multispectral.dn_to_reflectance``. It writes
+after the home-shot step. The script reads ``odm-home-shot-review.json``, the photo list, and
+the survey shots that the processor writes to ``odm-day-panel-shots.json``, and measures the
+held home shots with ``opendm.multispectral.dn_to_reflectance``. It writes
 ``odm-reflectance-factors.json``, which maps each photo to its flight and each flight to its
 factors. It also tags each home shot of the review with ``panel``.
 
@@ -33,12 +39,14 @@ them outside the image.
 
 from __future__ import annotations
 
+import calendar
 import json
 import math
 import os
 import re
 import statistics
 import sys
+import time
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
@@ -79,11 +87,15 @@ RGB_TO_BAND_SCALE = 0.565
 RGB_TO_BAND_ROW_SHIFT = 30.0
 # The band order of the search: the first band that shows the marker guides the others.
 SEARCH_ORDER = ("NIR", "R", "RE", "G")
+# Panel shots at most this far apart belong to one hover over the panel. Our two shots of one
+# hover on June 3 lie 35 seconds apart; the next shot of a day comes at least 8 minutes later.
+HOVER_GAP_S = 120
 
 SCHEMA = 1
 FACTORS_NAME = "odm-reflectance-factors.json"
 FACTORS_ENV = "IHV_REFLECTANCE_FACTORS"
 REVIEW_NAME = "odm-home-shot-review.json"
+DAY_SHOTS_NAME = "odm-day-panel-shots.json"
 HELD_DIR = "images/home-shots"
 SAVED_CACHE_NAME = "images.before-home-shots.json"
 
@@ -111,6 +123,16 @@ def relative_altitude(path: Path) -> float | None:
         return None
     value = float(hit.group(1))
     return value if math.isfinite(value) else None
+
+
+def stem_time(stem: str) -> int:
+    """Return the capture time of a DJI capture name in whole seconds.
+
+    The name holds the camera clock. The seconds read that clock as UTC, so the date of
+    ``time.gmtime`` of the result is the camera date.
+    """
+
+    return calendar.timegm(time.strptime(stem[4:18], "%Y%m%d%H%M%S"))
 
 
 def stretch(values: np.ndarray, low: float = 1.0, high: float = 99.8) -> np.ndarray:
@@ -339,6 +361,118 @@ def flight_record(flight: Mapping[str, Any], shots: Sequence[Mapping[str, Any]])
     }
 
 
+def flight_time(flight: Mapping[str, Any]) -> int | None:
+    """Return the middle of a flight from its first and last capture, or None without them."""
+
+    first, last = flight.get("first"), flight.get("last")
+    if not (first and last and _STEM.fullmatch(str(first)) and _STEM.fullmatch(str(last))):
+        return None
+    return (stem_time(str(first)) + stem_time(str(last))) // 2
+
+
+def _hovers(at: int, shots: Iterable[Mapping[str, Any]]) -> list[list[tuple[int, Any]]]:
+    """Return the panel shots of the camera date of a time, grouped into hovers by time."""
+
+    day = time.gmtime(at)[:3]
+    timed = sorted(
+        (
+            (stem_time(str(shot["stem"])), shot)
+            for shot in shots
+            if shot["panel"] and time.gmtime(stem_time(str(shot["stem"])))[:3] == day
+        ),
+        key=lambda item: item[0],
+    )
+    hovers: list[list[tuple[int, Any]]] = []
+    for item in timed:
+        if hovers and item[0] - hovers[-1][-1][0] <= HOVER_GAP_S:
+            hovers[-1].append(item)
+        else:
+            hovers.append([item])
+    return hovers
+
+
+def day_factors(at: int, shots: Iterable[Mapping[str, Any]]) -> dict[str, dict[str, Any]]:
+    """Return the factor of each band at a time, from the panel shots of its camera date.
+
+    Panel shots at most :data:`HOVER_GAP_S` apart form one hover. In each band, a hover takes
+    the median time and the median factor of its shots that pass that band. The band takes the
+    line between the last hover at or before the time and the first hover after it. A time
+    before the first hover or after the last takes the nearest hover.
+
+    Args:
+        at: Time in the seconds of :func:`stem_time`.
+        shots: Records of :func:`shot_record`. Only panel shots of the same date count.
+
+    Returns:
+        The ``factor`` and the ``shots`` that give it, for each band that a hover gives.
+    """
+
+    result: dict[str, dict[str, Any]] = {}
+    hovers = _hovers(at, shots)
+    for band in BANDS:
+        points = []
+        for hover in hovers:
+            passing = [
+                (when, shot) for when, shot in hover if not shot["bands"][band]["reasons"]
+            ]
+            if passing:
+                points.append(
+                    (
+                        statistics.median(when for when, _ in passing),
+                        statistics.median(
+                            float(shot["bands"][band]["factor"]) for _, shot in passing
+                        ),
+                        [str(shot["stem"]) for _, shot in passing],
+                    )
+                )
+        if not points:
+            continue
+        before = [point for point in points if point[0] <= at]
+        after = [point for point in points if point[0] > at]
+        if before and after:
+            (start, low, first), (end, high, last) = before[-1], after[0]
+            factor = low + (high - low) * (at - start) / (end - start)
+            stems = first + last
+        else:
+            _, factor, stems = min(points, key=lambda point: abs(point[0] - at))
+        result[band] = {"factor": round(factor, 4), "shots": stems}
+    return result
+
+
+def fill_from_day(
+    flight: Mapping[str, Any], at: int | None, shots: Iterable[Mapping[str, Any]]
+) -> dict[str, Any]:
+    """Return a flight whose bands of the survey median take the factors of its day.
+
+    Args:
+        flight: Record of :func:`flight_record`.
+        at: Middle of the flight from :func:`flight_time`, or None, which keeps the flight.
+        shots: Panel shots that can fill a band, as :func:`day_factors` takes them.
+
+    Returns:
+        The flight with method ``day`` in each filled band, the ``day_shots`` of each such
+        band, and method ``day`` for a flight without its own panel shot.
+    """
+
+    if at is None:
+        return dict(flight)
+    day = day_factors(at, shots)
+    filled = {
+        band: day[band]
+        for band in BANDS
+        if flight["band_methods"][band] == "median" and band in day
+    }
+    if not filled:
+        return dict(flight)
+    return {
+        **flight,
+        "method": "panel" if flight["method"] == "panel" else "day",
+        "factors": {**flight["factors"], **{band: v["factor"] for band, v in filled.items()}},
+        "band_methods": {**flight["band_methods"], **dict.fromkeys(filled, "day")},
+        "day_shots": {band: value["shots"] for band, value in filled.items()},
+    }
+
+
 def rule() -> dict[str, Any]:
     """Return the settings of the rule, for each record that the rule makes."""
 
@@ -351,6 +485,7 @@ def rule() -> dict[str, Any]:
         "spot_steps": list(SPOT_STEPS),
         "spot_radius": SPOT_RADIUS,
         "median_factors": dict(MEDIAN_FACTORS),
+        "hover_gap_s": HOVER_GAP_S,
         "radiometric_calibration": "camera",
     }
 
@@ -359,6 +494,7 @@ def factor_record(
     review: Mapping[str, Any],
     photos: Iterable[Mapping[str, Any]],
     shots: Mapping[str, Mapping[str, Any]],
+    day_shots: Iterable[Mapping[str, Any]] = (),
 ) -> dict[str, Any]:
     """Return the factor file of a set: each flight with its factors, and each photo's flight.
 
@@ -367,6 +503,9 @@ def factor_record(
             ``flight`` of each home shot.
         photos: Every photo of the set, home shots included.
         shots: Records of :func:`shot_record` by home-shot stem.
+        day_shots: Records of :func:`shot_record` of our survey. With the panel shots of the
+            set, they fill the bands that a flight's own panel shots do not give. A survey
+            shot that the set holds counts once, as the set measures it.
 
     Returns:
         The record that :mod:`ihv_reflectance` reads in ODM. A photo without a DJI capture
@@ -384,7 +523,16 @@ def factor_record(
         by_flight.setdefault(int(home_shot["flight"]), []).append(
             shots.get(stem) or shot_record(stem, None, {})
         )
-    flights = [flight_record(item, by_flight.get(int(item["flight"]), [])) for item in ranges]
+    pool = [record for record in shots.values() if record["panel"]]
+    pool += [shot for shot in day_shots if str(shot["stem"]) not in shots]
+    flights = [
+        fill_from_day(
+            flight_record(item, by_flight.get(int(item["flight"]), [])),
+            flight_time(item),
+            pool,
+        )
+        for item in ranges
+    ]
     assignment: dict[str, int] = {}
     unassigned: list[str] = []
     for photo in photos:
@@ -426,6 +574,7 @@ def factor_record(
         "counts": {
             "flights": len(flights),
             "panel_flights": sum(flight["method"] == "panel" for flight in flights),
+            "day_flights": sum(flight["method"] == "day" for flight in flights),
             "median_flights": sum(flight["method"] == "median" for flight in flights),
             "home_shots": sum(len(flight["shots"]) for flight in flights),
             "panel_shots": sum(len(flight["panel_shots"]) for flight in flights),
@@ -524,6 +673,22 @@ def review_home_shots(
     return records
 
 
+def read_day_shots(workdir: Path) -> list[dict[str, Any]]:
+    """Return the review of each survey shot in the workspace, or none without the file.
+
+    The file holds the ``shots`` of ``ingestion/config/reflectance_panel_survey.json``: the
+    stem, the height, and the panel spot of each band.
+    """
+
+    path = workdir / DAY_SHOTS_NAME
+    if not path.is_file():
+        return []
+    return [
+        shot_record(str(shot["stem"]), float(shot["height_m"]), dict(shot["bands"]))
+        for shot in json.loads(path.read_text(encoding="utf-8"))
+    ]
+
+
 def write_factors(workdir: Path, read_band: BandReader | None = None) -> dict[str, Any]:
     """Write the factor file of a workspace and tag the panel shots of its home-shot review.
 
@@ -546,7 +711,7 @@ def write_factors(workdir: Path, read_band: BandReader | None = None) -> dict[st
     saved = workdir / SAVED_CACHE_NAME
     photos = json.loads((saved if saved.is_file() else workdir / "images.json").read_text())
     shots = review_home_shots(workdir, review, read_band or odm_band_reader())
-    record = factor_record(review, photos, shots)
+    record = factor_record(review, photos, shots, read_day_shots(workdir))
     (workdir / FACTORS_NAME).write_text(
         json.dumps(record, indent=1, sort_keys=True) + "\n", encoding="utf-8"
     )
@@ -571,6 +736,11 @@ def main(argv: Sequence[str]) -> int:
             f"Reflectance factors of flight {flight['flight']} ({flight['first']} to "
             f"{flight['last']}): {flight['method']}, {factors}. "
             f"{len(flight['panel_shots'])} of {len(flight['shots'])} home shots show the panel"
+            + (
+                f", the day gives {' '.join(flight['day_shots'])}"
+                if flight.get("day_shots")
+                else ""
+            )
         )
     return 0
 

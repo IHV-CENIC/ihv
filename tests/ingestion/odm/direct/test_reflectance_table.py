@@ -91,6 +91,29 @@ def test_a_map_matches_its_survey_flight_by_stem_then_by_time() -> None:
     assert table.match_flight(_photos("DJI_20260801120000_0001"), flights) == (None, "none")
 
 
+def test_a_map_on_a_panel_day_without_its_own_panel_takes_the_line_of_its_day() -> None:
+    """Big 2 of May 27 at 13:40:50 and Big 3 at 14:41:50 frame a map from 14:00 to 14:20."""
+    flights = table.survey_flights(table.load_survey())
+    flight, how = table.match_flight(
+        _photos(
+            *(f"DJI_2026052714{minute:02d}00_{minute + 100:04d}" for minute in range(0, 21, 5))
+        ),
+        flights,
+    )
+    assert how == "day" and flight is not None and flight["method"] == "day"
+    assert set(flight["band_methods"].values()) == {"day"}
+    # 14:10:00 lies 1750 of the 3660 seconds from 13:40:50 to 14:41:50.
+    assert flight["factors"]["G"] == pytest.approx(5.2015 + 0.2128 * 1750 / 3660, abs=1e-3)
+    assert flight["day_shots"]["G"] == ["DJI_20260527134050_0001", "DJI_20260527144150_0001"]
+    # Before the first shot of the day, red takes the red-only shot at 13:28:46.
+    flight, how = table.match_flight(
+        _photos("DJI_20260527125400_0001", "DJI_20260527130200_0200"), flights
+    )
+    assert how == "day" and flight is not None
+    assert flight["factors"]["R"] == pytest.approx(5.2124, abs=1e-3)
+    assert flight["factors"]["G"] == pytest.approx(5.2015, abs=1e-3)
+
+
 def test_a_map_of_two_flights_is_refused() -> None:
     """Post-ODM scaling serves maps of one flight only."""
     with pytest.raises(ValueError, match="2 flights"):

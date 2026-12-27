@@ -176,8 +176,9 @@ def test_each_photo_gets_its_flight_and_a_photo_outside_the_ranges_gets_the_medi
         "DJI_20260527145500_0100_MS_NIR.TIF": 1,
         "IMG_0001_1.tif": 2,
     }
-    assert [f["method"] for f in record["flights"]] == ["panel", "median", "median"]
+    assert [f["method"] for f in record["flights"]] == ["panel", "day", "median"]
     assert record["counts"]["panel_shots"] == 1 and record["counts"]["flights"] == 3
+    assert record["counts"]["day_flights"] == 1
 
 
 def test_a_review_without_flight_ranges_is_refused() -> None:
@@ -207,15 +208,120 @@ def test_the_step_writes_the_factor_file_and_tags_the_panel_shots(
     photos = [{"filename": n} for s in review["home_shots"] for n in s["images"]]
     (tmp_path / pf.SAVED_CACHE_NAME).write_text(json.dumps(photos))
     (tmp_path / "images.json").write_text("[]")
+    later = {"stem": "DJI_20260527160000_0001", "height_m": 8.0, "bands": SURVEY_SPOTS}
+    (tmp_path / pf.DAY_SHOTS_NAME).write_text(json.dumps([later]))
     record = pf.write_factors(tmp_path, read_band=lambda path: frames[path.name])
     written = json.loads((tmp_path / pf.FACTORS_NAME).read_text())
     assert written == json.loads(json.dumps(record))
-    assert [f["method"] for f in written["flights"]] == ["panel", "median"]
+    assert [f["method"] for f in written["flights"]] == ["panel", "day"]
+    # Flight 1 lies from 14:41:50 to 15:00:00, between the panel shot of flight 0 at 13:40:50
+    # and the survey shot at 16:00:00.
+    own = written["flights"][0]["factors"]["G"]
+    survey = pf.REFLECTANCE["G"] / SURVEY_SPOTS["G"]["value"]
+    middle = (
+        pf.stem_time("DJI_20260527144150_0001") + pf.stem_time("DJI_20260527150000_0200")
+    ) // 2
+    share = (middle - pf.stem_time("DJI_20260527134050_0001")) / (
+        pf.stem_time(later["stem"]) - pf.stem_time("DJI_20260527134050_0001")
+    )
+    assert written["flights"][1]["factors"]["G"] == pytest.approx(
+        own + (survey - own) * share, abs=1e-4
+    )
+    assert written["flights"][1]["day_shots"]["G"] == [
+        "DJI_20260527134050_0001",
+        later["stem"],
+    ]
     assert len(written["photos"]) == 8
     tagged = json.loads((tmp_path / pf.REVIEW_NAME).read_text())
     assert [s["panel"] for s in tagged["home_shots"]] == [True, False]
     assert tagged["panel_shot_count"] == 1
     assert ihv_reflectance.FACTORS_ENV not in os.environ
+
+
+# A survey record of a clean panel spot in each band, as the day-shot file holds it.
+SURVEY_SPOTS = {
+    band: {"k": 1.2, "n": 100, "value": 0.025, "cv": 0.01, "saturated": 0.0, "side": 40.0}
+    for band in pf.BANDS
+}
+
+
+def _panel(stem: str, factors: dict[str, float | None]) -> dict:
+    """Return a panel shot with these factors; None is a band that fails the rule."""
+    return {
+        "stem": stem,
+        "panel": True,
+        "reasons": [],
+        "bands": {
+            band: {"factor": value, "reasons": [] if value is not None else ["no_panel_spot"]}
+            for band, value in factors.items()
+        },
+    }
+
+
+def _same(value: float) -> dict[str, float | None]:
+    return dict.fromkeys(pf.BANDS, value)
+
+
+def test_a_time_between_two_hovers_takes_the_line_between_them() -> None:
+    """Shots 2 minutes apart form one hover; other days and failed shots do not count."""
+    shots = [
+        _panel("DJI_20260527100000_0001", _same(5.0)),
+        _panel("DJI_20260527100100_0002", _same(5.2)),
+        {
+            "stem": "DJI_20260527110000_0050",
+            "panel": False,
+            "reasons": ["height"],
+            "bands": {},
+        },
+        _panel("DJI_20260527120000_0003", _same(6.1)),
+        _panel("DJI_20260528110000_0001", _same(9.0)),
+    ]
+    day = pf.day_factors(pf.stem_time("DJI_20260527110030_0100"), shots)
+    # The first hover has the median time 10:00:30 and the factor 5.1. The time 11:00:30 lies
+    # 3600 of the 7170 seconds from it to the hover at 12:00:00.
+    for band in pf.BANDS:
+        assert day[band]["factor"] == pytest.approx(5.1 + 1.0 * 3600 / 7170, abs=1e-4)
+        assert day[band]["shots"] == [
+            "DJI_20260527100000_0001",
+            "DJI_20260527100100_0002",
+            "DJI_20260527120000_0003",
+        ]
+
+
+def test_a_time_on_one_side_takes_the_nearest_hover_that_gives_the_band() -> None:
+    """Before each hover, a band takes the nearest hover where a shot passes that band."""
+    shots = [
+        _panel("DJI_20260527132846_0002", {"G": None, "R": 5.2, "RE": None, "NIR": None}),
+        _panel("DJI_20260527134050_0001", _same(5.0)),
+    ]
+    day = pf.day_factors(pf.stem_time("DJI_20260527125400_0001"), shots)
+    assert day["R"] == {"factor": 5.2, "shots": ["DJI_20260527132846_0002"]}
+    assert day["G"] == {"factor": 5.0, "shots": ["DJI_20260527134050_0001"]}
+    assert pf.day_factors(pf.stem_time("DJI_20260529120000_0001"), shots) == {}
+
+
+def test_a_band_without_its_own_panel_takes_the_day_and_others_keep_the_panel() -> None:
+    """A flight keeps each band of its own panel and fills a failed band from its day."""
+    spots = _spots()
+    spots["G"] = None
+    own = pf.shot_record("DJI_20260527144150_0001", 8.0, spots)
+    flight = pf.flight_record(
+        {
+            "flight": 0,
+            "first": "DJI_20260527144150_0001",
+            "last": "DJI_20260527150000_0200",
+            "captures": 200,
+        },
+        [own],
+    )
+    filled = pf.fill_from_day(
+        flight, pf.flight_time(flight), [own, _panel("DJI_20260527134050_0001", _same(5.0))]
+    )
+    assert filled["method"] == "panel"
+    assert filled["band_methods"] == {"G": "day", "R": "panel", "RE": "panel", "NIR": "panel"}
+    assert filled["factors"]["G"] == 5.0 and filled["factors"]["R"] == flight["factors"]["R"]
+    assert filled["day_shots"] == {"G": ["DJI_20260527134050_0001"]}
+    assert pf.fill_from_day(flight, None, [own]) == flight
 
 
 def test_the_band_of_a_file_name() -> None:

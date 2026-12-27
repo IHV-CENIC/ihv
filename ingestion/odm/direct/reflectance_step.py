@@ -1,10 +1,12 @@
 """Render the reflectance step of a multispectral direct-ODM processor.
 
 ODM ``--radiometric-calibration camera`` gives values in proportion to reflectance. Our panel
-sets the absolute scale. After the home-shot step, the processor runs
-``/opt/ihv-odm/panel_factors.py`` of the ``ihv-odm`` image. The script measures the panel in
-the held home shots and writes ``odm-reflectance-factors.json``: the factors of each flight,
-from its panel shots or the survey medians, and the flight of each photo. The processor then
+sets the absolute scale. After the home-shot step, the processor writes the shots of our panel
+survey to ``odm-day-panel-shots.json`` and runs ``/opt/ihv-odm/panel_factors.py`` of the
+``ihv-odm`` image. The script measures the panel in the held home shots and writes
+``odm-reflectance-factors.json``: the factors of each flight, from its panel shots, else from
+the panel shots of its day in the set and in the survey, else the survey medians, and the
+flight of each photo. The processor then
 exports the file to ODM, whose patched ``dn_to_reflectance`` multiplies each photo by the
 factor of its flight before ODM blends the photos. So a map of one flight and a map of several
 flights take the same path. The upload keeps the file with the ODM output, in node-local mode
@@ -24,10 +26,12 @@ file again, so ODM applies the same factors if it undistorts again.
 
 from __future__ import annotations
 
+import json
 import shlex
 from collections.abc import Mapping
 from typing import Any
 
+from ingestion.odm.direct import reflectance_table
 from ingestion.odm.image import ihv_reflectance, panel_factors
 
 SCRIPT = "/opt/ihv-odm/panel_factors.py"
@@ -38,6 +42,7 @@ UNDISTORTED_FLAGS = (
     "opensfm/undistorted/primary_done.txt",
 )
 STAMP_EXIT = 93
+DAY_SHOTS_END = "IHV_DAY_PANEL_SHOTS"
 
 
 def reflectance_applies(entry: Mapping[str, Any], *, require_metadata: bool) -> bool:
@@ -57,6 +62,9 @@ def reflectance_applies(entry: Mapping[str, Any], *, require_metadata: bool) -> 
 def factor_script(workdir: str) -> str:
     """Return bash that writes the factor file and exports it to each later ODM command.
 
+    The bash first writes the shots of our panel survey to the workspace, so a flight without
+    its own panel shot can take the panel shots of its day.
+
     Args:
         workdir: ODM project folder after the home-shot step.
 
@@ -64,7 +72,10 @@ def factor_script(workdir: str) -> str:
         Bash lines for the processor, before its first ODM command.
     """
 
+    day_shots = shlex.quote(f"{workdir}/{panel_factors.DAY_SHOTS_NAME}")
+    shots = json.dumps(reflectance_table.load_survey()["shots"], sort_keys=True)
     return (
+        f"cat > {day_shots} <<'{DAY_SHOTS_END}'\n{shots}\n{DAY_SHOTS_END}\n"
         f"python3 {SCRIPT} {shlex.quote(workdir)}\n"
         + _exports(workdir)
         + _stamp_check(workdir, only_when_undistorted=True)
