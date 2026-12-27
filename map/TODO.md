@@ -909,9 +909,15 @@ done.
     In both pairs that test the panel factors of a flight, those factors left the seam no
     better, or worse: Big-3 and Big-4 of 2026-06-01 went from 10% to 17% to 23% to 26% per
     band. Steps of up to 21% between flights stay with either factors.
-    [Seams](../tmp/tasks/map/reflectance-calibration-1223/repair-1227/README.md#seam-check)
-    Next: our decision whether the reruns of the 42 maps of several flights take the panel
-    factors of each flight or the medians.
+    [Seams](../tmp/tasks/map/reflectance-calibration-1223/repair-1227/README.md#seam-check) On
+    December 27 we decided the factors of a set: its own panel shot, else the panel shots of
+    the same day, interpolated in time between the shots before and after it, or the nearest
+    shot. A day without a panel shot keeps the medians while we look for a better fallback. No
+    weather, UV, date, or drone value predicts a day better than about 10%, but the day offset
+    scales all bands together, so NDVI moves by at most 0.021.
+    [Station and fallback](../tmp/tasks/map/reflectance-calibration-1223/uv-1227/README.md)
+    Next: build the same-day rule into `panel_factors.py` and `reflectance_table.py`, then
+    rerun the 42 maps.
   - [WAIT] Use the medians of 14 panel shots. On December 26 a search of every M3M capture for
     marker 63 found 7 more shots from 3 m to 15 m, and we measured them. The medians move to G
     5.41, R 5.24, RE 4.79, and NIR 4.15, each by at most 0.9 standard errors, and NDVI rises by

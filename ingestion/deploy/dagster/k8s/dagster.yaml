@@ -85,7 +85,7 @@ data:
       config:
         job_namespace: ihv-cenic
         service_account_name: map-dagster
-        job_image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:6e62f45e2de760ff7bdc261804256ffe8fad58866044238a2d46191da8d3f00f
+        job_image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:cc3c85f68793e6a1f519a67e29adfebd45cd5d67f556ecece1c1242448ffdaa3
         image_pull_policy: IfNotPresent
         dagster_home: /dagster-home
         instance_config_map: map-dagster-instance-west-v2
@@ -130,7 +130,7 @@ data:
           # map frontend leaves out superseded STAC items since December 24 (image 53268292).
           - MAP_DIRECT_ODM_AUTO_PROMOTE_ENABLED=true
           # The orthophoto review Job of each new COG runs this image, the job_image above.
-          - MAP_ORTHOPHOTO_REVIEW_IMAGE=gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:6e62f45e2de760ff7bdc261804256ffe8fad58866044238a2d46191da8d3f00f
+          - MAP_ORTHOPHOTO_REVIEW_IMAGE=gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:cc3c85f68793e6a1f519a67e29adfebd45cd5d67f556ecece1c1242448ffdaa3
           - PYTHONPATH=/workspace
           - PYTHONUNBUFFERED=1
         volume_mounts:
@@ -439,7 +439,7 @@ spec:
               mountPath: /queue-code
       containers:
         - name: webserver
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:6e62f45e2de760ff7bdc261804256ffe8fad58866044238a2d46191da8d3f00f
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:cc3c85f68793e6a1f519a67e29adfebd45cd5d67f556ecece1c1242448ffdaa3
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -710,7 +710,7 @@ spec:
               mountPath: /queue-code
       containers:
         - name: daemon
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:6e62f45e2de760ff7bdc261804256ffe8fad58866044238a2d46191da8d3f00f
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:cc3c85f68793e6a1f519a67e29adfebd45cd5d67f556ecece1c1242448ffdaa3
           imagePullPolicy: IfNotPresent
           env:
             - name: MAP_CAPTURE_GALLERY_URI
