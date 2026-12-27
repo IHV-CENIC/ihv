@@ -160,9 +160,10 @@ texture is warped. The source and COG remain intact. See
 
 ### Home shots
 
-No home shot enters an ODM generation. A home shot is a capture at the start or the end of a
-flight in or near I, H2, or H4, where our drones take off and land. Each direct-ODM processor
-on the metadata preflight path runs the step of
+No home shot enters an ODM generation. A home shot is a capture in or near I, H2, or H4, where
+our drones take off and land, that is not part of a survey. Most come at the start or the end
+of a flight, and a few come from a stop at the pad in the middle of one. Each direct-ODM
+processor on the metadata preflight path runs the step of
 [home_shot_step.py](../ingestion/odm/direct/home_shot_step.py) after its source checks. The
 step reads the verified `images.json` and applies the rule of
 [home_shots.py](../ingestion/odm/direct/home_shots.py). It moves every band of each home shot
@@ -186,6 +187,22 @@ walk of a survey of H4 covered the whole flight, and H4 2025-12-16 `_008` lost 7
 captures. Its photo list now loses 2, and that of H2 2025-08-28 `_003` loses 6 of 107. Speed
 takes the place of the height test of our December 23 trial. `images.json` holds no height
 above takeoff, and the median height of a terrain-following flight can be near 0 m.
+
+Between the walks, the rule takes each capture in or within 30 m of I, H2, or H4 that moves at
+less than half the median speed, when one of two tests holds. In the first test, the capture
+lies at least 12 m below the median GPS altitude of its flight: a descent to the pad or the
+panel. In the second test, it lies outside the mapped area, and no capture with another number
+comes within 1.5 times the trigger interval before or after it: a lone shot over the pad. On
+December 27 a replay over all 63,018 M3M captures of the archive found 6 such captures and
+changed no other result. Three are descents near I in flights that survey 64 to 131 m higher,
+on 2026-06-01, 2026-06-17, and 2026-08-17. The first shows our panel in its band images, and
+the second shows it only in the corner of its RGB image. Two are the `point0` shots 20 m over
+H2 at the start of each mission of F+P 2026-03-25 `_004`. The sixth is the RGB name of the
+2026-06-01 capture, a second after its band names. No survey capture near home lies more than
+10.4 m below its flight median. A hover at the end of a line in a survey of a home block keeps
+its height and its neighbours, so it stays. Above blocks lower than the take-off point, a
+flight's median altitude can lie below the pad. There the first test misses a descent, and only
+the second test can find it.
 
 `odm-home-shot-review.json` names each home shot with its reasons and facts and gives the
 counts. The upload keeps it with the ODM output of the set. The polygons come from

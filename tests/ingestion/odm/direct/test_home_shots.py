@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import calendar
+import dataclasses
 import math
 import time
 
@@ -34,7 +35,9 @@ HOME = {
 }
 
 
-def flight(rows: list[Row], *, first: int = 1, start: int = START) -> list[Capture]:
+def flight(
+    rows: list[Row], *, first: int = 1, start: int = START, altitude: float | None = None
+) -> list[Capture]:
     """Return captures from (x, y, speed, seconds after start) rows, numbered from first."""
     captures = []
     for offset, (x, y, speed, seconds) in enumerate(rows):
@@ -43,9 +46,17 @@ def flight(rows: list[Row], *, first: int = 1, start: int = START) -> list[Captu
         number = first + offset
         lon, lat = point(x, y)
         captures.append(
-            Capture(f"DJI_{stamp}_{number:04d}", number, when, lon, lat, speed, ())
+            Capture(f"DJI_{stamp}_{number:04d}", number, when, lon, lat, speed, (), altitude)
         )
     return captures
+
+
+def lowered(captures: list[Capture], numbers: set[int], altitude: float) -> list[Capture]:
+    """Return the captures with a new altitude for the given capture numbers."""
+    return [
+        dataclasses.replace(c, altitude=altitude) if c.number in numbers else c
+        for c in captures
+    ]
 
 
 def survey(
@@ -229,3 +240,109 @@ def test_review_gives_the_first_and_last_capture_of_each_flight() -> None:
         (second[0].stem, second[-1].stem, 21),
     ]
     assert {shot["flight"] for shot in review["home_shots"]} == {0, 1}
+
+
+def test_a_descent_to_the_panel_in_the_middle_of_a_flight_is_a_home_shot() -> None:
+    """A stop over the panel at I between two lines of P leaves ODM with every band.
+
+    This is ``DJI_202606011407_003``: captures at 74 to 92 m, then one capture 10 m over the
+    panel at I a minute later, its RGB and band images named a second apart, then the survey
+    again four minutes later. The walks from the ends never reach it.
+    """
+    rows = survey(500, 300, 20, start=60)
+    rows += [(50, 50, 0.0, 160), (50, 50, 0.0, 161)]
+    rows += survey(500, 320, 20, start=385)
+    captures = flight(rows, altitude=110.0)
+    stem = f"{captures[21].stem[:19]}{captures[20].number:04d}"
+    twin = dataclasses.replace(captures[21], stem=stem, number=captures[20].number)
+    captures = lowered(captures[:21] + [twin] + captures[22:], {21}, 36.0)
+    photos = [
+        {
+            "filename": f"{capture.stem}_MS_{band}.TIF",
+            "longitude": capture.lon,
+            "latitude": capture.lat,
+            "speed_x": capture.speed,
+            "speed_y": 0.0,
+            "altitude": capture.altitude,
+        }
+        for capture in captures
+        for band in ("G", "R", "RE", "NIR")
+    ]
+    payload = {
+        "home_blocks": HOME,
+        "mapped_area": {"names": ["P"], "polygons": [square(400, 200, 1000, 500)]},
+    }
+    kept, review = home_shots.review_photo_list(photos, payload)
+    shots = review["home_shots"]
+    assert [shot["stem"] for shot in shots] == [captures[20].stem, captures[21].stem]
+    assert all(shot["end"] == "middle" for shot in shots)
+    assert all("below_flight_altitude" in shot["reasons"] for shot in shots)
+    assert shots[0]["altitude_drop_m"] == 74.0
+    assert shots[0]["gap_to_route_s"] == 62
+    assert len(kept) == len(photos) - 8
+    assert review["rule"]["pad_drop_m"] == home_shots.PAD_DROP_M
+
+
+def test_a_descent_inside_a_mapped_home_block_is_a_home_shot() -> None:
+    """A survey of I loses a descent to its pad, though the pad lies in the mapped area."""
+    rows = survey(5, 20, 5, start=0) + [(50, 50, 0.0, 60)] + survey(5, 40, 5, start=120)
+    captures = lowered(flight(rows, altitude=60.0), {6}, 10.0)
+    shots = find_home_shots(captures, home_blocks=HOME, mapped_area=[HOME["I"]])
+    assert stems(shots) == ["0006"]
+    assert shots[0]["reasons"] == [
+        "out_of_sequence",
+        "below_survey_speed",
+        "below_flight_altitude",
+    ]
+
+
+def test_a_lone_capture_over_the_pad_outside_the_mapped_area_is_a_home_shot() -> None:
+    """A mission start over the H2 pad between two missions of F leaves ODM.
+
+    This is ``DJI_202603251120_004``: a ``point0`` capture 20 m over H2, four minutes after
+    the last capture of one mission and 37 s before the first of the next.
+    """
+    rows = survey(-600, 300, 20, start=0)
+    rows += [(-950, 50, 0.0, 290)]
+    rows += survey(-600, 320, 20, start=327)
+    shots = find_home_shots(
+        flight(rows, altitude=40.0),
+        home_blocks=HOME,
+        mapped_area=[square(-700, 200, -100, 500)],
+    )
+    assert stems(shots) == ["0021"]
+    assert shots[0]["end"] == "middle"
+    assert shots[0]["reasons"] == [
+        "outside_mapped_area",
+        "out_of_sequence",
+        "below_survey_speed",
+    ]
+
+
+def test_a_low_hover_inside_a_survey_of_a_home_block_stays() -> None:
+    """A slow capture of an H2 survey stays when it keeps its neighbours and its height.
+
+    This is H2 2026-07-20 ``_006``: a survey at 23 m whose line end hovers 10.4 m lower, 3 s
+    after the capture before it and 136 s before the next one.
+    """
+    h2 = HOME["H2"]
+    rows = survey(-990, 10, 20, start=0, step=4.0, speed=5.0)
+    rows += [(-915, 10, 0.0, 41)]
+    rows += survey(-990, 30, 20, start=177, step=4.0, speed=5.0)
+    captures = lowered(flight(rows, altitude=50.0), {21}, 39.6)
+    assert find_home_shots(captures, home_blocks=HOME, mapped_area=[h2]) == []
+
+
+def test_a_lone_capture_inside_the_mapped_area_stays() -> None:
+    """A mission that starts again inside its mapped block keeps its first capture.
+
+    This is H5 2026-01-08 ``_001``: its mission started again five minutes later, 0.2 m from
+    H4 but inside H5.
+    """
+    h5 = square(100, 0, 600, 100)
+    home = {"I": square(2000, 0, 2100, 100), "H2": HOME["H2"], "H4": square(-100, 0, 100, 100)}
+    rows = survey(300, 50, 10, start=0)
+    rows += [(101, 50, 0.8, 310)]
+    rows += survey(120, 60, 10, start=315)
+    shots = find_home_shots(flight(rows, altitude=40.0), home_blocks=home, mapped_area=[h5])
+    assert stems(shots) == []

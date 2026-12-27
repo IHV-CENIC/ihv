@@ -2,6 +2,14 @@
 
 ## 2026-12-27
 
+- The home-shot rule of `ingestion/odm/direct/home_shots.py` also takes a stop at the pad in
+  the middle of a flight. A slow capture in or within 30 m of I, H2, or H4 is a home shot when
+  it lies at least 12 m below the median GPS altitude of its flight, or lies outside the mapped
+  area with no other capture within the sequence gap on either side. A replay over all 63,018
+  M3M captures added 6 home shots and changed no other result: panel descents near I on
+  2026-06-01, 2026-06-17, and 2026-08-17, and two mission-start shots over H2 on 2026-03-25.
+  Each review record gives `altitude_drop_m`, and a middle shot has the end `middle`.
+  [Pad scan](tmp/tasks/map/reflectance-calibration-1223/pad-scan-1227/README.md)
 - Rolled out the Dagster image `6e62f45e` of `d081f2e4f` at 09:43 UTC, between two direct ODM
   batch runs. It holds the receipt fix of `087055ea1` and the scale and rows fixes below. The
   scale run `b93a711e` scaled `derived-odm-h4-202601081557-002-alternate` again into

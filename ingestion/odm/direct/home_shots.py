@@ -1,7 +1,8 @@
 """Find the home shots of each flight and leave them out of the ODM photo list.
 
-A home shot is a capture at the start or the end of a flight in or near blocks I, H2, or H4,
-where our drones take off and land. The direct-ODM processor embeds this self-contained module
+A home shot is a capture in or near blocks I, H2, or H4, where our drones take off and land,
+that is not part of a survey: a launch or landing shot, or a descent to the pad or the panel
+in the middle of a flight. The direct-ODM processor embeds this self-contained module
 in the pinned ODM container. It reads the verified ``images.json`` of the metadata preflight,
 moves every band of each home shot to ``images/home-shots/`` in the scratch workspace, and
 writes ``images.json`` again without them. The source objects in S3 do not change.
@@ -20,6 +21,13 @@ The rule, per flight:
    survey of a home block keeps every capture after its launch, also a hover at the end of a
    line or a camera station just outside the block, as an oblique flight has. The walk from
    the end stops where the walk from the start ended.
+5. Between the walks, take each capture in or within 30 m of I, H2, or H4 that moves at less
+   than half the median speed and either lies at least 12 m below the median altitude of the
+   flight, or lies outside the mapped area with no other capture number within the sequence
+   gap on either side. The first is a descent to the pad or the panel, as on 2026-06-01,
+   2026-06-17, and 2026-08-17. The second is a lone capture over the pad, as the ``point0``
+   shots at the start of each mission of 2026-03-25. A hover at the end of a survey line keeps
+   its altitude and its neighbours, so it stays.
 
 So a Big 2 route capture over a home block stays, and a launch or landing shot does not. A
 survey line of H5 that crosses a corner of H4 keeps its captures in H5 and loses those in H4.
@@ -48,6 +56,9 @@ SEQUENCE_GAP_FACTOR = 1.5
 SURVEY_SPEED_FACTOR = 0.5
 # Consecutive survey captures that end a walk: one survey capture alone can sit in a launch.
 SURVEY_RUN = 3
+# A capture near home this far below the median altitude of its flight descends to the pad.
+# Survey captures near home in the M3M archive lie at most 10.4 m below it, descents 64 m.
+PAD_DROP_M = 12.0
 # A survey line on the edge of a block lies on either side of its drawn boundary.
 MAPPED_AREA_MARGIN_M = 2.0
 FLIGHT_GAP_S = 600
@@ -77,6 +88,7 @@ class Capture:
         lat: Latitude in degrees, or None without a position.
         speed: Horizontal speed in m/s, or None when the tags have no speed.
         images: Image names of the capture, one for each band.
+        altitude: GPS altitude in metres, or None without one.
     """
 
     stem: str
@@ -86,6 +98,7 @@ class Capture:
     lat: float | None
     speed: float | None
     images: tuple[str, ...]
+    altitude: float | None = None
 
 
 def _inside_ring(lon: float, lat: float, ring: Sequence[Sequence[float]]) -> bool:
@@ -165,6 +178,7 @@ def captures_from_photos(photos: Sequence[Mapping[str, Any]]) -> list[Capture]:
                 lat=lat if lon is not None else None,
                 speed=math.hypot(sx, sy) if sx is not None and sy is not None else None,
                 images=tuple(str(row["filename"]) for row in rows),
+                altitude=_number(located.get("altitude")),
             )
         )
     return captures
@@ -214,10 +228,12 @@ def find_home_shots(
         captures: Captures of one set in name order, from :func:`captures_from_photos`.
         home_blocks: Polygons of I, H2, and H4 by block name.
         mapped_area: Polygons of the blocks and routes that the set maps near home. With an
-            empty list, as for an unknown mapped area, no capture near home stays.
+            empty list, as for an unknown mapped area, no capture near home at either end of
+            a flight stays.
 
     Returns:
-        One record for each home shot, with its stem, end, reasons, and capture facts.
+        One record for each home shot, with its stem, its place (``first``, ``last``, or
+        ``middle``), its reasons, and its capture facts.
     """
 
     shots: list[dict[str, Any]] = []
@@ -226,7 +242,14 @@ def find_home_shots(
         interval = statistics.median(gaps) if gaps else None
         speeds = [c.speed for c in flight if c.speed is not None]
         median_speed = statistics.median(speeds) if speeds else None
+        altitudes = [c.altitude for c in flight if c.altitude is not None]
+        median_altitude = statistics.median(altitudes) if altitudes else None
         nearest = [_nearest_home_block(c, home_blocks) for c in flight]
+        facts = {
+            "flight": flight_index,
+            "trigger_interval_s": interval,
+            "median_speed_ms": None if median_speed is None else round(median_speed, 1),
+        }
         walked: set[int] = set()
         for end, indexes in (
             ("first", range(len(flight))),
@@ -251,25 +274,76 @@ def find_home_shots(
                         break
                     continue
                 run = 0
-                block, distance = nearest[index]
+                drop = _altitude_drop(capture, median_altitude)
+                shots.append(_shot(capture, nearest[index], end, reasons, gap, drop, facts))
+        for index, capture in enumerate(flight):
+            if index in walked or nearest[index][1] > NEAR_HOME_M:
+                continue
+            gap = _lone_gap(flight, index)
+            reasons = _home_shot_reasons(capture, gap, interval, median_speed, mapped_area)
+            drop = _altitude_drop(capture, median_altitude)
+            if drop is not None and drop >= PAD_DROP_M:
+                reasons.append("below_flight_altitude")
+            alone = {"outside_mapped_area", "out_of_sequence"} <= set(reasons)
+            if "below_survey_speed" in reasons and (
+                "below_flight_altitude" in reasons or alone
+            ):
                 shots.append(
-                    {
-                        "stem": capture.stem,
-                        "flight": flight_index,
-                        "end": end,
-                        "reasons": reasons,
-                        "home_block": block,
-                        "home_block_distance_m": round(distance, 1),
-                        "speed_ms": None if capture.speed is None else round(capture.speed, 1),
-                        "gap_to_route_s": gap,
-                        "trigger_interval_s": interval,
-                        "median_speed_ms": (
-                            None if median_speed is None else round(median_speed, 1)
-                        ),
-                        "images": list(capture.images),
-                    }
+                    _shot(capture, nearest[index], "middle", reasons, gap, drop, facts)
                 )
     return shots
+
+
+def _shot(
+    capture: Capture,
+    nearest: tuple[str | None, float],
+    end: str,
+    reasons: list[str],
+    gap: int | None,
+    drop: float | None,
+    facts: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Return the review record of one home shot, with the facts of its flight."""
+
+    block, distance = nearest
+    return {
+        "stem": capture.stem,
+        "end": end,
+        "reasons": reasons,
+        "home_block": block,
+        "home_block_distance_m": round(distance, 1),
+        "speed_ms": None if capture.speed is None else round(capture.speed, 1),
+        "gap_to_route_s": gap,
+        "altitude_drop_m": None if drop is None else round(drop, 1),
+        "images": list(capture.images),
+        **facts,
+    }
+
+
+def _altitude_drop(capture: Capture, median_altitude: float | None) -> float | None:
+    """Return how far a capture lies below the median altitude of its flight, in metres."""
+
+    if capture.altitude is None or median_altitude is None:
+        return None
+    return median_altitude - capture.altitude
+
+
+def _lone_gap(flight: Sequence[Capture], index: int) -> int | None:
+    """Return the gap in seconds to the nearer capture with another number, or None.
+
+    The RGB image and the band images of one capture can carry names a second apart, so a
+    capture can come twice with the same number.
+    """
+
+    capture = flight[index]
+    gaps = []
+    for step in (-1, 1):
+        other = index + step
+        while 0 <= other < len(flight) and flight[other].number == capture.number:
+            other += step
+        if 0 <= other < len(flight):
+            gaps.append(abs(flight[other].time - capture.time))
+    return min(gaps) if gaps else None
 
 
 def _nearest_home_block(
@@ -348,6 +422,7 @@ def review_photo_list(
             "sequence_gap_factor": SEQUENCE_GAP_FACTOR,
             "survey_speed_factor": SURVEY_SPEED_FACTOR,
             "survey_run": SURVEY_RUN,
+            "pad_drop_m": PAD_DROP_M,
             "mapped_area_margin_m": MAPPED_AREA_MARGIN_M,
             "flight_gap_s": FLIGHT_GAP_S,
             "restart_drop": RESTART_DROP,
