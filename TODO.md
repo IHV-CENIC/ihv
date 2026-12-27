@@ -979,6 +979,14 @@ done.
     on December 26 to 02:51 UTC on December 27. Several had the kured taint. So the outages hit
     the SDSC haosu group. A record for one node would not keep the small Jobs off the next node
     of the wave. [Failures](tmp/tasks/dev/alert-audit-1227/README.md) Wait: our decision.
+  - [WAIT] Decide on an exclusion record for `k8s-haosu-07.sdsc.optiputer.net`. It left the
+    registry on December 25. After its reboot it was Ready from 10:37:57 UTC on December 27,
+    but from 12:00 to 14:25 UTC its pulls from the NRP registry failed 6 of our short runs:
+    three run Pod checks, one CVAT autoscaler run, and the CVAT and PostGIS TLS checks. The
+    other runs of these CronJobs passed on other nodes, and the PostGIS check read a valid
+    certificate.
+    [Slow pulls](tmp/tasks/dev/alert-audit-1227/README.md#tls-checks-on-k8s-haosu-07-at-1415-utc)
+    Wait: our decision.
   - [x] Review the 14 records kept on December 11. Done December 18. `bak-hpc1`,
         `hcc-prp-c5038` and `starlightdtn108` left the registry, and four more nodes left the
         profiles that their copies cleared. All 26 copies passed, and the Northwestern DNS
