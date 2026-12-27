@@ -951,6 +951,13 @@ done.
     with a review within 14 days.
     [Candidate](tmp/tasks/dev/node-review-1225/README.md#candidate-starlightdtn108scidmznorthwesternedu)
     Wait: our decision.
+  - [WAIT] Decide on an exclusion record for `k8s-haosu-11.sdsc.optiputer.net`. The December 23
+    review released it. On December 26 it was not Ready twice: three archive dead-man runs
+    failed there from 19:12 to 19:25 UTC, and it was Ready again at 20:08:57 UTC. A backup
+    dead-man Pod scheduled there at 00:56:00 UTC on December 27 never started, and the node was
+    Ready again at 01:28:10 UTC. It has the taint `nautilus.io/kured-node-reboot`. In the same
+    hours `k8s-haosu-05` and `k8s-haosu-07` were not Ready once each.
+    [Failures](tmp/tasks/dev/alert-audit-1227/README.md) Wait: our decision.
   - [x] Review the 14 records kept on December 11. Done December 18. `bak-hpc1`,
         `hcc-prp-c5038` and `starlightdtn108` left the registry, and four more nodes left the
         profiles that their copies cleared. All 26 copies passed, and the Northwestern DNS
