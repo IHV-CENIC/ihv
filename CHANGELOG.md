@@ -2,6 +2,14 @@
 
 ## 2026-12-27
 
+- Rolled out the Dagster image `6e62f45e` of `d081f2e4f` at 09:43 UTC, between two direct ODM
+  batch runs. It holds the receipt fix of `087055ea1` and the scale and rows fixes below. The
+  scale run `b93a711e` scaled `derived-odm-h4-202601081557-002-alternate` again into
+  `odm_orthophoto.reflectance-4.cog.tif`, and its verify passed each block at each factor. The
+  seam check of 3 pairs of neighbouring flights found that the panel factors of a flight left
+  the seam no better, or worse, in both pairs that test them.
+  [Rollout](tmp/tasks/map/dagster-rollout-1227b/README.md)
+  [Repair and seams](tmp/tasks/map/reflectance-calibration-1223/repair-1227/README.md)
 - The reflectance scale run gives each folder one Job at a time. On December 27 the Jobs of
   `derived-odm-h4-202601081557-002` and its `-alternate` record, which share a folder, both
   took the free name `odm_orthophoto.reflectance-3.cog.tif`. The upload at 03:08 UTC went over

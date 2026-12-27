@@ -900,9 +900,14 @@ done.
   - The rows check now reads full pixels in windows of each block and ranks the NDVI
     correlation. On the test maps the old check flagged R at 6.60 for a factor of 5.0. On
     December 27 it passed `derived-odm-202608071139-001`. The Cd map flags from clipped pixels,
-    as the next item says. Next: rerun one map of several flights, and check the seams of two
-    of its neighbouring flights with `seam_pairs`.
-  - [/] Use the medians of 14 panel shots. On December 26 a search of every M3M capture for
+    as the next item says. On December 27 the seam check read 3 pairs of neighbouring flights.
+    In both pairs that test the panel factors of a flight, those factors left the seam no
+    better, or worse: Big-3 and Big-4 of 2026-06-01 went from 10% to 17% to 23% to 26% per
+    band. Steps of up to 21% between flights stay with either factors.
+    [Seams](../tmp/tasks/map/reflectance-calibration-1223/repair-1227/README.md#seam-check)
+    Next: our decision whether the reruns of the 42 maps of several flights take the panel
+    factors of each flight or the medians.
+  - [WAIT] Use the medians of 14 panel shots. On December 26 a search of every M3M capture for
     marker 63 found 7 more shots from 3 m to 15 m, and we measured them. The medians move to G
     5.41, R 5.24, RE 4.79, and NIR 4.15, each by at most 0.9 standard errors, and NDVI rises by
     about 0.01. We chose to use them and to scale the maps again. `map_reflectance_scale_job`
@@ -916,9 +921,12 @@ done.
     `derived-odm-h4-202601081557-002-alternate` holds the other map of its folder, as both Jobs
     took one free name. `derived-odm-cd-202512131639-004-cd` clips 12.6% of the canopy of block
     Cd at 1.0, from source NIR up to 0.63. The scale run now gives each folder one Job at a
-    time, and the rows check leaves out clipped pixels. Next: roll out the fixes, scale the
-    alternate again, and verify it and the Cd map. Then correct the 4 receipts in place, or
-    scale the 4 maps again into the next name, as we decide.
+    time, and the rows check leaves out clipped pixels. The fixes went live at 09:43 UTC. The
+    alternate scaled again into `odm_orthophoto.reflectance-4.cog.tif`, and its verify passed.
+    The Cd map flags only for 5.7% of block Cd at 1.0.
+    [Repair](../tmp/tasks/map/reflectance-calibration-1223/repair-1227/README.md) Wait: our
+    choice for the 4 maps of ODM factors, to correct their receipts in place or to scale them
+    again into the next name.
     [Rescale](../tmp/tasks/map/reflectance-calibration-1223/rescale-1226/README.md)
     [Search](../tmp/tasks/map/reflectance-calibration-1223/panel-search-1226/README.md)
     [Measurement](../tmp/tasks/map/reflectance-calibration-1223/panel-measure-1226/README.md)
