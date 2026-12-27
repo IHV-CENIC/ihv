@@ -40,6 +40,7 @@ def watchdog_config(tmp_path: Path) -> watchdog_contracts.WatchdogConfig:
         media_landing_state_file=tmp_path / "media-landing-state.json",
         media_landing_max_age_seconds=3_600,
         media_landing_walk_max_age_seconds=10_800,
+        media_landing_audit_grace_seconds=7_200,
         nextcloud_push_state_file=tmp_path / "nextcloud-push-state.json",
         nextcloud_push_max_age_seconds=3_600,
         nextcloud_push_sync_max_age_seconds=129_600,

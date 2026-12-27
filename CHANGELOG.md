@@ -2,6 +2,12 @@
 
 ## 2026-12-27
 
+- The Mac Studio `media-landing` check gives both of its limits 2 more hours while the weekly
+  checksum audit runs with a live process inside its own deadline. On December 27 the audit's
+  reads of the external disk made the hourly landing walk take up to 74 minutes, and the check
+  failed with no media waiting. The audit LaunchAgent now sets `LowPriorityIO`, so its reads
+  yield to the landing walk and the bisync.
+  [Audit](tmp/tasks/dev/alert-audit-1227/README.md#mac-studio-media-landing-check-during-the-weekly-checksum-audit)
 - The post-ODM scale serves a map of several flights when each flight takes the same factors.
   Each flight of the map matches the survey on its own. On a day without a panel shot each
   flight takes the medians, so one scale per band gives the pixels that a rerun would give. Of

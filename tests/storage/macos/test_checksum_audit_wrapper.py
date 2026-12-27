@@ -72,3 +72,11 @@ def test_audit_has_a_separate_weekly_launch_schedule():
     assert audit["StartCalendarInterval"] == {"Weekday": 0, "Hour": 4, "Minute": 0}
     assert not audit.get("RunAtLoad")
     assert audit["StandardOutPath"].endswith("ihv-checksum-audit.log")
+
+
+def test_audit_reads_at_low_io_priority():
+    """The audit's hours of external-disk reads yield to the landing walk and bisync."""
+    with open("storage/macos/com.ihv.checksum-audit.plist.tpl", "rb") as handle:
+        audit = plistlib.load(handle)
+    assert audit["LowPriorityIO"] is True
+    assert "ProcessType" not in audit

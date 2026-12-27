@@ -23,6 +23,10 @@
         <integer>0</integer>
     </dict>
 
+    <!-- Its reads of the whole external disk yield to the landing walk and bisync. -->
+    <key>LowPriorityIO</key>
+    <true/>
+
     <key>StandardOutPath</key>
     <string>@@LOGS_DIR@@/ihv-checksum-audit.log</string>
     <key>StandardErrorPath</key>

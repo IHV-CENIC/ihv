@@ -513,7 +513,10 @@ run limits can be set with `IHV_CHECKSUM_AUDIT_MAX_AGE_SECONDS` and
 The audit holds only its own local `checksum-audit.lock`. It does not hold the media inventory
 or media-tree writer lock, so uploads and ODM publication can proceed. Concurrent changes can
 produce differences during the comparison. Review or repeat those checks before any repair. The
-audit still reads all included contents and can use substantial disk and network bandwidth.
+audit still reads all included contents and can use substantial disk and network bandwidth. Its
+LaunchAgent sets `LowPriorityIO`, so its reads yield to the media-landing walk and the bisync.
+On December 27 its reads of the external disk made the hourly landing walk take up to 74
+minutes.
 
 For a manual audit, run `~/Library/Scripts/ihv/run-checksum-audit.sh` or kickstart its
 LaunchAgent. Set `UPLOAD_AUDIT_REPORT_DIR` to choose the report directory.
@@ -1142,9 +1145,12 @@ The Mac Studio archive watchdog reads this file as the `media-landing` check. On
 an unknown status, no successful run, or no complete tree walk fails the check. It also fails
 when the last success is more than 60 minutes old or the stalest tree walk is more than 3 hours
 old. While the nightly upload holds the lock, both limits extend to the nightly's own 36-hour
-deadline, and the `nightly-upload` check covers a nightly that runs longer.
-`IHV_MEDIA_LANDING_MAX_AGE_SECONDS` and `IHV_MEDIA_LANDING_WALK_MAX_AGE_SECONDS` set the two
-limits.
+deadline, and the `nightly-upload` check covers a nightly that runs longer. While the weekly
+checksum audit runs with a live process inside its own run deadline, both limits get 2 more
+hours, because its reads slow the walk of the external disk. The `checksum-audit` check covers
+an audit that stalls. `IHV_MEDIA_LANDING_MAX_AGE_SECONDS`,
+`IHV_MEDIA_LANDING_WALK_MAX_AGE_SECONDS`, and `IHV_MEDIA_LANDING_AUDIT_GRACE_SECONDS` set the
+limits and the grace.
 
 ### Push the trees one way to Nextcloud
 

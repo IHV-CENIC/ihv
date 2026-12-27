@@ -61,6 +61,8 @@ class WatchdogConfig:
         media_landing_state_file: Internal-disk state of the media-landing agent.
         media_landing_max_age_seconds: Maximum time since the last successful landing run.
         media_landing_walk_max_age_seconds: Maximum time since the stalest complete tree walk.
+        media_landing_audit_grace_seconds: Time added to both landing limits while the weekly
+            checksum audit runs.
         nextcloud_push_state_file: Internal-disk state of the one-way Nextcloud push agent.
         nextcloud_push_max_age_seconds: Maximum time since the last successful push run.
         nextcloud_push_sync_max_age_seconds: Maximum time since each share's last sync.
@@ -113,6 +115,7 @@ class WatchdogConfig:
     media_landing_state_file: Path
     media_landing_max_age_seconds: float
     media_landing_walk_max_age_seconds: float
+    media_landing_audit_grace_seconds: float
     nextcloud_push_state_file: Path
     nextcloud_push_max_age_seconds: float
     nextcloud_push_sync_max_age_seconds: float
@@ -210,6 +213,9 @@ class WatchdogConfig:
             ),
             media_landing_walk_max_age_seconds=_positive_float_env(
                 "IHV_MEDIA_LANDING_WALK_MAX_AGE_SECONDS", 10_800
+            ),
+            media_landing_audit_grace_seconds=_positive_float_env(
+                "IHV_MEDIA_LANDING_AUDIT_GRACE_SECONDS", 7_200
             ),
             nextcloud_push_state_file=state_directory / "nextcloud-push-state.json",
             nextcloud_push_max_age_seconds=_positive_float_env(

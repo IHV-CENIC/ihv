@@ -12,7 +12,7 @@ import re
 
 from common.io.json_helpers import load_json_object_or_empty
 from k8s.monitoring import monitor_checks
-from storage.scripts.mac_watchdog import watchdog_contracts
+from storage.scripts.mac_watchdog import watchdog_contracts, watchdog_state_checks
 from storage.scripts.mac_watchdog.watchdog_state_checks import timestamp_age_seconds
 
 
@@ -68,12 +68,14 @@ def media_landing_check(
     oldest_walk = max((age for age in walk_ages.values() if age is not None), default=None)
     holder = _LOCK_HOLDER.search(reason) if status == "skipped" else None
     lock_holder = holder.group(1) if holder else None
+    audit_running = checksum_audit_running(config, observed_at)
     ok, summary = media_landing_verdict(
         status=status,
         reason=reason,
         success_age_seconds=success_age,
         oldest_walk_age_seconds=oldest_walk,
         lock_holder=lock_holder,
+        checksum_audit_running=audit_running,
         config=config,
     )
     return monitor_checks.CheckResult(
@@ -88,10 +90,45 @@ def media_landing_check(
             "tree_walk_age_seconds": walk_ages,
             "maximum_walk_age_seconds": config.media_landing_walk_max_age_seconds,
             "lock_holder": lock_holder,
+            "checksum_audit_running": audit_running,
             "landed_files": payload.get("landed_files"),
             "pending_files": payload.get("pending_files"),
         },
     )
+
+
+def checksum_audit_running(
+    config: watchdog_contracts.WatchdogConfig, observed_at: datetime
+) -> bool:
+    """Return whether the weekly checksum audit runs now, within its own run deadline.
+
+    The audit reads the whole external disk for hours, so the landing agent's walk of that
+    disk can take more than an hour. A stalled audit gets no grace, because the
+    ``checksum-audit`` check owns it.
+
+    Args:
+        config: Audit state path and its run deadline.
+        observed_at: Observation time.
+
+    Returns:
+        True when the audit state says ``running``, its process lives, and its run began no
+        more than ``checksum_audit_run_max_age_seconds`` ago. False for missing or invalid
+        state.
+    """
+
+    path = config.checksum_audit_state_file
+    if not path.exists():
+        return False
+    payload = load_json_object_or_empty(path)
+    if payload.get("status") != "running":
+        return False
+    if not watchdog_state_checks.pid_is_alive(payload.get("pid")):
+        return False
+    try:
+        age = timestamp_age_seconds(payload.get("run_started_at"), observed_at)
+    except (TypeError, ValueError):
+        return False
+    return age is not None and age <= config.checksum_audit_run_max_age_seconds
 
 
 def media_landing_verdict(
@@ -101,6 +138,7 @@ def media_landing_verdict(
     success_age_seconds: float | None,
     oldest_walk_age_seconds: float | None,
     lock_holder: str | None,
+    checksum_audit_running: bool = False,
     config: watchdog_contracts.WatchdogConfig,
 ) -> tuple[bool, str]:
     """Decide whether the landing state is healthy, and summarize it in one line.
@@ -114,13 +152,17 @@ def media_landing_verdict(
             when no tree walk has completed.
         lock_holder: Operation that held the local media-tree lock when the run skipped, such
             as ``nightly-upload`` or ``ihv-upload-bisync``. ``None`` for other runs.
-        config: ``media_landing_max_age_seconds`` and ``media_landing_walk_max_age_seconds``.
+        checksum_audit_running: Whether the weekly checksum audit runs within its deadline.
+        config: ``media_landing_max_age_seconds``, ``media_landing_walk_max_age_seconds``,
+            and ``media_landing_audit_grace_seconds``.
 
     Returns:
         Whether the check passes, and its one-line summary. One failing run, an unknown
         status, no successful run, no complete tree walk, or an age over its limit fails.
         A run that skipped behind the nightly upload gets the nightly's own deadline for
         both ages, because the ``nightly-upload`` check owns a nightly that runs too long.
+        While the checksum audit runs, both limits get ``media_landing_audit_grace_seconds``
+        more, because the audit's reads slow the walk of the external disk.
     """
 
     if status not in {"ok", "skipped", "failing"}:
@@ -132,7 +174,11 @@ def media_landing_verdict(
     if lock_holder == NIGHTLY_LOCK_OPERATION:
         age_limit = max(age_limit, config.nightly_upload_max_age_seconds)
         walk_limit = max(walk_limit, config.nightly_upload_max_age_seconds)
-    waiting = f" while {lock_holder} holds the lock" if lock_holder else ""
+    if checksum_audit_running:
+        age_limit += config.media_landing_audit_grace_seconds
+        walk_limit += config.media_landing_audit_grace_seconds
+    waiting = " during the checksum audit" if checksum_audit_running else ""
+    waiting += f" while {lock_holder} holds the lock" if lock_holder else ""
     if success_age_seconds is None:
         return False, f"media landing has no successful run yet{waiting}"
     if success_age_seconds > age_limit:

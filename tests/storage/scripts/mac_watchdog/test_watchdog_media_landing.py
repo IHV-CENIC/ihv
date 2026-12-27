@@ -9,7 +9,7 @@ from typing import Any
 
 import pytest
 
-from storage.scripts.mac_watchdog import watchdog_media_landing
+from storage.scripts.mac_watchdog import watchdog_media_landing, watchdog_state_checks
 from storage.scripts.mac_watchdog.watchdog_contracts import WatchdogConfig
 from tests.support.mac_watchdog_test_support import watchdog_config
 
@@ -130,6 +130,66 @@ def test_skip_behind_the_nightly_gets_the_nightly_deadline(tmp_path: Path) -> No
     assert "limit 129600s" in overdue.summary
 
 
+def _audit(tmp_path: Path, **state: Any) -> None:
+    """Write a checksum-audit state over a run that began 11 hours before ``NOW``."""
+
+    payload = {"status": "running", "pid": 4343, "run_started_at": _ago(hours=11), **state}
+    watchdog_config(tmp_path).checksum_audit_state_file.write_text(
+        json.dumps(payload), encoding="utf-8"
+    )
+
+
+def test_running_checksum_audit_adds_its_grace_to_both_limits(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Allow a slow walk of the external disk while the audit reads it, up to the grace."""
+
+    monkeypatch.setattr(watchdog_state_checks, "pid_is_alive", lambda pid: pid == 4343)
+    _audit(tmp_path)
+    slow_walk = {NVME: _ago(hours=4, minutes=50), EXTERNAL: _ago(hours=4, minutes=50)}
+
+    waiting = _check(tmp_path, last_success_at=_ago(minutes=170), trees_walked_at=slow_walk)
+    overdue = _check(tmp_path, last_success_at=_ago(minutes=181))
+    stale_walk = _check(
+        tmp_path, trees_walked_at={NVME: _ago(minutes=5), EXTERNAL: _ago(hours=6)}
+    )
+
+    assert waiting.ok, waiting.summary
+    assert waiting.summary.endswith("during the checksum audit")
+    assert waiting.details["checksum_audit_running"] is True
+    assert not overdue.ok
+    assert overdue.summary == (
+        "media landing last succeeded 10860s ago (limit 10800s) during the checksum audit"
+    )
+    assert not stale_walk.ok
+    assert "(limit 18000s) during the checksum audit" in stale_walk.summary
+
+
+@pytest.mark.parametrize(
+    "audit",
+    [
+        {"status": "ok"},
+        {"pid": 9999},
+        {"run_started_at": _ago(hours=73)},
+        {"run_started_at": "not a time"},
+    ],
+    ids=["finished", "dead-process", "past-run-deadline", "invalid-start"],
+)
+def test_no_grace_without_a_live_audit_in_its_deadline(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, audit: dict[str, Any]
+) -> None:
+    """Keep the 60-minute limit when the audit has ended, died, stalled, or is unreadable."""
+
+    monkeypatch.setattr(watchdog_state_checks, "pid_is_alive", lambda pid: pid == 4343)
+    _audit(tmp_path, **audit)
+
+    result = _check(tmp_path, last_success_at=_ago(minutes=61))
+
+    assert not result.ok
+    assert result.summary == "media landing last succeeded 3660s ago (limit 3600s)"
+    assert result.details["checksum_audit_running"] is False
+
+
 def test_stale_or_missing_tree_walk_alerts(tmp_path: Path) -> None:
     """Alert when a tree has not had a complete walk for 3 hours, or never had one."""
 
@@ -154,14 +214,16 @@ def test_invalid_timestamp_alerts(tmp_path: Path) -> None:
 def test_config_reads_the_landing_limits_from_the_environment(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Default to 1 hour and 3 hours, and accept overrides from the deploy environment."""
+    """Default to 1 hour, 3 hours, and a 2-hour audit grace, and accept overrides."""
 
     monkeypatch.setenv("IHV_ARCHIVE_HEARTBEAT_TOKEN", "heartbeat-secret")
     monkeypatch.delenv("IHV_MEDIA_LANDING_MAX_AGE_SECONDS", raising=False)
     monkeypatch.setenv("IHV_MEDIA_LANDING_WALK_MAX_AGE_SECONDS", "7200")
+    monkeypatch.delenv("IHV_MEDIA_LANDING_AUDIT_GRACE_SECONDS", raising=False)
 
     config = WatchdogConfig.from_environment()
 
     assert config.media_landing_max_age_seconds == 3_600
     assert config.media_landing_walk_max_age_seconds == 7_200
+    assert config.media_landing_audit_grace_seconds == 7_200
     assert config.media_landing_state_file.name == "media-landing-state.json"
