@@ -172,9 +172,12 @@ def replica_manifest(
         # A hibernated mirror has no Pod, so a PDB that wants one available Pod always alerts.
         # The mirror serves no reads, so the short refresh window needs no eviction guard.
         spec["enablePDB"] = False
+    # The primary keeps more WAL for the hibernated mirrors on its larger WAL volume. A copy
+    # serves no standby, so it keeps what fits beside one checkpoint on its 10 GiB volume.
+    parameters = {**common["postgresql"]["parameters"], "wal_keep_size": "4GB"}
     spec.update(
         affinity=affinity,
-        postgresql={"parameters": deepcopy(common["postgresql"]["parameters"])},
+        postgresql={"parameters": parameters},
         storage={"storageClass": "rook-ceph-block-" + region, "size": "40Gi"},
         walStorage={"storageClass": "rook-ceph-block-" + region, "size": "10Gi"},
         replica={"primary": source, "source": source},

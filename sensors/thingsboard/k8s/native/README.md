@@ -195,9 +195,9 @@ With no barman store, the archive command of CloudNativePG succeeds and stores n
 gap. The WAL-G check is the archive proof now. It makes sure that a receiver holds the slot,
 and it runs `wal-g wal-verify`. A failed check pages through `IHVCronJobRunFailed`.
 
-While the receiver is down, the slot keeps WAL on the 10 GiB WAL volume up to
-`max_slot_wal_keep_size`. Past that limit the archive has a gap, and only a new base backup
-starts a new chain. See
+While the receiver is down, the slot keeps WAL on the 20 GiB WAL volume up to
+`max_slot_wal_keep_size`, and `wal_keep_size` keeps 8GB in any case. Past the larger limit the
+archive has a gap, and only a new base backup starts a new chain. See
 [When the check fails](../../../../storage/recovery/walg/README.md#when-the-check-fails).
 
 ### WAL archive after a promotion

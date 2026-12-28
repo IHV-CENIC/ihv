@@ -287,10 +287,11 @@ backups. See the [WAL archive](../sensors/thingsboard/k8s/native/README.md#wal-a
 [WAL-G runbook](recovery/walg/README.md). The regional alerts no longer watch the two mirrors.
 Their metrics Services stay, and they have no target while the copies are hibernated.
 
-The mirrors stream only. A copy cannot hold a slot on its source. The primary keeps 4 GB of WAL
-(`wal_keep_size: 4GB`). At the December 2026 rate of about 288 segments (4.6 GB) a day, that is
-about 21 hours. The refresh runs twice a day, so it streams about 12 hours of WAL. A mirror
-that falls behind by more than the primary keeps needs a new base backup from the primary.
+The mirrors stream only. A copy cannot hold a slot on its source. Since December 28, 2026 the
+primary keeps 8 GB of WAL (`wal_keep_size: 8GB`) on its 20 GiB WAL volumes. At the December
+2026 rate of about 288 segments (4.6 GB) a day, that is about 42 hours. The refresh runs twice
+a day, so it streams about 12 hours of WAL. A mirror that falls behind by more than the primary
+keeps needs a new base backup from the primary.
 
 Until December 22, 2026 the source cluster of each mirror also named the barman archive of the
 West primary. On December 13 Pacific woke for one minute, restored nine segments from that

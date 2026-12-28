@@ -57,9 +57,9 @@ spec:
       work_mem: 16MB
       wal_compression: "on"
       # The hibernated mirrors hold no slot. Their refresh, twice a day, catches up from the
-      # WAL kept here: about 21 hours at the December 2026 rate of 288 segments a day. Half
-      # of the WAL volume is the limit.
-      wal_keep_size: 4GB
+      # WAL kept here: about 42 hours at the December 2026 rate of 288 segments a day. Half
+      # of the WAL volume is the limit. The regional copies keep 4GB on their 10 GiB volumes.
+      wal_keep_size: 8GB
       max_slot_wal_keep_size: 4GB
       checkpoint_timeout: 15min
       max_wal_size: 4GB
@@ -78,4 +78,4 @@ spec:
     size: 40Gi
   walStorage:
     storageClass: rook-ceph-block
-    size: 10Gi
+    size: 20Gi

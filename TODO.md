@@ -321,8 +321,17 @@ done.
         [Refresh](tmp/tasks/dev/decisions-1228/README.md#thingsboard-mirror-refresh-decision-1)
   - [WAIT] Replace the Pacific copy with a new base backup. Wait: the NRP repair of
     `rook-pacific`, and our approval to delete the claim `thingsboard-postgres-pacific-1`.
-  - [ ] Give each ThingsBoard copy a restore path from the WAL-G archive of the primary, so
-        that a copy that falls more than 4 GB behind can still catch up.
+  - [/] Give each ThingsBoard copy a restore path from the WAL-G archive of the primary, so
+    that a copy that falls more than 4 GB behind can still catch up. The operator reads only a
+    Barman Cloud archive, and NRP has no Barman Cloud plugin. On December 28 we chose options A
+    and C.
+    [Options](tmp/tasks/sensors/thingsboard-pacific-wal-gap-1226/README.md#restore-path-for-the-copies-options-december-28)
+    - [/] C: the primary keeps `wal_keep_size` 8GB on WAL volumes of 20 GiB, about 42 hours of
+      WAL. The copies keep 4GB on their 10 GiB volumes.
+    - [ ] A: a catch-up step from the WAL-G archive. When a woken mirror needs WAL that the
+          primary removed, it fetches the missing segments into the `pg_wal` of the hibernated
+          copy with `wal-g wal-fetch`, then wakes the copy. Each run needs our approval until
+          we approve the tool.
 
 - [x] Deploy the fix of the Nextcloud push of listed files to the Mac Studio. From 01:08 UTC on
       December 25 each run failed with `--files-from-raw overrides all other filters`, so the

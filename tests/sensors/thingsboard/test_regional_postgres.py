@@ -64,7 +64,12 @@ def test_regional_replicas_use_independent_storage_and_preserve_identity():
                 "ephemeral-storage": "4Gi",
             },
         }
-        assert spec["postgresql"]["parameters"] == primary["postgresql"]["parameters"]
+        # Each copy takes the primary's parameters, except the WAL kept for the mirrors, which
+        # needs the 20 GiB WAL volume of the primary.
+        assert spec["postgresql"]["parameters"] == {
+            **primary["postgresql"]["parameters"],
+            "wal_keep_size": "4GB",
+        }
         assert "synchronous" not in spec["postgresql"]
         assert "minSyncReplicas" not in spec and "maxSyncReplicas" not in spec
         for field, size in [("storage", "40Gi"), ("walStorage", "10Gi")]:
