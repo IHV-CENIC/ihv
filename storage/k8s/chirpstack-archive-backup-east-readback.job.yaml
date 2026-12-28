@@ -28,7 +28,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: readback
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:1f47b77059b39bd88423d4613dcb6fb6b0bb70e1afacd7918a9b2026b0a43bc0
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:8f66546819ed020e7b691683a52b9a871757fc215a1895f861c04168a111076b
           imagePullPolicy: Always
           command:
             - python3
