@@ -66,15 +66,18 @@ Key = tuple[str, str, str]
 def container_images(item: Mapping[str, Any]) -> dict[str, str]:
     """Return the image of each init container and container of a workload.
 
+    A CronJob keeps its Pod template under ``spec.jobTemplate``. The items of an API list and
+    a patch file carry no kind, so the path of the template tells a CronJob apart.
+
     Args:
-        item: A Deployment, StatefulSet, or CronJob.
+        item: A Deployment, StatefulSet, or CronJob, or a patch file of one.
 
     Returns:
         The image of each named container that has one.
     """
     spec = item.get("spec") or {}
-    if item.get("kind") == "CronJob":
-        spec = (spec.get("jobTemplate") or {}).get("spec") or {}
+    if "jobTemplate" in spec:
+        spec = (spec["jobTemplate"] or {}).get("spec") or {}
     pod = (spec.get("template") or {}).get("spec") or {}
     images = {}
     for field in ("initContainers", "containers"):
@@ -227,7 +230,7 @@ def index_entries(root: Path) -> list[dict[str, Any]]:
                     "namespace": marker["namespace"],
                     "name": marker["name"],
                     "file": f"{root.resolve().name}:{path}",
-                    "images": container_images({"kind": marker["kind"], **patches[0]}),
+                    "images": container_images(patches[0]),
                 }
             )
         for item in items:

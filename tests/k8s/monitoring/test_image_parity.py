@@ -238,6 +238,22 @@ def test_the_report_reads_each_workload_kind_once_per_namespace() -> None:
     ]
 
 
+def test_the_report_compares_api_list_items_that_carry_no_kind() -> None:
+    """The items of an API list carry no kind, so the report takes the kind that it listed."""
+
+    def list_items(kind: str, namespace: str) -> list[dict[str, Any]]:
+        if (kind, namespace) != ("CronJob", "ihv-cenic"):
+            return []
+        item = _workload("CronJob", "backup", {"backup": WEB})
+        del item["kind"]
+        return [item]
+
+    index = [_entry("CronJob", "backup", {"backup": WEB})]
+    result = parity.report({}, {"workloads": index}, list_items, date(2026, 12, 28))
+    assert result["open"] == []
+    assert result["checked"] == {"live": 1, "index": 1}
+
+
 def test_the_report_clones_each_repo_and_reports_a_failed_clone(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

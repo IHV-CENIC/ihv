@@ -2,6 +2,11 @@
 
 ## 2026-12-28
 
+- The parity report reads CronJobs from the Kubernetes API. The items of an API list carry no
+  kind, so `container_images` read each CronJob as a Deployment, and the first weekly run on
+  December 28 gave 121 false findings in 75 CronJobs. The function now finds the CronJob
+  template by its path, and the report of the live objects gives 0 open findings.
+  [Run](tmp/tasks/dev/image-parity-1228/README.md)
 - The removal of item 1 of the Mac Studio duplicates is done. On December 27 and 28 the tool
   removed 97,696 NVMe `IHV/SORTED` copies (1,293.1 GiB) in 10 plans. We approved each plan by
   its SHA-256. Then it removed 16 `.DS_Store` files and 186 empty folders. Each copy had the

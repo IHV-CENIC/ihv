@@ -659,6 +659,13 @@ done.
         `ihv-operations@sha256:78798169…`, and the watch ConfigMap acknowledges the 15 known
         findings until January 12.
         [Parity](tmp/tasks/k8s/version-audit-1222/README.md#parity-report)
+  - [/] Read CronJobs from the API in the parity report, and run the fix in the weekly CronJob.
+    Its first run, at 16:30 UTC on December 28, gave 121 false `image` findings with
+    `live none` in 75 CronJobs. The items of an API list carry no kind, so `container_images`
+    read each CronJob as a Deployment. The fix finds the CronJob template by its path, and the
+    report of the live objects of 17:02 UTC gives 0 open findings. Next: a new `ihv-operations`
+    build for `k8s/monitoring/admin-change-watch.yaml`, before the run of 16:30 UTC on
+    January 4. [Run](tmp/tasks/dev/image-parity-1228/README.md)
   - [x] Give the four workloads with no repo manifest a source that the report reads. A
         `parity-source` comment names the workload of the Influx read proxy and standby patch
         files, and the config names the scripts that render the sorter and coordinator
