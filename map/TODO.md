@@ -925,10 +925,13 @@ done.
     5 maps combine source sets whose flights take different factors. They need a rerun. On
     December 28 `map_direct_odm_rerun_job` got `map_id`, which reruns a map of several sets as
     one processing group. 7 maps have no `images.json` and stay unscaled. The verify of the 37
-    maps passed on December 28. Next: roll out the Dagster image, then rerun the Cd 2025-12-17
-    map and the Big 2 2026-05-27 pair. The Big 2 2026-06-01 pair waits for the route split of
-    `DJI_202606011407_003`, which is unsorted with 118 Big 2 and 377 Big 3 shots.
-    [Record](../tmp/tasks/map/group-rerun-1228/README.md)
+    maps passed on December 28. Before a run we found three blockers. The pose gate and the
+    heading offset fit one heading line to all photos of a run, so the four Cd 2025-12-17
+    flights would share one line, and alone `_012` and `_013` fail the gate on scatter. The Big
+    2 sets of 2026-05-27 are `needs_review` in the report, and `DJI_202606011407_003` of
+    2026-06-01 is unsorted. Both wait for the route split. Next: our decision on a heading line
+    for each flight of a group, and on the gate of the Cd group.
+    [Record](../tmp/tasks/map/group-rerun-1228/README.md#blockers-found-before-a-run-december-28)
   - [WAIT] Use the medians of 14 panel shots. On December 26 a search of every M3M capture for
     marker 63 found 7 more shots from 3 m to 15 m, and we measured them. The medians move to G
     5.41, R 5.24, RE 4.79, and NIR 4.15, each by at most 0.9 standard errors, and NDVI rises by
