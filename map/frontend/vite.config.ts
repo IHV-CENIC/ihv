@@ -8,8 +8,14 @@ import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 
 const MAPLIBRE_DISTRIBUTION_URL = new URL("./node_modules/maplibre-gl/dist/", import.meta.url);
-const MAPLIBRE_WORKER_ASSETS = ["maplibre-gl-shared.mjs", "maplibre-gl-worker.mjs"] as const;
+// Since MapLibre 6.13 the worker is self-contained, and maplibre-gl-shared.mjs is an empty,
+// deprecated file.
+const MAPLIBRE_WORKER_ASSETS = ["maplibre-gl-worker.mjs"] as const;
 const MAX_JAVASCRIPT_BYTES = 500_000;
+// The MapLibre worker is an upstream file that we copy as it is and cannot split. It loads in a
+// Web Worker, off the main thread, so it gets its own limit (our decision of December 28).
+// MapLibre 6.23.1 ships it at 506,836 bytes. Every other output keeps MAX_JAVASCRIPT_BYTES.
+const MAX_MAPLIBRE_WORKER_BYTES = 600_000;
 
 /** Allow Vite's injected styles with a fresh nonce for each development page. */
 function developmentStyleNonce(): Plugin {
@@ -56,8 +62,10 @@ function mapLibreWorkerAssets(): Plugin {
       const oversizedFiles: string[] = [];
       for (const fileName of MAPLIBRE_WORKER_ASSETS) {
         const source = await readFile(new URL(fileName, MAPLIBRE_DISTRIBUTION_URL));
-        if (source.byteLength > MAX_JAVASCRIPT_BYTES) {
-          oversizedFiles.push(`${fileName} (${source.byteLength} bytes)`);
+        if (source.byteLength > MAX_MAPLIBRE_WORKER_BYTES) {
+          oversizedFiles.push(
+            `${fileName} (${source.byteLength} bytes, limit ${MAX_MAPLIBRE_WORKER_BYTES})`,
+          );
         }
         this.emitFile({
           fileName,
@@ -68,12 +76,14 @@ function mapLibreWorkerAssets(): Plugin {
 
       for (const output of Object.values(bundle)) {
         if (output.type === "chunk" && Buffer.byteLength(output.code) > MAX_JAVASCRIPT_BYTES) {
-          oversizedFiles.push(`${output.fileName} (${Buffer.byteLength(output.code)} bytes)`);
+          oversizedFiles.push(
+            `${output.fileName} (${Buffer.byteLength(output.code)} bytes, limit ${MAX_JAVASCRIPT_BYTES})`,
+          );
         }
       }
       if (oversizedFiles.length > 0) {
         this.error(
-          `JavaScript outputs exceed ${MAX_JAVASCRIPT_BYTES} bytes: ${oversizedFiles.join(", ")}`,
+          `JavaScript outputs exceed their size limits: ${oversizedFiles.join(", ")}`,
         );
       }
     },

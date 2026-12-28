@@ -158,6 +158,9 @@ def test_react_vite_frontend_keeps_the_static_deployment_contract() -> None:
     assert 'import * as maplibregl from "maplibre-gl"' in runtime
     assert 'assetsDir: "."' in config
     assert "MAX_JAVASCRIPT_BYTES = 500_000" in config
+    # Only the upstream MapLibre worker, which loads off the main thread, gets 600 kB.
+    assert "MAX_MAPLIBRE_WORKER_BYTES = 600_000" in config
+    assert 'MAPLIBRE_WORKER_ASSETS = ["maplibre-gl-worker.mjs"]' in config
     assert "mapLibreWorkerAssets()" in config
     assert 'command === "build"' in config
     assert "./node_modules/maplibre-gl/src/index.ts" in config
