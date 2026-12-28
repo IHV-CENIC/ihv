@@ -232,7 +232,11 @@ done.
   `Terminating`. The node is Ready since December 14, with no fault condition and a
   `kured-node-reboot` taint. The build Job requires only a North America region, so a record
   keeps the image builds off the node only if the builder takes the exclusion lists.
-  [Node](tmp/tasks/dev/image-parity-1228/README.md#build-on-nrp-c17) Wait: our choice.
+  [Node](tmp/tasks/dev/image-parity-1228/README.md#build-on-nrp-c17) On December 28 we chose
+  option D: an `unusable` record with review on January 4, and the new profile `image-builds`,
+  whose list the build Job template `k8s/jobs/build-support-image.job.yaml` now takes. Left:
+  land, publish, and set the live lists.
+  [Record](tmp/tasks/dev/node-review-1228/README.md#record-for-nrp-c17nysernetorg)
 
 - [/] Apply the four fixes of the alert audit of December 28, approved that day.
   [Fixes](tmp/tasks/dev/alert-audit-1228/README.md#fixes)
