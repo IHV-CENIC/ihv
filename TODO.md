@@ -190,18 +190,22 @@ done.
       `fae15bbfa` at about 23:34 UTC on December 27.
       [Follow-up](tmp/tasks/sensors/nextcloud-refused-names-1226/README.md#follow-up-false-alert-after-a-long-sync)
 
-- [/] Roll out the next `ihv-alert-audit-backup` image with the fix of the CVAT failure record.
-  On December 26 a West S3 read timed out in the first Pod of the East CVAT copy, and its retry
-  passed. The failure record then raised `AttributeError`, because a botocore read timeout has
-  a `response` attribute of `None`. The fix reads the S3 code only from a dict, and its test
-  passes. The same build drops `wal_archive_receipt_check.py` from the image. On December 28 we
-  approved the pin rollout to the backup CronJobs, in stages with the skill `rollout`.
-  [Record](tmp/tasks/dev/data-protection-check-1226/README.md#east-cvat-copy) Commit 86a9405e0
-  pins `ihv-alert-audit-backup@sha256:8f665468…`. Its check in a copy of the East CVAT copy
-  passed, and the first runs of the West, central and East alert-audit backups passed. At 03:55
-  UTC on December 28 we applied the three ODM state copies and the four CVAT copies. Left: the
-  first runs of the CVAT copies, at 06:07 and 06:47 UTC.
-  [Stages](tmp/tasks/dev/decisions-1228/README.md#backup-image-rollout)
+- [x] Roll out the next `ihv-alert-audit-backup` image with the fix of the CVAT failure record.
+      On December 26 a West S3 read timed out in the first Pod of the East CVAT copy, and its
+      retry passed. The failure record then raised `AttributeError`, because a botocore read
+      timeout has a `response` attribute of `None`. The fix reads the S3 code only from a dict,
+      and its test passes. The same build drops `wal_archive_receipt_check.py` from the image.
+      On December 28 we approved the pin rollout to the backup CronJobs, in stages with the
+      skill `rollout`.
+      [Record](tmp/tasks/dev/data-protection-check-1226/README.md#east-cvat-copy) Commit
+      86a9405e0 pins `ihv-alert-audit-backup@sha256:8f665468…`. Its check in a copy of the East
+      CVAT copy passed, and the first runs of the West, central and East alert-audit backups
+      passed. At 03:55 UTC on December 28 we applied the three ODM state copies and the four
+      CVAT copies. The first runs of the East ODM state copy (04:31 UTC), the West CVAT copy
+      (06:07) and the coordinated East CVAT copy (06:47) passed. The East alert-audit runs of
+      05:31 and 06:31 UTC failed on cancelled pulls of the image on East nodes.
+      [Stages](tmp/tasks/dev/decisions-1228/README.md#backup-image-rollout)
+      [Pulls](tmp/tasks/dev/alert-audit-1228/README.md#east-alert-audit-backup-at-0631-utc)
 
 - [x] Apply the new Pod deadlines of 8 CronJobs that write data. On December 27 the Pacific
       mirror run `ihv-data-mirror-pacific-29971333` left no log at its deadline. Its grace
