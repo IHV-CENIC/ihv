@@ -67,12 +67,17 @@ _FOLDER_TIME = "%Y%m%dT%H%M%SZ"
 # and the Pod deadline of the CronJob is 840 seconds.
 RETRY_WINDOW_SECONDS = 420
 RETRY_PAUSE_SECONDS = 5
+# Each run reads the marker of each failure state in its window. On December 27 and 28 the
+# reads of two markers took more than 5 seconds in 3 of about 130 runs, and failed each run.
+MARKER_READ_TIMEOUT_SECONDS = 30.0
 _BUSY_STATUS = frozenset({429, 500, 502, 503, 504})
 _TRANSIENT_FAULTS = (TimeoutError, ConnectionError, ssl.SSLEOFError)
 
 
 class _Store(BundleStore, Protocol):
-    def read_object(self, object_key: str, *, maximum: int) -> bytes | None: ...
+    def read_object(
+        self, object_key: str, *, maximum: int, timeout: float = ...
+    ) -> bytes | None: ...
 
 
 def _is_transient(error: BaseException) -> bool:
@@ -216,7 +221,12 @@ def archive_jobs(
         name = job["metadata"]["name"]
         prefix = settings.object_prefix("job", namespace, name, folder)
         try:
-            if store.read_object(f"{prefix}/{COMPLETION_MARKER}", maximum=4096) is not None:
+            marker = store.read_object(
+                f"{prefix}/{COMPLETION_MARKER}",
+                maximum=4096,
+                timeout=MARKER_READ_TIMEOUT_SECONDS,
+            )
+            if marker is not None:
                 return None
             if events is None:
                 events = list(list_items(client, f"/api/v1/namespaces/{namespace}/events"))

@@ -149,8 +149,12 @@ class _Store:
         self.existing = existing or set()
         self.fail = fail
         self.writes: list[tuple[str, dict[str, str]]] = []
+        self.read_timeouts: list[float | None] = []
 
-    def read_object(self, object_key: str, *, maximum: int) -> bytes | None:
+    def read_object(
+        self, object_key: str, *, maximum: int, timeout: float | None = None
+    ) -> bytes | None:
+        self.read_timeouts.append(timeout)
         written = {key for key, _ in self.writes}
         return b"{}" if object_key in self.existing | written else None
 
@@ -376,6 +380,18 @@ def test_archive_skips_failures_with_a_completion_marker_without_any_api_read() 
     # Any Kubernetes read, including the event listing, would fail on this client.
     assert _archive(object(), store, _job("sync-1", "2026-12-02T21:20:00Z")) == 0
     assert store.writes == []
+
+
+def test_archive_reads_each_marker_with_the_longer_timeout() -> None:
+    """Give a slow marker read 30 seconds, not the 5 seconds of the in-Pod capture.
+
+    On December 27 and 28 two marker reads took more than 5 seconds in 3 runs.
+    """
+    marker = "_logs/job/ihv-cenic/sync-1/20261202T212000Z/capture-complete.json"
+    store = _Store(existing={marker})
+
+    assert _archive(object(), store, _job("sync-1", "2026-12-02T21:20:00Z")) == 0
+    assert store.read_timeouts == [archive.MARKER_READ_TIMEOUT_SECONDS] == [30.0]
 
 
 def test_archive_keeps_the_listed_job_when_the_job_is_gone() -> None:

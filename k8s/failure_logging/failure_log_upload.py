@@ -32,6 +32,9 @@ from xml.etree import ElementTree
 UPLOAD_ATTEMPTS = 3
 # Each failure bundle writes this object last. A bundle without it is incomplete.
 COMPLETION_MARKER = "capture-complete.json"
+# A read of the archive gives up after this many seconds by default. The in-Pod capture keeps
+# it short; the failed-Job sweeper allows more for its marker reads.
+READ_TIMEOUT_SECONDS = 5.0
 # A TLS EOF or a reset fails at once, so two more tries fit the helper's time limit. A timeout
 # already uses 60 seconds, so it gets no retry.
 _INSTANT_FAULTS = (ssl.SSLEOFError, ConnectionResetError)
@@ -116,10 +119,15 @@ class S3Uploader:
                     raise
             time.sleep(attempt + 1)
 
-    def read_object(self, object_key: str, *, maximum: int) -> bytes | None:
-        """Read a bounded archive object. Missing and oversized objects have no usable data."""
+    def read_object(
+        self, object_key: str, *, maximum: int, timeout: float = READ_TIMEOUT_SECONDS
+    ) -> bytes | None:
+        """Read a bounded archive object. Missing and oversized objects have no usable data.
+
+        ``timeout`` bounds the connection and each socket read, in seconds.
+        """
         try:
-            return self._read(self._signed_request("GET", object_key), maximum)
+            return self._read(self._signed_request("GET", object_key), maximum, timeout)
         except _ArchiveReadLimit:
             return None
         except urllib.error.HTTPError as error:
@@ -157,9 +165,13 @@ class S3Uploader:
             seen.add(token)
 
     @staticmethod
-    def _read(request: urllib.request.Request, maximum: int) -> bytes:
+    def _read(
+        request: urllib.request.Request,
+        maximum: int,
+        timeout: float = READ_TIMEOUT_SECONDS,
+    ) -> bytes:
         opener = urllib.request.build_opener(_NoReadRedirect())
-        with opener.open(request, timeout=5) as response:
+        with opener.open(request, timeout=timeout) as response:
             content = response.read(maximum + 1)
         if len(content) > maximum:
             raise _ArchiveReadLimit("The S3 archive response exceeds the read limit.")

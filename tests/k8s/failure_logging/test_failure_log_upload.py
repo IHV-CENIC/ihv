@@ -40,6 +40,26 @@ def test_archive_object_size_rejection_does_not_abort_other_candidates(monkeypat
         list(store.list_prefixes("folder/"))
 
 
+def test_archive_object_read_takes_its_timeout(monkeypatch):
+    """Keep 5 seconds for an archive read by default, and pass a longer one through."""
+    timeouts = []
+
+    def open_request(request, *, timeout):
+        timeouts.append(timeout)
+        return io.BytesIO(b"{}")
+
+    monkeypatch.setattr(
+        failure_log_upload.urllib.request,
+        "build_opener",
+        lambda *_: SimpleNamespace(open=open_request),
+    )
+    store = failure_log_upload.S3Uploader("https://s3.example.test", "bucket", "key", "secret")
+
+    assert store.read_object("folder/capture-complete.json", maximum=16) == b"{}"
+    assert store.read_object("folder/capture-complete.json", maximum=16, timeout=30) == b"{}"
+    assert timeouts == [failure_log_upload.READ_TIMEOUT_SECONDS, 30] == [5.0, 30]
+
+
 def test_archive_listing_signs_the_exact_prefix_and_cursor(monkeypatch):
     """Follow S3 pagination without dropping or changing the signed request scope."""
     responses = iter(
