@@ -14,8 +14,19 @@
 - The parity report reads CronJobs from the Kubernetes API. The items of an API list carry no
   kind, so `container_images` read each CronJob as a Deployment, and the first weekly run on
   December 28 gave 121 false findings in 75 CronJobs. The function now finds the CronJob
-  template by its path, and the report of the live objects gives 0 open findings.
+  template by its path, and the report of the live objects gives 0 open findings. Image
+  `ihv-operations@sha256:ec5b459c…` holds the fix, and both CronJobs of
+  `k8s/monitoring/admin-change-watch.yaml` run it since 18:38 UTC. A check copy of the parity
+  CronJob gave 0 open findings, and the first run of the admin change watch passed.
   [Run](tmp/tasks/dev/image-parity-1228/README.md)
+- The checksum-audit LaunchAgent of the Mac Studio runs with `LowPriorityIO`, so its reads of
+  the external disk yield to the landing walk and the bisync. We loaded it at 18:32 UTC, after
+  the audit run of December 27. The reload changed only that key.
+  [Load](tmp/tasks/dev/alert-audit-1227/README.md#audit-launchagent-loaded-on-december-28)
+- Failures from 17:30 to 18:13 UTC needed no change. The admin change watch reported the delete
+  of a reader Pod that a peer session made by hand. Five dead-man runs failed while the NRP
+  ingress refused the Mac Studio heartbeat for about 5 minutes, and one lost its deadline to a
+  pull wait of the new runtime. [Record](tmp/tasks/dev/failures-1228-1800/README.md)
 - The removal of item 1 of the Mac Studio duplicates is done. On December 27 and 28 the tool
   removed 97,696 NVMe `IHV/SORTED` copies (1,293.1 GiB) in 10 plans. We approved each plan by
   its SHA-256. Then it removed 16 `.DS_Store` files and 186 empty folders. Each copy had the

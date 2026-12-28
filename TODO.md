@@ -274,16 +274,13 @@ done.
       that shows only the deadline. We applied them at 02:01 UTC on December 28.
       [Deadlines](tmp/tasks/dev/decisions-1228/README.md#pod-deadlines-decisions-4-and-6)
 
-- [WAIT] Load the checksum-audit LaunchAgent with `LowPriorityIO` on the Mac Studio. Commit
-  `fae15bbfa` sets the key, so the audit's reads of the external disk yield to the landing walk
-  and the bisync. `storage/macos/install.sh --only-nightly` reloads the agent with `bootout`,
-  which would stop the audit run of December 27, so we load it after that run ends, at about
-  02:00 UTC on December 28. The watchdog grace of the same commit already stops the false
-  `media-landing` alerts during an audit. At 00:13 UTC we ran `taskpolicy -b -p 18859` on the
-  running audit's `rclone check`, and the landing walk of both trees fell from 86 to 5.4
-  minutes. That setting ends with this run.
-  [Audit](tmp/tasks/dev/alert-audit-1227/README.md#mac-studio-media-landing-check-during-the-weekly-checksum-audit)
-  Wait: the end of the checksum audit run of December 27.
+- [x] Load the checksum-audit LaunchAgent with `LowPriorityIO` on the Mac Studio. Commit
+      `fae15bbfa` sets the key, so the audit's reads of the external disk yield to the landing
+      walk and the bisync. The audit run of December 27 ended with exit code 0. The installed
+      nightly payload matched the clone in all 38 files, so the reload changed only the new
+      key. At 18:32 UTC on December 28 we ran `storage/macos/install.sh --only-nightly`, and
+      `launchctl print` shows `low priority i/o` for the audit agent.
+      [Load](tmp/tasks/dev/alert-audit-1227/README.md#audit-launchagent-loaded-on-december-28)
 
 - [/] Replace the Pacific ThingsBoard copy `thingsboard-postgres-pacific`. It needs WAL segment
   `0000000B00000090000000CD`, which the primary removed, and it has no archive since
@@ -669,15 +666,15 @@ done.
         `ihv-operations@sha256:78798169…`, and the watch ConfigMap acknowledges the 15 known
         findings until January 12.
         [Parity](tmp/tasks/k8s/version-audit-1222/README.md#parity-report)
-  - [/] Read CronJobs from the API in the parity report, and run the fix in the weekly CronJob.
-    Its first run, at 16:30 UTC on December 28, gave 121 false `image` findings with
-    `live none` in 75 CronJobs. The items of an API list carry no kind, so `container_images`
-    read each CronJob as a Deployment. The fix finds the CronJob template by its path, and the
-    report of the live objects of 17:02 UTC gives 0 open findings. Pipeline 100687 published
-    `ihv-operations@sha256:ec5b459c…` from the fix at 18:19 UTC, and
-    `k8s/monitoring/admin-change-watch.yaml` pins it for both CronJobs. Next: the check in a
-    copy of `ihv-image-parity`, the apply, and the first run of the watch.
-    [Run](tmp/tasks/dev/image-parity-1228/README.md)
+  - [x] Read CronJobs from the API in the parity report, and run the fix in the weekly CronJob.
+        Its first run, at 16:30 UTC on December 28, gave 121 false `image` findings with
+        `live none` in 75 CronJobs. The items of an API list carry no kind, so
+        `container_images` read each CronJob as a Deployment. The fix finds the CronJob
+        template by its path. Image `ihv-operations@sha256:ec5b459c…` holds it, and `b41580c11`
+        pins it for both CronJobs of `k8s/monitoring/admin-change-watch.yaml`. A check copy of
+        `ihv-image-parity` gave 0 open findings. We applied both CronJobs at 18:38 UTC, and the
+        first run of the admin change watch passed at 18:49 UTC.
+        [Run](tmp/tasks/dev/image-parity-1228/README.md)
   - [x] Give the four workloads with no repo manifest a source that the report reads. A
         `parity-source` comment names the workload of the Influx read proxy and standby patch
         files, and the config names the scripts that render the sorter and coordinator
