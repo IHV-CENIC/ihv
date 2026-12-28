@@ -104,14 +104,19 @@ done.
   are in place. Step 1: each NVMe-only folder is on the archive and in S3 under
   `IHV/BACKUPS/mac-studio-nvme/`, and the archive holds all 360 files that only S3 held. Items
   2 and 4 are done: with our approval, the tool removed 26 NVMe hold copies (187.3 GiB), and
-  the next bisync held and restored nothing. The 10 plans of item 1 are built: 97,696 NVMe
-  `IHV/SORTED` copies (1,293.1 GiB), each with the same SHA-256 as its archive twin and an S3
-  copy, and no refusal but 2 Nextcloud chunk parts.
-  [Plans](tmp/tasks/storage/mac-disk-dedup-1225/README.md#plans-of-item-1-december-25) On
-  December 28 we approved all 10 plans by their sums. Apply them one at a time after the
-  checksum audit of the archive drive that started on December 27 passes. Read each ledger and
-  the next bisync, and stop on a refusal or a mismatch. The 2 chunk parts of plan 10 stay on
-  the NVMe. Wait: the pass of that checksum audit.
+  the next bisync held and restored nothing. Item 1 is 97,696 NVMe `IHV/SORTED` copies (1,293.1
+  GiB) in 10 plans, each copy with the same SHA-256 as its archive twin and an S3 copy.
+  [Plans](tmp/tasks/storage/mac-disk-dedup-1225/README.md#plans-of-item-1-december-25) We
+  approved all 10 plans by their sums. Plans 01 to 07 ran on December 27 and 28 and removed
+  85,089 copies (1,043.3 GiB). Each check passed, and each next bisync held and restored
+  nothing.
+  [Removals](tmp/tasks/storage/mac-disk-dedup-1225/README.md#removals-of-item-1-december-27-and-28)
+  On December 28 we chose to apply the rest only after the checksum audit of the archive drive
+  that started on December 27 passes. A chain on the Mac Studio waits for that pass. Then it
+  applies plans 08 to 10 (12,607 copies, 249.7 GiB) with the same checks, and removes the 16
+  `.DS_Store` files and the empty folders of the tree. A failed audit stops it before any
+  removal. The 2 chunk parts of plan 10 stay on the NVMe. Wait: the pass of that checksum
+  audit.
 
 - [x] Copy the captures that only S3 holds onto the Mac archive drive. The spinning drive
       `ihv-studio-ext` must hold every capture, and the NVMe only the recent subset. No Mac
