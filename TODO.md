@@ -138,7 +138,7 @@ done.
       of 12:11 UTC found only the 11 known findings, and the check passes.
       [Record](tmp/tasks/storage/media-sidecar-part-suffix-1225/README.md)
 
-- [/] Decide how CI Pods avoid `gpn-cisco2-nautilus.greatplains.net`. Three `test` jobs on
+- [WAIT] Decide how CI Pods avoid `gpn-cisco2-nautilus.greatplains.net`. Three `test` jobs on
   December 26 ran on this Intel Xeon E5-2680 v3 node, and each failed: one at the 30-minute
   limit, two with 27 and 40 setups that timed out at 30 s, mostly test PostgreSQL starts. Each
   run on another node passed. Option 1: a new exclusion record with the hold `ci-runner-jobs`.
@@ -153,7 +153,8 @@ done.
   [Record](tmp/tasks/dev/ci-test-timeout-1226/README.md#third-slow-run-pipeline-100194) Commit
   8f7067355 adds the record, with review on January 11, and we published the registry on
   December 28. Left: the runner upgrade.
-  [Records](tmp/tasks/dev/decisions-1228/README.md#node-records-decisions-9-and-10)
+  [Records](tmp/tasks/dev/decisions-1228/README.md#node-records-decisions-9-and-10) Wait: our
+  review of decision 14, the bundled runner upgrade, which we keep for later.
 
 - [x] Stop the follow-job test case that polls for 48 hours of fake time. In
       `test_the_summary_names_the_archive_bundle_folder_of_a_job_with_a_failure`, the case
@@ -1070,7 +1071,7 @@ done.
   for diagnostics. Keep each hold until its workload passes. Track exact CronJob ownership when
   qualifying natural runs.
   [Reviewer and ownership audit](tmp/tasks/dev/cron-integrity-2330-20261126-KHDsmC/README.md#cronjob-ownership)
-  Wait: the reviews from December 28 in the subtasks.
+  Wait: the review dates in the subtasks, the next on December 29.
   - [x] Review the seven records due December 23. `k8s-haosu-11` left the registry after three
         rounds of pinned autoscaler copies passed. On `k8s-haosu-23` the kubelet could not stop
         one copy's Pod sandbox, so it keeps its three holds. Five `unstable` records had
