@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from datetime import datetime, timedelta, timezone
 import json
 from typing import Any
 
@@ -11,6 +12,7 @@ import pytest
 from ingestion.kubernetes.kubernetes_job_identity import kubernetes_slug
 from ingestion.odm.direct import orthophoto_quality_backfill as backfill
 from ingestion.odm.direct.orthophoto_quality_catalog import CatalogMap
+from ingestion.odm.direct.orthophoto_quality_job import build_orthophoto_quality_job
 from tests.support.image_pin_support import OUR_REGISTRY
 from tests.support.k8s_manifest_support import pod_spec_of
 
@@ -169,6 +171,55 @@ def test_a_review_that_ended_in_error_is_pending_only_when_retried(retry_errors:
     assert summary["clean"] == summary["flagged"] == 1
     assert summary["submitted"] == (["derived-odm-1"] if retry_errors else [])
     assert summary["pending"] == int(retry_errors)
+
+
+def test_a_retry_gets_a_job_name_beside_the_failed_job() -> None:
+    """A failed review Job keeps its name for the 7 days of its TTL, so a retry needs another.
+
+    On December 28 the first retry run met the failed Jobs of 03:28 and 03:35 UTC under the
+    names of the batch ``backfill``, and created nothing.
+    """
+
+    api = _BatchApi([])
+
+    summary = backfill.run_pass(
+        maps=_maps(2),
+        review_of=_reviews(m0="error"),
+        batch_api=api,
+        image=IMAGE,
+        batch_id="backfill",
+        limit=4,
+        attempted=set(),
+        retry_errors=True,
+        retry_batch_id="backfill-retry-20261228-080000",
+    )
+
+    assert summary["submitted"] == ["derived-odm-0", "derived-odm-1"]
+    batches = {
+        job["metadata"]["labels"]["ihv.cenic/dataset"]: job["metadata"]["labels"][
+            "ihv.cenic/batch"
+        ]
+        for job in api.created
+    }
+    assert batches == {
+        "derived-odm-0": "backfill-retry-20261228-080000",
+        "derived-odm-1": "backfill",
+    }
+    failed = build_orthophoto_quality_job(
+        dataset_id="derived-odm-0",
+        orthophoto=f"{PREFIX}/0.cog.tif",
+        image=IMAGE,
+        batch_id="backfill",
+    )
+    assert api.created[0]["metadata"]["name"] != failed["metadata"]["name"]
+
+
+def test_each_retry_pass_names_its_batch_by_the_utc_second() -> None:
+    """Two retry passes never share a Job name, so a map that fails again can be retried."""
+
+    now = datetime(2026, 12, 27, 23, 58, 1, tzinfo=timezone(timedelta(hours=-8)))
+
+    assert backfill.retry_batch("backfill", now) == "backfill-retry-20261228-075801"
 
 
 def test_existing_jobs_are_not_retried_and_refused_creates_are() -> None:

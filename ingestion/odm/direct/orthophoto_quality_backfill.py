@@ -16,7 +16,10 @@ requests 1 CPU and 2 GiB, so NRP does not count it as an under-used Pod.
 A result with the status ``error`` records a review that could not read its inputs, such as a
 broken S3 read, and gives no verdict. With ``--retry-errors``, or ``retry_errors`` in the
 Dagster run config, such a map is pending too. The hourly schedule leaves it out, so a map
-that always fails is not tried each hour.
+that always fails is not tried each hour. The failed review Job keeps its name for the 7 days
+of its TTL, and the name changes only with the batch and the map. So each pass submits its
+retries in the batch ``BATCH-retry-YYYYMMDD-HHMMSS``, by the UTC time of the pass, beside
+the failed Job.
 
 With ``--follow`` the command repeats each ``--poll-seconds`` until no map is pending and no
 review Job is active. It submits each map once in a run, so a review that ends without a
@@ -28,6 +31,7 @@ from __future__ import annotations
 
 import argparse
 from collections.abc import Callable, Mapping, Sequence
+from datetime import UTC, datetime
 import json
 import os
 import time
@@ -61,6 +65,12 @@ def active_review_datasets(batch_api: Any) -> set[str]:
     return set(unfinished_jobs(batch_api, _SELECTOR))
 
 
+def retry_batch(batch_id: str, now: datetime) -> str:
+    """Return the batch of the retries of one pass, named by its UTC second."""
+
+    return f"{batch_id}-retry-{now.astimezone(UTC):%Y%m%d-%H%M%S}"
+
+
 def run_pass(
     *,
     maps: Sequence[CatalogMap],
@@ -72,6 +82,7 @@ def run_pass(
     attempted: set[str],
     dry_run: bool = False,
     retry_errors: bool = False,
+    retry_batch_id: str | None = None,
 ) -> dict[str, Any]:
     """Submit the next pending maps up to ``limit`` active Jobs, and summarize the pass.
 
@@ -85,12 +96,15 @@ def run_pass(
         attempted: Datasets submitted earlier in this run. The pass adds its own.
         dry_run: List what the pass would submit, and create nothing.
         retry_errors: Count a map whose result has the status ``error`` as pending too.
+        retry_batch_id: Batch of the Jobs of those maps, so that each gets a name beside its
+            failed Job. The default is ``BATCH-retry``.
 
     Returns:
         Counts of the maps by review status, the pending and active counts, and the datasets
         submitted, found existing, or refused.
     """
 
+    errored: set[str] = set()
     counts = {"published": len(maps), "clean": 0, "flagged": 0, "error": 0, "unreadable": 0}
     missing: list[CatalogMap] = []
     for found in maps:
@@ -106,6 +120,7 @@ def run_pass(
         counts[status if status in counts else "error"] += 1
         if retry_errors and status == "error":
             missing.append(found)
+            errored.add(found.dataset_id)
     active = active_review_datasets(batch_api)
     pending = [
         found
@@ -121,12 +136,13 @@ def run_pass(
         "existing": [],
         "refused": [],
     }
+    retry_batch_name = retry_batch_id or f"{batch_id}-retry"
     for found in pending[: max(0, limit - len(active))]:
         job = build_orthophoto_quality_job(
             dataset_id=found.dataset_id,
             orthophoto=found.orthophoto,
             image=image,
-            batch_id=batch_id,
+            batch_id=retry_batch_name if found.dataset_id in errored else batch_id,
             capture_date=found.capture_date,
             modality=found.modality,
         )
@@ -199,6 +215,7 @@ def backfill_pass(
         attempted=set() if attempted is None else attempted,
         dry_run=dry_run,
         retry_errors=retry_errors,
+        retry_batch_id=retry_batch(batch_id, datetime.now(UTC)),
     )
 
 
