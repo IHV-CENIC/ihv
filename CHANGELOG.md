@@ -27,7 +27,10 @@
   Pulls of our images stalled there three times on December 27 and 28, the build of the parity
   fix among them. The image build Job template `k8s/jobs/build-support-image.job.yaml` now
   takes the list of the new profile `image-builds`, so builds avoid `unusable` and `unstable`
-  nodes. [Record](tmp/tasks/dev/node-review-1228/README.md#record-for-nrp-c17nysernetorg)
+  nodes. We published the registry at 19:46 UTC and set the lists of 52 CronJobs and 6
+  stateless Deployments. The new Pod of `thingsboard-native-rule-engine` stalled on its image
+  pull on another node. Its replacement started at 20:13 UTC, and two ready Pods served all the
+  time. [Record](tmp/tasks/dev/node-review-1228/README.md#land-publish-and-sync-of-the-record)
 - The alert-audit backups keep their deadlines, Job 900 s and Pod 840 s. From 04:31 to 12:11
   UTC on December 28, 7 of 23 runs failed while new images reached the nodes. Then all 19 runs
   from 12:31 to 18:31 UTC passed.

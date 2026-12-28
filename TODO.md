@@ -224,19 +224,21 @@ done.
       [Check](tmp/tasks/dev/data-protection-check-1228/README.md#check-at-1901-utc) On December
       28 we chose option A: the deadlines stay at Job 900 s and Pod 840 s.
 
-- [/] Decide on an exclusion record for `nrp-c17.nysernet.org`. Its image pulls stalled three
-  times: an East alert-audit backup at 12:43 UTC on December 27, the first pull of the East
-  backup of 09:31 UTC on December 28, and the `ihv-operations` build Pod of pipeline 100687
-  from 17:17 UTC on December 28. We deleted the build Pod at 17:48 UTC. Its replacement went to
-  the same node and made no progress in its first 5 minutes, and the deleted Pod still showed
-  `Terminating`. The node is Ready since December 14, with no fault condition and a
-  `kured-node-reboot` taint. The build Job requires only a North America region, so a record
-  keeps the image builds off the node only if the builder takes the exclusion lists.
-  [Node](tmp/tasks/dev/image-parity-1228/README.md#build-on-nrp-c17) On December 28 we chose
-  option D: an `unusable` record with review on January 4, and the new profile `image-builds`,
-  whose list the build Job template `k8s/jobs/build-support-image.job.yaml` now takes. Left:
-  land, publish, and set the live lists.
-  [Record](tmp/tasks/dev/node-review-1228/README.md#record-for-nrp-c17nysernetorg)
+- [x] Decide on an exclusion record for `nrp-c17.nysernet.org`. Its image pulls stalled three
+      times: an East alert-audit backup at 12:43 UTC on December 27, the first pull of the East
+      backup of 09:31 UTC on December 28, and the `ihv-operations` build Pod of pipeline 100687
+      from 17:17 UTC on December 28. We deleted the build Pod at 17:48 UTC. Its replacement
+      went to the same node and made no progress in its first 5 minutes, and the deleted Pod
+      still showed `Terminating`. The node is Ready since December 14, with no fault condition
+      and a `kured-node-reboot` taint. The build Job requires only a North America region, so a
+      record keeps the image builds off the node only if the builder takes the exclusion lists.
+      [Node](tmp/tasks/dev/image-parity-1228/README.md#build-on-nrp-c17) On December 28 we
+      chose option D: an `unusable` record with review on January 4, and the new profile
+      `image-builds`, whose list the build Job template `k8s/jobs/build-support-image.job.yaml`
+      now takes. Commit b98a1c30b and mcp commit dc22906b6, published from 5c73fa84a at 19:46
+      UTC, and synced to 52 CronJobs and 6 stateless Deployments. The others take the lists as
+      at the `k8s-haosu-05` sync.
+      [Record](tmp/tasks/dev/node-review-1228/README.md#land-publish-and-sync-of-the-record)
 
 - [/] Apply the four fixes of the alert audit of December 28, approved that day.
   [Fixes](tmp/tasks/dev/alert-audit-1228/README.md#fixes)
