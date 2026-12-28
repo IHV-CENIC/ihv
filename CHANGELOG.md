@@ -46,6 +46,11 @@
   to `suncave-6`. The node registry publish copies `region_rules.py` again, which a module of
   the publish imports since the region rules changed, and a test checks the imports of the
   publish tree.
+- `common.io.nrp_preflight` reads the objects that `kubectl create --dry-run=client -o json`
+  prints for a file of several documents, and checks them as one List. Since December 24 its
+  refusal stopped `make cluster-nodes-deploy` before any change. The deploy then applied the
+  placement alert, which now covers ZooKeeper and TimescaleDB West, and the review Role.
+  [Deploy](tmp/tasks/dev/decisions-1228/README.md#node-review-deploy)
 - The speech service keeps the Conformer encoder of NeMo 3.1 on its PyTorch path. With Triton
   installed, the first request built a C helper in a read-only home and failed. A GPU check of
   the new image transcribed a test clip word for word on an L4.

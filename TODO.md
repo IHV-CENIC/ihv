@@ -737,9 +737,12 @@ done.
       go. Commit e6a6aa47a adds the `core-services` list and the target. The operator moved the
       database to `suncave-6` at 05:33 UTC, and its identity, claim, slots and standbys came
       back. Commit 88af6b4b0 fixes the publish, which lacked `region_rules.py`, and the
-      registry went out at 05:46 UTC. Left: `make cluster-nodes-deploy` for the review CronJob
-      and the placement alert.
+      registry went out at 05:46 UTC. `make cluster-nodes-deploy` stopped at its first
+      preflight, which took no multi-document render since December 24. Commit 85cff21da fixes
+      the preflight, and the deploy at 06:15 UTC applied the review Role and the placement
+      alert with ZooKeeper and TimescaleDB; no Pod matches it.
       [Host list](tmp/tasks/dev/decisions-1228/README.md#timescaledb-host-list)
+      [Deploy](tmp/tasks/dev/decisions-1228/README.md#node-review-deploy)
 
 - [x] Add unit tests to the map frontend that can load any module. Today 17 Node runs sit as
       JavaScript strings in 12 Python files, and they load only modules whose imports end in
