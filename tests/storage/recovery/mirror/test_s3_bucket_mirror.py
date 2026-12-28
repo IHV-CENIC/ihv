@@ -146,3 +146,18 @@ def test_the_copy_prefers_west_and_stays_in_north_america():
     assert preference["preference"]["matchExpressions"] == [
         {"key": "topology.kubernetes.io/region", "operator": "In", "values": ["us-west"]}
     ]
+
+
+def test_rclone_keeps_its_heap_under_the_memory_limit():
+    """Two full listings stay live, so a soft heap limit keeps the heap below the hard one."""
+    cronjob = manifest_resource(
+        manifest_documents(REPOSITORY_ROOT / "storage/k8s/s3-bucket-mirror-east.yaml"),
+        "CronJob",
+        "s3-bucket-mirror-east",
+    )
+    [copy] = [c for c in pod_spec_of(cronjob)["containers"] if c["name"] == "copy"]
+    env = {item["name"]: item.get("value") for item in copy["env"]}
+    limit = copy["resources"]["limits"]["memory"]
+    assert copy["resources"]["requests"]["memory"] == limit
+    assert limit.endswith("Gi") and env["GOMEMLIMIT"].endswith("GiB")
+    assert int(env["GOMEMLIMIT"][:-3]) <= 0.75 * int(limit[:-2])

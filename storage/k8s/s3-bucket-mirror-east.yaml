@@ -164,6 +164,10 @@ spec:
                 # West held 2,072,183 current objects on December 22, 2026.
                 - name: MIN_SOURCE_OBJECTS
                   value: "2000000"
+                # A soft heap limit for rclone. The Go collector lets the heap grow to twice
+                # its live size, and both full listings stay live for the whole copy.
+                - name: GOMEMLIMIT
+                  value: 9GiB
                 - name: AWS_ACCESS_KEY_ID
                   valueFrom: { secretKeyRef: { name: s3-credentials, key: AWS_ACCESS_KEY_ID } }
                 - name: AWS_SECRET_ACCESS_KEY
@@ -172,10 +176,11 @@ spec:
                 - name: S3_ENDPOINT_URL
                   valueFrom: { secretKeyRef: { name: s3-credentials, key: S3_ENDPOINT_URL } }
               resources:
-                # The listings of about 2 million objects on each side and 16 multipart
-                # uploads of 4 x 32 MiB parts need about 6 GiB.
-                requests: { cpu: "4", memory: 8Gi, ephemeral-storage: 2Gi }
-                limits: { cpu: "4", memory: 8Gi, ephemeral-storage: 4Gi }
+                # --fast-list holds about 2 million objects of each bucket, about 2.3 GiB a side.
+                # On December 28 a seed Pod reached 8 GiB 28 minutes after its start, once
+                # the mirror held most objects, and the kernel stopped it.
+                requests: { cpu: "4", memory: 12Gi, ephemeral-storage: 2Gi }
+                limits: { cpu: "4", memory: 12Gi, ephemeral-storage: 4Gi }
               volumeMounts:
                 - name: scripts-volume
                   mountPath: /scripts
