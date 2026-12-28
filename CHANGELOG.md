@@ -41,6 +41,11 @@
   also took its revision of December 22. The JupyterHub hub was down from 04:42 to 04:59 UTC:
   its new Pod hit a cancelled image pull, and the replacement waited for its database claim to
   detach. No user server ran.
+- TimescaleDB West also avoids the `core-services` nodes. After its first restart the operator
+  placed it on `k8s-chase-ci-07`, which most of our profiles avoid; the second restart moved it
+  to `suncave-6`. The node registry publish copies `region_rules.py` again, which a module of
+  the publish imports since the region rules changed, and a test checks the imports of the
+  publish tree.
 - The speech service keeps the Conformer encoder of NeMo 3.1 on its PyTorch path. With Triton
   installed, the first request built a C helper in a read-only home and failed. A GPU check of
   the new image transcribed a test clip word for word on an L4.

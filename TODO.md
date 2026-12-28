@@ -728,12 +728,18 @@ done.
   flight, the `k8s-haosu-11` line of `label-studio` at its next restart, and the CI runner in
   its upgrade. [Rolls](tmp/tasks/dev/decisions-1228/README.md#class-b-rolls)
 
-- [ ] Give TimescaleDB West a node exclusion list. Its cluster resource has only the region
+- [x] Give TimescaleDB West a node exclusion list. Its cluster resource has only the region
       rule, so the restart of December 28 put its Pod on
       `k8s-chase-ci-07.calit2.optiputer.net`, a node that 29 of our profiles avoid. Add a list
       to `timescaledb-west.patch.yaml` and a registry target for the cluster resource. The
       patch restarts the database, so it waits for our go.
-      [Rolls](tmp/tasks/dev/decisions-1228/README.md#class-b-rolls)
+      [Rolls](tmp/tasks/dev/decisions-1228/README.md#class-b-rolls) On December 28 we gave the
+      go. Commit e6a6aa47a adds the `core-services` list and the target. The operator moved the
+      database to `suncave-6` at 05:33 UTC, and its identity, claim, slots and standbys came
+      back. Commit 88af6b4b0 fixes the publish, which lacked `region_rules.py`, and the
+      registry went out at 05:46 UTC. Left: `make cluster-nodes-deploy` for the review CronJob
+      and the placement alert.
+      [Host list](tmp/tasks/dev/decisions-1228/README.md#timescaledb-host-list)
 
 - [x] Add unit tests to the map frontend that can load any module. Today 17 Node runs sit as
       JavaScript strings in 12 Python files, and they load only modules whose imports end in
