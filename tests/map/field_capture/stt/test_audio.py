@@ -5,6 +5,7 @@ from __future__ import annotations
 from io import BytesIO
 from pathlib import Path
 import subprocess
+import sys
 from types import SimpleNamespace
 
 import pytest
@@ -184,3 +185,33 @@ def test_stt_audio_preparation_normalizes_missing_media_tools(
 
     with pytest.raises(audio.SttInputError, match="could not be prepared"):
         audio.prepare_upload_audio(BytesIO(b"source-media"), tmp_path, _settings())
+
+
+def test_canary_load_keeps_the_encoder_off_triton(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep NeMo's PyTorch subsampling: the image has no C compiler for Triton's helper."""
+
+    fused = SimpleNamespace(fuse_triton=True)
+    plain = SimpleNamespace()
+
+    class FakeModel:
+        def cuda(self) -> None:
+            pass
+
+        def eval(self) -> None:
+            pass
+
+        def modules(self) -> list[object]:
+            return [self, fused, plain]
+
+    loaded = FakeModel()
+    fake_salm = SimpleNamespace(from_pretrained=lambda name: loaded)
+    fake_torch = SimpleNamespace(cuda=SimpleNamespace(is_available=lambda: True))
+    monkeypatch.setitem(sys.modules, "torch", fake_torch)
+    monkeypatch.setitem(
+        sys.modules, "nemo.collections.speechlm2.models", SimpleNamespace(SALM=fake_salm)
+    )
+
+    runtime.CanaryTranscriber(SimpleNamespace(model=runtime.CANARY_QWEN_MODEL)).load()  # type: ignore[arg-type]
+
+    assert fused.fuse_triton is False
+    assert not hasattr(plain, "fuse_triton")

@@ -137,6 +137,12 @@ class CanaryTranscriber:
                 "NVIDIA CUDA is required for the Canary transcription service"
             )
         model = SALM.from_pretrained(self._settings.model)
+        # NeMo 3.1 runs the Conformer subsampling through a fused Triton kernel whenever Triton
+        # is installed. Triton then builds a C helper at the first request, and this image has
+        # no C compiler and a read-only home, so the encoder keeps NeMo's PyTorch path.
+        for module in model.modules():
+            if getattr(module, "fuse_triton", False):
+                module.fuse_triton = False
         model.cuda()
         model.eval()
         self._model = model
