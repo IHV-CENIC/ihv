@@ -70,7 +70,9 @@
   tile grid, so it fetched 4 tiles of 512 by 512 pixels. Now each such window starts at the
   tile edge nearest its step, at most half a tile away. `verify` runs the rows checks of
   `MAP_WORKERS` maps in threads, each with its own GDAL environment. The windows hold float32,
-  and the verify run asks for 4 GiB.
+  and the verify run asks for 4 GiB. On the image `a3e517a4` the verify of the 36 maps took 23
+  minutes and passed all 531 blocks, with no clipped pixel. The verify of the 37th map passed
+  too. With 4 threads the run now uses its CPU limit.
   [Verify speed](tmp/tasks/map/reflectance-calibration-1223/day-rule-1227/README.md#verify-speed)
 - Rolled out the `ihv-odm` image `c066768e` and the Dagster image `4814526b` at 22:54 UTC, then
   the Dagster image `7657426d` at 23:42 UTC, each with no run in flight. They hold the same-day

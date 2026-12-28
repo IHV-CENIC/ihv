@@ -924,8 +924,8 @@ done.
     [Scale runs](../tmp/tasks/map/reflectance-calibration-1223/day-rule-1227/README.md#scale-runs)
     5 maps combine source sets whose flights take different factors. They need a rerun, but
     `map_direct_odm_rerun_job` reruns one source set, so 3 reruns of combined processing groups
-    would cover them. 7 maps have no `images.json` and stay unscaled. Next: check the 36 maps
-    of run `67fb71e1` with the faster verify, then decide the reruns of the 5 maps.
+    would cover them. 7 maps have no `images.json` and stay unscaled. The verify of the 37 maps
+    passed on December 28. Next: decide the reruns of the 5 maps.
   - [WAIT] Use the medians of 14 panel shots. On December 26 a search of every M3M capture for
     marker 63 found 7 more shots from 3 m to 15 m, and we measured them. The medians move to G
     5.41, R 5.24, RE 4.79, and NIR 4.15, each by at most 0.9 standard errors, and NDVI rises by
