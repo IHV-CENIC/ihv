@@ -14,20 +14,23 @@ done.
 
 <!-- working-on: Update the dependencies with known advisories in our images -->
 
-- [WAIT] Update the dependencies with known advisories in our images, and rebuild and roll out
-  each image. [Advisories](tmp/tasks/k8s/version-audit-1222/README.md#first-run) Wait: our
-  approval of the auth rollout below.
+- [/] Update the dependencies with known advisories in our images, and rebuild and roll out
+  each image. [Advisories](tmp/tasks/k8s/version-audit-1222/README.md#first-run) On December 28
+  we approved the auth rollout below.
   - [x] The Influx runtime pinned `certifi` 2026.7.22, which trusts emSign roots with leaked
         intermediate keys, and `urllib3` 2.7.0 with two high advisories. We pinned 2026.11.20
         and 2.8.1 and published `ihv-influx-runtime@sha256:0e315062…`, which the seven
         manifests now name. We applied the six CronJobs and the bridge at 03:16 UTC on December
         23, as routine applies. The new bridge Pod resumed from its watermark at 03:17 UTC with
         no gap. [Rollouts](tmp/tasks/k8s/version-audit-1222/README.md#december-23-rollouts)
-  - [WAIT] The map auth service locked `better-auth` 1.7.14 with a high advisory, `hono`
-    4.13.14 with six, and `@hono/node-server` 2.1.5 with two. We locked 1.7.31 and 2.1.13, and
-    the audit then moved `hono` to 5.0.5 and `nodemailer` to 11.1.0. Job 213661 published
-    `ihv-map-better-auth@sha256:fd1130d5…`, which `map/k8s/better-auth.yaml` now names. Wait:
-    our approval to roll it out, because `hono` 5 and `nodemailer` 11 are major versions.
+  - [ ] The map auth service locked `better-auth` 1.7.14 with a high advisory, `hono` 4.13.14
+        with six, and `@hono/node-server` 2.1.5 with two. We locked 1.7.31 and 2.1.13, and the
+        audit then moved `hono` to 5.0.5 and `nodemailer` to 11.1.0. Job 213661 published
+        `ihv-map-better-auth@sha256:fd1130d5…`, which `map/k8s/better-auth.yaml` now names. On
+        December 28 we approved the rollout, although `hono` 5 and `nodemailer` 11 are major
+        versions. First check the image in a copy: the health and session endpoints, and one
+        test mail to our own address. Then apply the Deployment from `HEAD`, check a real
+        sign-in, and roll back to the old digest on a failure.
   - [x] The map frontend locked `vite` 8.3.5, whose development server allows remote code
         execution when it listens on the network. We locked 8.4.5 and rolled out
         `ihv-map-frontend@sha256:5f3f8e28…` at 21:48 UTC on December 22.
@@ -104,8 +107,11 @@ done.
   the next bisync held and restored nothing. The 10 plans of item 1 are built: 97,696 NVMe
   `IHV/SORTED` copies (1,293.1 GiB), each with the same SHA-256 as its archive twin and an S3
   copy, and no refusal but 2 Nextcloud chunk parts.
-  [Plans](tmp/tasks/storage/mac-disk-dedup-1225/README.md#plans-of-item-1-december-25) Wait:
-  our approval of each plan by its sum.
+  [Plans](tmp/tasks/storage/mac-disk-dedup-1225/README.md#plans-of-item-1-december-25) On
+  December 28 we approved all 10 plans by their sums. Apply them one at a time after the
+  checksum audit of the archive drive that started on December 27 passes. Read each ledger and
+  the next bisync, and stop on a refusal or a mismatch. The 2 chunk parts of plan 10 stay on
+  the NVMe. Wait: the pass of that checksum audit.
 
 - [x] Copy the captures that only S3 holds onto the Mac archive drive. The spinning drive
       `ihv-studio-ext` must hold every capture, and the NVMe only the recent subset. No Mac
@@ -127,17 +133,19 @@ done.
       of 12:11 UTC found only the 11 known findings, and the check passes.
       [Record](tmp/tasks/storage/media-sidecar-part-suffix-1225/README.md)
 
-- [WAIT] Decide how CI Pods avoid `gpn-cisco2-nautilus.greatplains.net`. Three `test` jobs on
-  December 26 ran on this Intel Xeon E5-2680 v3 node, and each failed: one at the 30-minute
-  limit, two with 27 and 40 setups that timed out at 30 s, mostly test PostgreSQL starts. Each
-  run on another node passed. Option 1: a new exclusion record with the hold `ci-runner-jobs`.
-  Option 2: a rule in `k8s/ci/runner-values.yaml` that avoids the label
-  `feature.node.kubernetes.io/cpu-model.id=63` on all 34 Haswell nodes. The retry of 10:15
-  passed on another Haswell node, so the fault follows the host and option 1 fits better. Wait:
-  our decision, because a new record and a runner change each need it. The live runner list
-  also still holds `patternlab.calit2.optiputer.net`, which the December 26 node review
-  released, so the next runner upgrade carries that change too.
-  [Record](tmp/tasks/dev/ci-test-timeout-1226/README.md#third-slow-run-pipeline-100194)
+- [ ] Decide how CI Pods avoid `gpn-cisco2-nautilus.greatplains.net`. Three `test` jobs on
+      December 26 ran on this Intel Xeon E5-2680 v3 node, and each failed: one at the 30-minute
+      limit, two with 27 and 40 setups that timed out at 30 s, mostly test PostgreSQL starts.
+      Each run on another node passed. Option 1: a new exclusion record with the hold
+      `ci-runner-jobs`. Option 2: a rule in `k8s/ci/runner-values.yaml` that avoids the label
+      `feature.node.kubernetes.io/cpu-model.id=63` on all 34 Haswell nodes. The retry of 10:15
+      passed on another Haswell node, so the fault follows the host and option 1 fits better.
+      On December 28 we chose option 1: a `workload` record that holds `ci-runner-jobs`, with a
+      review within 14 days. One runner upgrade carries it, with the release of `patternlab`,
+      the `us-west` preference of the runner and its job Pods, and both digests of the check
+      image. The live runner list also still holds `patternlab.calit2.optiputer.net`, which the
+      December 26 node review released, so the next runner upgrade carries that change too.
+      [Record](tmp/tasks/dev/ci-test-timeout-1226/README.md#third-slow-run-pipeline-100194)
 
 - [x] Stop the follow-job test case that polls for 48 hours of fake time. In
       `test_the_summary_names_the_archive_bundle_folder_of_a_job_with_a_failure`, the case
@@ -162,32 +170,36 @@ done.
       held files on both shares. The watchdog check passed at 21:50:53 UTC, and the archive
       dead-man passed at 21:51:20 UTC. No file was at risk.
       [Record](tmp/tasks/sensors/nextcloud-refused-names-1226/README.md#forced-sync-and-result)
-- [WAIT] Deploy the watchdog fix that counts the success age of the Nextcloud push from the end
-  of its last successful run. `run_state.py` sets `last_success_at` to the run start, so after
-  a sync of more than an hour the check failed until the next 10-minute run, at 3713 s after
-  the forced sync of December 26. The check now reads `updated_at` of an `ok` state, the end of
-  that run, and its two new tests pass. Both shares are next due together at 20:09:22 UTC on
-  December 27. Wait: our approval of the deploy with `./storage/macos/deploy_mac_watchdog.sh`.
-  [Follow-up](tmp/tasks/sensors/nextcloud-refused-names-1226/README.md#follow-up-false-alert-after-a-long-sync)
+- [x] Deploy the watchdog fix that counts the success age of the Nextcloud push from the end of
+      its last successful run. `run_state.py` sets `last_success_at` to the run start, so after
+      a sync of more than an hour the check failed until the next 10-minute run, at 3713 s
+      after the forced sync of December 26. The check now reads `updated_at` of an `ok` state,
+      the end of that run, and its two new tests pass. Both shares are next due together at
+      20:09:22 UTC on December 27. Commit `11c26d897` went live with the watchdog deploy of
+      `fae15bbfa` at about 23:34 UTC on December 27.
+      [Follow-up](tmp/tasks/sensors/nextcloud-refused-names-1226/README.md#follow-up-false-alert-after-a-long-sync)
 
-- [WAIT] Roll out the next `ihv-alert-audit-backup` image with the fix of the CVAT failure
-  record. On December 26 a West S3 read timed out in the first Pod of the East CVAT copy, and
-  its retry passed. The failure record then raised `AttributeError`, because a botocore read
-  timeout has a `response` attribute of `None`. The fix reads the S3 code only from a dict, and
-  its test passes. The same build drops `wal_archive_receipt_check.py` from the image. Wait:
-  our approval of the pin rollout to the backup CronJobs.
-  [Record](tmp/tasks/dev/data-protection-check-1226/README.md#east-cvat-copy)
+- [ ] Roll out the next `ihv-alert-audit-backup` image with the fix of the CVAT failure record.
+      On December 26 a West S3 read timed out in the first Pod of the East CVAT copy, and its
+      retry passed. The failure record then raised `AttributeError`, because a botocore read
+      timeout has a `response` attribute of `None`. The fix reads the S3 code only from a dict,
+      and its test passes. The same build drops `wal_archive_receipt_check.py` from the image.
+      On December 28 we approved the pin rollout to the backup CronJobs, in stages with the
+      skill `rollout`.
+      [Record](tmp/tasks/dev/data-protection-check-1226/README.md#east-cvat-copy)
 
-- [WAIT] Apply the new Pod deadlines of 8 CronJobs that write data. On December 27 the Pacific
-  mirror run `ihv-data-mirror-pacific-29971333` left no log at its deadline. Its grace period
-  of 60 s equaled the gap between its Pod and Job deadlines. So the Job controller deleted the
-  Pod before the hard kill. The test of CronJob Pod deadlines now asks for a gap of 60 s. When
-  the grace period and 30 s is longer, it asks for that sum. The new gap moves the Pod deadline
-  of `chirpstack-archive-backup-east`, `ihv-data-mirror-east`, `ihv-data-mirror-pacific`,
-  `map-dagster-artifacts-east`, `qdrant-snapshot-east`, and both `regional-s3-artifacts`
-  CronJobs 30 s earlier. It moves the Pod deadline of `ihv-s3-to-cephfs-nightly` 150 s earlier.
-  [Record](tmp/tasks/dev/pacific-mirror-stall-1223/README.md#log-lost-at-the-deadline) Wait:
-  our approval of the apply of each CronJob from `HEAD`, because each writes data.
+- [ ] Apply the new Pod deadlines of 8 CronJobs that write data. On December 27 the Pacific
+      mirror run `ihv-data-mirror-pacific-29971333` left no log at its deadline. Its grace
+      period of 60 s equaled the gap between its Pod and Job deadlines. So the Job controller
+      deleted the Pod before the hard kill. The test of CronJob Pod deadlines now asks for a
+      gap of 60 s. When the grace period and 30 s is longer, it asks for that sum. The new gap
+      moves the Pod deadline of `chirpstack-archive-backup-east`, `ihv-data-mirror-east`,
+      `ihv-data-mirror-pacific`, `map-dagster-artifacts-east`, `qdrant-snapshot-east`, and both
+      `regional-s3-artifacts` CronJobs 30 s earlier. It moves the Pod deadline of
+      `ihv-s3-to-cephfs-nightly` 150 s earlier.
+      [Record](tmp/tasks/dev/pacific-mirror-stall-1223/README.md#log-lost-at-the-deadline) On
+      December 28 we approved the apply of each of the 8 CronJobs from `HEAD`, after a diff
+      that shows only the deadline.
 
 - [WAIT] Load the checksum-audit LaunchAgent with `LowPriorityIO` on the Mac Studio. Commit
   `fae15bbfa` sets the key, so the audit's reads of the external disk yield to the landing walk
@@ -200,13 +212,19 @@ done.
   [Audit](tmp/tasks/dev/alert-audit-1227/README.md#mac-studio-media-landing-check-during-the-weekly-checksum-audit)
   Wait: the end of the checksum audit run of December 27.
 
-- [WAIT] Replace the Pacific ThingsBoard copy `thingsboard-postgres-pacific`. It needs WAL
-  segment `0000000B00000090000000CD`, which the primary removed, and it has no archive since
+- [/] Replace the Pacific ThingsBoard copy `thingsboard-postgres-pacific`. It needs WAL segment
+  `0000000B00000090000000CD`, which the primary removed, and it has no archive since
   December 22. So it cannot catch up, and `thingsboard-mirror-refresh` failed each run from
   16:40 UTC on December 25. The South-East copy refreshes, and four copies stream with no lag.
   A new base backup needs the deletion of the Pacific claim, and Pacific Ceph still has 5
-  incomplete placement groups. Wait: our choice of option 1, 2, or 3, and our approval of each
-  deletion. [Record](tmp/tasks/sensors/thingsboard-pacific-wal-gap-1226/README.md#options)
+  incomplete placement groups. On December 28 we chose option 2, then option 3.
+  [Record](tmp/tasks/sensors/thingsboard-pacific-wal-gap-1226/README.md#options)
+  - [ ] Leave `thingsboard-postgres-pacific` out of `thingsboard-mirror-refresh`, so the Job
+        stops failing for a known cause. Keep its claim.
+  - [WAIT] Replace the Pacific copy with a new base backup. Wait: the NRP repair of
+    `rook-pacific`, and our approval to delete the claim `thingsboard-postgres-pacific-1`.
+  - [ ] Give each ThingsBoard copy a restore path from the WAL-G archive of the primary, so
+        that a copy that falls more than 4 GB behind can still catch up.
 
 - [x] Deploy the fix of the Nextcloud push of listed files to the Mac Studio. From 01:08 UTC on
       December 25 each run failed with `--files-from-raw overrides all other filters`, so the
@@ -244,15 +262,18 @@ done.
       file. In the CI base image the old pattern failed 5 of 15,000 runs, and the new one none
       of 23,000. [Record](tmp/tasks/splat/colmap-gpu-wait-flake-1224/README.md)
 
-- [WAIT] Roll the new revisions of the StatefulSets `thingsboard-native-kafka` and
+- [/] Roll the new revisions of the StatefulSets `thingsboard-native-kafka` and
   `thingsboard-timescaledb`, so `KubeStatefulSetUpdateNotRolledOut` clears. Both use
   `OnDelete`, so a revision waits for a restart. The Kafka revision of December 22 adds the
   node exclusions and the West preference. All 3 brokers already run on West nodes outside the
   list. The TimescaleDB revision adds the slot `ihv_walg_archive` to the bootstrap settings,
   and the running database already has the slot. The operator made the TimescaleDB StatefulSet
   again at 04:08:44 UTC on December 24. Its Pod of December 20 stayed.
-  [Record](tmp/tasks/dev/health-snapshot-1224/README.md#statefulsets) Wait: our approval of a
-  restart of each broker and of the database, or their next restart.
+  [Record](tmp/tasks/dev/health-snapshot-1224/README.md#statefulsets) On December 28 we
+  approved a restart of each broker, one at a time: each must be Ready with 0 under-replicated
+  partitions before the next. TimescaleDB takes its revision at its next restart, because the
+  revision changes nothing in the running database. Wait: the next restart of
+  `thingsboard-timescaledb-0`.
 
 - [x] Redact the hyphen and camelCase forms of secret key names. `SECRET_NAME` in
       `common/io/redaction.py` matched `ACCESS_KEY`, `API_KEY`, and `PRIVATE_KEY` only with an
@@ -261,21 +282,22 @@ done.
       it on December 23.
       [Redaction gap](tmp/tasks/k8s/derived-job-1223/README.md#redaction-gap-of-december-23)
 
-- [WAIT] Three runs of the alert email bridge `ihv-prometheus-alert-email` failed on December
-  23, at 09:59, 17:18, and 21:30 UTC. Their bundles show slow image pulls of 4 to 7 minutes, so
-  the bridge never started, and alert mail waited up to 6 minutes each time. The Pod pulls
-  `python:3.14.7-slim-trixie` from Docker Hub and `ihv-failure-runtime` from the NRP registry.
-  Option A runs the bridge and the digest in `ihv-failure-runtime` alone.
-  [Cause and options](tmp/tasks/k8s/alert-email-failures-1223/README.md#options) On December 23
-  and 24 the same slow pulls from the NRP registry failed 7 runs of 4 other CronJobs on 6
-  nodes. So option A removes only the Docker Hub pull. Option C gives the short CronJobs a Pod
-  deadline that covers a slow pull.
-  [Slow pulls](tmp/tasks/dev/alert-audit-1224/README.md#slow-pulls) After the SDSC haosu
-  reboots of December 27, slow pulls failed 4 more short runs from 03:43 to 04:30 UTC. On
-  `k8s-haosu-05` the 17 MiB runtime image took 10 to 12 minutes, and the other pulls waited
-  behind it.
-  [Reboot wave](tmp/tasks/dev/alert-audit-1227/README.md#slow-pulls-on-k8s-haosu-05-from-0415-utc)
-  Wait: our choice of option A, B, or C.
+- [ ] Three runs of the alert email bridge `ihv-prometheus-alert-email` failed on December 23,
+      at 09:59, 17:18, and 21:30 UTC. Their bundles show slow image pulls of 4 to 7 minutes, so
+      the bridge never started, and alert mail waited up to 6 minutes each time. The Pod pulls
+      `python:3.14.7-slim-trixie` from Docker Hub and `ihv-failure-runtime` from the NRP
+      registry. Option A runs the bridge and the digest in `ihv-failure-runtime` alone.
+      [Cause and options](tmp/tasks/k8s/alert-email-failures-1223/README.md#options) On
+      December 23 and 24 the same slow pulls from the NRP registry failed 7 runs of 4 other
+      CronJobs on 6 nodes. So option A removes only the Docker Hub pull. Option C gives the
+      short CronJobs a Pod deadline that covers a slow pull.
+      [Slow pulls](tmp/tasks/dev/alert-audit-1224/README.md#slow-pulls) After the SDSC haosu
+      reboots of December 27, slow pulls failed 4 more short runs from 03:43 to 04:30 UTC. On
+      `k8s-haosu-05` the 17 MiB runtime image took 10 to 12 minutes, and the other pulls waited
+      behind it.
+      [Reboot wave](tmp/tasks/dev/alert-audit-1227/README.md#slow-pulls-on-k8s-haosu-05-from-0415-utc)
+      On December 28 we chose option C: each short CronJob gets a Pod deadline that covers a
+      slow pull, such as 600 s for a Pod that pulls two images.
 
 - [x] Stop `tmp/` from filling up. Audit the tracked and untracked files in `tmp/` and in the
       session scratchpads. Untrack the task records and artifacts, as
@@ -353,20 +375,21 @@ done.
       with its working file stays, and so does a staged mode change. 23 tests pass.
       [Record](tmp/tasks/dev/shared-commit-stale-index-1223/README.md)
 
-- [WAIT] Mirror the whole `ihv-cenic` bucket outside the West Ceph cluster, in the private,
+- [/] Mirror the whole `ihv-cenic` bucket outside the West Ceph cluster, in the private,
   versioned East bucket `ihv-cenic-mirror`. The CronJob `s3-bucket-mirror-east` copies without
   deletes and checks every West object. The seed Job `s3-bucket-mirror-east-seed` started at
   15:07 PT on December 22 (about 21 TiB, up to five days). Next: enable the daily schedule
-  after it passes. [Mirror](storage/regional-s3-artifacts.md#whole-bucket-mirror-in-east) Wait:
-  our approval of a new seed run. The seed Job copied 928 GiB by 00:53 UTC on December 23, and
-  7.73 TiB of the 7.95 TiB that it had listed by 05:22 UTC on December 24. A disruption ended
-  that Pod, and the Job ignores such a Pod. Its second Pod started at 22:30 UTC on December 24
-  and had moved 11.43 TiB of the 11.73 TiB that it had listed by 22:45 UTC on December 26, at
-  13 to 44 MiB/s. The Job deadline stopped it at 23:07:45 UTC on December 27. At its last line,
-  23:00:10 UTC, the second Pod had moved 13.539 TiB of the 13.647 TiB that it had listed, and 5
-  objects had failed with HTTP 502. Its failure wrapper kept the log under the resource name
+  after it passes. [Mirror](storage/regional-s3-artifacts.md#whole-bucket-mirror-in-east) On
+  December 28 we approved a new seed run from the CronJob, and the daily schedule after it
+  passes. The seed Job copied 928 GiB by 00:53 UTC on December 23, and 7.73 TiB of the 7.95 TiB
+  that it had listed by 05:22 UTC on December 24. A disruption ended that Pod, and the Job
+  ignores such a Pod. Its second Pod started at 22:30 UTC on December 24 and had moved 11.43
+  TiB of the 11.73 TiB that it had listed by 22:45 UTC on December 26, at 13 to 44 MiB/s. The
+  Job deadline stopped it at 23:07:45 UTC on December 27. At its last line, 23:00:10 UTC, the
+  second Pod had moved 13.539 TiB of the 13.647 TiB that it had listed, and 5 objects had
+  failed with HTTP 502. Its failure wrapper kept the log under the resource name
   `s3-bucket-mirror-east`. [Seed](tmp/tasks/storage/bucket-mirror-seed-1227/README.md) A new
-  seed Job from the CronJob skips each object that matches, and that run needs our approval.
+  seed Job from the CronJob skips each object that matches, so it copies only the rest.
 
 - [x] Stop the stream time-outs of the WAL-G receivers. Since 05:11 UTC on December 22 the Map
       PostGIS West receiver restarted 14 times, and the ThingsBoard native receiver 3 times,
@@ -434,33 +457,36 @@ done.
         viewer runs nginx 1.30.9 from 20:43 UTC on December 22 and serves the same 18 files.
         [Rebuild](tmp/tasks/k8s/nginx-patch-1222/README.md#splat-review-rebuild)
 
-- [WAIT] Add a weekly dependency audit. Each dependency stays on its latest stable release,
-  unless a hold in `dev/config/version-holds.json` gives a reason and a review date. Wait: our
-  approval to create the GitLab pipeline schedule.
+- [/] Add a weekly dependency audit. Each dependency stays on its latest stable release, unless
+  a hold in `dev/config/version-holds.json` gives a reason and a review date. On December 28 we
+  approved the GitLab pipeline schedule.
   [Plan](tmp/tasks/k8s/version-audit-1222/README.md#plan)
   - [x] `python3 -m dev.tools.dependency_audit` checks image tags, PyPI pins and bounds, npm
         direct dependencies, OSV advisories, and the ExifTool pin. It fails on a finding that
         no hold covers. The `dependency-audit` CI job runs it with the environments of the
         check image and keeps the report. [Usage](dev/README.md#dependency-audit)
-  - [WAIT] Create a pipeline schedule on `main` for each Monday at 15:00 UTC with the variable
-    `IHV_SCHEDULE=dependency-audit`. GitLab emails the owner of the schedule about a failed
-    pipeline. Wait: our approval.
+  - [ ] Create a pipeline schedule on `main` for each Monday at 15:00 UTC with the variable
+        `IHV_SCHEDULE=dependency-audit`. GitLab emails the owner of the schedule about a failed
+        pipeline. On December 28 we approved it.
 
-- [WAIT] Update or hold each open finding of the first dependency audit: 43 image updates in
-  our major lines, 9 newer major lines, 38 PyPI pins or bounds, and 26 npm direct dependencies.
-  The three holds keep the PostgreSQL and PostGIS major lines until March 22. The CVAT server
-  and UI images are behind v2.87.0. Wait: our approvals and choices in the items below.
+- [/] Update or hold each open finding of the first dependency audit: 43 image updates in our
+  major lines, 9 newer major lines, 38 PyPI pins or bounds, and 26 npm direct dependencies. The
+  three holds keep the PostgreSQL and PostGIS major lines until March 22. The CVAT server and
+  UI images are behind v2.87.0. On December 28 we made the choices in the items below.
   [First run](tmp/tasks/k8s/version-audit-1222/README.md#first-run)
   - [x] Development tools: Prettier 3.10.3, markdownlint-cli2 0.25.0, and `cryptography` 51.0.1
         pass their checks. New holds keep `jupyterhub` on the major line of the hub chart,
         `cvat-cli` and `cvat-sdk` on the CVAT server version, and Pillow 13.0.0 until a fixed
         release exists.
         [Batch 1](tmp/tasks/k8s/version-audit-1222/README.md#batch-1-development-tools)
-  - [WAIT] Pin the rebuilt check image in `.gitlab-ci.yml`. Job 213520 published
-    `ihv-ci-check@sha256:64d2c08f…` with `django` 6.1.4, `filelock` 4.7.0, `tornado` 6.6.2, and
-    `cryptography` 51.0.1. The runner allows only the pinned digest, so a runner upgrade that
-    allows both digests comes first. Wait: our approval to pause the runner and upgrade it.
-    [Check image](tmp/tasks/k8s/version-audit-1222/README.md#check-image)
+  - [ ] Pin the rebuilt check image in `.gitlab-ci.yml`. Job 213520 published
+        `ihv-ci-check@sha256:64d2c08f…` with `django` 6.1.4, `filelock` 4.7.0, `tornado` 6.6.2,
+        and `cryptography` 51.0.1. The runner allows only the pinned digest, so a runner
+        upgrade that allows both digests comes first. On December 28 we approved one pause and
+        one runner upgrade. It also carries the record of `gpn-cisco2-nautilus`, the release of
+        `patternlab`, and the `us-west` preference of the runner and its job Pods. Pin the new
+        digest after the upgrade, and drop the old one at the next upgrade.
+        [Check image](tmp/tasks/k8s/version-audit-1222/README.md#check-image)
   - [x] Dagster, Influx runtime, and sensor pins: `dagster` 1.13.35, SQLAlchemy 2.0.59,
         `rasterio` 1.5.2, `python-dateutil` 4, `reactivex` 6, `paho-mqtt` 2.2.0, and `numpy`
         2.5.5 pass their tests. A new hold keeps SQLAlchemy off 2.1, which needs psycopg 3.
@@ -468,11 +494,12 @@ done.
   - [x] Let the audit read pip pins in Dockerfiles, such as `rasterio` in `Dockerfile.dagster`,
         and every requirements file. It finds 34 more PyPI findings.
         [Requirement sources](tmp/tasks/k8s/version-audit-1222/README.md#requirement-sources)
-  - [WAIT] PostGIS archive pins: `barman` 3.21.0, `boto3` and `botocore` 1.45.7, `s3transfer`
-    0.19.5, `urllib3` 2.8.1, and `python-dateutil` 4 built as
-    `ihv-map-postgis@sha256:105c29bf…`. The West writer and two replicas still run `bb47baad…`.
-    Wait: our approval for the switchovers.
-    [Batch 3](tmp/tasks/k8s/version-audit-1222/README.md#batch-3-postgis-archive-pins)
+  - [ ] PostGIS archive pins: `barman` 3.21.0, `boto3` and `botocore` 1.45.7, `s3transfer`
+        0.19.5, `urllib3` 2.8.1, and `python-dateutil` 4 built as
+        `ihv-map-postgis@sha256:105c29bf…`. The West writer and two replicas still run
+        `bb47baad…`. On December 28 we approved the staged rollout: each replica in turn, then
+        a switchover of the writer, with a check of WAL archiving and replay after each step.
+        [Batch 3](tmp/tasks/k8s/version-audit-1222/README.md#batch-3-postgis-archive-pins)
   - [x] Splat pins and two holds: `pyyaml` 6.0.5 in both splat images, and holds for OpenCV
         4.10.0.84, which Nerfstudio 1.1.5 requires, and the Alpine `s3transfer` 0.17.1.
         [Batch 4](tmp/tasks/k8s/version-audit-1222/README.md#batch-4-splat-pins-and-two-holds)
@@ -482,9 +509,10 @@ done.
         keeps the entry chunk under 500 kB. MapLibre moves to 6.8.0, the newest release that
         fits.
         [Batch 6](tmp/tasks/k8s/version-audit-1222/README.md#batch-6-map-frontend-packages)
-  - [WAIT] Decide whether the upstream MapLibre worker file gets its own size limit. MapLibre
-    6.9 and later ship worker assets of 506 to 557 kB, above the 500 kB limit of the map build.
-    Wait: our decision. Until then a hold keeps MapLibre on 6.8.0.
+  - [ ] Decide whether the upstream MapLibre worker file gets its own size limit. MapLibre 6.9
+        and later ship worker assets of 506 to 557 kB, above the 500 kB limit of the map build.
+        On December 28 we chose a limit of 600 kB for that worker asset only. Every other asset
+        keeps 500 kB. Then drop the hold, and move MapLibre to its newest release.
   - [x] Splat viewer and tools: `three` 0.188.0 and `splat-transform` 3.13.1, with
         byte-identical SPZ and composed PLY outputs.
         [Batch 7](tmp/tasks/k8s/version-audit-1222/README.md#batch-7-splat-viewer-and-splat-tools)
@@ -504,23 +532,27 @@ done.
     [Vision](tmp/tasks/k8s/version-audit-1222/README.md#vision-findings)
   - [WAIT] `boto3` 1.44.19 in `Dockerfile.s3-mirror`. Wait: the end of the mirror seed that
     runs on this image.
-  - [WAIT] Roll out the speech image of batch 9, `ihv-map-field-capture-stt@sha256:a5945766…`
-    of Job 213666. The speech Deployment runs no Pod. After the rollout, load the SALM model on
-    a GPU. The frontend of batch 6, `ihv-map-frontend@sha256:3db4bd29…`, went live at 03:21 UTC
-    on December 23. [Rollouts](tmp/tasks/k8s/version-audit-1222/README.md#december-23-rollouts)
-    Wait: our approval, because `huggingface-hub` 2 is a major version and the check needs a
-    GPU Pod.
-  - [WAIT] Image findings: 52 open in three groups, the data services, the job tools, and the
-    build bases. `alpine/k8s` can go to 1.35 or 1.36, within one minor of the NRP server. Wait:
-    our choice of groups. [Images](tmp/tasks/k8s/version-audit-1222/README.md#image-findings)
+  - [ ] Roll out the speech image of batch 9, `ihv-map-field-capture-stt@sha256:a5945766…` of
+        Job 213666. The speech Deployment runs no Pod. After the rollout, load the SALM model
+        on a GPU. The frontend of batch 6, `ihv-map-frontend@sha256:3db4bd29…`, went live at
+        03:21 UTC on December 23.
+        [Rollouts](tmp/tasks/k8s/version-audit-1222/README.md#december-23-rollouts) On December
+        28 we approved the pin and one short GPU Job that loads SALM and transcribes a test
+        clip.
+  - [/] Image findings: 52 open in three groups, the data services, the job tools, and the
+    build bases. `alpine/k8s` can go to 1.35 or 1.36, within one minor of the NRP server. On
+    December 28 we chose all three groups. Update the job tools and the build bases in batches.
+    Plan each data service upgrade as its own item, with a backup and a staged rollout, and
+    bring each to us for a go.
+    [Images](tmp/tasks/k8s/version-audit-1222/README.md#image-findings)
 
-- [WAIT] Add a watch for admin changes to our workloads. NRP admins can stop or change Pods
-  that run vulnerable code, as one did to two nginx Deployments on November 20. A CronJob runs
-  every 15 minutes and fails on a workload that another human account wrote last, a Pod delete
-  with no controller cause, or a maintained workload that is gone or scaled down. A failed run
-  fires our CronJob failure alert. Once a week, the watch also lists each live image that
-  differs from the repo and each live workload with no repo manifest.
-  [Plan](tmp/tasks/k8s/version-audit-1222/README.md#plan) Wait: our approval of the apply
+- [/] Add a watch for admin changes to our workloads. NRP admins can stop or change Pods that
+  run vulnerable code, as one did to two nginx Deployments on November 20. A CronJob runs every
+  15 minutes and fails on a workload that another human account wrote last, a Pod delete with
+  no controller cause, or a maintained workload that is gone or scaled down. A failed run fires
+  our CronJob failure alert. Once a week, the watch also lists each live image that differs
+  from the repo and each live workload with no repo manifest.
+  [Plan](tmp/tasks/k8s/version-audit-1222/README.md#plan) On December 28 we approved the apply
   below.
   - [x] Write the three checks, with tests. A dry run found no writer finding in 1,150 objects,
         and the runner Pods that a name pattern now covers.
@@ -531,11 +563,11 @@ done.
   - [x] Page on a failed, stale, or long watch run. Commit 0f4bfac3f of the alert session adds
         `ihv-admin-change-watch` to the three name lists of `ihv-cronjob-alerts.yaml` and a row
         to `MONITOR_COVERAGE.md`.
-  - [WAIT] Apply the watch and the parity CronJob with the rule file, then set the coverage
-    rows to the live state. The alert session adds `ihv-image-parity` to the rule file. Wait:
-    our approval to apply `k8s/monitoring/admin-change-watch.yaml` and
-    `k8s/monitoring/ihv-cronjob-alerts.yaml`. On December 23 a parity run from the Mac with its
-    config found 0 open and 2 acknowledged findings, both of `map-better-auth`.
+  - [ ] Apply the watch and the parity CronJob with the rule file, then set the coverage rows
+        to the live state. The alert session adds `ihv-image-parity` to the rule file. On
+        December 28 we approved the apply of `k8s/monitoring/admin-change-watch.yaml` and
+        `k8s/monitoring/ihv-cronjob-alerts.yaml`. On December 23 a parity run from the Mac with
+        its config found 0 open and 2 acknowledged findings, both of `map-better-auth`.
   - [x] Add the weekly live parity report of plan step 3. Each run clones the YAML files of
         both public repos. The first run lists 11 image differences and 4 live workloads with
         no repo manifest. The CronJob `ihv-image-parity` runs it on Mondays on
@@ -552,7 +584,8 @@ done.
         [Rollouts](tmp/tasks/k8s/version-audit-1222/README.md#december-23-rollouts)
 
 - [WAIT] Read the NRP admin announcements from email and the NRP Slack, and link each one to
-  the watch findings. Wait: our approval to start.
+  the watch findings. Wait: about January 10, 2027, when the watch has two weeks of findings.
+  Then we choose how a session reads the NRP mail and Slack: a connector, or a forwarded label.
   [Plan](tmp/tasks/k8s/version-audit-1222/README.md#plan)
 
 - [x] Make each alert one email thread and one Slack thread. A recovery mail now has another
@@ -640,13 +673,15 @@ done.
         the build of `7134df871` since 19:01 UTC on December 22.
         [Qualification](tmp/tasks/dev/node-classes-1222/odm-west-qualify/README.md)
 
-- [WAIT] Review each required `us-west` rule against our December 22 rule: a work Pod prefers
-  `us-west`, and requires it only when its work needs West. 47 Pod templates require it. 26
-  have West data: 18 do bulk I/O on a West CephFS claim, and 8 mount a West RBD claim. 9 are
-  services next to their West data. 12 are work Pods with no West data, such as the build Jobs,
-  `influxdb-watchdog`, and the regional S3 copies, and the CI runner with its job Pods. Wait:
-  our choice of the rows that change to a preference.
-  [Review](tmp/tasks/k8s/us-west-rules-1223/README.md)
+- [ ] Review each required `us-west` rule against our December 22 rule: a work Pod prefers
+      `us-west`, and requires it only when its work needs West. 47 Pod templates require it. 26
+      have West data: 18 do bulk I/O on a West CephFS claim, and 8 mount a West RBD claim. 9
+      are services next to their West data. 12 are work Pods with no West data, such as the
+      build Jobs, `influxdb-watchdog`, and the regional S3 copies, and the CI runner with its
+      job Pods. On December 28 we chose classes C and D: the 9 services next to West and the 12
+      work Pods with no West data change to a preference. The CI runner and its job Pods change
+      in the runner upgrade of the check image. Classes A and B stay required, each with a
+      one-line reason in its manifest. [Review](tmp/tasks/k8s/us-west-rules-1223/README.md)
 
 - [x] Add unit tests to the map frontend that can load any module. Today 17 Node runs sit as
       JavaScript strings in 12 Python files, and they load only modules whose imports end in
@@ -973,39 +1008,45 @@ done.
     and `suncave-14` on January 1, `ry-gpu-08` on January 2, and `nautilus-it-cpu13` on
     January 8. [Review](tmp/tasks/dev/node-review-1225/README.md#review-on-december-25) Wait:
     their review dates.
-  - [WAIT] Decide on an exclusion record for `starlightdtn108.scidmz.northwestern.edu`. The
-    December 18 review released it. Then cluster DNS failed there twice for the central
-    alert-audit backup, at 11:21 and 21:21 UTC on December 24, and runs on other nodes passed.
-    We recommend a `workload` record that holds the profile of the three alert-audit backups,
-    with a review within 14 days.
-    [Candidate](tmp/tasks/dev/node-review-1225/README.md#candidate-starlightdtn108scidmznorthwesternedu)
-    Wait: our decision.
-  - [WAIT] Decide on an exclusion record for `k8s-haosu-11.sdsc.optiputer.net`. The December 23
-    review released it. On December 26 from 14:40 to 14:53 UTC its container runtime did not
-    stop the container of a failed-Job archive run.
-    [Archive run](tmp/tasks/dev/alert-audit-1227/README.md#failed-job-archive-run-on-k8s-haosu-11-at-1425-utc-on-december-26)
-    Then it was not Ready twice: three archive dead-man runs failed there from 19:12 to 19:25
-    UTC, and it was Ready again at 20:08:57 UTC. A backup dead-man Pod scheduled there at
-    00:56:00 UTC on December 27 never started, and the node was Ready again at 01:28:10 UTC. It
-    has the taint `nautilus.io/kured-node-reboot`. It was not Ready again until 02:33:24 UTC.
-    `k8s-haosu-05`, `-07` (twice), `-09`, `-12`, and `-23` were also not Ready from 23:25 UTC
-    on December 26 to 02:51 UTC on December 27. Several had the kured taint. So the outages hit
-    the SDSC haosu group. A record for one node would not keep the small Jobs off the next node
-    of the wave. [Failures](tmp/tasks/dev/alert-audit-1227/README.md) Wait: our decision.
-  - [WAIT] Decide on an exclusion record for `k8s-haosu-07.sdsc.optiputer.net`. It left the
-    registry on December 25. After its reboot it was Ready from 10:37:57 UTC on December 27,
-    but from 12:00 to 14:25 UTC its pulls from the NRP registry failed 6 of our short runs:
-    three run Pod checks, one CVAT autoscaler run, and the CVAT and PostGIS TLS checks. The
-    other runs of these CronJobs passed on other nodes, and the PostGIS check read a valid
-    certificate. By 20:24 UTC we saw at least 15 failed runs there. From 19:42 to 20:24 UTC
-    four CVAT autoscaler runs in a row waited there about 10 minutes each. In that time the
-    autoscaler could start at most one other run. Each pull of `ihv-operations` that we saw on
-    the node ran past the Job deadline of 300 s. The delete of the Pod cancels its pull. So the
-    image does not reach the node, and each run of these CronJobs that lands there fails.
-    [Slow pulls](tmp/tasks/dev/alert-audit-1227/README.md#tls-checks-on-k8s-haosu-07-at-1415-utc)
-    [Cancelled pulls](tmp/tasks/dev/alert-audit-1227/README.md#run-pod-checks-on-k8s-haosu-07-from-1640-utc)
-    [Autoscaler](tmp/tasks/dev/alert-audit-1227/README.md#cvat-autoscaler-stopped-from-1942-to-2024-utc)
-    Wait: our decision.
+  - [x] Decide on an exclusion record for `starlightdtn108.scidmz.northwestern.edu`. The
+        December 18 review released it. Then cluster DNS failed there twice for the central
+        alert-audit backup, at 11:21 and 21:21 UTC on December 24, and runs on other nodes
+        passed. We recommend a `workload` record that holds the profile of the three
+        alert-audit backups, with a review within 14 days.
+        [Candidate](tmp/tasks/dev/node-review-1225/README.md#candidate-starlightdtn108scidmznorthwesternedu)
+        On December 28 we chose no record. Both DNS failures came on one day, and no run failed
+        there after them. A repeat failure goes to the next audit.
+  - [ ] Decide on an exclusion record for `k8s-haosu-11.sdsc.optiputer.net`. The December 23
+        review released it. On December 26 from 14:40 to 14:53 UTC its container runtime did
+        not stop the container of a failed-Job archive run.
+        [Archive run](tmp/tasks/dev/alert-audit-1227/README.md#failed-job-archive-run-on-k8s-haosu-11-at-1425-utc-on-december-26)
+        Then it was not Ready twice: three archive dead-man runs failed there from 19:12 to
+        19:25 UTC, and it was Ready again at 20:08:57 UTC. A backup dead-man Pod scheduled
+        there at 00:56:00 UTC on December 27 never started, and the node was Ready again at
+        01:28:10 UTC. It has the taint `nautilus.io/kured-node-reboot`. It was not Ready again
+        until 02:33:24 UTC. `k8s-haosu-05`, `-07` (twice), `-09`, `-12`, and `-23` were also
+        not Ready from 23:25 UTC on December 26 to 02:51 UTC on December 27. Several had the
+        kured taint. So the outages hit the SDSC haosu group. A record for one node would not
+        keep the small Jobs off the next node of the wave.
+        [Failures](tmp/tasks/dev/alert-audit-1227/README.md) On December 28 we chose an
+        `unstable` record with `review_due` 2027-01-03. Add it with the skill `node-review`.
+  - [x] Decide on an exclusion record for `k8s-haosu-07.sdsc.optiputer.net`. It left the
+        registry on December 25. After its reboot it was Ready from 10:37:57 UTC on December
+        27, but from 12:00 to 14:25 UTC its pulls from the NRP registry failed 6 of our short
+        runs: three run Pod checks, one CVAT autoscaler run, and the CVAT and PostGIS TLS
+        checks. The other runs of these CronJobs passed on other nodes, and the PostGIS check
+        read a valid certificate. By 20:24 UTC we saw at least 15 failed runs there. From 19:42
+        to 20:24 UTC four CVAT autoscaler runs in a row waited there about 10 minutes each. In
+        that time the autoscaler could start at most one other run. Each pull of
+        `ihv-operations` that we saw on the node ran past the Job deadline of 300 s. The delete
+        of the Pod cancels its pull. So the image does not reach the node, and each run of
+        these CronJobs that lands there fails.
+        [Slow pulls](tmp/tasks/dev/alert-audit-1227/README.md#tls-checks-on-k8s-haosu-07-at-1415-utc)
+        [Cancelled pulls](tmp/tasks/dev/alert-audit-1227/README.md#run-pod-checks-on-k8s-haosu-07-from-1640-utc)
+        [Autoscaler](tmp/tasks/dev/alert-audit-1227/README.md#cvat-autoscaler-stopped-from-1942-to-2024-utc)
+        Done December 27: an `unusable` record with `review_due` 2027-01-03, in commit
+        `1a00ecd19`, published and synced to the live objects.
+        [Review](tmp/tasks/dev/node-review-1227/README.md)
   - [x] Review the 14 records kept on December 11. Done December 18. `bak-hpc1`,
         `hcc-prp-c5038` and `starlightdtn108` left the registry, and four more nodes left the
         profiles that their copies cleared. All 26 copies passed, and the Northwestern DNS
@@ -1155,11 +1196,13 @@ done.
           the WAL has no gap. `CPUThrottlingHigh` comes from the liveness probe: one `psql` run
           uses 40 ms of CPU against a quota of 12 ms in each 100 ms period.
           [Record](tmp/tasks/k8s/walg-receiver-restarts-1224/README.md)
-    - [WAIT] Set the liveness `periodSeconds` of `wal-receive` from 30 to 300 in the 6 archive
-      manifests, so the probe bursts stop `CPUThrottlingHigh` on 4 receivers. A lost slot then
-      restarts the receiver after 15 min. Each receiver restarts once, and the slot keeps the
-      WAL. [Options](tmp/tasks/k8s/walg-receiver-restarts-1224/README.md#fix-options) Wait: our
-      approval, because the receivers write the WAL archive.
+    - [ ] Set the liveness `periodSeconds` of `wal-receive` from 30 to 300 in the 6 archive
+          manifests, so the probe bursts stop `CPUThrottlingHigh` on 4 receivers. A lost slot
+          then restarts the receiver after 15 min. Each receiver restarts once, and the slot
+          keeps the WAL.
+          [Options](tmp/tasks/k8s/walg-receiver-restarts-1224/README.md#fix-options) On
+          December 28 we approved option A. Apply the receivers one at a time, and read the
+          15-minute check of each before the next.
     - [WAIT] Keep each WAL-G archive by our December 22 policy: a weekly base backup, at least
       30 days of base backups and WAL, and a monthly check that restores the backups before it
       deletes older ones. The purge also covers the 0.31 GB that the evicted first TimescaleDB
@@ -1575,14 +1618,13 @@ done.
   [Deletion](tmp/tasks/dev/tmp-audit-1222/README.md#deletion-of-december-24) Wait: the next
   run, about December 31, 2026.
 
-- [WAIT] Recover the full SRT sidecars of B-North clip 0005 from July 23,
+- [SKIP] Recover the full SRT sidecars of B-North clip 0005 from July 23,
   `DJI_20260723141823_0005_{D,F}_point187.SRT`. Both copies in
   `IHV/SORTED/BLOCKS/B-North/2026-07-23/m3m/DJI_202607231342_008/` stop at 1 MiB, and the `_D`
   sidecar ends inside record 2,834 of about 3,865. A listing of all 1,984,876 objects in the
   bucket found no other copy. The missing records cover the return and landing, so the Splat
-  frame selection loses no sensor pass. Wait: an original copy from the flight's SD card or
-  upload computer, which only we can supply.
-  [Record](tmp/tasks/splat/route-frames-1213/README.md#truncated-sidecar)
+  frame selection loses no sensor pass. Blocker: no original copy exists, and on December 28 we
+  closed the item. [Record](tmp/tasks/splat/route-frames-1213/README.md#truncated-sidecar)
 
 #### Analysis
 
