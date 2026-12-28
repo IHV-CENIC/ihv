@@ -930,9 +930,10 @@ done.
     unsorted. Both wait for the route split. For the Cd 2025-12-17 group, the pose gate and the
     heading offset now fit one heading line for each flight, and the rerun can set
     `accept_heading_scatter`, because alone `_012` and `_013` fail the gate on scatter. We
-    review the new Cd map before it replaces the old one. Next: publish the `ihv-odm` and
-    Dagster images, then run the Cd group with `cephfs_staged` and the waiver.
-    [Record](../tmp/tasks/map/group-rerun-1228/README.md#heading-line-for-each-flight-and-the-scatter-waiver-december-28)
+    review the new Cd map before it replaces the old one. The `ihv-odm` image `0d1489ca` and
+    the Dagster image `f75e6a2a` hold both since 19:07 UTC. The Cd rerun `group-1228` started
+    at 19:13 UTC on the staged path. Next: our review of the new Cd map when the run completes.
+    [Record](../tmp/tasks/map/group-rerun-1228/README.md#rollout-and-the-cd-launch-december-28-utc)
   - [WAIT] Use the medians of 14 panel shots. On December 26 a search of every M3M capture for
     marker 63 found 7 more shots from 3 m to 15 m, and we measured them. The medians move to G
     5.41, R 5.24, RE 4.79, and NIR 4.15, each by at most 0.9 standard errors, and NDVI rises by
