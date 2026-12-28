@@ -2,6 +2,14 @@
 
 ## 2026-12-28
 
+- The removal of item 1 of the Mac Studio duplicates is done. On December 27 and 28 the tool
+  removed 97,696 NVMe `IHV/SORTED` copies (1,293.1 GiB) in 10 plans. We approved each plan by
+  its SHA-256. Then it removed 16 `.DS_Store` files and 186 empty folders. Each copy had the
+  same SHA-256 as its archive twin and an S3 copy. The removal ledger holds a row for each
+  copy. Plans 08 to 10 ran after the weekly checksum audit matched every archive file with S3.
+  Each bisync after a plan held and restored nothing. The NVMe has 5.4 TiB free. The 2 chunk
+  parts of plan 10 stay.
+  [Removals](tmp/tasks/storage/mac-disk-dedup-1225/README.md#removals-of-item-1-december-27-and-28)
 - `map_direct_odm_rerun_job` reruns a map of several sets as one processing group. A request
   names `map_id` in place of `dataset_id`. The job reads each set of the map in the sorted
   folder that holds it now, and the entry downloads all of them into one ODM run, so each
