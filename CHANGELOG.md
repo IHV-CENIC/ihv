@@ -1,5 +1,57 @@
 # Changelog
 
+## 2026-12-28
+
+- We went through the open decisions one at a time and recorded each answer in `TODO.md`.
+  [Record](tmp/tasks/dev/decisions-1228/README.md)
+- The Kafka brokers of ThingsBoard require a us-west node. A preference let `kafka-0` start in
+  Korea beside its West `rook-ceph-block` claim. We restarted each broker in turn and waited
+  for 0 under-replicated partitions before the next. All three run in us-west.
+- The East bucket mirror requires a North America region and prefers us-west. A preference
+  alone placed its seed Pod in Korea. The copy has 12 GiB and `GOMEMLIMIT=9GiB`: with most
+  objects in the mirror, `--fast-list` keeps two listings of about 2 million objects live, and
+  a seed Pod reached its 8 GiB limit 28 minutes after its start. Seed Job
+  `s3-bucket-mirror-east-seed-4` continues the copy. The daily schedule starts after a seed
+  passes.
+- The ThingsBoard mirror refresh wakes only the South-East copy. The Pacific copy waits for the
+  NRP repair of the Pacific Ceph cluster, and we keep its claim.
+- The admin change watch reads an empty list with `"items": null`. Its first run failed on such
+  a list, and we suspended both of its CronJobs until the fix went live at 03:15 UTC. The watch
+  now knows the helper Pods that our tools delete, the node-exclusion writers and the bundle
+  readers, so their deletion is no finding.
+- Each WAL-G receiver runs its liveness probe every 5 minutes, not every 30 s. We applied the
+  six receivers one at a time, each after the archive check of the one before passed.
+- The Pod deadline of each short CronJob covers a slow pull of 270 s for each of its images.
+  Six CronJobs moved: `map-dagster-run-pod-health`, `ihv-prometheus-alert-email` and
+  `cvat-import-worker-autoscaler` to 600/540 s, and the two ChirpStack dead-man checks and
+  `ihv-cephfs-free-space-health` to 330/270 s.
+- `k8s-haosu-11` is in the node registry as `unstable`, for review on January 3.
+  `gpn-cisco2-nautilus.greatplains.net` holds only the CI job Pods, for review on January 11.
+  Qdrant in `mcp` also avoids haosu-11. We published the registry to both namespaces and synced
+  the CronJobs and the stateless Deployments.
+- MapLibre moves from 6.8.0 to 6.23.1. Its worker file has its own size limit of 600 kB, and
+  each of our chunks keeps the limit of 500 kB.
+- Each Pod that prefers us-west also requires a North America region. Services next to their
+  West data and work Pods with no West data now prefer us-west, where they required it before.
+  We applied the new rules to 65 live objects. ZooKeeper, Valkey, TimescaleDB and the
+  JupyterHub hub keep their data on West block claims, so they require us-west, as Kafka does,
+  and a test checks each claim template of the West block class. ZooKeeper rolled one member at
+  a time with its quorum and Kafka replication checked before each step, and Valkey kept a
+  canary key across its restart. The operator restarted TimescaleDB once at 04:35 UTC, which
+  also took its revision of December 22. The JupyterHub hub was down from 04:42 to 04:59 UTC:
+  its new Pod hit a cancelled image pull, and the replacement waited for its database claim to
+  detach. No user server ran.
+- The speech service keeps the Conformer encoder of NeMo 3.1 on its PyTorch path. With Triton
+  installed, the first request built a C helper in a read-only home and failed. A GPU check of
+  the new image transcribed a test clip word for word on an L4.
+- New pins: the backup image `ihv-alert-audit-backup@sha256:8f665468…`, whose CVAT failure
+  record keeps its cause after a botocore read timeout; the operations image
+  `ihv-operations@sha256:2c42eb0e…` for the admin change watch; the frontend
+  `ihv-map-frontend@sha256:56a062d0…`, live at 03:18 UTC; and the speech image
+  `ihv-map-field-capture-stt@sha256:9796c55f…`.
+- We stopped the Mac Studio NVMe dedup chain after plan 07. Plans 08 to 10 wait for the
+  checksum audit of the archive drive to pass, as we decided on December 28.
+
 ## 2026-12-27
 
 - `k8s-haosu-07` is back in the node registry as `unusable`. From 12:00 UTC on December 27 each
