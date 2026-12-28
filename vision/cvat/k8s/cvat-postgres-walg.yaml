@@ -198,7 +198,9 @@ spec:
                   test "$(psql -XAtc
                   "SELECT active FROM pg_replication_slots WHERE slot_name = '$WALG_SLOTNAME'")" = t
             initialDelaySeconds: 30
-            periodSeconds: 30
+            # One psql run uses about 40 ms of CPU, so a probe each 30 s throttled the
+            # receiver. A lost slot now restarts it after 15 minutes, the cadence of the check.
+            periodSeconds: 300
             timeoutSeconds: 15
             failureThreshold: 3
           securityContext:

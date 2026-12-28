@@ -165,7 +165,11 @@ def test_the_walsender_of_the_archive_waits_60_seconds_for_a_reply(name: str) ->
 
 @pytest.mark.parametrize("name", sorted(MANIFESTS))
 def test_one_receiver_holds_the_slot_and_a_stale_one_restarts(name: str) -> None:
-    """Run one receiver with Recreate, and restart it when the primary's slot is not active."""
+    """Run one receiver with Recreate, and restart it when the primary's slot is not active.
+
+    The probe runs each 5 minutes: a run each 30 s throttled the CPU of the receiver. A lost
+    slot restarts it within 15 minutes, the period of the 15-minute check.
+    """
     receiver = _workloads(name)[f"{name}-receiver"]
     probe = _container(receiver)["livenessProbe"]
 
@@ -174,7 +178,8 @@ def test_one_receiver_holds_the_slot_and_a_stale_one_restarts(name: str) -> None
     script = probe["exec"]["command"][-1]
     assert "pg_replication_slots" in script
     assert "$WALG_SLOTNAME" in script
-    assert probe["periodSeconds"] * probe["failureThreshold"] <= 120
+    assert probe["periodSeconds"] >= 300
+    assert probe["periodSeconds"] * probe["failureThreshold"] <= 900
 
 
 @pytest.mark.parametrize("name", sorted(MANIFESTS))
