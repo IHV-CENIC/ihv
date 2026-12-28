@@ -2,6 +2,16 @@
 
 ## 2026-12-28
 
+- The Mac Studio duplicate removal took items 3 and 11. We approved each plan by its SHA-256.
+  The tool removed 12,635 NVMe `IHV/EXPERIMENTS` copies (65.1 GiB) and 3 i360 previews in the
+  archive `IHV-UPLOAD/_quarantine/I360/` (4.6 GiB). Item 11 is the first removal in a synced
+  tree. Before it, we traced each job that reads those trees. None can delete a kept copy,
+  because each one copies or moves into a hold. The bisync after item 11 held the 3 NVMe copies
+  for the ledger and restored nothing. Each kept twin is unchanged on the archive, in S3, and
+  on Nextcloud. We keep items 5 and 6. In the `ihv` account we disabled the extensions and
+  login jobs of the Nextcloud desktop client. We moved its old sync databases out of the synced
+  trees into a hold, so a resumed client cannot act on the state of December 14.
+  [Items 3 and 11](tmp/tasks/storage/mac-disk-dedup-1225/README.md#items-3-and-11-the-sync-trace-and-the-nextcloud-client-december-28)
 - The pose gate and the heading check of `ihv-odm` fit one heading line for each flight. A new
   flight starts after a gap of more than 10 minutes, or where the capture number starts again,
   as in the home-shot step. Each flight of a processing group takes its own line tests and

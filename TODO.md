@@ -98,8 +98,8 @@ done.
         that S3 alone held, each matching S3.
         [Runs](tmp/tasks/storage/mac-disk-dedup-1225/README.md#first-guarded-runs-december-25)
 
-- [/] Remove duplicate copies from the Mac Studio drives. Set 1 holds 1,550 GiB of extra copies
-  on the NVMe and the internal drive, most of it the NVMe `IHV/SORTED` from before
+- [WAIT] Remove duplicate copies from the Mac Studio drives. Set 1 holds 1,550 GiB of extra
+  copies on the NVMe and the internal drive, most of it the NVMe `IHV/SORTED` from before
   September 21. Set 2 holds 137 GiB of twins inside the archive drive. Each delete needs the
   same SHA-256 as the archive copy and an S3 copy. The two `IHV-UPLOAD` folders stay a two-way
   mirror by design, so they are not a candidate. Item 8 is done: 320 repeated reports became
@@ -116,7 +116,24 @@ done.
   restored nothing. The 16 `.DS_Store` files and 186 empty folders are gone. The 2 chunk parts
   of plan 10 stay. The NVMe has 5.4 TiB free.
   [Removals](tmp/tasks/storage/mac-disk-dedup-1225/README.md#removals-of-item-1-december-27-and-28)
-  Next: a plan for items 3, 5, and 6, then for items 7, 9, 10, and 11, each for our approval.
+  On December 28 we kept items 5 and 6. The tool removed item 3, 12,635 NVMe `IHV/EXPERIMENTS`
+  copies (65.1 GiB), and item 11, 3 i360 previews in the archive `IHV-UPLOAD/_quarantine/I360/`
+  (4.6 GiB). Before set 2 we traced each sync that reads those trees. None can delete a kept
+  copy, because each one copies or moves into a hold. Item 11 tested this. The next bisync held
+  the 3 NVMe copies for the ledger and restored nothing. Each kept twin is unchanged on the
+  archive, in S3, and on Nextcloud. The NVMe has 5.5 TiB free.
+  [Items 3 and 11](tmp/tasks/storage/mac-disk-dedup-1225/README.md#items-3-and-11-the-sync-trace-and-the-nextcloud-client-december-28)
+  Next: the reconcile and the daily Nextcloud sync of December 29 must act as the trace says.
+  The sync must move the 3 server copies of item 11 into `IHV-PUSH-HOLD`. Then plans for items
+  7, 9, and 10, and the removal of the item 11 NVMe hold, each for our approval. Wait: the
+  daily Nextcloud sync of December 29, about 20:10 UTC.
+
+- [WAIT] Remove the two paused Nextcloud folder connections in the `johngraham` account on the
+  Mac Studio. The paused client there most likely still lists the archive `IHV` and the NVMe
+  `IHV-UPLOAD` as two-way sync folders. We moved their old sync databases into a hold, so a
+  resumed client starts a first sync, which deletes nothing. We stay out of that account.
+  [Client](tmp/tasks/storage/mac-disk-dedup-1225/README.md#items-3-and-11-the-sync-trace-and-the-nextcloud-client-december-28)
+  Wait: someone signed in to that account.
 
 - [x] Copy the captures that only S3 holds onto the Mac archive drive. The spinning drive
       `ihv-studio-ext` must hold every capture, and the NVMe only the recent subset. No Mac
