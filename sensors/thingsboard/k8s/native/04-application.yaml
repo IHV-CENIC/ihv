@@ -42,6 +42,16 @@ spec:
     spec:
       affinity:
         nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: topology.kubernetes.io/region
+                    operator: In
+                    values:
+                      - us-west
+                      - us-mountain
+                      - us-central
+                      - us-east
           preferredDuringSchedulingIgnoredDuringExecution:
             - weight: 100
               preference:
@@ -186,6 +196,13 @@ spec:
           requiredDuringSchedulingIgnoredDuringExecution:
             nodeSelectorTerms:
               - matchExpressions:
+                  - key: topology.kubernetes.io/region
+                    operator: In
+                    values:
+                      - us-west
+                      - us-mountain
+                      - us-central
+                      - us-east
                   - key: kubernetes.io/hostname
                     operator: NotIn
                     values: # node-exclusions: core-services
@@ -323,6 +340,16 @@ spec:
     spec:
       affinity:
         nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: topology.kubernetes.io/region
+                    operator: In
+                    values:
+                      - us-west
+                      - us-mountain
+                      - us-central
+                      - us-east
           preferredDuringSchedulingIgnoredDuringExecution:
             - weight: 100
               preference:
@@ -409,6 +436,16 @@ spec:
     spec:
       affinity:
         nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: topology.kubernetes.io/region
+                    operator: In
+                    values:
+                      - us-west
+                      - us-mountain
+                      - us-central
+                      - us-east
           preferredDuringSchedulingIgnoredDuringExecution:
             - weight: 100
               preference:
@@ -506,6 +543,16 @@ spec:
     spec:
       affinity:
         nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: topology.kubernetes.io/region
+                    operator: In
+                    values:
+                      - us-west
+                      - us-mountain
+                      - us-central
+                      - us-east
           preferredDuringSchedulingIgnoredDuringExecution:
             - weight: 100
               preference:
@@ -604,6 +651,16 @@ spec:
     spec:
       affinity:
         nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: topology.kubernetes.io/region
+                    operator: In
+                    values:
+                      - us-west
+                      - us-mountain
+                      - us-central
+                      - us-east
           preferredDuringSchedulingIgnoredDuringExecution:
             - weight: 100
               preference:
@@ -689,6 +746,16 @@ spec:
     spec:
       affinity:
         nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: topology.kubernetes.io/region
+                    operator: In
+                    values:
+                      - us-west
+                      - us-mountain
+                      - us-central
+                      - us-east
           preferredDuringSchedulingIgnoredDuringExecution:
             - weight: 100
               preference:
@@ -786,6 +853,16 @@ spec:
     spec:
       affinity:
         nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: topology.kubernetes.io/region
+                    operator: In
+                    values:
+                      - us-west
+                      - us-mountain
+                      - us-central
+                      - us-east
           preferredDuringSchedulingIgnoredDuringExecution:
             - weight: 100
               preference:

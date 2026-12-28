@@ -8,7 +8,9 @@ import yaml
 from k8s.nodes.cluster_node_exclusions import MANIFEST, load_manifest
 
 from tests.support.k8s_manifest_support import (
+    NORTH_AMERICA_EXPRESSION,
     assert_mounts_published_node_list,
+    assert_prefers_west_in_north_america,
     manifest_documents,
     manifest_resource,
     pod_spec_of,
@@ -28,7 +30,11 @@ def _step_avoid_nodes() -> str:
 
 
 def test_dagster_services_use_scratch_while_workers_keep_shared_artifacts() -> None:
-    """Services mount only the read-only registry claim. Workers retain shared outputs."""
+    """Services mount only the read-only registry claim. Workers retain shared outputs.
+
+    The services read no West claim, so they prefer us-west inside North America. The run
+    Pods write the West CephFS claim in bulk, so they stay in us-west.
+    """
 
     webserver = dagster_manifest_resource("Deployment", "map-dagster-webserver")
     daemon = dagster_manifest_resource("Deployment", "map-dagster-daemon")
@@ -61,7 +67,7 @@ def test_dagster_services_use_scratch_while_workers_keep_shared_artifacts() -> N
             for v in volumes.values()
             if "persistentVolumeClaim" in v
         ] == [{"claimName": "ihv-node-exclusions", "readOnly": True}]
-        assert pod["nodeSelector"] == {"topology.kubernetes.io/region": "us-west"}
+        assert_prefers_west_in_north_america(pod)
     logs = instance_config["compute_logs"]
     assert logs["class"] == "S3ComputeLogManager"
     assert logs["config"]["endpoint_url"] == {"env": "S3_ENDPOINT_URL"}
@@ -190,11 +196,12 @@ def test_run_pod_health_cronjob_avoids_known_unstable_nodes() -> None:
     assert pod_spec["affinity"]["nodeAffinity"][
         "requiredDuringSchedulingIgnoredDuringExecution"
     ]["nodeSelectorTerms"][0]["matchExpressions"] == [
+        NORTH_AMERICA_EXPRESSION,
         {
             "key": "kubernetes.io/hostname",
             "operator": "NotIn",
             "values": load_manifest(MANIFEST)["profiles"]["dagster-health"],
-        }
+        },
     ]
 
 

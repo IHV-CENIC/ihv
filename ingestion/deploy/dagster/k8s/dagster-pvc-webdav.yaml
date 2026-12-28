@@ -35,6 +35,7 @@ spec:
     spec:
       nodeSelector:
         kubernetes.io/arch: amd64
+        # It serves the West CephFS claim map-dagster-data-west-v1, so it stays in West.
         topology.kubernetes.io/region: us-west
       containers:
         - name: webdav

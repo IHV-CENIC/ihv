@@ -5,6 +5,7 @@ from pathlib import Path
 import yaml
 
 from tests.support.k8s_manifest_support import (
+    assert_prefers_west_in_north_america,
     manifest_documents,
     pod_spec_of,
 )
@@ -31,12 +32,11 @@ def test_certificate_monitor_follows_canonical_endpoint_without_native_reload_de
             },
         }
     ]
-    assert (
-        node_affinity["requiredDuringSchedulingIgnoredDuringExecution"]["nodeSelectorTerms"][
-            0
-        ]["matchExpressions"][0]["key"]
-        == "kubernetes.io/hostname"
-    )
+    assert_prefers_west_in_north_america(spec)
+    (term,) = node_affinity["requiredDuringSchedulingIgnoredDuringExecution"][
+        "nodeSelectorTerms"
+    ]
+    assert "kubernetes.io/hostname" in {item["key"] for item in term["matchExpressions"]}
     command = spec["containers"][0]["command"]
     assert command[command.index("--minimum-validity-days") + 1] == "21"
     assert command[command.index("--host") + 1] == "map-postgis.ihv-cenic.svc"

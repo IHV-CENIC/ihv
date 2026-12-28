@@ -42,6 +42,7 @@ spec:
           automountServiceAccountToken: false
           nodeSelector:
             kubernetes.io/arch: amd64
+            # It reads the West CephFS claim cvat-backend-data-west-v1 in bulk, so it stays in West.
             topology.kubernetes.io/region: us-west
           affinity:
             nodeAffinity:
@@ -345,6 +346,7 @@ spec:
           automountServiceAccountToken: false
           nodeSelector:
             kubernetes.io/arch: amd64
+            # It reads the West CephFS claim cvat-backend-data-west-v1 in bulk, so it stays in West.
             topology.kubernetes.io/region: us-west
           affinity:
             nodeAffinity:
@@ -648,6 +650,7 @@ spec:
           automountServiceAccountToken: false
           nodeSelector:
             kubernetes.io/arch: amd64
+            # It reads the West CephFS claim cvat-backend-data-west-v1 in bulk, so it stays in West.
             topology.kubernetes.io/region: us-west
           affinity:
             nodeAffinity:

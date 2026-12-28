@@ -50,6 +50,7 @@ spec:
                   name: cephfs
           dnsPolicy: ClusterFirst
           nodeSelector:
+            # The influx-backup claim is West CephFS, so the snapshot stays in West.
             topology.kubernetes.io/region: us-west
           affinity:
             nodeAffinity:

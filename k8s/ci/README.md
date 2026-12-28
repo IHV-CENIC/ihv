@@ -107,10 +107,10 @@ read-only TOML mounts from the `-settings` ConfigMap. The chart checksum trigger
 when the TOML changes. The post-renderer drops the chart's ConfigMap with the scripts, so the
 release holds no code in a ConfigMap.
 
-The runner manager and the native build jobs require West compute. CI pods read no CephFS
-claim, so they prefer West and can run in each US region: `us-west`, `us-mountain`,
-`us-central`, and `us-east`. A CI pod waits up to 15 minutes for a node and its image
-(`poll_timeout = 900`). The runner keeps its existing CPU architecture and node exclusions.
+The runner manager, the native build jobs, and the CI pods read no CephFS claim. So each
+prefers West and can run in each US region: `us-west`, `us-mountain`, `us-central`, and
+`us-east`. A CI pod waits up to 15 minutes for a node and its image (`poll_timeout = 900`). The
+runner keeps its existing CPU architecture and node exclusions.
 
 Use the current image pin in the command below. For a new image, set `RUNNER_IMAGE` to the
 verified `immutable_image` from its GitLab CI receipt. Run the command from the repository root

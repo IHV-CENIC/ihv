@@ -92,6 +92,13 @@ spec:
           requiredDuringSchedulingIgnoredDuringExecution:
             nodeSelectorTerms:
               - matchExpressions:
+                  - key: topology.kubernetes.io/region
+                    operator: In
+                    values:
+                      - us-west
+                      - us-mountain
+                      - us-central
+                      - us-east
                   - key: kubernetes.io/hostname
                     operator: NotIn
                     values: # node-exclusions: thingsboard-kafka
@@ -286,7 +293,6 @@ spec:
         valkey-generation: "3"
     spec:
       nodeSelector:
-        topology.kubernetes.io/region: us-west
         kubernetes.io/arch: amd64
       affinity:
         nodeAffinity:
@@ -301,6 +307,13 @@ spec:
           requiredDuringSchedulingIgnoredDuringExecution:
             nodeSelectorTerms:
               - matchExpressions:
+                  - key: topology.kubernetes.io/region
+                    operator: In
+                    values:
+                      - us-west
+                      - us-mountain
+                      - us-central
+                      - us-east
                   - key: kubernetes.io/hostname
                     operator: NotIn
                     values: # node-exclusions: core-services

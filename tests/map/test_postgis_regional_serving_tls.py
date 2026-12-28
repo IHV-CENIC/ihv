@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 from tests.support.k8s_manifest_support import (
+    assert_prefers_west_in_north_america,
     manifest_documents,
     manifest_resource,
     pod_spec_of,
@@ -65,11 +66,15 @@ def test_replication_trust_accepts_existing_peers_after_promotion() -> None:
 
 
 def test_stac_reads_west_standby_without_changing_writer_ownership() -> None:
-    """Keep public catalog reads on the West standby with TLS and read-only settings."""
+    """Keep public catalog reads on the West standby with TLS and read-only settings.
+
+    The API Pod prefers us-west, near that standby, and can run in another North America
+    region when West has no room.
+    """
     resources = manifest_documents(K8S / "postgis-pgstac.yaml")
     deployment = manifest_resource(resources, "Deployment", "map-stac-api")
     pod = pod_spec_of(deployment)
-    assert pod["nodeSelector"] == {"topology.kubernetes.io/region": "us-west"}
+    assert_prefers_west_in_north_america(pod)
     container = pod["containers"][0]
     env = {item["name"]: item["value"] for item in container["env"]}
     assert env["PGHOST"] == "map-postgis-west-recovery-20261002-ro.ihv-cenic.svc"

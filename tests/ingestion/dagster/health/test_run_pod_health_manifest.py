@@ -9,6 +9,7 @@ from k8s.nodes.cluster_node_exclusions import load_manifest
 
 from tests.support.image_pin_support import OUR_REGISTRY, assert_pinned
 from tests.support.k8s_manifest_support import (
+    NORTH_AMERICA_EXPRESSION,
     manifest_documents,
     manifest_resource,
     pod_spec_of,
@@ -63,11 +64,12 @@ def test_dagster_manifest_wires_run_pod_health_and_launcher_lifecycle() -> None:
     assert pod_spec["affinity"]["nodeAffinity"][
         "requiredDuringSchedulingIgnoredDuringExecution"
     ]["nodeSelectorTerms"][0]["matchExpressions"] == [
+        NORTH_AMERICA_EXPRESSION,
         {
             "key": "kubernetes.io/hostname",
             "operator": "NotIn",
             "values": load_manifest(NODE_REGISTRY)["profiles"]["dagster-health"],
-        }
+        },
     ]
     assert job_spec["podFailurePolicy"] == {
         "rules": [

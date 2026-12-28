@@ -27,14 +27,29 @@ resources:
     memory: 512Mi
 nodeSelector:
   kubernetes.io/arch: amd64
-  topology.kubernetes.io/region: us-west
+# The manager reads no claim. It prefers West and can run in another US region.
 affinity:
   nodeAffinity:
     requiredDuringSchedulingIgnoredDuringExecution:
       nodeSelectorTerms:
         - matchExpressions:
+            - key: topology.kubernetes.io/region
+              operator: In
+              values:
+                - us-west
+                - us-mountain
+                - us-central
+                - us-east
             - key: nvidia.com/gpu.present
               operator: DoesNotExist
+    preferredDuringSchedulingIgnoredDuringExecution:
+      - weight: 100
+        preference:
+          matchExpressions:
+            - key: topology.kubernetes.io/region
+              operator: In
+              values:
+                - us-west
 securityContext:
   allowPrivilegeEscalation: false
   runAsNonRoot: true

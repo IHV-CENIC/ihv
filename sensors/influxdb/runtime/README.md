@@ -121,7 +121,8 @@ queries.
 
 ### TimescaleDB West preference
 
-Apply the scheduling preference through the cluster resource:
+Apply the region rule through the cluster resource. It requires a North America region and
+prefers West, so a reschedule cannot move the database overseas:
 
 ```bash
 kubectl -n nrp-thingsboard patch postgresql thingsboard-timescaledb \

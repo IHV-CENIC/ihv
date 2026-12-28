@@ -1,6 +1,7 @@
 """Read Kubernetes manifests in tests: their documents, one resource, and a Pod spec.
 
-The module also checks the mount of the published node exclusion list.
+The module also checks the mount of the published node exclusion list and the region rule of
+a Pod that prefers us-west.
 """
 
 from __future__ import annotations
@@ -14,6 +15,15 @@ import yaml
 from k8s.nodes.cluster_node_exclusions import REGISTRY_PATH_ENV
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+REGION_LABEL = "topology.kubernetes.io/region"
+# Literal rules, so a test does not take them from the code that it checks.
+NORTH_AMERICA_EXPRESSION = {
+    "key": REGION_LABEL,
+    "operator": "In",
+    "values": ["us-west", "us-mountain", "us-central", "us-east"],
+}
+WEST_EXPRESSION = {"key": REGION_LABEL, "operator": "In", "values": ["us-west"]}
+WEST_PREFERENCE = {"weight": 100, "preference": {"matchExpressions": [WEST_EXPRESSION]}}
 
 
 def manifest_documents(path: str | Path) -> list[dict[str, Any]]:
@@ -94,6 +104,29 @@ def pod_spec_of(resource: Mapping[str, Any]) -> dict[str, Any]:
     if "jobTemplate" in spec:
         spec = spec["jobTemplate"]["spec"]
     return spec["template"]["spec"]
+
+
+def assert_prefers_west_in_north_america(pod: Mapping[str, Any]) -> None:
+    """Check that a Pod spec requires a North America region and prefers us-west.
+
+    Each required term holds the North America expression, a preferred term of weight 100
+    names us-west, and no node selector names a region.
+
+    Args:
+        pod: Pod spec, such as ``pod_spec_of`` returns.
+
+    Raises:
+        AssertionError: If a part of the rule is missing.
+    """
+
+    assert REGION_LABEL not in pod.get("nodeSelector", {})
+    rules = pod["affinity"]["nodeAffinity"]
+    terms = rules["requiredDuringSchedulingIgnoredDuringExecution"]["nodeSelectorTerms"]
+    assert terms
+    for term in terms:
+        assert NORTH_AMERICA_EXPRESSION in term["matchExpressions"]
+        assert WEST_EXPRESSION not in term["matchExpressions"]
+    assert WEST_PREFERENCE in rules["preferredDuringSchedulingIgnoredDuringExecution"]
 
 
 def assert_mounts_published_node_list(

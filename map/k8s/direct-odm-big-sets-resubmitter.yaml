@@ -81,6 +81,7 @@ spec:
           dnsPolicy: ClusterFirst
           nodeSelector:
             kubernetes.io/os: linux
+            # It mounts the West CephFS claim map-dagster-data-west-v1, so it stays in West.
             topology.kubernetes.io/region: us-west
           serviceAccountName: map-dagster
           serviceAccount: map-dagster

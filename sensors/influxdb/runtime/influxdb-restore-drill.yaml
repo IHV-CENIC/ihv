@@ -62,6 +62,7 @@ spec:
               persistentVolumeClaim:
                 claimName: influx-backup
           nodeSelector:
+            # The influx-backup claim is West CephFS, so the drill stays in West.
             topology.kubernetes.io/region: us-west
           affinity:
             nodeAffinity:

@@ -9,7 +9,11 @@ from typing import Any
 
 from k8s.nodes.cluster_node_exclusions import MANIFEST as NODE_MANIFEST
 from k8s.nodes.cluster_node_exclusions import load_manifest
-from tests.support.k8s_manifest_support import manifest_resource, pod_spec_of
+from tests.support.k8s_manifest_support import (
+    NORTH_AMERICA_EXPRESSION,
+    manifest_resource,
+    pod_spec_of,
+)
 from tests.support.shell_script_test_support import write_executable
 
 
@@ -80,12 +84,15 @@ def test_cephfs_cronjobs_keep_scoped_exclusions_and_west_preference() -> None:
         ]["nodeSelectorTerms"] == [
             {
                 "matchExpressions": [
-                    {
-                        "key": "kubernetes.io/hostname",
-                        "operator": "NotIn",
-                        "values": profiles[profile],
-                    }
-                    for profile in profile_names
+                    NORTH_AMERICA_EXPRESSION,
+                    *(
+                        {
+                            "key": "kubernetes.io/hostname",
+                            "operator": "NotIn",
+                            "values": profiles[profile],
+                        }
+                        for profile in profile_names
+                    ),
                 ]
             }
         ]

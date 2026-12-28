@@ -231,9 +231,14 @@ def test_new_placements_are_registered_and_follow_owned_profiles() -> None:
     schema = pod_spec_of(_documents("alert-audit-schema.yaml")[0])
     assert schema["affinity"]["nodeAffinity"] == api["affinity"]["nodeAffinity"]
     for pod in (api, schema):
-        exclusions = pod["affinity"]["nodeAffinity"][
+        (term,) = pod["affinity"]["nodeAffinity"][
             "requiredDuringSchedulingIgnoredDuringExecution"
-        ]["nodeSelectorTerms"][0]["matchExpressions"][0]
+        ]["nodeSelectorTerms"]
+        (exclusions,) = [
+            item
+            for item in term["matchExpressions"]
+            if item["key"] == "kubernetes.io/hostname"
+        ]
         assert exclusions["values"] == registry["profiles"]["csub-storage"]
 
 

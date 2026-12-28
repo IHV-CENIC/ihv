@@ -24,7 +24,7 @@ from tests.support.sort_unsorted_launch_support import (
 def test_nightly_sorter_keeps_west_preference_with_optional_node_exclusion(
     tmp_path: Path,
 ) -> None:
-    """An added hostname exclusion must keep the nightly West preference."""
+    """An added hostname exclusion joins the North America term and keeps West preferred."""
 
     manifest = tmp_path / "sort-unsorted-cronjob.yaml"
     manifest.write_text(
@@ -75,7 +75,12 @@ def test_nightly_sorter_keeps_west_preference_with_optional_node_exclusion(
                         "key": "kubernetes.io/hostname",
                         "operator": "NotIn",
                         "values": ["test-node.example.org"],
-                    }
+                    },
+                    {
+                        "key": "topology.kubernetes.io/region",
+                        "operator": "In",
+                        "values": ["us-west", "us-mountain", "us-central", "us-east"],
+                    },
                 ]
             }
         ]

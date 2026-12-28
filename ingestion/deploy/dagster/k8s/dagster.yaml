@@ -368,13 +368,18 @@ spec:
         app: map-dagster-webserver
     spec:
       serviceAccountName: map-dagster
-      nodeSelector:
-        topology.kubernetes.io/region: us-west
       affinity:
         nodeAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:
             nodeSelectorTerms:
               - matchExpressions:
+                  - key: topology.kubernetes.io/region
+                    operator: In
+                    values:
+                      - us-west
+                      - us-mountain
+                      - us-central
+                      - us-east
                   - key: kubernetes.io/hostname
                     operator: NotIn
                     values: # node-exclusions: dagster-services
@@ -415,6 +420,14 @@ spec:
                       - ucsd-nrp.cern.ch
                       - k8s-haosu-07.sdsc.optiputer.net
                       - k8s-haosu-11.sdsc.optiputer.net
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: topology.kubernetes.io/region
+                    operator: In
+                    values:
+                      - us-west
       initContainers:
         - name: install-queue-reader
           image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:5cb177484e4b1c2d1ba28131a43461c4d25f434243b75a6691631350278a5efd
@@ -640,14 +653,19 @@ spec:
         app: map-dagster-daemon
     spec:
       serviceAccountName: map-dagster-daemon
-      nodeSelector:
-        topology.kubernetes.io/region: us-west
       automountServiceAccountToken: true
       affinity:
         nodeAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:
             nodeSelectorTerms:
               - matchExpressions:
+                  - key: topology.kubernetes.io/region
+                    operator: In
+                    values:
+                      - us-west
+                      - us-mountain
+                      - us-central
+                      - us-east
                   - key: kubernetes.io/hostname
                     operator: NotIn
                     values: # node-exclusions: dagster-services
@@ -688,6 +706,14 @@ spec:
                       - ucsd-nrp.cern.ch
                       - k8s-haosu-07.sdsc.optiputer.net
                       - k8s-haosu-11.sdsc.optiputer.net
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: topology.kubernetes.io/region
+                    operator: In
+                    values:
+                      - us-west
       initContainers:
         - name: install-queue-reader
           image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:5cb177484e4b1c2d1ba28131a43461c4d25f434243b75a6691631350278a5efd

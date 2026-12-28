@@ -30,6 +30,13 @@ spec:
               requiredDuringSchedulingIgnoredDuringExecution:
                 nodeSelectorTerms:
                   - matchExpressions:
+                      - key: topology.kubernetes.io/region
+                        operator: In
+                        values:
+                          - us-west
+                          - us-mountain
+                          - us-central
+                          - us-east
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: monitoring
@@ -110,8 +117,14 @@ spec:
                           - ucsd-nrp.cern.ch
                           - k8s-haosu-07.sdsc.optiputer.net
                           - k8s-haosu-11.sdsc.optiputer.net
-          nodeSelector:
-            topology.kubernetes.io/region: us-west
+              preferredDuringSchedulingIgnoredDuringExecution:
+                - weight: 100
+                  preference:
+                    matchExpressions:
+                      - key: topology.kubernetes.io/region
+                        operator: In
+                        values:
+                          - us-west
           initContainers:
             - name: install-failure-archive
               image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:22c97e977841344ca836e7b42ae44b4278592c6fda9f4ec1a8f8df6245660279

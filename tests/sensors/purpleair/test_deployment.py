@@ -12,7 +12,11 @@ from k8s.nodes.cluster_node_exclusions import load_manifest
 from k8s.failure_logging import run_with_python_failure_logging as failure_wrapper
 from sensors.purpleair import deployment, service
 from tests.support.image_pin_support import OUR_REGISTRY, assert_pinned
-from tests.support.k8s_manifest_support import manifest_documents, pod_spec_of
+from tests.support.k8s_manifest_support import (
+    NORTH_AMERICA_EXPRESSION,
+    manifest_documents,
+    pod_spec_of,
+)
 
 
 def _documents(path: Path) -> dict[str, dict[str, Any]]:
@@ -63,11 +67,12 @@ def test_deployment_runs_one_non_root_pod_with_private_environment() -> None:
     assert affinity["requiredDuringSchedulingIgnoredDuringExecution"]["nodeSelectorTerms"][0][
         "matchExpressions"
     ] == [
+        NORTH_AMERICA_EXPRESSION,
         {
             "key": "kubernetes.io/hostname",
             "operator": "NotIn",
             "values": load_manifest(NODE_MANIFEST)["profiles"]["purpleair"],
-        }
+        },
     ]
     assert pod["automountServiceAccountToken"] is False
     assert {v["name"] for v in pod["volumes"]} == {"failure-code", "failure-temporary"}

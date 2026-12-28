@@ -33,10 +33,28 @@ spec:
       labels:
         app.kubernetes.io/name: cvat-serverless-gateway
     spec:
-      nodeSelector:
-        topology.kubernetes.io/region: us-west
       imagePullSecrets:
         - name: gitlab-registry-push
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: topology.kubernetes.io/region
+                    operator: In
+                    values:
+                      - us-west
+                      - us-mountain
+                      - us-central
+                      - us-east
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: topology.kubernetes.io/region
+                    operator: In
+                    values:
+                      - us-west
       containers:
         - name: gateway
           image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/cvat-serverless-gateway@sha256:db6b5f2ff5b4373569c87f410b43ad233b92d4d828c52beca732edfeb1cce010

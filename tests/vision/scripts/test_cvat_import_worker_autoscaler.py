@@ -17,7 +17,12 @@ from vision.cvat.scripts.cvat_import_worker_autoscaler import (
 )
 
 from tests.support.image_pin_support import OUR_REGISTRY, assert_pinned
-from tests.support.k8s_manifest_support import manifest_documents, pod_spec_of
+from tests.support.k8s_manifest_support import (
+    NORTH_AMERICA_EXPRESSION,
+    assert_prefers_west_in_north_america,
+    manifest_documents,
+    pod_spec_of,
+)
 
 AUTOSCALER = "vision.cvat.scripts.cvat_import_worker_autoscaler"
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -61,12 +66,15 @@ def test_cvat_import_autoscaler_is_queue_and_active_job_aware() -> None:
     assert pod_spec["affinity"]["nodeAffinity"][
         "requiredDuringSchedulingIgnoredDuringExecution"
     ]["nodeSelectorTerms"][0]["matchExpressions"] == [
+        NORTH_AMERICA_EXPRESSION,
         {
             "key": "kubernetes.io/hostname",
             "operator": "NotIn",
             "values": load_manifest(MANIFEST)["profiles"]["cvat-autoscaler"],
-        }
+        },
     ]
+    # The autoscaler reads no claim, so it prefers us-west inside North America.
+    assert_prefers_west_in_north_america(pod_spec)
     assert container["resources"] == {
         "requests": {"cpu": "50m", "memory": "64Mi"},
         "limits": {"cpu": "50m", "memory": "64Mi"},

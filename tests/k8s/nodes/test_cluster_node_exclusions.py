@@ -170,11 +170,13 @@ def test_december_16_review_releases_probed_and_west_only_profiles():
     """Release passed copies and autoscaler holds that its region selector already keeps.
 
     On December 16 the copies on ``gpn-fiona-mizzou-7`` and ``pas.hart2`` started in 14 to 72
-    seconds. The CVAT autoscaler selects us-west nodes only, so its holds on these us-central
-    and us-east nodes have no effect. Holds with no native copy stay. The CVAT TLS check
-    stalled at container start on ``k8s-haosu-03`` and ``k8s-haosu-07``, so it gained both.
-    The December 25 review released ``k8s-haosu-07`` after its TLS probes passed. On December
-    27 each pull of our images there stalled, so it came back as ``unusable``.
+    seconds. The CVAT autoscaler then selected us-west nodes only, so its holds on these
+    us-central and us-east nodes had no effect. Since December 28 it can run in each North
+    America region, but these nodes have held nothing since December 22, so no hold returns.
+    Holds with no native copy stay. The CVAT TLS check stalled at container start on
+    ``k8s-haosu-03`` and ``k8s-haosu-07``, so it gained both. The December 25 review released
+    ``k8s-haosu-07`` after its TLS probes passed. On December 27 each pull of our images there
+    stalled, so it came back as ``unusable``.
     """
     data = load_manifest(MANIFEST)
 
@@ -186,14 +188,6 @@ def test_december_16_review_releases_probed_and_west_only_profiles():
     ):
         assert node not in data["nodes"]
         assert not _node_profiles(data, node)
-    autoscaler_path = ROOT / "vision/cvat/k8s/cvat-import-worker-autoscaler.yaml"
-    (autoscaler,) = [
-        doc
-        for doc in yaml.safe_load_all(autoscaler_path.read_text())
-        if doc and doc["kind"] == "CronJob"
-    ]
-    pod = autoscaler["spec"]["jobTemplate"]["spec"]["template"]["spec"]
-    assert pod["nodeSelector"]["topology.kubernetes.io/region"] == "us-west"
 
     tls = (ROOT / "vision/cvat/k8s/cvat-postgres-tls-health.yaml").read_text()
     assert "k8s-haosu-03.sdsc.optiputer.net" in data["profiles"]["cvat-tls-cephfs-health"]
@@ -221,8 +215,10 @@ def test_zookeeper_takes_the_broker_list():
     ]
     affinity = zookeeper["spec"]["template"]["spec"]["affinity"]["nodeAffinity"]
     (term,) = affinity["requiredDuringSchedulingIgnoredDuringExecution"]["nodeSelectorTerms"]
-    (expression,) = term["matchExpressions"]
-    assert (expression["key"], expression["operator"]) == ("kubernetes.io/hostname", "NotIn")
+    (expression,) = [
+        item for item in term["matchExpressions"] if item["key"] == "kubernetes.io/hostname"
+    ]
+    assert expression["operator"] == "NotIn"
     assert expression["values"] == data["profiles"]["thingsboard-kafka"]
     assert {"ry-gpu-08.sdsc.optiputer.net", "k8s-haosu-07.sdsc.optiputer.net"} <= set(
         expression["values"]

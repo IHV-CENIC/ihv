@@ -10,4 +10,5 @@ spec:
         spec:
           nodeSelector:
             kubernetes.io/hostname: null
+            # The influx-backup claim is West CephFS, so the snapshot stays in West.
             topology.kubernetes.io/region: us-west

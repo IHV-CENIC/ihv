@@ -29,6 +29,7 @@ spec:
     spec:
       automountServiceAccountToken: false
       nodeSelector:
+        # The splat-review-comments claim is West rook-ceph-block storage, so the Pod stays in West.
         topology.kubernetes.io/region: us-west
       imagePullSecrets:
         - name: gitlab-registry-push

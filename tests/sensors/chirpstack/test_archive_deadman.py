@@ -10,6 +10,7 @@ import pytest
 from k8s.nodes.cluster_node_exclusions import MANIFEST as NODE_REGISTRY, load_manifest
 from sensors.chirpstack import chirpstack_archive_deadman as deadman
 from tests.support.k8s_manifest_support import (
+    NORTH_AMERICA_EXPRESSION,
     manifest_documents,
     manifest_resource,
     pod_spec_of,
@@ -310,6 +311,7 @@ def test_deadman_manifest_is_minute_level_external_and_least_privileged() -> Non
     assert pod_spec["affinity"]["nodeAffinity"][
         "requiredDuringSchedulingIgnoredDuringExecution"
     ]["nodeSelectorTerms"][0]["matchExpressions"] == [
+        NORTH_AMERICA_EXPRESSION,
         {
             "key": "kubernetes.io/hostname",
             "operator": "NotIn",
@@ -369,13 +371,13 @@ def test_backup_deadman_has_separate_state_and_shared_token() -> None:
     }
 
     assert role["rules"][0]["resourceNames"] == ["ihv-chirpstack-archive-backup-deadman"]
-    assert pod_spec["affinity"]["nodeAffinity"][
-        "requiredDuringSchedulingIgnoredDuringExecution"
-    ]["nodeSelectorTerms"][0]["matchExpressions"][1] == {
+    assert {
         "key": "kubernetes.io/hostname",
         "operator": "NotIn",
         "values": load_manifest(NODE_REGISTRY)["profiles"]["archive-deadman"],
-    }
+    } in pod_spec["affinity"]["nodeAffinity"][
+        "requiredDuringSchedulingIgnoredDuringExecution"
+    ]["nodeSelectorTerms"][0]["matchExpressions"]
     assert environment["DEADMAN_WATCHDOG_ID"] == "chirpstack-archive-backup"
     assert environment["DEADMAN_RESOURCE_NAME"] == "chirpstack-archive-backup-watchdog"
     assert environment["DEADMAN_STATE_OWNER"] == "ihv-chirpstack-archive-backup-deadman"

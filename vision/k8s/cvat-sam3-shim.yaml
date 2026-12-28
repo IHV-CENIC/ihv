@@ -45,6 +45,7 @@ spec:
       imagePullSecrets:
         - name: gitlab-registry-push
       nodeSelector:
+        # It reads the West CephFS claims ihv-data-cephfs-west-v1 and cvat-backend-data-west-v1, so it stays in West.
         topology.kubernetes.io/region: us-west
       # The bundled PyTorch supports sm_75 and newer, but not Pascal sm_61.
       # Select by NFD/GPU-feature-discovery capability labels rather than a

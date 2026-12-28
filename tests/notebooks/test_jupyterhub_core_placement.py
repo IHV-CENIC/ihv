@@ -1,10 +1,12 @@
-"""Keep the JupyterHub core Pods on West nodes and off the excluded nodes."""
+"""Keep the JupyterHub core Pods in North America, prefer West, and avoid excluded nodes."""
 
 import json
 from pathlib import Path
 from typing import Any
 
 import yaml
+
+from tests.support.k8s_manifest_support import NORTH_AMERICA_EXPRESSION
 
 ROOT = Path(__file__).resolve().parents[2]
 WEST_PREFERENCE = [
@@ -33,11 +35,16 @@ def _profiles() -> dict[str, list[str]]:
 
 
 def _excluded_host_lists(node_affinity: dict[str, Any]) -> list[list[str]]:
-    """Return the NotIn host list of each expression in the one required term."""
+    """Return the NotIn host list of each hostname expression in the one required term.
+
+    The term also requires a North America region, so the West preference cannot start the
+    Pod overseas.
+    """
     required = node_affinity["requiredDuringSchedulingIgnoredDuringExecution"]
     terms = required["nodeSelectorTerms"]
     assert len(terms) == 1
-    expressions = terms[0]["matchExpressions"]
+    assert NORTH_AMERICA_EXPRESSION in terms[0]["matchExpressions"]
+    expressions = [e for e in terms[0]["matchExpressions"] if e != NORTH_AMERICA_EXPRESSION]
     assert all(e["key"] == "kubernetes.io/hostname" for e in expressions)
     assert all(e["operator"] == "NotIn" for e in expressions)
     return [e["values"] for e in expressions]

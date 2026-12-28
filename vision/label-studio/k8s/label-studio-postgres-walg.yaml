@@ -49,6 +49,13 @@ spec:
           requiredDuringSchedulingIgnoredDuringExecution:
             nodeSelectorTerms:
               - matchExpressions:
+                  - key: topology.kubernetes.io/region
+                    operator: In
+                    values:
+                      - us-west
+                      - us-mountain
+                      - us-central
+                      - us-east
                   - key: kubernetes.io/hostname
                     operator: NotIn
                     values: # node-exclusions: core-services
@@ -296,6 +303,13 @@ spec:
               requiredDuringSchedulingIgnoredDuringExecution:
                 nodeSelectorTerms:
                   - matchExpressions:
+                      - key: topology.kubernetes.io/region
+                        operator: In
+                        values:
+                          - us-west
+                          - us-mountain
+                          - us-central
+                          - us-east
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: monitoring
@@ -524,6 +538,13 @@ spec:
               requiredDuringSchedulingIgnoredDuringExecution:
                 nodeSelectorTerms:
                   - matchExpressions:
+                      - key: topology.kubernetes.io/region
+                        operator: In
+                        values:
+                          - us-west
+                          - us-mountain
+                          - us-central
+                          - us-east
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: monitoring

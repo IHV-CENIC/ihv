@@ -52,16 +52,24 @@ indent = match.group("indent")
 values = "".join(f"{indent}                  - {node}\n" for node in nodes)
 node_affinity_header = f"{indent}affinity:\n{indent}  nodeAffinity:\n"
 existing_affinity = text[match.end() :].startswith(node_affinity_header)
-required = (
+term_header = (
     f"{indent}    requiredDuringSchedulingIgnoredDuringExecution:\n"
     f"{indent}      nodeSelectorTerms:\n"
     f"{indent}        - matchExpressions:\n"
+)
+expression = (
     f"{indent}            - key: kubernetes.io/hostname\n"
     f"{indent}              operator: NotIn\n"
     f"{indent}              values:\n"
     f"{values}"
 )
-if existing_affinity:
+required = term_header + expression
+if text[match.end() :].startswith(node_affinity_header + term_header):
+    # The template already requires its North America regions. A second required key would
+    # replace that term, so the exclusion joins it.
+    insert_at = match.end() + len(node_affinity_header) + len(term_header)
+    text = text[:insert_at] + expression + text[insert_at:]
+elif existing_affinity:
     insert_at = match.end() + len(node_affinity_header)
     text = text[:insert_at] + required + text[insert_at:]
 else:

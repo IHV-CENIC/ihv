@@ -132,6 +132,7 @@ spec:
       dnsPolicy: ClusterFirst
       nodeSelector:
         kubernetes.io/arch: amd64
+        # It reads the West CephFS claim ihv-data-cephfs-west-v1 in bulk, so it stays in West.
         topology.kubernetes.io/region: us-west
       restartPolicy: Never
       schedulerName: default-scheduler

@@ -17,6 +17,7 @@ from k8s.nodes.cluster_node_exclusions import load_manifest
 from k8s.monitoring import prometheus_alert_contract
 from tests.support.image_pin_support import assert_pinned
 from tests.support.k8s_manifest_support import (
+    NORTH_AMERICA_EXPRESSION,
     manifest_documents,
     manifest_resource,
     pod_spec_of,
@@ -108,6 +109,7 @@ def test_bridge_manifest_is_minimally_privileged_and_guaranteed() -> None:
     assert pod_spec["affinity"]["nodeAffinity"][
         "requiredDuringSchedulingIgnoredDuringExecution"
     ]["nodeSelectorTerms"][0]["matchExpressions"] == [
+        NORTH_AMERICA_EXPRESSION,
         {
             "key": "kubernetes.io/hostname",
             "operator": "NotIn",

@@ -13,15 +13,28 @@ spec:
   template:
     spec:
       restartPolicy: Never
-      nodeSelector:
-        topology.kubernetes.io/region: us-west
       affinity:
         nodeAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:
             nodeSelectorTerms:
               - matchExpressions:
+                  - key: topology.kubernetes.io/region
+                    operator: In
+                    values:
+                      - us-west
+                      - us-mountain
+                      - us-central
+                      - us-east
                   - key: nvidia.com/gpu.present
                     operator: DoesNotExist
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: topology.kubernetes.io/region
+                    operator: In
+                    values:
+                      - us-west
       initContainers:
         - name: fetch-context
           image: __K8S_AWS_CLI_IMAGE__

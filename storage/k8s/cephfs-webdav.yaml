@@ -32,6 +32,16 @@ spec:
       # The served claim is West CephFS, so prefer West nodes over cross-region reads.
       affinity:
         nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: topology.kubernetes.io/region
+                    operator: In
+                    values:
+                      - us-west
+                      - us-mountain
+                      - us-central
+                      - us-east
           preferredDuringSchedulingIgnoredDuringExecution:
             - weight: 100
               preference:

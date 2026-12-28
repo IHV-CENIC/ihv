@@ -10,6 +10,7 @@ import yaml
 
 from tests.support.image_pin_support import OUR_REGISTRY, assert_pinned
 from tests.support.k8s_manifest_support import (
+    assert_prefers_west_in_north_america,
     manifest_documents,
     manifest_resource,
     pod_spec_of,
@@ -17,7 +18,11 @@ from tests.support.k8s_manifest_support import (
 
 
 def test_backups_use_separate_regions_application_credentials_and_no_database_claims() -> None:
-    """Export each region through verified TLS without privileged storage access."""
+    """Export each region through verified TLS without privileged storage access.
+
+    The central and East exports run in their own regions. The West export reads no claim, so
+    it prefers us-west and can run in another North America region.
+    """
     root = Path(__file__).resolve().parents[3]
     docs = manifest_documents(root / "k8s/monitoring/alert-audit-backup.yaml")
     recipient, *jobs = docs
@@ -39,7 +44,10 @@ def test_backups_use_separate_regions_application_credentials_and_no_database_cl
             and spec["jobTemplate"]["spec"]["activeDeadlineSeconds"] == 900
         )
         pod = pod_spec_of(job)
-        assert pod["nodeSelector"]["topology.kubernetes.io/region"] == "us-" + region
+        if region == "west":
+            assert_prefers_west_in_north_america(pod)
+        else:
+            assert pod["nodeSelector"]["topology.kubernetes.io/region"] == "us-" + region
         assert pod["automountServiceAccountToken"] is False
         assert not any("persistentVolumeClaim" in v for v in pod["volumes"])
         secret_names = {v["secret"]["secretName"] for v in pod["volumes"] if "secret" in v}

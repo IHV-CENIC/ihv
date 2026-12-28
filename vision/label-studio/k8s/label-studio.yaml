@@ -55,6 +55,7 @@ spec:
           requiredDuringSchedulingIgnoredDuringExecution:
             nodeSelectorTerms:
               - matchExpressions:
+                  # The label-studio-data claim is West rook-ceph-block storage, so the Pod stays in West.
                   - key: topology.kubernetes.io/region
                     operator: In
                     values:
@@ -322,6 +323,9 @@ spec:
                     operator: In
                     values:
                       - us-west
+                      - us-mountain
+                      - us-central
+                      - us-east
                   - key: kubernetes.io/hostname
                     operator: NotIn
                     values: # node-exclusions: core-services
@@ -362,6 +366,14 @@ spec:
                       - ucsd-nrp.cern.ch
                       - k8s-haosu-07.sdsc.optiputer.net
                       - k8s-haosu-11.sdsc.optiputer.net
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: topology.kubernetes.io/region
+                    operator: In
+                    values:
+                      - us-west
       containers:
         - name: rclone
           image: rclone/rclone:1.75.0@sha256:b06aed988cf5967de7c25be5925240983981c757f4ed1ac9d2fa659d51d60548

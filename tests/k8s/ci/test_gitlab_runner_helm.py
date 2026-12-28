@@ -9,7 +9,10 @@ import yaml
 
 from k8s.ci.runner_postrenderer import render
 from tests.support.gitlab_runner_support import load_runner
-from tests.support.k8s_manifest_support import pod_spec_of
+from tests.support.k8s_manifest_support import (
+    assert_prefers_west_in_north_america,
+    pod_spec_of,
+)
 
 
 RUNNER = "ihv-image-runner-gitlab-runner"
@@ -152,18 +155,27 @@ def test_runner_job_pods_prefer_west_and_wait_for_a_node() -> None:
     assert kubernetes["poll_timeout"] == 900
 
 
-def test_runner_manager_and_native_image_jobs_stay_in_west() -> None:
-    """Keep the manager and the native builders that CI Pods start on West."""
+def test_runner_manager_and_native_image_jobs_prefer_west_in_north_america() -> None:
+    """Let the manager and the native builders that CI Pods start use any US region.
+
+    They read no claim, so they prefer West. A preference alone let other Pods start in Korea
+    on December 28, so each also requires a North America region.
+    """
     root = SCRIPTS.parents[3]
     values = load_runner()[0]
-    region = "topology.kubernetes.io/region"
-    assert values["nodeSelector"][region] == "us-west"
+    manager = {"nodeSelector": values["nodeSelector"], "affinity": values["affinity"]}
+    assert_prefers_west_in_north_america(manager)
+    gpu_free = {"key": "nvidia.com/gpu.present", "operator": "DoesNotExist"}
+    terms = values["affinity"]["nodeAffinity"][
+        "requiredDuringSchedulingIgnoredDuringExecution"
+    ]
+    assert all(gpu_free in term["matchExpressions"] for term in terms["nodeSelectorTerms"])
     for manifest in (
         "k8s/jobs/build-support-image.job.yaml",
         "splat/k8s/jobs/build-colmap-image.job.yaml",
+        "splat/k8s/jobs/build-runtime-image.job.yaml",
         "splat/k8s/jobs/build-train-image.job.yaml",
     ):
-        assert (
-            pod_spec_of(yaml.safe_load((root / manifest).read_text()))["nodeSelector"][region]
-            == "us-west"
+        assert_prefers_west_in_north_america(
+            pod_spec_of(yaml.safe_load((root / manifest).read_text()))
         )

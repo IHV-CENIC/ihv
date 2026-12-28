@@ -42,13 +42,19 @@ spec:
           terminationGracePeriodSeconds: 60
           nodeSelector:
             kubernetes.io/arch: amd64
-            topology.kubernetes.io/region: us-west
-          # A 12-hour copy must not run on a West host that restarts often.
+          # A 12-hour copy must not run on a host that restarts often.
           affinity:
             nodeAffinity:
               requiredDuringSchedulingIgnoredDuringExecution:
                 nodeSelectorTerms:
                   - matchExpressions:
+                      - key: topology.kubernetes.io/region
+                        operator: In
+                        values:
+                          - us-west
+                          - us-mountain
+                          - us-central
+                          - us-east
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: core-services
@@ -89,6 +95,14 @@ spec:
                           - ucsd-nrp.cern.ch
                           - k8s-haosu-07.sdsc.optiputer.net
                           - k8s-haosu-11.sdsc.optiputer.net
+              preferredDuringSchedulingIgnoredDuringExecution:
+                - weight: 100
+                  preference:
+                    matchExpressions:
+                      - key: topology.kubernetes.io/region
+                        operator: In
+                        values:
+                          - us-west
           securityContext:
             runAsNonRoot: false
             runAsUser: 0
@@ -204,13 +218,19 @@ spec:
           terminationGracePeriodSeconds: 60
           nodeSelector:
             kubernetes.io/arch: amd64
-            topology.kubernetes.io/region: us-west
-          # A 12-hour copy must not run on a West host that restarts often.
+          # A 12-hour copy must not run on a host that restarts often.
           affinity:
             nodeAffinity:
               requiredDuringSchedulingIgnoredDuringExecution:
                 nodeSelectorTerms:
                   - matchExpressions:
+                      - key: topology.kubernetes.io/region
+                        operator: In
+                        values:
+                          - us-west
+                          - us-mountain
+                          - us-central
+                          - us-east
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: core-services
@@ -251,6 +271,14 @@ spec:
                           - ucsd-nrp.cern.ch
                           - k8s-haosu-07.sdsc.optiputer.net
                           - k8s-haosu-11.sdsc.optiputer.net
+              preferredDuringSchedulingIgnoredDuringExecution:
+                - weight: 100
+                  preference:
+                    matchExpressions:
+                      - key: topology.kubernetes.io/region
+                        operator: In
+                        values:
+                          - us-west
           securityContext:
             runAsNonRoot: false
             runAsUser: 0
