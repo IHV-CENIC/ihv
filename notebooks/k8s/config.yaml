@@ -301,6 +301,7 @@ hub:
                     - ucm-fiona01.ucmerced.edu
                     - ucsd-nrp.cern.ch
                     - k8s-haosu-07.sdsc.optiputer.net
+                    - k8s-haosu-11.sdsc.optiputer.net
                 - key: kubernetes.io/hostname
                   operator: NotIn
                   values: # node-exclusions: core-services
@@ -340,6 +341,7 @@ hub:
                     - tusk-ps.sox.net
                     - ucsd-nrp.cern.ch
                     - k8s-haosu-07.sdsc.optiputer.net
+                    - k8s-haosu-11.sdsc.optiputer.net
         preferredDuringSchedulingIgnoredDuringExecution:
           - weight: 100
             preference:
@@ -407,6 +409,7 @@ proxy:
                       - tusk-ps.sox.net
                       - ucsd-nrp.cern.ch
                       - k8s-haosu-07.sdsc.optiputer.net
+                      - k8s-haosu-11.sdsc.optiputer.net
           preferredDuringSchedulingIgnoredDuringExecution:
             - weight: 100
               preference:

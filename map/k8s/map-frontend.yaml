@@ -77,6 +77,7 @@ spec:
                       - tusk-ps.sox.net
                       - ucsd-nrp.cern.ch
                       - k8s-haosu-07.sdsc.optiputer.net
+                      - k8s-haosu-11.sdsc.optiputer.net
       containers:
         - name: nginx
           image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-frontend@sha256:532682920a182b9cf93fb7066bab7ee3a31d23b3401a949c63bc9270a8ecbdcf

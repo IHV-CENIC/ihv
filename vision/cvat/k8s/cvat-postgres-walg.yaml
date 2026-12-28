@@ -87,6 +87,7 @@ spec:
                       - tusk-ps.sox.net
                       - ucsd-nrp.cern.ch
                       - k8s-haosu-07.sdsc.optiputer.net
+                      - k8s-haosu-11.sdsc.optiputer.net
                   - key: kubernetes.io/hostname
                     operator: NotIn
                     values: # node-exclusions: walg-archive
@@ -126,6 +127,7 @@ spec:
                       - ucm-fiona01.ucmerced.edu
                       - ucsd-nrp.cern.ch
                       - k8s-haosu-07.sdsc.optiputer.net
+                      - k8s-haosu-11.sdsc.optiputer.net
       securityContext:
         runAsNonRoot: true
         runAsUser: 26
@@ -332,6 +334,7 @@ spec:
                           - tusk-ps.sox.net
                           - ucsd-nrp.cern.ch
                           - k8s-haosu-07.sdsc.optiputer.net
+                          - k8s-haosu-11.sdsc.optiputer.net
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: walg-archive
@@ -371,6 +374,7 @@ spec:
                           - ucm-fiona01.ucmerced.edu
                           - ucsd-nrp.cern.ch
                           - k8s-haosu-07.sdsc.optiputer.net
+                          - k8s-haosu-11.sdsc.optiputer.net
           securityContext:
             runAsNonRoot: true
             runAsUser: 26
@@ -558,6 +562,7 @@ spec:
                           - tusk-ps.sox.net
                           - ucsd-nrp.cern.ch
                           - k8s-haosu-07.sdsc.optiputer.net
+                          - k8s-haosu-11.sdsc.optiputer.net
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: walg-archive
@@ -597,6 +602,7 @@ spec:
                           - ucm-fiona01.ucmerced.edu
                           - ucsd-nrp.cern.ch
                           - k8s-haosu-07.sdsc.optiputer.net
+                          - k8s-haosu-11.sdsc.optiputer.net
           securityContext:
             runAsNonRoot: true
             runAsUser: 26
@@ -807,6 +813,7 @@ spec:
                           - tusk-ps.sox.net
                           - ucsd-nrp.cern.ch
                           - k8s-haosu-07.sdsc.optiputer.net
+                          - k8s-haosu-11.sdsc.optiputer.net
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: walg-archive
@@ -846,6 +853,7 @@ spec:
                           - ucm-fiona01.ucmerced.edu
                           - ucsd-nrp.cern.ch
                           - k8s-haosu-07.sdsc.optiputer.net
+                          - k8s-haosu-11.sdsc.optiputer.net
           securityContext:
             runAsNonRoot: true
             runAsUser: 26

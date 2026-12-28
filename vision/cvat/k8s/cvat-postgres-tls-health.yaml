@@ -69,6 +69,7 @@ spec:
                           - tusk-ps.sox.net
                           - ucsd-nrp.cern.ch
                           - k8s-haosu-07.sdsc.optiputer.net
+                          - k8s-haosu-11.sdsc.optiputer.net
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: cvat-tls-cephfs-health
@@ -108,6 +109,7 @@ spec:
                           - ucm-fiona01.ucmerced.edu
                           - ucsd-nrp.cern.ch
                           - k8s-haosu-07.sdsc.optiputer.net
+                          - k8s-haosu-11.sdsc.optiputer.net
           nodeSelector:
             topology.kubernetes.io/region: us-west
           initContainers:

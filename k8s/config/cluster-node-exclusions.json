@@ -155,7 +155,8 @@
       "tusk-ps.sox.net",
       "ucm-fiona01.ucmerced.edu",
       "ucsd-nrp.cern.ch",
-      "k8s-haosu-07.sdsc.optiputer.net"
+      "k8s-haosu-07.sdsc.optiputer.net",
+      "k8s-haosu-11.sdsc.optiputer.net"
     ],
     "monitoring": [
       "k8s-chase-ci-05.calit2.optiputer.net",
@@ -193,7 +194,8 @@
       "suncave-14",
       "tusk-ps.sox.net",
       "ucsd-nrp.cern.ch",
-      "k8s-haosu-07.sdsc.optiputer.net"
+      "k8s-haosu-07.sdsc.optiputer.net",
+      "k8s-haosu-11.sdsc.optiputer.net"
     ],
     "map-tls-health": [
       "k8s-chase-ci-05.calit2.optiputer.net",
@@ -232,7 +234,8 @@
       "suncave-14",
       "tusk-ps.sox.net",
       "ucsd-nrp.cern.ch",
-      "k8s-haosu-07.sdsc.optiputer.net"
+      "k8s-haosu-07.sdsc.optiputer.net",
+      "k8s-haosu-11.sdsc.optiputer.net"
     ],
     "archive-heartbeat": [
       "k8s-chase-ci-05.calit2.optiputer.net",
@@ -270,7 +273,8 @@
       "tusk-ps.sox.net",
       "ucm-fiona01.ucmerced.edu",
       "ucsd-nrp.cern.ch",
-      "k8s-haosu-07.sdsc.optiputer.net"
+      "k8s-haosu-07.sdsc.optiputer.net",
+      "k8s-haosu-11.sdsc.optiputer.net"
     ],
     "email-bridge": [
       "nrp-01.laccd.edu",
@@ -308,7 +312,8 @@
       "tusk-ps.sox.net",
       "ucm-fiona01.ucmerced.edu",
       "ucsd-nrp.cern.ch",
-      "k8s-haosu-07.sdsc.optiputer.net"
+      "k8s-haosu-07.sdsc.optiputer.net",
+      "k8s-haosu-11.sdsc.optiputer.net"
     ],
     "archive-deadman": [
       "nrp-01.laccd.edu",
@@ -346,7 +351,8 @@
       "suncave-14",
       "tusk-ps.sox.net",
       "ucsd-nrp.cern.ch",
-      "k8s-haosu-07.sdsc.optiputer.net"
+      "k8s-haosu-07.sdsc.optiputer.net",
+      "k8s-haosu-11.sdsc.optiputer.net"
     ],
     "cvat-tls-cephfs-health": [
       "prp-gpu-2.t2.ucsd.edu",
@@ -384,7 +390,8 @@
       "tusk-ps.sox.net",
       "ucm-fiona01.ucmerced.edu",
       "ucsd-nrp.cern.ch",
-      "k8s-haosu-07.sdsc.optiputer.net"
+      "k8s-haosu-07.sdsc.optiputer.net",
+      "k8s-haosu-11.sdsc.optiputer.net"
     ],
     "internet2-hartford": [
       "service-01.nrp.mghpcc.org",
@@ -422,7 +429,8 @@
       "tusk-ps.sox.net",
       "ucm-fiona01.ucmerced.edu",
       "ucsd-nrp.cern.ch",
-      "k8s-haosu-07.sdsc.optiputer.net"
+      "k8s-haosu-07.sdsc.optiputer.net",
+      "k8s-haosu-11.sdsc.optiputer.net"
     ],
     "csub-storage": [
       "service-01.nrp.mghpcc.org",
@@ -460,7 +468,8 @@
       "tusk-ps.sox.net",
       "ucm-fiona01.ucmerced.edu",
       "ucsd-nrp.cern.ch",
-      "k8s-haosu-07.sdsc.optiputer.net"
+      "k8s-haosu-07.sdsc.optiputer.net",
+      "k8s-haosu-11.sdsc.optiputer.net"
     ],
     "dagster-runs": [
       "k8s-chase-ci-05.calit2.optiputer.net",
@@ -499,7 +508,8 @@
       "tusk-ps.sox.net",
       "ucsd-nrp.cern.ch",
       "k8s-igrok-05.calit2.optiputer.net",
-      "k8s-haosu-07.sdsc.optiputer.net"
+      "k8s-haosu-07.sdsc.optiputer.net",
+      "k8s-haosu-11.sdsc.optiputer.net"
     ],
     "dagster-health": [
       "k8s-chase-ci-05.calit2.optiputer.net",
@@ -537,7 +547,8 @@
       "suncave-14",
       "ucm-fiona01.ucmerced.edu",
       "ucsd-nrp.cern.ch",
-      "k8s-haosu-07.sdsc.optiputer.net"
+      "k8s-haosu-07.sdsc.optiputer.net",
+      "k8s-haosu-11.sdsc.optiputer.net"
     ],
     "dagster-services": [
       "ry-gpu-15.sdsc.optiputer.net",
@@ -575,7 +586,8 @@
       "tusk-ps.sox.net",
       "ucm-fiona01.ucmerced.edu",
       "ucsd-nrp.cern.ch",
-      "k8s-haosu-07.sdsc.optiputer.net"
+      "k8s-haosu-07.sdsc.optiputer.net",
+      "k8s-haosu-11.sdsc.optiputer.net"
     ],
     "dagster-steps": [
       "k8s-chase-ci-05.calit2.optiputer.net",
@@ -699,7 +711,8 @@
       "tusk-ps.sox.net",
       "ucm-fiona01.ucmerced.edu",
       "ucsd-nrp.cern.ch",
-      "k8s-haosu-07.sdsc.optiputer.net"
+      "k8s-haosu-07.sdsc.optiputer.net",
+      "k8s-haosu-11.sdsc.optiputer.net"
     ],
     "purpleair": [
       "hcc-nrp-sec-c1109.unl.edu",
@@ -737,7 +750,8 @@
       "tusk-ps.sox.net",
       "ucm-fiona01.ucmerced.edu",
       "ucsd-nrp.cern.ch",
-      "k8s-haosu-07.sdsc.optiputer.net"
+      "k8s-haosu-07.sdsc.optiputer.net",
+      "k8s-haosu-11.sdsc.optiputer.net"
     ],
     "weather-gov": [
       "nautilus-ext-gpu01.fullerton.edu",
@@ -775,7 +789,8 @@
       "tusk-ps.sox.net",
       "ucm-fiona01.ucmerced.edu",
       "ucsd-nrp.cern.ch",
-      "k8s-haosu-07.sdsc.optiputer.net"
+      "k8s-haosu-07.sdsc.optiputer.net",
+      "k8s-haosu-11.sdsc.optiputer.net"
     ],
     "notebook-gpu": [
       "nautilus-it-gpu05.fullerton.edu",
@@ -901,7 +916,8 @@
       "tusk-ps.sox.net",
       "ucm-fiona01.ucmerced.edu",
       "ucsd-nrp.cern.ch",
-      "k8s-haosu-07.sdsc.optiputer.net"
+      "k8s-haosu-07.sdsc.optiputer.net",
+      "k8s-haosu-11.sdsc.optiputer.net"
     ],
     "influx-full-backup-west": [
       "bw6600-01.ts.fresnostate.edu",
@@ -939,7 +955,8 @@
       "tusk-ps.sox.net",
       "ucm-fiona01.ucmerced.edu",
       "ucsd-nrp.cern.ch",
-      "k8s-haosu-07.sdsc.optiputer.net"
+      "k8s-haosu-07.sdsc.optiputer.net",
+      "k8s-haosu-11.sdsc.optiputer.net"
     ],
     "influx-restore-west": [
       "bw6600-01.ts.fresnostate.edu",
@@ -977,7 +994,8 @@
       "tusk-ps.sox.net",
       "ucm-fiona01.ucmerced.edu",
       "ucsd-nrp.cern.ch",
-      "k8s-haosu-07.sdsc.optiputer.net"
+      "k8s-haosu-07.sdsc.optiputer.net",
+      "k8s-haosu-11.sdsc.optiputer.net"
     ],
     "dagster-artifacts-east": [
       "k8s-chase-ci-07.calit2.optiputer.net",
@@ -1015,7 +1033,8 @@
       "suncave-14",
       "tusk-ps.sox.net",
       "ucsd-nrp.cern.ch",
-      "k8s-haosu-07.sdsc.optiputer.net"
+      "k8s-haosu-07.sdsc.optiputer.net",
+      "k8s-haosu-11.sdsc.optiputer.net"
     ],
     "s3-cephfs-mirror": [
       "nautilus-ext-gpu01.fullerton.edu",
@@ -1053,7 +1072,8 @@
       "tusk-ps.sox.net",
       "ucm-fiona01.ucmerced.edu",
       "ucsd-nrp.cern.ch",
-      "k8s-haosu-07.sdsc.optiputer.net"
+      "k8s-haosu-07.sdsc.optiputer.net",
+      "k8s-haosu-11.sdsc.optiputer.net"
     ],
     "thingsboard-kafka": [
       "nautilus-it-cpu13.fullerton.edu",
@@ -1092,7 +1112,8 @@
       "tusk-ps.sox.net",
       "ucm-fiona01.ucmerced.edu",
       "ucsd-nrp.cern.ch",
-      "k8s-haosu-07.sdsc.optiputer.net"
+      "k8s-haosu-07.sdsc.optiputer.net",
+      "k8s-haosu-11.sdsc.optiputer.net"
     ],
     "audit-backup-central": [
       "service-01.nrp.mghpcc.org",
@@ -1130,7 +1151,8 @@
       "tusk-ps.sox.net",
       "ucm-fiona01.ucmerced.edu",
       "ucsd-nrp.cern.ch",
-      "k8s-haosu-07.sdsc.optiputer.net"
+      "k8s-haosu-07.sdsc.optiputer.net",
+      "k8s-haosu-11.sdsc.optiputer.net"
     ],
     "cvat-redis": [
       "fiona-dtn-1.calit2.uci.edu",
@@ -1169,7 +1191,8 @@
       "tusk-ps.sox.net",
       "ucm-fiona01.ucmerced.edu",
       "ucsd-nrp.cern.ch",
-      "k8s-haosu-07.sdsc.optiputer.net"
+      "k8s-haosu-07.sdsc.optiputer.net",
+      "k8s-haosu-11.sdsc.optiputer.net"
     ],
     "cvat-backend-backup": [
       "nautilus-it-gpu06.fullerton.edu",
@@ -1207,7 +1230,8 @@
       "tusk-ps.sox.net",
       "ucm-fiona01.ucmerced.edu",
       "ucsd-nrp.cern.ch",
-      "k8s-haosu-07.sdsc.optiputer.net"
+      "k8s-haosu-07.sdsc.optiputer.net",
+      "k8s-haosu-11.sdsc.optiputer.net"
     ],
     "cvat-coordinated-backup": [
       "k8s-haosu-15.sdsc.optiputer.net",
@@ -1245,7 +1269,8 @@
       "tusk-ps.sox.net",
       "ucm-fiona01.ucmerced.edu",
       "ucsd-nrp.cern.ch",
-      "k8s-haosu-07.sdsc.optiputer.net"
+      "k8s-haosu-07.sdsc.optiputer.net",
+      "k8s-haosu-11.sdsc.optiputer.net"
     ],
     "direct-odm-resubmitter": [
       "k8s-haosu-06.sdsc.optiputer.net",
@@ -1283,7 +1308,8 @@
       "tusk-ps.sox.net",
       "ucm-fiona01.ucmerced.edu",
       "ucsd-nrp.cern.ch",
-      "k8s-haosu-07.sdsc.optiputer.net"
+      "k8s-haosu-07.sdsc.optiputer.net",
+      "k8s-haosu-11.sdsc.optiputer.net"
     ],
     "ci-runner-jobs": [
       "bw6600-01.ts.fresnostate.edu",
@@ -1309,7 +1335,8 @@
       "service-01.nrp.mghpcc.org",
       "tusk-ps.sox.net",
       "ucsd-nrp.cern.ch",
-      "k8s-haosu-07.sdsc.optiputer.net"
+      "k8s-haosu-07.sdsc.optiputer.net",
+      "gpn-cisco2-nautilus.greatplains.net"
     ],
     "jupyterhub-hub": [
       "bw6600-01.ts.fresnostate.edu",
@@ -1347,7 +1374,8 @@
       "tusk-ps.sox.net",
       "ucm-fiona01.ucmerced.edu",
       "ucsd-nrp.cern.ch",
-      "k8s-haosu-07.sdsc.optiputer.net"
+      "k8s-haosu-07.sdsc.optiputer.net",
+      "k8s-haosu-11.sdsc.optiputer.net"
     ],
     "core-services": [
       "ucm-fiona01.ucmerced.edu",
@@ -1385,7 +1413,8 @@
       "ry-gpu-16.sdsc.optiputer.net",
       "tusk-ps.sox.net",
       "ucsd-nrp.cern.ch",
-      "k8s-haosu-07.sdsc.optiputer.net"
+      "k8s-haosu-07.sdsc.optiputer.net",
+      "k8s-haosu-11.sdsc.optiputer.net"
     ],
     "walg-archive": [
       "nautilus-it-gpu05.fullerton.edu",
@@ -1423,7 +1452,8 @@
       "tusk-ps.sox.net",
       "ucm-fiona01.ucmerced.edu",
       "ucsd-nrp.cern.ch",
-      "k8s-haosu-07.sdsc.optiputer.net"
+      "k8s-haosu-07.sdsc.optiputer.net",
+      "k8s-haosu-11.sdsc.optiputer.net"
     ]
   },
   "nodes": {
@@ -2240,6 +2270,21 @@
       "review_due": "2026-12-31",
       "classes": ["workload"],
       "holds": ["dagster-runs"]
+    },
+    "k8s-haosu-11.sdsc.optiputer.net": {
+      "reason": "Added December 28 as unstable. On December 26 from 14:40 to 14:53 UTC its container runtime did not stop the container of a failed-Job archive run. It was not Ready from 19:12 to 20:08 UTC on December 26, and again before 01:28 UTC on December 27, when a backup dead-man Pod scheduled there never started. It kept the taint nautilus.io/kured-node-reboot. The SDSC haosu reboot wave hit other nodes too, but the stuck container belongs to this node.",
+      "evidence": ["tmp/tasks/dev/alert-audit-1227/README.md"],
+      "last_reviewed": "2026-12-28",
+      "review_due": "2027-01-03",
+      "classes": ["unstable"]
+    },
+    "gpn-cisco2-nautilus.greatplains.net": {
+      "reason": "Added December 28 as a workload record. On December 26 three CI test jobs ran on this Intel Xeon E5-2680 v3 node, and each failed: one at the 30-minute limit, and two with 27 and 40 setups that timed out at 30 s, mostly test PostgreSQL starts. Each run on another node passed, also a retry on another Haswell node, so the fault follows this host.",
+      "evidence": ["tmp/tasks/dev/ci-test-timeout-1226/README.md"],
+      "last_reviewed": "2026-12-28",
+      "review_due": "2027-01-11",
+      "classes": ["workload"],
+      "holds": ["ci-runner-jobs"]
     }
   },
   "targets": [

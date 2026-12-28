@@ -132,6 +132,7 @@ spec:
                       - ucm-fiona01.ucmerced.edu
                       - ucsd-nrp.cern.ch
                       - k8s-haosu-07.sdsc.optiputer.net
+                      - k8s-haosu-11.sdsc.optiputer.net
         podAntiAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:
             - labelSelector:
@@ -339,6 +340,7 @@ spec:
                       - tusk-ps.sox.net
                       - ucsd-nrp.cern.ch
                       - k8s-haosu-07.sdsc.optiputer.net
+                      - k8s-haosu-11.sdsc.optiputer.net
       securityContext:
         runAsUser: 1001
         runAsGroup: 0
