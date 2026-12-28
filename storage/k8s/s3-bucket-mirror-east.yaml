@@ -44,7 +44,8 @@ spec:
           nodeSelector:
             kubernetes.io/arch: amd64
           # A multi-day copy must not run on a host that restarts often. West is preferred,
-          # because the copy reads every West object, but any region can write to East.
+          # because the copy reads every West object, and a North America region is required:
+          # on December 28 a preference alone placed the seed Pod in Korea.
           affinity:
             nodeAffinity:
               preferredDuringSchedulingIgnoredDuringExecution:
@@ -58,6 +59,13 @@ spec:
               requiredDuringSchedulingIgnoredDuringExecution:
                 nodeSelectorTerms:
                   - matchExpressions:
+                      - key: topology.kubernetes.io/region
+                        operator: In
+                        values:
+                          - us-west
+                          - us-mountain
+                          - us-central
+                          - us-east
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: core-services

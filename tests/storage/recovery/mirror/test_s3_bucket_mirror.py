@@ -8,6 +8,12 @@ from pathlib import Path
 
 import pytest
 
+from tests.support.k8s_manifest_support import (
+    manifest_documents,
+    manifest_resource,
+    pod_spec_of,
+)
+
 REPOSITORY_ROOT = Path(__file__).resolve().parents[4]
 SCRIPT = REPOSITORY_ROOT / "storage/recovery/mirror/s3_bucket_mirror.sh"
 WEST = "http://rook-ceph-rgw-nautiluss3.rook"
@@ -118,3 +124,25 @@ def test_the_script_refuses_a_wrong_source_or_mirror(tmp_path, overrides):
 
     assert result.returncode != 0
     assert calls == []
+
+
+def test_the_copy_prefers_west_and_stays_in_north_america():
+    """A preference alone placed the seed Pod in Korea, so a region rule bounds failover."""
+    cronjob = manifest_resource(
+        manifest_documents(REPOSITORY_ROOT / "storage/k8s/s3-bucket-mirror-east.yaml"),
+        "CronJob",
+        "s3-bucket-mirror-east",
+    )
+    affinity = pod_spec_of(cronjob)["affinity"]["nodeAffinity"]
+    terms = affinity["requiredDuringSchedulingIgnoredDuringExecution"]["nodeSelectorTerms"]
+    assert terms
+    for term in terms:
+        assert {
+            "key": "topology.kubernetes.io/region",
+            "operator": "In",
+            "values": ["us-west", "us-mountain", "us-central", "us-east"],
+        } in term["matchExpressions"]
+    [preference] = affinity["preferredDuringSchedulingIgnoredDuringExecution"]
+    assert preference["preference"]["matchExpressions"] == [
+        {"key": "topology.kubernetes.io/region", "operator": "In", "values": ["us-west"]}
+    ]
