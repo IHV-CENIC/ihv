@@ -64,6 +64,24 @@
 
 ## 2026-12-27
 
+- The reflectance verify checks 4 maps at once and reads whole tiles. On December 27 the verify
+  of 36 maps ran for more than 3.5 hours at 0.12 CPU, as it read one window at a time and
+  waited on S3 for each. Each sample window of 512 pixels in a long block side started off the
+  tile grid, so it fetched 4 tiles of 512 by 512 pixels. Now each such window starts at the
+  tile edge nearest its step, at most half a tile away. `verify` runs the rows checks of
+  `MAP_WORKERS` maps in threads, each with its own GDAL environment. The windows hold float32,
+  and the verify run asks for 4 GiB.
+  [Verify speed](tmp/tasks/map/reflectance-calibration-1223/day-rule-1227/README.md#verify-speed)
+- Rolled out the `ihv-odm` image `c066768e` and the Dagster image `4814526b` at 22:54 UTC, then
+  the Dagster image `7657426d` at 23:42 UTC, each with no run in flight. They hold the same-day
+  panel rule and the scale of maps of several flights. The second apply also carried the
+  committed `k8s-haosu-07` exclusion. Scale run `2fc35b33` registered 8 maps whose factors now
+  come from the panel shots of their day, and verify run `326f41a2` passed all 8. Scale runs
+  `67fb71e1` and `ee1e6bbe` registered 37 maps of several flights. 35 take the medians, and the
+  two Big 4 maps of 2026-05-27 take the Big 4 panel shot. One Job lost its S3 connection while
+  it read `images.json`, before it wrote anything, so `ee1e6bbe` scaled that map again.
+  [Rollout](tmp/tasks/map/odm-day-rollout-1227/README.md)
+  [Scale runs](tmp/tasks/map/reflectance-calibration-1223/day-rule-1227/README.md#scale-runs)
 - `k8s-haosu-07` is back in the node registry as `unusable`. From 12:00 UTC on December 27 each
   pull of our images there stalled until it was cancelled, and at least 16 short runs failed.
   The ZooKeeper StatefulSet of ThingsBoard now takes the `thingsboard-kafka` hostname list, so

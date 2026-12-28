@@ -28,7 +28,9 @@ Recovery commands, where the catalog and S3 are reachable::
 A path can be a local file, an HTTPS URL, or an ``s3://`` URI. The seams check decimates each
 read to at most 2048 pixels on its longer side. The rows check reads full pixels in windows of
 a block, at most 2048 by 2048 pixels in all, as the overviews of a COG before and after can
-come from different methods. So a check needs little memory.
+come from different methods. So a check needs little memory. The windows of a long block side
+start on the tile grid of the map before, so they read whole tiles. :func:`verify` checks
+:data:`MAP_WORKERS` maps at once, as each check waits on S3 for most of its time.
 """
 
 from __future__ import annotations
@@ -37,9 +39,12 @@ import argparse
 import json
 import math
 import sys
+import threading
 from collections.abc import Mapping, Sequence
+from concurrent.futures import ThreadPoolExecutor
+from functools import partial
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 import numpy as np
 import rasterio  # type: ignore[import-untyped]
@@ -85,6 +90,29 @@ MIN_CANOPY_PIXELS = 200
 MAX_CLIPPED_SHARE = 0.01
 # A seam step of 3% or less is within the noise of the overlap.
 SEAM_NOISE = 0.03
+# The rows checks of this many maps run at once. Each one waits on S3 for most of its time.
+MAP_WORKERS = 4
+
+
+class TileGrid(NamedTuple):
+    """The tiles of a raster: the corner where they start and the size of one, in CRS units."""
+
+    left: float
+    top: float
+    width: float
+    height: float
+
+
+def tile_grid(src: Any) -> TileGrid:
+    """Return the tile grid of an open raster."""
+
+    rows, cols = src.block_shapes[0]
+    return TileGrid(
+        src.transform.c,
+        src.transform.f,
+        cols * abs(src.transform.a),
+        rows * abs(src.transform.e),
+    )
 
 
 def _read(
@@ -111,7 +139,7 @@ def _read(
         levels = [i for i, f in enumerate(src.overviews(1)) if f <= step * (1 + 1e-6)]
     options = {"overview_level": levels[-1]} if levels else {}
     with rasterio.open(path, **options) as src:
-        pixels = np.zeros((src.count, *shape))
+        pixels = np.zeros((src.count, *shape), dtype=np.float32)
         window = from_bounds(*bounds, transform=src.transform)
         # The pixel of the opened level nearest to the centre of each pixel of shape.
         cols = np.floor(
@@ -159,39 +187,47 @@ def _shape(bounds: Sequence[float], resolution: float) -> tuple[int, int]:
     )
 
 
-def _spans(low: float, high: float, resolution: float) -> list[tuple[float, float, int]]:
-    """Return the full-resolution spans of one side of a block, with their pixel counts."""
+def _spans(
+    low: float, high: float, resolution: float, tiles: tuple[float, float] | None = None
+) -> list[tuple[float, float, int]]:
+    """Return the full-resolution spans of one side of a block, with their pixel counts.
+
+    A long side takes spans at even steps. Given the edge and the size of the tiles along the
+    side, each of these spans starts at the tile edge nearest its step. A span of
+    :data:`SAMPLE_SIDE` pixels then reads whole tiles. A span off the grid reads parts of
+    twice as many tiles along the side, and GDAL fetches each tile whole.
+    """
 
     pixels = max(1, math.floor((high - low) / resolution + 1e-6))
     if pixels <= MAX_SIDE:
         return [(low, low + pixels * resolution, pixels)]
     step = (high - low) / SAMPLES
     side = SAMPLE_SIDE * resolution
-    return [
-        (
-            low + (index + 0.5) * step - side / 2,
-            low + (index + 0.5) * step + side / 2,
-            SAMPLE_SIDE,
-        )
-        for index in range(SAMPLES)
-    ]
+    starts = [low + (index + 0.5) * step - side / 2 for index in range(SAMPLES)]
+    if tiles:
+        edge, size = tiles
+        starts = [edge + round((start - edge) / size) * size for start in starts]
+    return [(start, start + side, SAMPLE_SIDE) for start in starts]
 
 
 def sample_windows(
-    bounds: Sequence[float], resolution: float
+    bounds: Sequence[float], resolution: float, grid: TileGrid | None = None
 ) -> list[tuple[tuple[float, float, float, float], tuple[int, int]]]:
     """Return windows of full pixels over bounds, each with its shape.
 
     A side of at most :data:`MAX_SIDE` pixels takes one span. A longer side takes
     :data:`SAMPLES` spans of :data:`SAMPLE_SIDE` pixels at even steps, 2048 pixels in all. So
-    the windows hold at most 2048 by 2048 pixels.
+    the windows hold at most 2048 by 2048 pixels. With a grid, each span of a longer side
+    starts at a tile edge, at most half a tile from its step.
     """
 
     left, bottom, right, top = bounds
+    columns = (grid.left, grid.width) if grid else None
+    rows_of_tiles = (grid.top, grid.height) if grid else None
     return [
         ((x0, y0, x1, y1), (rows, cols))
-        for y0, y1, rows in _spans(bottom, top, resolution)
-        for x0, x1, cols in _spans(left, right, resolution)
+        for y0, y1, rows in _spans(bottom, top, resolution, rows_of_tiles)
+        for x0, x1, cols in _spans(left, right, resolution, columns)
     ]
 
 
@@ -312,9 +348,10 @@ def row_medians(
     with rasterio.open(before) as src:
         projected = transform_geom("EPSG:4326", src.crs, dict(geometry))
         resolution = abs(src.transform.a)
+        grid = tile_grid(src)
     reads: list[tuple[dict[str, np.ndarray], dict[str, np.ndarray]]] = []
     pixels = clipped_pixels = 0
-    for bounds, shape in sample_windows(geometry_bounds(projected), resolution):
+    for bounds, shape in sample_windows(geometry_bounds(projected), resolution, grid):
         transform = transform_from_bounds(*bounds, shape[1], shape[0])
         inside = rasterize([(projected, 1)], out_shape=shape, transform=transform).astype(bool)
         window_before, mask_before = _read(before, bounds, shape)
@@ -479,6 +516,32 @@ def seam_check(runtime: Any, dataset_a: str, dataset_b: str) -> dict[str, Any]:
     return {**result, **steps, "status": "flag" if problems else "pass", "problems": problems}
 
 
+def _map_rows(
+    runtime: Any,
+    outlines: Sequence[BlockOutline],
+    catalog: threading.Lock,
+    dataset_id: str,
+) -> dict[str, Any]:
+    """Run the rows check of one map in a worker thread.
+
+    rasterio keeps the GDAL settings of each thread apart, so the worker opens its own
+    environment. The workers share one catalog connection, so they read it under the lock.
+    """
+
+    try:
+        with catalog:
+            record = runtime.record(dataset_id)
+        with rasterio.Env(**gdal_options()):
+            return scaled_map_rows(record, outlines)
+    except (ValueError, FileNotFoundError, rasterio.errors.RasterioIOError) as error:
+        return {
+            "check": "rows",
+            "dataset_id": dataset_id,
+            "status": "error",
+            "detail": str(error),
+        }
+
+
 def verify(
     runtime: Any,
     *,
@@ -486,6 +549,7 @@ def verify(
     seam_pairs: Sequence[Sequence[str]] = (),
     loo: bool = True,
     outlines_loader: Any = load_block_outlines,
+    workers: int = MAP_WORKERS,
 ) -> dict[str, Any]:
     """Run the checks of a Dagster run and return their results.
 
@@ -495,32 +559,19 @@ def verify(
         seam_pairs: Datasets of two neighbouring flights for each seams check.
         loo: Whether to add the leave-one-out check of the survey medians.
         outlines_loader: Returns the vineyard block outlines.
+        workers: Maps whose rows checks run at once.
 
     Returns:
-        The ``status`` of each check, the count of each status, and the results.
+        The ``status`` of each check, the count of each status, and the results, with the
+        rows checks in the order of ``dataset_ids``.
     """
 
     checks: list[dict[str, Any]] = []
     with rasterio.Env(**gdal_options()):
         if dataset_ids:
-            outlines = outlines_loader()
-            for dataset_id in dict.fromkeys(dataset_ids):
-                try:
-                    record = runtime.record(dataset_id)
-                    checks.append(scaled_map_rows(record, outlines))
-                except (
-                    ValueError,
-                    FileNotFoundError,
-                    rasterio.errors.RasterioIOError,
-                ) as error:
-                    checks.append(
-                        {
-                            "check": "rows",
-                            "dataset_id": dataset_id,
-                            "status": "error",
-                            "detail": str(error),
-                        }
-                    )
+            rows = partial(_map_rows, runtime, outlines_loader(), threading.Lock())
+            with ThreadPoolExecutor(max_workers=workers) as pool:
+                checks.extend(pool.map(rows, dict.fromkeys(dataset_ids)))
         for dataset_a, dataset_b in seam_pairs:
             checks.append(seam_check(runtime, dataset_a, dataset_b))
     result: dict[str, Any] = {"checks": checks}

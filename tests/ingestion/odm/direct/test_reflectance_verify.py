@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import threading
 from pathlib import Path
 
 import numpy as np
@@ -20,9 +21,15 @@ FACTORS_A = {"G": 5.0, "R": 5.0, "RE": 4.5, "NIR": 4.0}
 FACTORS_B = {"G": 4.5, "R": 4.5, "RE": 4.05, "NIR": 3.6}
 
 
-def _map(path: Path, x0: float, values: dict[str, float], *, size: int = 200) -> None:
-    """Write a float map of 0.1 m pixels from x0 whose bands hold values, half of it canopy."""
+def _map(
+    path: Path, x0: float, values: dict[str, float], *, size: int = 200, tile: int = 0
+) -> None:
+    """Write a float map of 0.1 m pixels from x0 whose bands hold values, half of it canopy.
+
+    A tile above 0 writes square tiles of that many pixels, else strips.
+    """
     pixels = np.zeros((5, size, size), dtype="float32")
+    tiles = {"tiled": True, "blockxsize": tile, "blockysize": tile} if tile else {}
     for index, band in enumerate(BANDS):
         pixels[index] = values[band]
     pixels[2, : size // 2, :] *= 2.0
@@ -39,6 +46,7 @@ def _map(path: Path, x0: float, values: dict[str, float], *, size: int = 200) ->
         transform=Affine(0.1, 0, x0, 0, -0.1, 4257000),
         photometric="MINISBLACK",
         ALPHA="YES",
+        **tiles,
     ) as raster:
         raster.descriptions = ("Red", "Green", "NIR", "RedEdge", None)
         raster.colorinterp = (ColorInterp.gray,) * 4 + (ColorInterp.alpha,)
@@ -343,6 +351,80 @@ def test_a_long_block_side_reads_4_windows_of_full_pixels(monkeypatch) -> None:
     assert {(bounds[1], bounds[3]) for bounds, _ in windows} == {(4256996.0, 4257000.0)}
     small = reflectance_verify.sample_windows((500000.0, 4256996.0, 500004.0, 4257000.0), 0.1)
     assert small == [((500000.0, 4256996.0, 500004.0, 4257000.0), (40, 40))]
+
+
+def _on_grid(offset: float, size: float) -> bool:
+    """Return whether an offset from a tile edge is a whole number of tiles."""
+    return abs(offset / size - round(offset / size)) < 1e-6
+
+
+def test_long_block_sides_sample_windows_that_start_on_the_tile_grid(monkeypatch) -> None:
+    """Each window of a long side starts at a tile edge, at most half a tile from its step."""
+    monkeypatch.setattr(reflectance_verify, "MAX_SIDE", 64)
+    monkeypatch.setattr(reflectance_verify, "SAMPLE_SIDE", 16)
+    bounds = (500000.0, 4256974.4, 500025.6, 4257000.0)
+    grid = reflectance_verify.TileGrid(left=499999.7, top=4257000.35, width=1.6, height=1.6)
+    even = reflectance_verify.sample_windows(bounds, 0.1)
+    aligned = reflectance_verify.sample_windows(bounds, 0.1, grid)
+    assert [shape for _, shape in aligned] == [(16, 16)] * 16
+    for (x0, y0, x1, y1), _ in aligned:
+        assert _on_grid(x0 - grid.left, grid.width)
+        assert _on_grid(grid.top - y1, grid.height)
+        assert (x1 - x0, y1 - y0) == pytest.approx((1.6, 1.6))
+    for (step, _), (window, _) in zip(even, aligned, strict=True):
+        assert abs(window[0] - step[0]) <= grid.width / 2 + 1e-9
+        assert abs(window[1] - step[1]) <= grid.height / 2 + 1e-9
+    short = (500000.0, 4256996.0, 500004.0, 4257000.0)
+    assert reflectance_verify.sample_windows(short, 0.1, grid) == [(short, (40, 40))]
+
+
+def test_the_rows_check_reads_windows_on_the_tiles_of_the_map_before(
+    tmp_path: Path, monkeypatch
+) -> None:
+    """Each sample window of a block covers whole tiles of the map before."""
+    monkeypatch.setattr(reflectance_verify, "MAX_SIDE", 64)
+    monkeypatch.setattr(reflectance_verify, "SAMPLE_SIDE", 16)
+    before = tmp_path / "before.tif"
+    _map(before, 500000, BASE, tile=16)
+    after = tmp_path / "after.tif"
+    reflectance_scale.scale_cog(before, after, FACTORS_A)
+    reads: list[tuple[str, tuple[float, ...]]] = []
+    read = reflectance_verify._read
+
+    def spy(path: str, bounds, shape):
+        reads.append((path, tuple(bounds)))
+        return read(path, bounds, shape)
+
+    monkeypatch.setattr(reflectance_verify, "_read", spy)
+    result = reflectance_verify.row_medians(str(before), str(after), BLOCK, FACTORS_A)
+    assert len(reads) == 32
+    for _, (x0, _, _, y1) in reads:
+        assert _on_grid(x0 - 500000, 1.6)
+        assert _on_grid(4257000 - y1, 1.6)
+    for band in BANDS:
+        assert result["bands"][band]["ratio"] == pytest.approx(FACTORS_A[band], rel=1e-3)
+
+
+def test_the_dagster_checks_read_maps_at_the_same_time_in_their_order(
+    tmp_path: Path, monkeypatch
+) -> None:
+    """Two workers check two maps at once, each in a GDAL environment of its own."""
+    both = threading.Barrier(2, timeout=10)
+    retries = []
+
+    def rows(record: dict, outlines) -> dict:
+        both.wait()
+        retries.append(rasterio.env.getenv()["GDAL_HTTP_MAX_RETRY"])
+        return {"check": "rows", "dataset_id": record["dataset_id"], "status": "pass"}
+
+    monkeypatch.setattr(reflectance_verify, "scaled_map_rows", rows)
+    ids = ["d1", "d2", "d3", "d4"]
+    result = reflectance_verify.verify(
+        _Runtime(tmp_path), dataset_ids=ids, loo=False, outlines_loader=list, workers=2
+    )
+    assert [check["dataset_id"] for check in result["checks"]] == ids
+    assert retries == [4] * 4
+    assert result["counts"] == {"pass": 4}
 
 
 def test_the_rank_correlation_is_1_for_any_rising_function() -> None:
