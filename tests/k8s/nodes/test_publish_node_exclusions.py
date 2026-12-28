@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import ast
 import gzip
 import json
 import os
 from collections.abc import Callable
 from pathlib import Path
+import re
 import subprocess
 import sys
 
@@ -83,6 +85,76 @@ def test_the_publish_reads_head_and_warns_about_working_edits(
     assert json.loads(consumers) == consumer_index(load_manifest(MANIFEST), ROOT)
 
     assert "configmap" not in (root / SCRIPT).read_text().lower()
+
+
+def _published_tools() -> list[str]:
+    """Return the tool files of a live publish, as the script expands its two lists."""
+
+    text = (ROOT / SCRIPT).read_text()
+    lists = re.findall(r"(?ms)^\s*tools\+?=\(.*?\)$", text)
+    assert len(lists) == 2, lists
+    script = "\n".join(lists) + '\nprintf "%s\\n" "${tools[@]}"\n'
+    return subprocess.run(
+        ["bash", "-c", script], capture_output=True, text=True, check=True
+    ).stdout.split()
+
+
+def _module_level(body: list[ast.stmt]) -> list[ast.stmt]:
+    """Return the statements of a module body, with those of its ``if`` and ``try`` blocks."""
+
+    found: list[ast.stmt] = []
+    for node in body:
+        found.append(node)
+        if isinstance(node, ast.If):
+            found += _module_level(node.body + node.orelse)
+        elif isinstance(node, ast.Try):
+            handlers = [line for handler in node.handlers for line in handler.body]
+            found += _module_level(node.body + handlers + node.orelse + node.finalbody)
+    return found
+
+
+def _local_imports(path: Path) -> set[str]:
+    """Return the repository files that one module imports when Python loads it.
+
+    An import in a function body runs only on its path, so the scan reads the module body,
+    with its ``if`` and ``try`` blocks.
+    """
+
+    found = set()
+    for node in _module_level(ast.parse(path.read_text(encoding="utf-8")).body):
+        if isinstance(node, ast.Import):
+            modules = [alias.name for alias in node.names]
+        elif isinstance(node, ast.ImportFrom) and node.module and not node.level:
+            modules = [f"{node.module}.{alias.name}" for alias in node.names] + [node.module]
+        else:
+            continue
+        for module in modules:
+            candidate = Path(*module.split(".")).with_suffix(".py")
+            if (ROOT / candidate).is_file():
+                found.add(str(candidate))
+    return found
+
+
+def test_the_live_publish_copies_each_module_that_its_tools_import() -> None:
+    """The live publish runs in a tree of only its listed files, so each import is listed.
+
+    The script runs three modules with ``python -m``. Each repository module that they import,
+    at any depth, must be in the list. On December 28, 2026, ``reader_pod`` began to import
+    ``k8s/nodes/region_rules.py``, which the list lacked, and the publish stopped with
+    ``ModuleNotFoundError``.
+    """
+
+    tools = _published_tools()
+    entries = re.findall(r'"\$python" -m ([\w.]+)', (ROOT / SCRIPT).read_text())
+    assert len(entries) == 3, entries
+    pending = [str(Path(*entry.split(".")).with_suffix(".py")) for entry in entries]
+    reached: set[str] = set()
+    while pending:
+        module = pending.pop()
+        if module not in reached:
+            reached.add(module)
+            pending.extend(_local_imports(ROOT / module))
+    assert sorted(reached - set(tools)) == []
 
 
 def test_running_reader_sees_a_new_pair_without_a_restart(tmp_path):

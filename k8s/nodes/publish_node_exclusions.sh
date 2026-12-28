@@ -22,7 +22,8 @@ elif [[ $# -eq 0 ]]; then
 	: "${NRP_CONTEXT:?Set the reviewed context}"
 	mkdir -p tmp/tasks/dev/node-publish
 	out=$(mktemp -d "$repo_root/tmp/tasks/dev/node-publish/XXXXXXXX")
-	tools+=(k8s/nodes/{publish_registry,registry_files}.py k8s/jobs/{reader_pod,job_evidence}.py
+	tools+=(k8s/nodes/{publish_registry,registry_files,region_rules}.py
+		k8s/jobs/{reader_pod,job_evidence}.py
 		common/io/{cluster_access,kubectl,nrp_preflight,redaction,subprocess_helpers}.py
 		ingestion/odm/direct/batch_transfer_jobs.py)
 else
