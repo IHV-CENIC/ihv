@@ -12,20 +12,18 @@ done.
       policy RSS separately, adapt watches to the caller and the Job, and validate approved
       submissions. [Checks and rollout](tmp/tasks/dev/tenant-rollout/README.md)
 
-<!-- working-on: Update the dependencies with known advisories in our images -->
-
-- [/] Update the dependencies with known advisories in our images, and rebuild and roll out
+- [WAIT] Update the dependencies with known advisories in our images, and rebuild and roll out
   each image. [Advisories](tmp/tasks/k8s/version-audit-1222/README.md#first-run) On December 28
-  we approved the auth rollout below.
+  we approved the auth rollout below. Wait: the map auth subtask.
   - [x] The Influx runtime pinned `certifi` 2026.7.22, which trusts emSign roots with leaked
         intermediate keys, and `urllib3` 2.7.0 with two high advisories. We pinned 2026.11.20
         and 2.8.1 and published `ihv-influx-runtime@sha256:0e315062…`, which the seven
         manifests now name. We applied the six CronJobs and the bridge at 03:16 UTC on December
         23, as routine applies. The new bridge Pod resumed from its watermark at 03:17 UTC with
         no gap. [Rollouts](tmp/tasks/k8s/version-audit-1222/README.md#december-23-rollouts)
-  - [/] The map auth service locked `better-auth` 1.7.14 with a high advisory, `hono` 4.13.14
-    with six, and `@hono/node-server` 2.1.5 with two. We locked 1.7.31 and 2.1.13, and the
-    audit then moved `hono` to 5.0.5 and `nodemailer` to 11.1.0. Job 213661 published
+  - [WAIT] The map auth service locked `better-auth` 1.7.14 with a high advisory, `hono`
+    4.13.14 with six, and `@hono/node-server` 2.1.5 with two. We locked 1.7.31 and 2.1.13, and
+    the audit then moved `hono` to 5.0.5 and `nodemailer` to 11.1.0. Job 213661 published
     `ihv-map-better-auth@sha256:fd1130d5…`, which `map/k8s/better-auth.yaml` now names. On
     December 28 we approved the rollout, although `hono` 5 and `nodemailer` 11 are major
     versions. First check the image in a copy: the health and session endpoints, and one test
@@ -33,7 +31,9 @@ done.
     roll back to the old digest on a failure. We applied it at 02:33 UTC on December 28. The
     health and session endpoints gave 200, and a wrong sign-in gave 401. The test password
     reset sent no mail, because no account has our address. Left: a real sign-in with our
-    account. [Rollout](tmp/tasks/dev/decisions-1228/README.md#map-auth-decision-12)
+    account. [Rollout](tmp/tasks/dev/decisions-1228/README.md#map-auth-decision-12) The service
+    and the frontend log no sign-in requests, so only our own sign-in shows it. Wait: our
+    sign-in to the map with our account.
   - [x] The map frontend locked `vite` 8.3.5, whose development server allows remote code
         execution when it listens on the network. We locked 8.4.5 and rolled out
         `ihv-map-frontend@sha256:5f3f8e28…` at 21:48 UTC on December 22.
