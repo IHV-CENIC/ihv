@@ -99,9 +99,24 @@ data:
         {
           "pattern": "^runner-[a-z0-9]+-project-6066-concurrent-",
           "reason": "Our GitLab runner deletes the Pod of each CI job when the job ends."
+        },
+        {
+          "pattern": "^ihv-node-publish-[0-9a-f]{12}$",
+          "reason": "k8s/nodes/publish_node_exclusions.sh deletes its writer Pod after each publish."
+        },
+        {
+          "pattern": "^read-bundles-[0-9]{10}$",
+          "reason": "python3 -m k8s.failure_logging.read_bundles deletes its reader Pod after each read."
         }
       ],
       "acknowledged": [
+        {
+          "check": "kill",
+          "object": "Pod ihv-cenic/s3-bucket-mirror-east-seed-3-rnj94",
+          "detail": "Stopping container copy",
+          "reason": "We deleted seed Job s3-bucket-mirror-east-seed-3 at 02:52 UTC on December 28 after its first Pod ran out of memory.",
+          "review": "2026-12-29"
+        },
         {
           "check": "workload",
           "object": "CronJob ihv-cenic/s3-bucket-mirror-east",
