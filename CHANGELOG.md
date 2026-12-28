@@ -1397,12 +1397,6 @@
   Alpine `py3-boto3` 1.43.6 requires in the alert-audit backup image. The audit has 50 open
   PyPI findings and 7 held.
   [Batch 4](tmp/tasks/k8s/version-audit-1222/README.md#batch-4-splat-pins-and-two-holds)
-- The West `ihv-cenic` bucket gets a whole-bucket mirror in the East pool.
-  `storage/recovery/mirror/s3_bucket_mirror.sh` in the `ihv-s3-mirror` image copies every West
-  object to the private, versioned East bucket `ihv-cenic-mirror` with `rclone copy`, which
-  never deletes, then checks every West object one way. The CronJob `s3-bucket-mirror-east`
-  stays suspended until its seed Job passes.
-  [Mirror](storage/regional-s3-artifacts.md#whole-bucket-mirror-in-east)
 - Raised the barman pins of the Map PostGIS archive image: `barman` 3.21.0, `boto3` and
   `botocore` 1.45.7, `s3transfer` 0.19.5, `urllib3` 2.8.1, and `python-dateutil` 4.0.0, which
   needs `tzdata` in place of `six`. Each wheel keeps its hash. Job 213614 published
@@ -1467,6 +1461,12 @@
   come from the drift fits of 151 surveyed sets. The `ihv-odm` layer image copies both scripts
   to `/opt/ihv-odm/`.
   [Port plan](tmp/tasks/map/odm-production-port-1222/README.md#answers-of-december-22)
+- The West `ihv-cenic` bucket gets a whole-bucket mirror in the East pool.
+  `storage/recovery/mirror/s3_bucket_mirror.sh` in the `ihv-s3-mirror` image copies every West
+  object to the private, versioned East bucket `ihv-cenic-mirror` with `rclone copy`, which
+  never deletes, then checks every West object one way. The CronJob `s3-bucket-mirror-east`
+  stays suspended until its seed Job passes.
+  [Mirror](storage/regional-s3-artifacts.md#whole-bucket-mirror-in-east)
 - Updated the development tools from the first dependency audit: Prettier 3.10.3,
   markdownlint-cli2 0.25.0, and the `cryptography` bound to 51. Prettier changes no file,
   markdownlint finds no issue, and the TLS probe tests pass. New holds in
