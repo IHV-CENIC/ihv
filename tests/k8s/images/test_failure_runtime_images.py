@@ -44,7 +44,7 @@ IMAGE_REFERENCE_COUNT = 41
 # qualify the Bash, Python, and rclone sender paths on a new digest before changing it here.
 QUALIFIED_RUNTIME_IMAGE = (
     "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:"
-    "22c97e977841344ca836e7b42ae44b4278592c6fda9f4ec1a8f8df6245660279"
+    "305f68e3b1f946fbf1235ec03501089be3c5102ded41468e9042ef3cd7b9a707"
 )
 # Failure-alert senders keep the archive settings for a future enabled notification.
 SENDER_CRONJOBS = frozenset(
