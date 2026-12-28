@@ -9,7 +9,7 @@
   record. A rerun can set `accept_heading_scatter`, which passes the RMS test of the heading
   check and the 95% within 3° of the gate. Bad cameras and the other tests still apply, and the
   field refuses `auto_promote`. We chose both for the rerun of the Cd 2025-12-17 group, whose
-  map we review before promotion.
+  map we review before promotion. The `ihv-odm` image `0d1489ca` holds the scripts.
   [Record](tmp/tasks/map/group-rerun-1228/README.md#heading-line-for-each-flight-and-the-scatter-waiver-december-28)
 - The parity report reads CronJobs from the Kubernetes API. The items of an API list carry no
   kind, so `container_images` read each CronJob as a Deployment, and the first weekly run on
