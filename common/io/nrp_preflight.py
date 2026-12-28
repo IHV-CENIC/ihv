@@ -298,14 +298,43 @@ def preview_failed(returncode: int, stderr: str) -> bool:
     return bool(returncode or re.search(r"(?im)^\s*warning:", stderr))
 
 
-def preflight_main() -> int:
-    """Read one rendered JSON object or List from stdin, reporting only fixed messages."""
+def read_rendered(text: str) -> dict[str, Any] | None:
+    """Read one rendered object or List, or the objects of a multi-document render.
 
+    For a file of several documents, `kubectl create --dry-run=client -o json` prints one
+    object after the other. Two or more objects become one List. Other input gives None.
+    """
+
+    decoder = json.JSONDecoder()
+    items: list[Any] = []
+    index = _skip_json_space(text, 0)
     try:
-        doc = json.load(sys.stdin)
+        while index < len(text):
+            item, index = decoder.raw_decode(text, index)
+            items.append(item)
+            index = _skip_json_space(text, index)
     except (ValueError, RecursionError):
-        doc = None
-    if not isinstance(doc, dict):
+        return None
+    if not items or not all(isinstance(item, dict) for item in items):
+        return None
+    if len(items) == 1:
+        return items[0]
+    return {"apiVersion": "v1", "kind": "List", "items": items}
+
+
+def _skip_json_space(text: str, index: int) -> int:
+    """Return the index of the first character after JSON whitespace."""
+
+    while index < len(text) and text[index] in " \t\n\r":
+        index += 1
+    return index
+
+
+def preflight_main() -> int:
+    """Read one rendered object, List, or object stream from stdin; report fixed messages."""
+
+    doc = read_rendered(sys.stdin.read())
+    if doc is None:
         print("BLOCK Supply a rendered JSON object or List on stdin", file=sys.stderr)
         return 1
     report = manifest_report(doc)

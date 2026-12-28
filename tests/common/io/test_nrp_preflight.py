@@ -255,8 +255,22 @@ def test_parallelism_and_cron_frequency_are_advisory():
         (json.dumps({"kind": "ConfigMap", "data": {"k": "private"}}), 0, ""),
         (json.dumps({"kind": "List", "items": [{"kind": "DaemonSet"}]}), 1, "DaemonSet"),
         (json.dumps({"kind": "ConfigMap", "data": {"k": "private" * 17000}}), 0, "113"),
+        ("\n".join(json.dumps({"kind": "Role"}, indent=4) for _ in "ab") + "\n", 0, ""),
+        (json.dumps({"kind": "Role"}) + json.dumps({"kind": "DaemonSet"}), 1, "DaemonSet"),
+        (json.dumps({"kind": "Role"}) + " [{}]", 1, "JSON"),
+        (json.dumps({"kind": "Role"}) + " private", 1, "JSON"),
     ],
-    ids=["bad-json", "array", "valid", "blocked-list", "large-config"],
+    ids=[
+        "bad-json",
+        "array",
+        "valid",
+        "blocked-list",
+        "large-config",
+        "kubectl-stream",
+        "blocked-stream",
+        "stream-array",
+        "stream-trailer",
+    ],
 )
 def test_offline_stdin(text, code, marker):
     """Run the dependency-free checker with rendered stdin and no site packages."""

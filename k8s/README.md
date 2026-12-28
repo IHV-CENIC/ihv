@@ -49,8 +49,9 @@ Before creating a Job or reader Pod, check the target, effective identity, work,
 resource requests and approval. The
 [NRP rules](https://nrp.ai/documentation/userdocs/start/policies/) apply to routine work too.
 Use `python3 -m common.io.nrp_preflight < rendered.json` for a local check of a complete object
-or a Kubernetes List. Resolve blockers and review advisories. Keep code in images or Git and
-files on storage. Use
+or a Kubernetes List. It also takes the objects that `kubectl create --dry-run=client -o json`
+prints for a file of several documents. Resolve blockers and review advisories. Keep code in
+images or Git and files on storage. Use
 [RSS for policy checks](diagnostics/README.md#check-memory-use-against-nrp-policy).
 
 The manual follower renders its CronJob once. The follower, derived Jobs, image checks and
