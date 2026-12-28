@@ -58,7 +58,7 @@ def test_a_run_submits_one_pass_and_reports_its_counts(monkeypatch) -> None:
     result, calls = _materialize(monkeypatch)
 
     assert result.success
-    assert calls == [{"image": IMAGE, "limit": 4, "dry_run": False}]
+    assert calls == [{"image": IMAGE, "limit": 4, "dry_run": False, "retry_errors": False}]
     [materialization] = result.asset_materializations_for_node(
         "map_orthophoto_review_backfill"
     )
@@ -78,6 +78,7 @@ def test_a_run_submits_one_pass_and_reports_its_counts(monkeypatch) -> None:
         "existing": [],
         "refused": [{"dataset_id": "derived-odm-d", "reason": "ApiException 403: denied"}],
         "dry_run": False,
+        "retry_errors": False,
     }
 
 
@@ -89,7 +90,22 @@ def test_config_sets_the_limit_and_a_dry_run(monkeypatch) -> None:
     result, calls = _materialize(monkeypatch, {"limit": 2, "dry_run": True})
 
     assert result.success
-    assert calls == [{"image": IMAGE, "limit": 2, "dry_run": True}]
+    assert calls == [{"image": IMAGE, "limit": 2, "dry_run": True, "retry_errors": False}]
+
+
+def test_config_retries_the_maps_whose_review_ended_in_error(monkeypatch) -> None:
+    """A run with ``retry_errors`` passes it to the pass and reports it as metadata."""
+
+    monkeypatch.setenv("MAP_ORTHOPHOTO_REVIEW_IMAGE", IMAGE)
+
+    result, calls = _materialize(monkeypatch, {"retry_errors": True})
+
+    assert result.success
+    assert calls == [{"image": IMAGE, "limit": 4, "dry_run": False, "retry_errors": True}]
+    [materialization] = result.asset_materializations_for_node(
+        "map_orthophoto_review_backfill"
+    )
+    assert materialization.metadata["retry_errors"].value is True
 
 
 @pytest.mark.parametrize("image,config", [("", {}), (" ", {}), (IMAGE, {"limit": 0})])
@@ -135,7 +151,7 @@ def test_the_hourly_schedule_runs_one_pass_unless_one_is_active(
     else:
         [request] = result.run_requests
         config = request.run_config["ops"]["map_orthophoto_review_backfill"]["config"]
-        assert config == {"limit": 4, "dry_run": False}
+        assert config == {"limit": 4, "dry_run": False, "retry_errors": False}
 
 
 def test_the_active_run_guard_asks_for_nonterminal_runs_of_the_job() -> None:

@@ -145,6 +145,32 @@ def test_a_pass_fills_the_free_slots_with_the_newest_maps_without_a_review() -> 
         assert container["resources"]["limits"]["memory"] == "2Gi"
 
 
+@pytest.mark.parametrize("retry_errors", [False, True])
+def test_a_review_that_ended_in_error_is_pending_only_when_retried(retry_errors: bool) -> None:
+    """An error result is no verdict. A retry run submits it again; the hourly pass does not.
+
+    On December 28 two reviews ended in error after a broken S3 read of their COG.
+    """
+
+    api = _BatchApi([])
+
+    summary = backfill.run_pass(
+        maps=_maps(4),
+        review_of=_reviews(m0="clean", m1="error", m2="flagged", m3="unknown"),
+        batch_api=api,
+        image=IMAGE,
+        batch_id="backfill",
+        limit=4,
+        attempted=set(),
+        retry_errors=retry_errors,
+    )
+
+    assert summary["error"] == 2
+    assert summary["clean"] == summary["flagged"] == 1
+    assert summary["submitted"] == (["derived-odm-1"] if retry_errors else [])
+    assert summary["pending"] == int(retry_errors)
+
+
 def test_existing_jobs_are_not_retried_and_refused_creates_are() -> None:
     """A 409 means the Job exists already. Another refusal stays pending for a later pass."""
 

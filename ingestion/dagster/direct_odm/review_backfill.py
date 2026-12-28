@@ -3,7 +3,9 @@
 Each run lists the published orthophotos that have no review result, which includes the maps
 whose review the batch marked ``not_submitted``. It submits review Jobs until ``limit`` are
 active, and returns without waiting for them. The hourly schedule repeats it, so a missed
-review heals itself, and the first runs clear the backlog a few Jobs at a time. The run reads
+review heals itself, and the first runs clear the backlog a few Jobs at a time. A run with
+``retry_errors`` also submits the maps whose review ended with the status ``error``, such as
+after a broken S3 read. The schedule leaves it off. The run reads
 the review image from ``MAP_ORTHOPHOTO_REVIEW_IMAGE``, which the run launcher sets. The counts
 of the pass are the output metadata of the run.
 """
@@ -33,17 +35,21 @@ from dagster import Bool, Int, MetadataValue, Output, asset  # type: ignore[impo
 ORTHOPHOTO_REVIEW_BACKFILL_DEFAULTS: dict[str, Any] = {
     "limit": _DEFAULT_LIMIT,
     "dry_run": False,
+    "retry_errors": False,
 }
 _COUNTS = ("published", "clean", "flagged", "error", "unreadable", "pending", "active")
 _LISTS = ("submitted", "existing", "refused")
 
 
 def orthophoto_review_backfill_run_config(
-    *, limit: int | None = None, dry_run: bool | None = None
+    *,
+    limit: int | None = None,
+    dry_run: bool | None = None,
+    retry_errors: bool | None = None,
 ) -> dict[str, Any]:
     """Return the run config of one backfill pass, with the defaults for unset values."""
 
-    overrides = {"limit": limit, "dry_run": dry_run}
+    overrides = {"limit": limit, "dry_run": dry_run, "retry_errors": retry_errors}
     config = ORTHOPHOTO_REVIEW_BACKFILL_DEFAULTS | {
         key: value for key, value in overrides.items() if value is not None
     }
@@ -54,17 +60,20 @@ def orthophoto_review_backfill_run_config(
     group_name="orthophoto_review",
     description=(
         "Submit review Jobs for published orthophotos without a review result, up to "
-        "`limit` active Jobs, and return. The hourly schedule repeats it."
+        "`limit` active Jobs, and return. With `retry_errors`, maps whose review ended "
+        "with the status `error` count too. The hourly schedule repeats it without."
     ),
     config_schema=_config_schema_from_defaults(
-        ORTHOPHOTO_REVIEW_BACKFILL_DEFAULTS, {"limit": Int, "dry_run": Bool}
+        ORTHOPHOTO_REVIEW_BACKFILL_DEFAULTS,
+        {"limit": Int, "dry_run": Bool, "retry_errors": Bool},
     ),
 )
 def map_orthophoto_review_backfill(context) -> Any:
     """Run one backfill pass and report its counts as metadata.
 
     Args:
-        context: Dagster execution context with the ``limit`` and ``dry_run`` config.
+        context: Dagster execution context with the ``limit``, ``dry_run``, and
+            ``retry_errors`` config.
 
     Yields:
         One output with the pass summary. Its metadata holds each count, and the datasets
@@ -83,12 +92,18 @@ def map_orthophoto_review_backfill(context) -> Any:
     image = os.environ.get(_IMAGE_ENV, "").strip()
     if not image:
         raise RuntimeError(f"{_IMAGE_ENV} is not set in the run Pod")
-    summary = _backfill_pass(image=image, limit=config["limit"], dry_run=config["dry_run"])
+    summary = _backfill_pass(
+        image=image,
+        limit=config["limit"],
+        dry_run=config["dry_run"],
+        retry_errors=config["retry_errors"],
+    )
     metadata: dict[str, Any] = {
         name: MetadataValue.int(int(summary[name])) for name in _COUNTS
     }
     metadata.update({name: MetadataValue.json(list(summary[name])) for name in _LISTS})
     metadata["dry_run"] = MetadataValue.bool(bool(config["dry_run"]))
+    metadata["retry_errors"] = MetadataValue.bool(bool(config["retry_errors"]))
     yield Output(summary, metadata=metadata)
 
 

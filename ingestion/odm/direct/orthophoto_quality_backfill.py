@@ -5,13 +5,18 @@ The Dagster job ``map_orthophoto_review_backfill_job`` runs one pass each hour t
 and Job creation all work, as in a map Dagster run Pod::
 
     python -m ingestion.odm.direct.orthophoto_quality_backfill [--limit 4] [--follow]
-        [--poll-seconds 60] [--image REF] [--batch-id backfill] [--dry-run]
+        [--poll-seconds 60] [--image REF] [--batch-id backfill] [--retry-errors] [--dry-run]
 
 Each pass lists the published orthophotos of the catalog and reads the review result beside
 each COG. A map without a result is pending. That includes each map whose review the batch
 marked ``not_submitted``. The pass counts the active review Jobs, and it submits pending maps
 until ``--limit`` Jobs are active. A map that has an active review Job waits for it. Each Job
 requests 1 CPU and 2 GiB, so NRP does not count it as an under-used Pod.
+
+A result with the status ``error`` records a review that could not read its inputs, such as a
+broken S3 read, and gives no verdict. With ``--retry-errors``, or ``retry_errors`` in the
+Dagster run config, such a map is pending too. The hourly schedule leaves it out, so a map
+that always fails is not tried each hour.
 
 With ``--follow`` the command repeats each ``--poll-seconds`` until no map is pending and no
 review Job is active. It submits each map once in a run, so a review that ends without a
@@ -66,6 +71,7 @@ def run_pass(
     limit: int,
     attempted: set[str],
     dry_run: bool = False,
+    retry_errors: bool = False,
 ) -> dict[str, Any]:
     """Submit the next pending maps up to ``limit`` active Jobs, and summarize the pass.
 
@@ -78,6 +84,7 @@ def run_pass(
         limit: Most review Jobs active at once.
         attempted: Datasets submitted earlier in this run. The pass adds its own.
         dry_run: List what the pass would submit, and create nothing.
+        retry_errors: Count a map whose result has the status ``error`` as pending too.
 
     Returns:
         Counts of the maps by review status, the pending and active counts, and the datasets
@@ -94,9 +101,11 @@ def run_pass(
             continue
         if review is None:
             missing.append(found)
-        else:
-            status = str(review.get("status"))
-            counts[status if status in counts else "error"] += 1
+            continue
+        status = str(review.get("status"))
+        counts[status if status in counts else "error"] += 1
+        if retry_errors and status == "error":
+            missing.append(found)
     active = active_review_datasets(batch_api)
     pending = [
         found
@@ -161,6 +170,7 @@ def backfill_pass(
     attempted: set[str] | None = None,
     batch_api: Any = None,
     client: Any = None,
+    retry_errors: bool = False,
 ) -> dict[str, Any]:
     """Run one pass against the live catalog, S3, and the Kubernetes API.
 
@@ -172,6 +182,7 @@ def backfill_pass(
         attempted: Datasets submitted earlier in the same run, for ``--follow``.
         batch_api: Kubernetes BatchV1 API client. The default loads the cluster config.
         client: S3 client for the review results. The default reads the environment.
+        retry_errors: Count a map whose result has the status ``error`` as pending too.
 
     Returns:
         The summary of ``run_pass``.
@@ -187,6 +198,7 @@ def backfill_pass(
         limit=limit,
         attempted=set() if attempted is None else attempted,
         dry_run=dry_run,
+        retry_errors=retry_errors,
     )
 
 
@@ -199,6 +211,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--poll-seconds", type=float, default=60.0)
     parser.add_argument("--image", default=os.environ.get(ORTHOPHOTO_REVIEW_IMAGE_ENV, ""))
     parser.add_argument("--batch-id", default="backfill")
+    parser.add_argument("--retry-errors", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args(argv)
     if not args.image.strip():
@@ -217,6 +230,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             attempted=attempted,
             batch_api=api,
             client=client,
+            retry_errors=args.retry_errors,
         )
         print(json.dumps(summary, sort_keys=True), flush=True)
         if not args.follow or args.dry_run or not (summary["pending"] or summary["active"]):
