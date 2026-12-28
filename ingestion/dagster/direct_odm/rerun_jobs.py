@@ -94,6 +94,11 @@ _REQUEST = Shape(
             is_required=False,
             description="Let the batch tick promote the rerun after a clean quality review.",
         ),
+        "accept_heading_scatter": Field(
+            Bool,
+            is_required=False,
+            description="Pass the scatter tests of the pose recipe. It refuses auto_promote.",
+        ),
     }
 )
 

@@ -92,6 +92,11 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         help="Let the batch tick promote the rerun after a clean quality review.",
     )
     add.add_argument(
+        "--accept-heading-scatter",
+        action="store_true",
+        help="Pass the scatter tests of the pose recipe. We review the map before promotion.",
+    )
+    add.add_argument(
         "--metadata-report",
         required=True,
         help="Sorted-media metadata report that the batch tick reads.",
@@ -179,6 +184,8 @@ def _overrides(args: argparse.Namespace) -> dict[str, Any]:
         overrides["heading_offset"] = args.heading_offset
     if args.auto_promote:
         overrides["auto_promote"] = True
+    if args.accept_heading_scatter:
+        overrides["accept_heading_scatter"] = True
     if args.workspace_mode is not None:
         overrides["workspace_mode"] = args.workspace_mode
     return overrides

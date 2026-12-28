@@ -107,6 +107,7 @@ def test_the_rerun_job_adds_each_request_and_fails_on_a_refusal(tmp_path: Path) 
             "pose_recipe": "on",
             "heading_offset": -2.5,
             "keep_workspace": True,
+            "accept_heading_scatter": True,
         },
     ]
 
@@ -134,6 +135,7 @@ def test_the_rerun_job_adds_each_request_and_fails_on_a_refusal(tmp_path: Path) 
     oblique = entries[f"{SOURCE_ID}-pose-1224"]
     assert (oblique["allow_oblique"], oblique["heading_offset"]) == (True, -2.5)
     assert (oblique["pose_recipe"], oblique["keep_workspace"]) == ("on", True)
+    assert oblique["accept_heading_scatter"] is True
 
 
 @pytest.mark.usefixtures("s3_doubles")

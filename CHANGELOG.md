@@ -2,6 +2,15 @@
 
 ## 2026-12-28
 
+- The pose gate and the heading check of `ihv-odm` fit one heading line for each flight. A new
+  flight starts after a gap of more than 10 minutes, or where the capture number starts again,
+  as in the home-shot step. Each flight of a processing group takes its own line tests and
+  offset, and `heading_offset.py` turns each photo by the offset of its flight in the check
+  record. A rerun can set `accept_heading_scatter`, which passes the RMS test of the heading
+  check and the 95% within 3° of the gate. Bad cameras and the other tests still apply, and the
+  field refuses `auto_promote`. We chose both for the rerun of the Cd 2025-12-17 group, whose
+  map we review before promotion.
+  [Record](tmp/tasks/map/group-rerun-1228/README.md#heading-line-for-each-flight-and-the-scatter-waiver-december-28)
 - The parity report reads CronJobs from the Kubernetes API. The items of an API list carry no
   kind, so `container_images` read each CronJob as a Deployment, and the first weekly run on
   December 28 gave 121 false findings in 75 CronJobs. The function now finds the CronJob

@@ -122,6 +122,11 @@ def test_add_refuses_a_duplicate_rerun_and_a_rerun_of_a_rerun(tmp_path: Path) ->
             {"overrides": {"pose_recipe": "off", "heading_offset": 2.0}},
             "heading_offset needs the pose recipe",
         ),
+        ({"overrides": {"accept_heading_scatter": "yes"}}, "must be a bool"),
+        (
+            {"overrides": {"accept_heading_scatter": True, "auto_promote": True}},
+            "refuses auto_promote",
+        ),
     ],
 )
 def test_add_refuses_unsafe_requests_without_a_write(
@@ -292,16 +297,17 @@ def test_the_command_line_reports_a_run_that_started_during_add(
 def test_the_command_line_sets_the_oblique_fields_of_a_rerun(
     tmp_path: Path, monkeypatch, capsys
 ) -> None:
-    """``--allow-oblique`` and ``--heading-offset`` go into the rerun entry."""
+    """``--allow-oblique``, ``--heading-offset``, and the scatter waiver go into the entry."""
     manifest = write_manifest(tmp_path)
     monkeypatch.setattr(rerun_batch, "dagster_active_manifest_runs", lambda _url: [])
     monkeypatch.setattr(batch_reruns, "s3_prefix_is_empty", lambda _prefix: True)
     arguments = cli_arguments(tmp_path, manifest)
     arguments += ["--reason", "oblique rerun", "--allow-oblique", "--heading-offset", "-2.5"]
-    assert rerun_batch.main(["add", *arguments]) == 0
+    assert rerun_batch.main(["add", *arguments, "--accept-heading-scatter"]) == 0
     assert json.loads(capsys.readouterr().out)["state"] == "queued"
     rerun = manifest_entries(manifest)[RERUN_ID]
     assert (rerun["allow_oblique"], rerun["heading_offset"]) == (True, -2.5)
+    assert rerun["accept_heading_scatter"] is True
 
 
 def test_add_requests_adds_each_request_and_reports_each_refusal(tmp_path: Path) -> None:

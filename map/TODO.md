@@ -925,13 +925,14 @@ done.
     5 maps combine source sets whose flights take different factors. They need a rerun. On
     December 28 `map_direct_odm_rerun_job` got `map_id`, which reruns a map of several sets as
     one processing group. 7 maps have no `images.json` and stay unscaled. The verify of the 37
-    maps passed on December 28. Before a run we found three blockers. The pose gate and the
-    heading offset fit one heading line to all photos of a run, so the four Cd 2025-12-17
-    flights would share one line, and alone `_012` and `_013` fail the gate on scatter. The Big
-    2 sets of 2026-05-27 are `needs_review` in the report, and `DJI_202606011407_003` of
-    2026-06-01 is unsorted. Both wait for the route split. Next: our decision on a heading line
-    for each flight of a group, and on the gate of the Cd group.
-    [Record](../tmp/tasks/map/group-rerun-1228/README.md#blockers-found-before-a-run-december-28)
+    maps passed on December 28. Before a run we found three blockers. The Big 2 sets of
+    2026-05-27 are `needs_review` in the report, and `DJI_202606011407_003` of 2026-06-01 is
+    unsorted. Both wait for the route split. For the Cd 2025-12-17 group, the pose gate and the
+    heading offset now fit one heading line for each flight, and the rerun can set
+    `accept_heading_scatter`, because alone `_012` and `_013` fail the gate on scatter. We
+    review the new Cd map before it replaces the old one. Next: publish the `ihv-odm` and
+    Dagster images, then run the Cd group with `cephfs_staged` and the waiver.
+    [Record](../tmp/tasks/map/group-rerun-1228/README.md#heading-line-for-each-flight-and-the-scatter-waiver-december-28)
   - [WAIT] Use the medians of 14 panel shots. On December 26 a search of every M3M capture for
     marker 63 found 7 more shots from 3 m to 15 m, and we measured them. The medians move to G
     5.41, R 5.24, RE 4.79, and NIR 4.15, each by at most 0.9 standard errors, and NDVI rises by

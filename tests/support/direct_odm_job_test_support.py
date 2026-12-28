@@ -1,4 +1,4 @@
-"""Supply fresh approved source entries and the expected node rules for ODM Job tests."""
+"""Supply approved source entries, node rules, and pose-script stand-ins for ODM Job tests."""
 
 from __future__ import annotations
 
@@ -7,6 +7,36 @@ from pathlib import Path
 from typing import Any
 
 REGISTRY = Path(__file__).resolve().parents[2] / "k8s/config/cluster-node-exclusions.json"
+
+# Case arms for the two pose scripts of /opt/ihv-odm in a stand-in python3. pose_gate.py logs
+# its options and copies the record of the scenario to its last argument: the heading check of
+# a triangulation pass has its own record. heading_offset.py refuses a second offset, keeps the
+# photo list, and logs the number that it got, or the offset of each flight of a check record.
+POSE_SCRIPT_STANDINS = r"""
+  /opt/ihv-odm/pose_gate.py)
+    printf '%s\n' "${*:2}" >> "$FAKE/gate.log"
+    out="${@: -1}"
+    case " $* " in
+      *" --heading-check "*)
+        case "$out" in
+          *triangulation*) cp "$FAKE/check-triangulation.json" "$out" ;;
+          *) cp "$FAKE/check.json" "$out" ;;
+        esac
+        ;;
+      *) cp "$FAKE/gate.json" "$out" ;;
+    esac
+    ;;
+  /opt/ihv-odm/heading_offset.py)
+    if [ -f "$WORK/images.tags.json" ]; then echo "offset applied before" >&2; exit 1; fi
+    cp "$2" "$WORK/images.tags.json"
+    if [ -f "$3" ]; then
+      "$REAL_PYTHON" -c 'import json, sys; check = json.load(open(sys.argv[1]))
+[print(flight["offset"]) for flight in check["flights"]]' "$3" >> "$FAKE/offset.log"
+    else
+      printf '%s\n' "$3" >> "$FAKE/offset.log"
+    fi
+    ;;
+"""
 
 
 def direct_odm_entry() -> dict[str, str]:

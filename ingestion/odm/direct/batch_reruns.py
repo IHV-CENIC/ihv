@@ -52,6 +52,7 @@ DAGSTER_GRAPHQL_URL = "http://map-dagster-webserver:3000/graphql"
 _BUCKET = "ihv-cenic"
 _MAX_RESPONSE_BYTES = 1024 * 1024
 _OVERRIDE_TYPES: dict[str, tuple[type, ...]] = {
+    "accept_heading_scatter": (bool,),
     "allow_oblique": (bool,),
     "auto_promote": (bool,),
     "heading_offset": (int, float),
@@ -102,7 +103,8 @@ def add_rerun_entry(
         dataset_id: Source dataset ID of the published set. Give it or ``map_id``.
         map_id: Dataset ID of a published map of several sets, whose group the rerun reads.
         overrides: Optional ``pose_recipe``, ``keep_workspace``, ``odm_stage_memory_gib``,
-            ``allow_oblique``, ``heading_offset``, ``auto_promote``, or ``workspace_mode``.
+            ``allow_oblique``, ``heading_offset``, ``accept_heading_scatter``,
+            ``auto_promote``, or ``workspace_mode``.
         prefix_is_empty: Returns whether an S3 prefix holds no object. Default: an S3 list.
         public_asset_probe: Returns whether a public COG URL answers. Default: an HTTP HEAD.
         added_at: Optional UTC timestamp for deterministic output.

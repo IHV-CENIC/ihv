@@ -48,37 +48,47 @@ def _workspace(
     utc: bool = False,
     flipped: int = 0,
     database_turn: float | None = 0.0,
+    flights: int = 1,
+    flight_gap: float = 15.0,
 ) -> Path:
     """Write an ODM workspace whose G cameras sit at the tag heading plus a difference.
 
     Args:
         root: Folder for the workspace.
         difference: Degrees added to the tag heading of shot i at minute t with tag heading h.
-        shots: Number of G shots, on flight lines of 5 shots that alternate north and south.
-        minutes: Capture time from the first to the last shot.
+            Shot i of a later flight counts on from the last shot of the flight before it.
+        shots: Number of G shots of each flight, on flight lines of 5 shots that alternate
+            north and south.
+        minutes: Capture time from the first to the last shot of each flight.
         pitch: Gimbal pitch of every shot.
         stamped: Whether the names carry the DJI time stamp.
         utc: Whether images.json carries the capture time of each shot.
         flipped: Number of shots, from the first, whose reconstructed camera is upside down.
         database_turn: Degrees between the images.json yaw and the tag heading, or None for a
             database without yaw.
+        flights: Number of flights. Each one starts its capture numbers again, as a new DJI
+            folder does.
+        flight_gap: Minutes from the last shot of a flight to the first shot of the next.
     """
     work = root / "project"
     (work / "images").mkdir(parents=True)
     (work / "opensfm").mkdir()
     recon, database = {}, []
-    for i in range(shots):
-        when = START + timedelta(minutes=minutes * i / max(1, shots - 1))
-        heading = 0.0 if (i // 5) % 2 == 0 else 180.0
+    for i in range(shots * flights):
+        flight, number = divmod(i, shots)
+        minute = flight * (minutes + flight_gap) + minutes * number / max(1, shots - 1)
+        when = START + timedelta(minutes=minute)
+        heading = 0.0 if (number // 5) % 2 == 0 else 180.0
         name = (
-            f"DJI_{when:%Y%m%d%H%M%S}_{i:04d}_MS_G.TIF" if stamped else f"IMG_{i:04d}_MS_G.TIF"
+            f"DJI_{when:%Y%m%d%H%M%S}_{number:04d}_MS_G.TIF"
+            if stamped
+            else f"IMG_{i:04d}_MS_G.TIF"
         )
         xmp = (
             f'drone-dji:GimbalYawDegree="{heading:+.2f}" drone-dji:GimbalRollDegree="+0.00" '
             f'drone-dji:GimbalPitchDegree="{pitch:+.2f}"'
         )
         (work / "images" / name).write_bytes(b"II*\x00" + xmp.encode())
-        minute = minutes * i / max(1, shots - 1)
         seen = heading + difference(i, minute, heading)
         rotation = pose_gate.tag_rotation(seen, pitch)
         if i < flipped:
@@ -245,7 +255,7 @@ def test_time_line_drops_far_cameras_from_the_second_fit() -> None:
         for m in range(10)
     ]
     rows[4]["d"] = -3.0 + 30.0
-    line, residual = pose_gate.time_line(rows)
+    _, line, residual = pose_gate.flight_lines(rows)
     assert line["outliers"] == 1
     assert line["deg_per_min"] == pytest.approx(-0.5, abs=1e-6)
     assert line["start"] == pytest.approx(-1.0, abs=1e-6)
@@ -262,3 +272,143 @@ def test_the_command_writes_its_record(tmp_path: Path, check: bool) -> None:
     record = json.loads(out.read_text())
     assert record["straightforward" if check else "gate_pass"] is True
     assert len(record["rows"]) == 40
+
+
+def _stamped(minute: float, number: int) -> dict[str, object]:
+    """Return a row of a G shot taken at a minute after START with a capture number."""
+    when = START + timedelta(minutes=minute)
+    return {"name": f"DJI_{when:%Y%m%d%H%M%S}_{number:04d}_MS_G.TIF", "d": 0.0}
+
+
+def test_a_ten_minute_gap_or_a_capture_number_restart_starts_a_new_flight() -> None:
+    """Flights split as in the home-shot step: a long gap, or numbers that start again.
+
+    A small fall of the number a second later is the same flight: the M3M can number two
+    captures out of order.
+    """
+    rows = [
+        _stamped(0.0, 1),
+        _stamped(1.0, 2),
+        _stamped(11.5, 3),  # 10.5 minutes after the last shot
+        _stamped(12.0, 4),
+        _stamped(14.0, 1),  # the numbers start again 2 minutes later
+        _stamped(14.0, 3),
+        _stamped(14.0 + 1 / 60, 2),  # a small fall one second later
+    ]
+    assert pose_gate.split_flights(rows) == [[0, 1], [2, 3], [4, 5, 6]]
+
+
+def test_rows_without_a_capture_time_form_one_flight() -> None:
+    """Without a time on every row, the gap cannot be measured, so the rows stay together."""
+    rows: list[dict[str, object]] = [
+        {"name": f"IMG_{i:04d}_MS_G.TIF", "d": 0.0} for i in range(4)
+    ]
+    assert pose_gate.split_flights(rows) == [[0, 1, 2, 3]]
+
+
+def test_the_flight_split_is_the_split_of_the_home_shot_step() -> None:
+    """The gate and the home-shot step give the same flights for the same captures."""
+    from ingestion.odm.direct import home_shots
+
+    minutes_and_numbers = [
+        (0.0, 1), (0.5, 2), (1.0, 3), (10.9, 4), (11.0, 5), (21.1, 6),  # 9.9 and 10.1 minutes
+        (21.5, 1), (21.5, 3), (21.52, 2), (23.0, 40), (23.5, 15), (30.0, 1),
+    ]  # fmt: skip
+    rows = [_stamped(minute, number) for minute, number in minutes_and_numbers]
+    photos = [{"filename": row["name"]} for row in rows]
+    expected = [
+        [str(capture.images[0]) for capture in flight]
+        for flight in home_shots.split_flights(home_shots.captures_from_photos(photos))
+    ]
+    got = [[rows[i]["name"] for i in flight] for flight in pose_gate.split_flights(rows)]
+    assert got == expected
+    assert len(got) == 4
+    assert (pose_gate.FLIGHT_GAP_S, pose_gate.RESTART_DROP, pose_gate.RESTART_GAP_S) == (
+        home_shots.FLIGHT_GAP_S,
+        home_shots.RESTART_DROP,
+        home_shots.RESTART_GAP_S,
+    )
+
+
+def test_each_flight_of_a_group_takes_its_own_line_and_offset(tmp_path: Path) -> None:
+    """Two flights 2 and 2.5 degrees off in opposite ways are each a flat line.
+
+    One line through both would change 4.5 degrees from the first flight to the second, which
+    fails the change test.
+    """
+    work = _workspace(tmp_path, lambda i, t, h: -2.0 if i < 40 else 2.5, flights=2)
+    result = pose_gate.measure(work)
+    assert [f["shots"] for f in result["flights"]] == [40, 40]
+    assert [r["flight"] for r in result["rows"]].count(2) == 40
+    assert result["time_line"]["flights"] == 2
+    check = pose_gate.heading_check(result)
+    assert check["straightforward"], check["failed"]
+    assert [f["offset"] for f in check["flights"]] == [-2.0, 2.5]
+    first = result["flights"][0]
+    assert first["first"] == result["rows"][0]["name"]
+    assert first["last"] == "DJI_20260720162000_0039_MS_G.TIF"
+
+
+def test_flights_that_one_line_cannot_follow_pass_the_gate(tmp_path: Path) -> None:
+    """Three flights at -2.5, +2.5, and -2.5 degrees are each on their own line.
+
+    One flat line at the median would leave the middle flight 5 degrees off.
+    """
+    work = _workspace(tmp_path, lambda i, t, h: 2.5 if 40 <= i < 80 else -2.5, flights=3)
+    result = pose_gate.measure(work)
+    assert result["within3_of_line"] == 1.0
+    assert result["bad"] == 0
+    assert pose_gate.gate_pass(result)
+
+
+def test_a_failed_test_of_one_flight_names_the_flight(tmp_path: Path) -> None:
+    """A second flight with a 4.4 degree offset fails only its own size test."""
+    work = _workspace(tmp_path, lambda i, t, h: -1.0 if i < 40 else -4.4, flights=2)
+    check = pose_gate.heading_check(pose_gate.measure(work))
+    assert check["failed"] == ["flight 2: size of the median offset"]
+    assert [f["straightforward"] for f in check["flights"]] == [True, False]
+
+
+def _scattered(i: int, t: float, h: float) -> float:
+    """Return a difference whose first shot of each line sits 6 degrees off the rest."""
+    return -1.0 + (6.0 if i % 5 == 0 else 0.0)
+
+
+def test_scatter_about_the_line_fails_the_check_and_the_gate(tmp_path: Path) -> None:
+    """One camera in five 6 degrees off gives an RMS of 2.4 and 80% within 3 degrees."""
+    result = pose_gate.measure(_workspace(tmp_path, _scattered))
+    assert pose_gate.heading_check(result)["failed"] == ["RMS about the line"]
+    assert result["within3_of_line"] == pytest.approx(0.8)
+    assert not pose_gate.gate_pass(result)
+
+
+def test_the_scatter_waiver_passes_only_the_scatter_tests(tmp_path: Path) -> None:
+    """With our waiver, the RMS test and the within-3 share pass, and say so in the record."""
+    result = pose_gate.measure(_workspace(tmp_path, _scattered))
+    check = pose_gate.heading_check(result, accept_scatter=True)
+    assert check["straightforward"], check["failed"]
+    assert check["accept_scatter"] is True
+    (rms,) = [test for test in check["tests"] if test["test"] == "RMS about the line"]
+    assert rms["waived"] is True and rms["value"] > pose_gate.RMS_LIMIT_DEG
+    assert pose_gate.gate_pass(result, accept_scatter=True)
+
+
+def test_the_scatter_waiver_keeps_bad_cameras_and_the_other_tests(tmp_path: Path) -> None:
+    """Flipped cameras still fail the gate, and a large offset still fails the check."""
+    flipped = pose_gate.measure(_workspace(tmp_path / "a", _scattered, flipped=3))
+    assert not pose_gate.gate_pass(flipped, accept_scatter=True)
+    large = pose_gate.measure(_workspace(tmp_path / "b", lambda i, t, h: -4.4))
+    check = pose_gate.heading_check(large, accept_scatter=True)
+    assert check["failed"] == ["size of the median offset"]
+
+
+@pytest.mark.parametrize("check", [False, True])
+def test_the_command_records_the_scatter_waiver(tmp_path: Path, check: bool) -> None:
+    """``--accept-scatter`` passes a scattered set, and each record says that it was given."""
+    work = _workspace(tmp_path, _scattered)
+    out = tmp_path / "out.json"
+    argv = (["--heading-check"] if check else []) + ["--accept-scatter", str(work), str(out)]
+    assert pose_gate.main(argv) == 0
+    record = json.loads(out.read_text())
+    assert record["straightforward" if check else "gate_pass"] is True
+    assert record["accept_scatter"] is True

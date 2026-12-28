@@ -225,14 +225,15 @@ map's published folder. Each other map with the same sets, such as the second Bi
 2026-05-27, goes in `published_map.alternate_maps`, and the promotion supersedes it too.
 
 A request may also set `pose_recipe`, `keep_workspace`, `allow_oblique`, `heading_offset`,
-`metadata_report`, `workspace_mode`, and `auto_promote`. `allow_oblique` admits a set with
-photos more than 10 degrees off nadir. An entry admits them by default since December 24, and
-`allow_oblique: false` holds them. `heading_offset` replaces the measured heading offset of the
-pose recipe. `workspace_mode` takes `node_local` or `cephfs_staged`. A staged trial can run
-beside a plain rerun of the same set under another token, without `auto_promote`. The job
-config takes `metadata_report`, `store_kind`, and `store_root` too. They default to the report
-of the batch, `/var/lib/map-ingestion/reports/sorted-media-metadata-report.json`, and the live
-catalog.
+`accept_heading_scatter`, `metadata_report`, `workspace_mode`, and `auto_promote`.
+`allow_oblique` admits a set with photos more than 10 degrees off nadir. An entry admits them
+by default since December 24, and `allow_oblique: false` holds them. `heading_offset` replaces
+the measured heading offset of the pose recipe. `accept_heading_scatter` passes the scatter
+tests of the pose recipe for a rerun whose map we review first, so it refuses `auto_promote`.
+`workspace_mode` takes `node_local` or `cephfs_staged`. A staged trial can run beside a plain
+rerun of the same set under another token, without `auto_promote`. The job config takes
+`metadata_report`, `store_kind`, and `store_root` too. They default to the report of the batch,
+`/var/lib/map-ingestion/reports/sorted-media-metadata-report.json`, and the live catalog.
 
 ```yaml
 ops:

@@ -13,14 +13,14 @@ import pytest
 
 from ingestion.odm.direct import pose_recipe
 from ingestion.odm.direct.batch_process_job import build_direct_odm_job
-from tests.support.direct_odm_job_test_support import direct_odm_entry
+from tests.support.direct_odm_job_test_support import POSE_SCRIPT_STANDINS, direct_odm_entry
 from tests.support.k8s_manifest_support import pod_spec_of
 
 # A stand-in for python3 in the ODM image. It logs each ODM call with the OpenSfM config of
 # its environment, each line end as a semicolon, and writes the sparse files. It answers the
-# two scripts of /opt/ihv-odm with the records of the scenario: the heading check of the
-# triangulation pass of an oblique set has its own record. Other calls go to Python.
-FAKE_PYTHON = r"""#!/bin/bash
+# two scripts of /opt/ihv-odm with the records of the scenario. Other calls go to Python.
+FAKE_PYTHON = (
+    r"""#!/bin/bash
 set -euo pipefail
 case "$1" in
   run.py)
@@ -31,26 +31,15 @@ case "$1" in
       printf '%s\n' "$*" > "$WORK/opensfm/$f"
     done
     ;;
-  /opt/ihv-odm/pose_gate.py)
-    if [ "$2" = --heading-check ]; then
-      case "$4" in
-        *triangulation*) cp "$FAKE/check-triangulation.json" "$4" ;;
-        *) cp "$FAKE/check.json" "$4" ;;
-      esac
-    else
-      cp "$FAKE/gate.json" "$3"
-    fi
-    ;;
-  /opt/ihv-odm/heading_offset.py)
-    if [ -f "$WORK/images.tags.json" ]; then echo "offset applied before" >&2; exit 1; fi
-    cp "$2" "$WORK/images.tags.json"
-    printf '%s\n' "$3" >> "$FAKE/offset.log"
-    ;;
+"""
+    + POSE_SCRIPT_STANDINS
+    + r"""
   *)
     exec "$REAL_PYTHON" "$@"
     ;;
 esac
 """
+)
 COMMAND = 'python3 run.py --opt "${ODM_SFM[@]}" --project-path /workspace job'
 
 
@@ -65,11 +54,14 @@ def _run(
     database: bool = True,
     triangulation_straightforward: bool = True,
     heading_offset: float | None = None,
+    accept_scatter: bool = False,
+    flight_offsets: tuple[float, ...] = (-1.53,),
 ) -> tuple[subprocess.CompletedProcess[str], Path, Path]:
     """Run the sparse steps of one scenario with the stand-in python3.
 
-    The heading check of the incremental pass gives offset -1.53. The check of the first
-    triangulation pass of an oblique set gives offset 4.2.
+    The heading check of the incremental pass gives one flight with offset -1.53, or the
+    flights of ``flight_offsets``. The check of the first triangulation pass of an oblique set
+    gives offset 4.2.
 
     Returns the finished process, the folder of the stand-in logs, and the workspace.
     """
@@ -86,14 +78,21 @@ def _run(
         "nadir": nadir,
         "straightforward": straightforward and database,
         "offset": -1.53,
+        "flights": [{"flight": n, "offset": o} for n, o in enumerate(flight_offsets, start=1)],
         "tests": tests,
     }
     (fake / "check.json").write_text(json.dumps(check))
-    triangulation = {"nadir": False, "straightforward": triangulation_straightforward}
-    (fake / "check-triangulation.json").write_text(json.dumps(triangulation | {"offset": 4.2}))
+    triangulation = {
+        "nadir": False,
+        "straightforward": triangulation_straightforward,
+        "offset": 4.2,
+        "flights": [{"flight": 1, "offset": 4.2}],
+    }
+    (fake / "check-triangulation.json").write_text(json.dumps(triangulation))
     (fake / "gate.json").write_text(json.dumps({"gate_pass": gate_pass}))
+    choices = pose_recipe.RecipeChoices(heading_offset, accept_heading_scatter=accept_scatter)
     script = "set -euo pipefail\n" + pose_recipe.sparse_steps(
-        COMMAND, str(work), mode, heading_offset=heading_offset
+        COMMAND, str(work), mode, choices
     )
     env = os.environ | {
         "PATH": f"{fake}:{os.environ['PATH']}",
@@ -126,6 +125,25 @@ def test_a_straightforward_nadir_set_takes_the_offset_and_the_triangulation_pass
     assert config == ";".join(pose_recipe.OPENSFM_CONFIG)
     assert (fake / "offset.log").read_text().split() == ["-1.53"]
     assert (work / "odm_sparse.sha256").exists()
+
+
+def test_each_flight_of_a_group_takes_the_offset_of_its_check(tmp_path: Path) -> None:
+    """The recipe gives heading_offset.py the check record, which holds each flight offset."""
+    done, fake, _ = _run(tmp_path, "auto", flight_offsets=(-0.67, -1.41, -2.63))
+    assert done.returncode == 0, done.stderr
+    assert (fake / "offset.log").read_text().split() == ["-0.67", "-1.41", "-2.63"]
+
+
+@pytest.mark.parametrize("accept_scatter", [False, True])
+def test_the_scatter_waiver_reaches_each_pose_gate_call(
+    tmp_path: Path, accept_scatter: bool
+) -> None:
+    """With our waiver, the heading checks of both passes and the gate get --accept-scatter."""
+    done, fake, _ = _run(tmp_path, "auto", nadir=False, accept_scatter=accept_scatter)
+    assert done.returncode == 0, done.stderr
+    calls = (fake / "gate.log").read_text().splitlines()
+    assert len(calls) == 3
+    assert [("--accept-scatter" in call) for call in calls] == [accept_scatter] * 3
 
 
 def test_a_set_that_needs_review_stops_before_any_change(tmp_path: Path) -> None:
@@ -285,12 +303,28 @@ def test_other_sets_keep_the_incremental_processor(
             {"asset_class": "drone_multispectral", "pose_recipe": "off", "heading_offset": 2},
             "heading_offset needs the pose recipe",
         ),
+        (
+            {"asset_class": "drone_multispectral", "accept_heading_scatter": "yes"},
+            "accept_heading_scatter must be true or false",
+        ),
+        (
+            {"asset_class": "drone_rgb_image", "accept_heading_scatter": True},
+            "accept_heading_scatter needs the pose recipe",
+        ),
+        (
+            {
+                "asset_class": "drone_multispectral",
+                "accept_heading_scatter": True,
+                "auto_promote": True,
+            },
+            "refuses auto_promote",
+        ),
     ],
 )
 def test_an_invalid_pose_recipe_field_stops_the_render(
     changes: dict[str, Any], message: str
 ) -> None:
-    """A bad pose_recipe or heading_offset, or either on a set with no recipe, is refused."""
+    """A bad recipe field, a field on a set with no recipe, or a waiver with auto_promote."""
     with pytest.raises(ValueError, match=message):
         _script(direct_odm_entry() | changes)
 
@@ -303,6 +337,17 @@ def test_the_processor_takes_the_entry_heading_offset() -> None:
     assert "recipe=-2.25\n" in script
     assert "pose_gate.py --heading-check" not in script
     subprocess.run(["bash", "-n"], input=script, text=True, check=True)
+
+
+def test_the_processor_passes_the_scatter_waiver_to_each_pose_gate_call() -> None:
+    """The waiver of an entry reaches both heading checks and the gate of the processor."""
+    entry = direct_odm_entry() | {"accept_heading_scatter": True}
+    script = _script(entry)
+    assert script.count("/pose_gate.py ") == 3
+    assert script.count("/pose_gate.py --heading-check --accept-scatter ") == 2
+    assert script.count("/pose_gate.py --accept-scatter ") == 1
+    subprocess.run(["bash", "-n"], input=script, text=True, check=True)
+    assert "--accept-scatter" not in _script(direct_odm_entry())
 
 
 def test_an_orthophoto_recovery_entry_runs_no_recipe() -> None:

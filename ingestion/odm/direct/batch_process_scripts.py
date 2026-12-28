@@ -81,7 +81,7 @@ def build_process_script(
                 asset_class=str(entry["asset_class"]),
                 require_metadata=require_metadata,
                 recipe=recipe,
-                heading_offset=pose_recipe.heading_offset_of(entry),
+                choices=pose_recipe.recipe_choices_of(entry),
                 allow_oblique=oblique_allowed(entry),
                 home_shots=(
                     home_shot_step.exclusion_script(entry, workdir) if require_metadata else ""
@@ -107,7 +107,7 @@ def _standard_process_script(
     asset_class: str,
     require_metadata: bool,
     recipe: str | None = None,
-    heading_offset: float | None = None,
+    choices: pose_recipe.RecipeChoices | None = None,
     allow_oblique: bool = False,
     home_shots: str = "",
     reflectance: bool = False,
@@ -120,7 +120,7 @@ def _standard_process_script(
         odm_options: Source-class-specific ODM command options.
         profile: CPU and GDAL-cache limits for the processor.
         recipe: Pose recipe mode, ``auto`` or ``on``, or None for the incremental path.
-        heading_offset: Heading offset of the entry, or None to measure it.
+        choices: Heading offset and scatter waiver of the entry for the sparse steps.
         allow_oblique: Whether the reviewed entry admits photos more than 10 degrees off nadir.
         home_shots: Bash step that leaves the home shots out of the verified photo list.
         reflectance: Whether ODM gives each photo the panel factor of its flight.
@@ -141,9 +141,7 @@ def _standard_process_script(
         )
         if recipe is not None:
             guarded_process = (
-                pose_recipe.sparse_steps(
-                    command, workdir, recipe, heading_offset=heading_offset
-                )
+                pose_recipe.sparse_steps(command, workdir, recipe, choices)
                 + guarded_process
                 + pose_recipe.sparse_unchanged(workdir)
             )
@@ -213,7 +211,7 @@ def build_stage_process_script(
         command,
         workdir,
         recipe,
-        heading_offset=pose_recipe.heading_offset_of(entry),
+        choices=pose_recipe.recipe_choices_of(entry),
         reflectance=reflectance_step.reflectance_applies(entry, require_metadata=True),
     )
     later = stage != "sparse"
@@ -252,7 +250,7 @@ def stage_odm_steps(
     workdir: str,
     recipe: str | None,
     *,
-    heading_offset: float | None = None,
+    choices: pose_recipe.RecipeChoices | None = None,
     reflectance: bool = False,
 ) -> str:
     """Return the ODM steps of one processor stage, the part after the shared checks.
@@ -274,7 +272,7 @@ def stage_odm_steps(
         command: ODM command of the processor, from the same options in every stage.
         workdir: ODM project folder.
         recipe: Pose recipe mode, ``auto`` or ``on``, or None for the incremental path.
-        heading_offset: Heading offset of the entry for the sparse steps, or None to measure it.
+        choices: Heading offset and scatter waiver of the entry for the sparse steps.
         reflectance: Whether ODM gives each photo the panel factor of its flight.
 
     Returns:
@@ -289,9 +287,7 @@ def stage_odm_steps(
         steps = (
             command + " --end-with opensfm\n"
             if recipe is None
-            else pose_recipe.sparse_steps(
-                command, workdir, recipe, heading_offset=heading_offset
-            )
+            else pose_recipe.sparse_steps(command, workdir, recipe, choices)
         )
         if not reflectance:
             return steps

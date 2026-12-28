@@ -25,16 +25,21 @@ from ingestion.odm.direct.batch_profiles import (
     direct_odm_stage_profile,
 )
 from ingestion.odm.image import ihv_reflectance, panel_factors
-from tests.support.direct_odm_job_test_support import direct_odm_entry, stage_node_affinity
+from tests.support.direct_odm_job_test_support import (
+    POSE_SCRIPT_STANDINS,
+    direct_odm_entry,
+    stage_node_affinity,
+)
 from tests.support.k8s_manifest_support import pod_spec_of
 
 # A stand-in for python3 in the ODM image. It logs each ODM call, with its OpenMVS phase when
 # one is set, and each geometry guard. Only an opensfm pass writes the sparse files and
 # undistorts, as ODM does when it resumes. With a factor file, it stamps the undistorted images
 # as our ODM edit does, unless stock-odm is there. Each ODM call logs the factor file it got.
-# The heading check of the triangulation pass of an oblique set has its own record. Other calls
+# It answers the two pose scripts of /opt/ihv-odm with the records of the scenario. Other calls
 # go to Python.
-FAKE_PYTHON = r"""#!/bin/bash
+FAKE_PYTHON = (
+    r"""#!/bin/bash
 set -euo pipefail
 case "$1" in
   run.py)
@@ -55,23 +60,12 @@ case "$1" in
     printf '%s\n' "${IHV_REFLECTANCE_FACTORS:-none}" >> "$FAKE/factors.log"
     printf 'benchmark\n' > "$WORK/benchmark.txt"
     ;;
-  /opt/ihv-odm/pose_gate.py)
-    if [ "$2" = --heading-check ]; then
-      case "$4" in
-        *triangulation*) cp "$FAKE/check-triangulation.json" "$4" ;;
-        *) cp "$FAKE/check.json" "$4" ;;
-      esac
-    else
-      cp "$FAKE/gate.json" "$3"
-    fi
-    ;;
+"""
+    + POSE_SCRIPT_STANDINS
+    + r"""
   /opt/ihv-odm/panel_factors.py)
     printf 'panel factors\n' >> "$FAKE/odm.log"
     printf '{"schema": 1}\n' > "$2/odm-reflectance-factors.json"
-    ;;
-  /opt/ihv-odm/heading_offset.py)
-    cp "$2" "$WORK/images.tags.json"
-    printf '%s\n' "$3" >> "$FAKE/offset.log"
     ;;
   -)
     if [ "$#" -eq 2 ] && [ -d "$2" ]; then
@@ -86,6 +80,7 @@ case "$1" in
     ;;
 esac
 """
+)
 RECIPE_COMMAND = 'python3 run.py --opt "${ODM_SFM[@]}" --project-path /workspace job'
 PLAIN_COMMAND = "python3 run.py --opt --project-path /workspace job"
 OPENMVS_STAGE = "/code/stages/openmvs.py"
@@ -110,9 +105,20 @@ class _Workspace:
         (self.fake / "python3").chmod(0o755)
         (self.work / "images.json").write_text("[]")
         tests = [{"test": "image database heading from the gimbal tags", "passed": True}]
-        check = {"nadir": nadir, "straightforward": nadir, "offset": -1.53, "tests": tests}
+        check = {
+            "nadir": nadir,
+            "straightforward": nadir,
+            "offset": -1.53,
+            "flights": [{"flight": 1, "offset": -1.53}],
+            "tests": tests,
+        }
         (self.fake / "check.json").write_text(json.dumps(check))
-        triangulation = {"nadir": False, "straightforward": True, "offset": 4.2}
+        triangulation = {
+            "nadir": False,
+            "straightforward": True,
+            "offset": 4.2,
+            "flights": [{"flight": 1, "offset": 4.2}],
+        }
         (self.fake / "check-triangulation.json").write_text(json.dumps(triangulation))
         (self.fake / "gate.json").write_text(json.dumps({"gate_pass": True}))
 
@@ -689,6 +695,16 @@ def test_each_stage_job_puts_the_tag_database_back_before_its_checks(stage: str)
     assert (
         script.index("<<'PY_ODM_HOME_SHOTS'") < turned_back < script.index("python3 run.py ")
     )
+
+
+def test_the_sparse_job_passes_the_scatter_waiver_to_each_pose_gate_call() -> None:
+    """The staged sparse Job gives the waiver of an entry to both checks and the gate."""
+    job = build_direct_odm_stage_job(
+        _staged_entry(accept_heading_scatter=True), stage="sparse", batch_id="b"
+    )
+    script = pod_spec_of(job)["containers"][0]["args"][0]
+    assert script.count("/pose_gate.py ") == script.count("--accept-scatter") == 3
+    subprocess.run(["bash", "-n"], input=script, text=True, check=True)
 
 
 def test_the_sparse_job_takes_the_entry_heading_offset() -> None:
