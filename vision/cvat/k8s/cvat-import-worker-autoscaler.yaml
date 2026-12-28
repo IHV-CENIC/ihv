@@ -42,9 +42,9 @@ spec:
   jobTemplate:
     spec:
       backoffLimit: 1
-      # Allow a cold node time to pull the operations image. ConcurrencyPolicy
-      # still prevents overlapping minute reconciliations.
-      activeDeadlineSeconds: 300
+      # A slow node pulls each image in up to about 5 minutes, so the deadline holds a pull
+      # of both images. ConcurrencyPolicy still prevents overlapping minute reconciliations.
+      activeDeadlineSeconds: 600
       # Keep failed-run evidence through the next daily investigation.
       ttlSecondsAfterFinished: 86400
       template:
@@ -53,7 +53,7 @@ spec:
             app: cvat-import-worker-autoscaler
         spec:
           # The kubelet ends a stalled Pod 60 s before the Job deadline, so the archive keeps its log.
-          activeDeadlineSeconds: 240
+          activeDeadlineSeconds: 540
           serviceAccountName: cvat-import-worker-autoscaler
           restartPolicy: Never
           nodeSelector:

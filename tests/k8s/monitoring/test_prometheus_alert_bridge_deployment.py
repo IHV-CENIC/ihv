@@ -102,7 +102,7 @@ def test_bridge_manifest_is_minimally_privileged_and_guaranteed() -> None:
         + int(environment["SMTP_TIMEOUT_SECONDS"]["value"])
         + 2 * (audit_attempts * audit_timeout + (audit_attempts - 1) * audit_retry_delay)
     )
-    assert job_spec["activeDeadlineSeconds"] == 360
+    assert job_spec["activeDeadlineSeconds"] == 600
     assert job_spec["activeDeadlineSeconds"] >= bounded_network_seconds + 250
     profiles = load_manifest(NODE_MANIFEST)["profiles"]
     assert pod_spec["affinity"]["nodeAffinity"][

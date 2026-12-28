@@ -22,6 +22,10 @@ ROOT = Path(__file__).resolve().parents[3]
 POD_DEADLINE_MARGIN_SECONDS = 60
 # The time between the hard kill of the kubelet and the Job deadline.
 KILL_TO_JOB_DEADLINE_SECONDS = 30
+# A Pod deadline counts the image pulls. From December 23 to 27 a slow node pulled one of our
+# images in 4 to 6 minutes, and the deadline ended short runs before they started. Each image
+# of the Pod gets this much of the Pod deadline (option C of December 28).
+SLOW_PULL_SECONDS = 270
 
 
 def _cronjobs(document: Any) -> list[dict[str, Any]]:
@@ -85,6 +89,29 @@ def test_cronjob_pods_end_before_their_job_deadline() -> None:
     }
 
     assert wrong == {}
+
+
+def _images(job: dict[str, Any]) -> set[str]:
+    """Return the images that a Pod of the Job pulls."""
+    pod = job["template"]["spec"]
+    containers = (pod.get("initContainers") or []) + (pod.get("containers") or [])
+    return {container["image"] for container in containers}
+
+
+def test_cronjob_pods_wait_out_a_slow_pull_of_each_image() -> None:
+    """Give each Pod deadline 270 s for each image, so a slow pull ends late, not failed."""
+
+    short = {
+        f"{name} in {file}": (
+            job["template"]["spec"].get("activeDeadlineSeconds"),
+            SLOW_PULL_SECONDS * len(_images(job)),
+        )
+        for name, (file, job) in _deadline_cronjobs().items()
+        if (job["template"]["spec"].get("activeDeadlineSeconds") or 0)
+        < SLOW_PULL_SECONDS * len(_images(job))
+    }
+
+    assert short == {}
 
 
 def test_the_pacific_mirror_gets_its_hard_kill_before_its_job_deadline() -> None:

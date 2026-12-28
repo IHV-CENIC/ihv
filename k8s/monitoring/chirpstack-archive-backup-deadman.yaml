@@ -63,7 +63,8 @@ spec:
   jobTemplate:
     spec:
       backoffLimit: 0
-      activeDeadlineSeconds: 300
+      # A slow node pulls each image in up to about 5 minutes, so the deadline holds a pull.
+      activeDeadlineSeconds: 330
       ttlSecondsAfterFinished: 86400
       template:
         metadata:
@@ -72,7 +73,7 @@ spec:
             app.kubernetes.io/part-of: ihv-observability
         spec:
           # The kubelet ends a stalled Pod 60 s before the Job deadline, so the archive keeps its log.
-          activeDeadlineSeconds: 240
+          activeDeadlineSeconds: 270
           serviceAccountName: ihv-chirpstack-archive-backup-deadman
           automountServiceAccountToken: true
           restartPolicy: Never

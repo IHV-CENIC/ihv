@@ -306,7 +306,7 @@ def test_deadman_manifest_is_minute_level_external_and_least_privileged() -> Non
     ]
     assert cronjob["spec"]["schedule"] == "* * * * *"
     assert cronjob["spec"]["concurrencyPolicy"] == "Allow"
-    assert cronjob["spec"]["jobTemplate"]["spec"]["activeDeadlineSeconds"] == 300
+    assert cronjob["spec"]["jobTemplate"]["spec"]["activeDeadlineSeconds"] == 330
     assert pod_spec["affinity"]["nodeAffinity"][
         "requiredDuringSchedulingIgnoredDuringExecution"
     ]["nodeSelectorTerms"][0]["matchExpressions"] == [

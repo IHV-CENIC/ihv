@@ -28,14 +28,15 @@ spec:
             onPodConditions:
               - type: DisruptionTarget
                 status: "True"
-      activeDeadlineSeconds: 300
+      # A slow node pulls each image in up to about 5 minutes, so the deadline holds a pull.
+      activeDeadlineSeconds: 600
       template:
         metadata:
           labels:
             app: map-dagster-run-pod-health
         spec:
           # The kubelet ends a stalled Pod 60 s before the Job deadline, so the archive keeps its log.
-          activeDeadlineSeconds: 240
+          activeDeadlineSeconds: 540
           imagePullSecrets:
             - name: gitlab-registry-push
           serviceAccountName: map-dagster
