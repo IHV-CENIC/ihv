@@ -1656,7 +1656,13 @@ done.
   [Check](tmp/tasks/dev/data-protection-check-1226/README.md) The December 27 check at 08:55
   UTC found 4 Jobs to review, each with a known cause. The new one is the Pacific mirror run of
   December 26, which stalled on Pacific Ceph. The bucket mirror seed was near its deadline.
-  [Check](tmp/tasks/dev/data-protection-check-1227/README.md) Wait: the December 28 run.
+  [Check](tmp/tasks/dev/data-protection-check-1227/README.md) The December 28 check at 07:47
+  UTC found 8 Jobs to review, each with a known cause. The two new ones are a West alert-audit
+  backup that lost its image pulls on `pas.port.net.internet2.edu`, as East runs did on two
+  other nodes, and the Pacific mirror run of December 27, which stalled on Pacific Ceph and
+  lost its log at the old Pod deadline. The Pacific run of 10:13 UTC on December 28 is the
+  first with the new Pod deadline. [Check](tmp/tasks/dev/data-protection-check-1228/README.md)
+  Wait: the December 29 run.
 
 - [x] Deploy the bisync log change to the Mac Studio. From 12:15 to about 13:38 UTC on December
       20 one `IHV-UPLOAD` bisync run held the media-tree lock and changed no file. Media
