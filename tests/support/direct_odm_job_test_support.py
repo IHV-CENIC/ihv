@@ -42,18 +42,25 @@ def stage_node_affinity(*failed_nodes: str, west_required: bool = False) -> dict
 
     Args:
         failed_nodes: Nodes that a retry Job also avoids, in the order that it adds them.
-        west_required: Whether the Job must run in us-west. Otherwise it prefers us-west.
+        west_required: Whether the Job must run in us-west. Otherwise it requires a North
+            America region and prefers us-west.
 
     Returns:
         A required rule that avoids each node of the ``dagster-runs`` exclusion profile and
         each failed node. A Job that must run in us-west has that region in its required
-        rule. Any other Job has a preferred rule for us-west.
+        rule. Any other Job has the North America regions in its required rule and a
+        preferred rule for us-west.
     """
     profile = json.loads(REGISTRY.read_text())["profiles"]["dagster-runs"]
     west = {"key": "topology.kubernetes.io/region", "operator": "In", "values": ["us-west"]}
+    north_america = {
+        "key": "topology.kubernetes.io/region",
+        "operator": "In",
+        "values": ["us-west", "us-mountain", "us-central", "us-east"],
+    }
     expressions = [
         {"key": "kubernetes.io/hostname", "operator": "NotIn", "values": sorted(profile)},
-        *([west] if west_required else []),
+        west if west_required else north_america,
         *(
             {"key": "kubernetes.io/hostname", "operator": "NotIn", "values": [node]}
             for node in failed_nodes

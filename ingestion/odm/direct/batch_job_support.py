@@ -11,6 +11,7 @@ from typing import Any
 
 from ingestion.kubernetes.kubernetes_job_identity import bounded_kubernetes_job_name
 from k8s.nodes.cluster_node_exclusions import constrain_job_nodes
+from k8s.nodes.region_rules import set_region
 
 DIRECT_ODM_JOB_NAMESPACE = "ihv-cenic"
 DIRECT_ODM_SCRATCH_CLAIM = "map-direct-odm-scratch-west-v1"
@@ -115,53 +116,30 @@ def place_direct_odm_job(job: dict[str, Any]) -> dict[str, Any]:
     return set_direct_odm_region(constrain_job_nodes(job, profiles=["dagster-runs"]))
 
 
-def _us_west() -> dict[str, Any]:
-    """Return a new node selector expression for the us-west region."""
-
-    return {"key": "topology.kubernetes.io/region", "operator": "In", "values": ["us-west"]}
-
-
 def set_direct_odm_region(job: dict[str, Any]) -> dict[str, Any]:
     """Require us-west for a Job whose workspace is the scratch claim, else prefer it.
 
     A workspace stage reads and writes the West CephFS scratch claim in bulk. On December 8,
     2026 one reader in us-west read that claim four times faster than one reader in us-east,
     so that stage must run in us-west. A stage on a node-local disk or on S3 writes little to
-    the claim, so it prefers us-west and can run in another region when West has no room.
-    The function replaces an earlier us-west rule, so a builder that changes the volumes of a
-    placed Job calls it again.
+    the claim, so it prefers us-west and can run in another North America region when West
+    has no room. The function replaces an earlier region rule, so a builder that changes the
+    volumes of a placed Job calls it again.
 
     Args:
         job: Stage Job manifest with a required node rule, changed in place.
 
     Returns:
-        The same Job with exactly one us-west rule.
+        The same Job with exactly one region rule.
     """
 
     pod = job["spec"]["template"]["spec"]
-    node_affinity = pod["affinity"]["nodeAffinity"]
-    required = node_affinity["requiredDuringSchedulingIgnoredDuringExecution"]
-    terms = required["nodeSelectorTerms"]
-    for term in terms:
-        term["matchExpressions"] = [
-            expression for expression in term["matchExpressions"] if expression != _us_west()
-        ]
-    preferred = [
-        rule
-        for rule in node_affinity.pop("preferredDuringSchedulingIgnoredDuringExecution", [])
-        if rule["preference"] != {"matchExpressions": [_us_west()]}
-    ]
     scratch_workspace = {
         "name": "workspace",
         "persistentVolumeClaim": {"claimName": DIRECT_ODM_SCRATCH_CLAIM},
     }
-    if scratch_workspace in pod.get("volumes", []):
-        for term in terms:
-            term["matchExpressions"].append(_us_west())
-    else:
-        preferred.append({"weight": 100, "preference": {"matchExpressions": [_us_west()]}})
-    if preferred:
-        node_affinity["preferredDuringSchedulingIgnoredDuringExecution"] = preferred
+    require_west = scratch_workspace in pod.get("volumes", [])
+    set_region(pod["affinity"]["nodeAffinity"], require_west=require_west)
     return job
 
 

@@ -22,9 +22,9 @@ that waits for its rollout. The Pod mounts each claim read-only at ``/claims/CLA
 as ``--run-as``, the owner of the files of the claims. No storage class limits where its claims
 mount, so the region sets only the speed. When each claim is in a West pool, the Pod requires
 ``us-west``, because a bulk read of a West claim from another region runs slower. Else it
-prefers ``us-west``, the region of the archive bucket. The S3 keys come from the Secret of the
-namespace in ``S3_SECRETS`` by ``secretKeyRef``. The command never deletes a claim, a Job, or
-an S3 object.
+requires a North America region and prefers ``us-west``, the region of the archive bucket.
+The S3 keys come from the Secret of the namespace in ``S3_SECRETS`` by ``secretKeyRef``. The
+command never deletes a claim, a Job, or an S3 object.
 
 Exit status: 0 when the Job passes with a passed receipt of each claim, or for a rendered Job
 or an accepted dry run. 1 when the Job ends without a passed receipt of each claim. 2 for a
@@ -35,7 +35,6 @@ from __future__ import annotations
 
 import argparse
 from collections.abc import Callable, Sequence
-from copy import deepcopy
 from dataclasses import dataclass
 from datetime import UTC, datetime
 import json
@@ -52,8 +51,9 @@ from common.io.kubectl import KubectlError
 from common.io.redaction import redact
 from k8s.jobs import derived_job
 from k8s.jobs.job_evidence import PROCESS_SECONDS, REQUEST_SECONDS, dns_label, new_folder
-from k8s.jobs.reader_pod import US_WEST, Profile, head_text, pinned_image
+from k8s.jobs.reader_pod import Profile, head_text, pinned_image
 from k8s.nodes.cluster_node_exclusions import constrain_job_nodes
+from k8s.nodes.region_rules import set_region
 from storage.recovery.protection.claim_archive import CLAIMS_ROOT, MODULE, RECEIPT_MARK, prefix
 
 MANAGER = "storage.recovery.protection.claim_archive_job"
@@ -93,7 +93,8 @@ class Plan:
         image: Digest reference of the archive image.
         recipient: age recipient of the recovery key.
         run_as: User and group of the Pod.
-        require_west: Whether the Pod requires ``us-west``, else it prefers it.
+        require_west: Whether the Pod requires ``us-west``. Else it requires a North America
+            region and prefers ``us-west``.
         deadline: Seconds before the Job ends.
     """
 
@@ -189,17 +190,7 @@ def render_job(plan: Plan) -> dict[str, Any]:
     }
     job = constrain_job_nodes(job, profiles=[EXCLUSION_PROFILE])
     affinity = job["spec"]["template"]["spec"].setdefault("affinity", {})
-    nodes = affinity.setdefault("nodeAffinity", {})
-    if not plan.require_west:
-        nodes["preferredDuringSchedulingIgnoredDuringExecution"] = [
-            {"weight": 100, "preference": {"matchExpressions": [deepcopy(US_WEST)]}}
-        ]
-        return job
-    required = nodes.setdefault(
-        "requiredDuringSchedulingIgnoredDuringExecution", {"nodeSelectorTerms": [{}]}
-    )
-    for term in required["nodeSelectorTerms"]:
-        term.setdefault("matchExpressions", []).append(deepcopy(US_WEST))
+    set_region(affinity.setdefault("nodeAffinity", {}), require_west=plan.require_west)
     return job
 
 

@@ -9,6 +9,7 @@ from typing import Any
 
 import pytest
 
+from k8s.nodes.region_rules import north_america_expression, west_expression, west_preference
 from storage.recovery.protection import claim_archive_job as launcher
 
 REPO = "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup"
@@ -127,7 +128,8 @@ def test_the_job_runs_the_archive_with_read_only_claims_in_the_west():
     ]
     assert terms
     for term in terms:
-        assert launcher.US_WEST in term["matchExpressions"]
+        assert west_expression() in term["matchExpressions"]
+        assert north_america_expression() not in term["matchExpressions"]
     assert job["spec"]["backoffLimit"] == 0
     assert job["spec"]["activeDeadlineSeconds"] == launcher.DEADLINE_SECONDS
     assert spec["activeDeadlineSeconds"] == launcher.DEADLINE_SECONDS - 60
@@ -136,7 +138,7 @@ def test_the_job_runs_the_archive_with_read_only_claims_in_the_west():
 
 
 def test_a_claim_outside_the_west_pools_makes_the_region_a_preference(cluster):
-    """One claim of an East pool turns the West rule into a preference."""
+    """One claim of an East pool turns the West rule into a preference in North America."""
     cluster["claims"] = {
         "data-a-0": claim("data-a-0", storage_class="rook-cephfs"),
         "data-e-0": claim("data-e-0", storage_class="rook-ceph-block-east"),
@@ -145,14 +147,12 @@ def test_a_claim_outside_the_west_pools_makes_the_region_a_preference(cluster):
     assert launcher.claim_uids("ihv-cenic", ["data-a-0", "data-e-0"])[1] is False
     spec = launcher.render_job(plan(require_west=False))["spec"]["template"]["spec"]
     nodes = spec["affinity"]["nodeAffinity"]
-    preferred = nodes["preferredDuringSchedulingIgnoredDuringExecution"]
-    assert preferred == [
-        {"weight": 100, "preference": {"matchExpressions": [launcher.US_WEST]}}
-    ]
-    for term in nodes.get("requiredDuringSchedulingIgnoredDuringExecution", {}).get(
-        "nodeSelectorTerms", []
-    ):
-        assert launcher.US_WEST not in term.get("matchExpressions", [])
+    assert nodes["preferredDuringSchedulingIgnoredDuringExecution"] == [west_preference()]
+    terms = nodes["requiredDuringSchedulingIgnoredDuringExecution"]["nodeSelectorTerms"]
+    assert terms
+    for term in terms:
+        assert west_expression() not in term["matchExpressions"]
+        assert north_america_expression() in term["matchExpressions"]
 
 
 def test_the_job_takes_s3_keys_only_by_secret_reference():

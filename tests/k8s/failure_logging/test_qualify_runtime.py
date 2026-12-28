@@ -28,6 +28,7 @@ from k8s.failure_logging.qualify_runtime import (
 from k8s.jobs import reader_pod
 from k8s.jobs.derived_job import QUIET_ENV
 from k8s.jobs.follow_job import EXIT_STATUS
+from k8s.nodes.region_rules import north_america_expression, west_preference
 
 ROOT = Path(__file__).resolve().parents[3]
 RUNTIME = (
@@ -327,10 +328,12 @@ def test_render_writes_a_quiet_probe_of_each_sender(tmp_path: Path) -> None:
             "key": "AWS_SECRET_ACCESS_KEY",
         }
         affinity = spec["affinity"]["nodeAffinity"]
-        (preferred,) = affinity["preferredDuringSchedulingIgnoredDuringExecution"]
-        assert preferred["preference"]["matchExpressions"][0]["values"] == ["us-west"]
+        assert affinity["preferredDuringSchedulingIgnoredDuringExecution"] == [
+            west_preference()
+        ]
         terms = affinity["requiredDuringSchedulingIgnoredDuringExecution"]["nodeSelectorTerms"]
         assert terms[0]["matchExpressions"][0]["operator"] == "NotIn"
+        assert terms[0]["matchExpressions"][-1] == north_america_expression()
 
 
 def test_the_sender_runs_and_each_channel_stays_off() -> None:

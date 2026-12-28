@@ -13,7 +13,7 @@ ours does. Its main container runs the wrapper of the sender around
 the S3 keys, then waits for TERM. The main image of each probe is the pin of a committed file:
 the base image of ``k8s/images/Dockerfile.failure-runtime`` for ``python``, and the rclone pin
 of ``k8s.jobs.reader_pod`` for ``rclone``. The probe gets the node exclusions of the
-``monitoring`` profile, and it prefers ``us-west``.
+``monitoring`` profile. It requires a North America region and prefers ``us-west``.
 
 The sender path is on and each channel is off: ``SEND_FAILURE_ALERTS=1`` with the values of
 ``derived_job.QUIET_ENV`` for the rest. So the sender runs and sends no email or Slack message.
@@ -63,7 +63,6 @@ from __future__ import annotations
 import argparse
 from collections.abc import Callable, Sequence
 import contextlib
-from copy import deepcopy
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 import io
@@ -92,6 +91,7 @@ from k8s.jobs.job_evidence import (
     scrub,
 )
 from k8s.nodes.cluster_node_exclusions import constrain_job_nodes
+from k8s.nodes.region_rules import set_region
 
 RUNTIME = re.compile(r"[^@\s]+/ihv-failure-runtime@sha256:[0-9a-f]{64}")
 MANAGER_LABEL = "app.kubernetes.io/managed-by"
@@ -273,7 +273,7 @@ NO_DELIVERY_LINES = ("SMTP alerting suppressed", "SMTP alerting skipped")
 def probe_pod(
     sender_name: str, name: str, namespace: str, runtime: str, image: str
 ) -> dict[str, Any]:
-    """Return the probe Pod of a sender, with the node exclusions and the region preference.
+    """Return the probe Pod of a sender, with the node exclusions and the region rule.
 
     Args:
         sender_name: Key of ``SENDERS``.
@@ -361,9 +361,7 @@ def probe_pod(
         },
     }
     pod = constrain_job_nodes(pod, profiles=[reader_pod.EXCLUSION_PROFILE])
-    pod["spec"]["affinity"]["nodeAffinity"][
-        "preferredDuringSchedulingIgnoredDuringExecution"
-    ] = [{"weight": 100, "preference": {"matchExpressions": [deepcopy(reader_pod.US_WEST)]}}]
+    set_region(pod["spec"]["affinity"]["nodeAffinity"], require_west=False)
     return pod
 
 

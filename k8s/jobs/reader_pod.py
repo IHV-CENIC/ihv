@@ -13,9 +13,10 @@ Run it from the repository root::
 ``start`` makes one Pod whose container sleeps for ``--ttl``. Its image is the pin that a
 committed file holds, as ``PROFILES`` lists, so nobody copies a digest by hand. The command
 reads that file from ``HEAD`` with ``git show``. The Pod gets the node exclusions of the
-``monitoring`` profile from ``k8s/config/cluster-node-exclusions.json``, and it prefers
-``us-west``. Give ``--require-west`` for bulk reads or writes of a West CephFS claim. A claim
-mounts read-only unless ``--writable`` is given. ``--s3`` adds the read-only keys of the
+``monitoring`` profile from ``k8s/config/cluster-node-exclusions.json``. It requires a North
+America region and prefers ``us-west``, as ``k8s.nodes.region_rules`` sets. Give
+``--require-west`` for bulk reads or writes of a West CephFS claim. A claim mounts read-only
+unless ``--writable`` is given. ``--s3`` adds the read-only keys of the
 Secret ``s3-readonly-credentials`` and the S3 settings of the profile. ``--s3 write`` adds the
 keys of ``s3-credentials``, which can write. The command saves the rendered Pod in
 ``FOLDER/pod.json`` before it sends those bytes, and the reply of the server in
@@ -60,7 +61,6 @@ from __future__ import annotations
 import argparse
 import base64
 from collections.abc import Callable, Sequence
-from copy import deepcopy
 from dataclasses import dataclass
 import hashlib
 import json
@@ -84,6 +84,7 @@ from k8s.jobs.job_evidence import (
     scrub,
 )
 from k8s.nodes.cluster_node_exclusions import constrain_job_nodes
+from k8s.nodes.region_rules import set_region
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 MANAGER_LABEL = "app.kubernetes.io/managed-by"
@@ -110,7 +111,6 @@ TAG_PART = r"(?::[A-Za-z0-9_][A-Za-z0-9_.-]{0,127})?"
 # The SHA-256 of a large file on CephFS takes minutes, longer than one API read.
 HASH_SECONDS = 3600
 TTL_UNITS = {"": 1, "s": 1, "m": 60, "h": 3600, "d": 86400}
-US_WEST = {"key": "topology.kubernetes.io/region", "operator": "In", "values": ["us-west"]}
 # A name can change hands between checking the Pod and executing in it.
 CHECK_UID = (
     '[ -n "$1" ] && [ "$IHV_READER_UID" = "$1" ] || '
@@ -295,16 +295,7 @@ def render_pod(request: Request) -> dict[str, Any]:
         "spec": spec,
     }
     pod = constrain_job_nodes(pod, profiles=[EXCLUSION_PROFILE])
-    affinity = pod["spec"]["affinity"]["nodeAffinity"]
-    if request.require_west:
-        for term in affinity["requiredDuringSchedulingIgnoredDuringExecution"][
-            "nodeSelectorTerms"
-        ]:
-            term["matchExpressions"].append(deepcopy(US_WEST))
-    else:
-        affinity["preferredDuringSchedulingIgnoredDuringExecution"] = [
-            {"weight": 100, "preference": {"matchExpressions": [deepcopy(US_WEST)]}}
-        ]
+    set_region(pod["spec"]["affinity"]["nodeAffinity"], require_west=request.require_west)
     return pod
 
 

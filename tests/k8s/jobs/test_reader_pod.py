@@ -17,6 +17,7 @@ from common.io import kubectl
 from common.io.kubectl import KubectlError
 from k8s.jobs import reader_pod
 from k8s.nodes.cluster_node_exclusions import MANIFEST, load_manifest
+from k8s.nodes.region_rules import north_america_expression, west_expression, west_preference
 
 RUN = inspect.signature(kubectl.run)
 RUN_JSON = inspect.signature(kubectl.run_json)
@@ -219,7 +220,10 @@ def test_a_pod_name_must_be_a_dns_label(text: str, valid: bool) -> None:
 
 
 def test_a_reader_mounts_its_claim_read_only_avoids_held_nodes_and_prefers_west() -> None:
-    """By default, the claim is read-only, the registry holds apply, and West is preferred."""
+    """By default, the claim is read-only, the registry holds apply, and West is preferred.
+
+    The Pod also requires a North America region, so it never starts overseas.
+    """
 
     rendered = reader_pod.render_pod(request(claim="scratch", mount="/data"))
     spec = rendered["spec"]
@@ -247,11 +251,10 @@ def test_a_reader_mounts_its_claim_read_only_avoids_held_nodes_and_prefers_west(
     (term,) = rules["requiredDuringSchedulingIgnoredDuringExecution"]["nodeSelectorTerms"]
     held = set(load_manifest(MANIFEST)["profiles"][reader_pod.EXCLUSION_PROFILE])
     assert term["matchExpressions"] == [
-        {"key": "kubernetes.io/hostname", "operator": "NotIn", "values": sorted(held)}
+        {"key": "kubernetes.io/hostname", "operator": "NotIn", "values": sorted(held)},
+        north_america_expression(),
     ]
-    assert rules["preferredDuringSchedulingIgnoredDuringExecution"] == [
-        {"weight": 100, "preference": {"matchExpressions": [reader_pod.US_WEST]}}
-    ]
+    assert rules["preferredDuringSchedulingIgnoredDuringExecution"] == [west_preference()]
 
 
 def test_a_writable_s3_reader_that_requires_west_gets_the_keys_and_a_west_rule() -> None:
@@ -277,7 +280,8 @@ def test_a_writable_s3_reader_that_requires_west_gets_the_keys_and_a_west_rule()
     assert env["RCLONE_CONFIG_S3_ENDPOINT"] == "$(S3_ENDPOINT_URL)"
     rules = node_rules(rendered)
     (term,) = rules["requiredDuringSchedulingIgnoredDuringExecution"]["nodeSelectorTerms"]
-    assert term["matchExpressions"][-1] == reader_pod.US_WEST
+    assert term["matchExpressions"][-1] == west_expression()
+    assert north_america_expression() not in term["matchExpressions"]
     assert "preferredDuringSchedulingIgnoredDuringExecution" not in rules
 
 

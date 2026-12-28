@@ -1,7 +1,8 @@
 """Direct-ODM stage Jobs avoid the `dagster-runs` exclusion profile and use us-west.
 
 A stage that reads or writes the West CephFS scratch claim in bulk must run in us-west. A
-stage that works on a node-local disk or on S3 prefers us-west and can run in another region.
+stage that works on a node-local disk or on S3 prefers us-west and can run in another North
+America region.
 """
 
 from __future__ import annotations
@@ -100,7 +101,9 @@ WEST_REQUIRED = {"metadata", "processor", "download", "upload", "scratch review"
 
 @pytest.mark.parametrize("stage", STAGE_JOBS)
 def test_stage_job_avoids_the_exclusion_profile_and_uses_us_west(stage: str) -> None:
-    """A bulk scratch stage must require us-west, and any other stage must prefer it."""
+    """A bulk scratch stage must require us-west. Any other stage stays in North America
+    and prefers us-west.
+    """
     pod = pod_spec_of(STAGE_JOBS[stage]())
 
     assert pod["affinity"]["nodeAffinity"] == stage_node_affinity(
