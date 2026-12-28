@@ -2,6 +2,14 @@
 
 ## 2026-12-28
 
+- `map_direct_odm_rerun_job` reruns a map of several sets as one processing group. A request
+  names `map_id` in place of `dataset_id`. The job reads each set of the map in the sorted
+  folder that holds it now, and the entry downloads all of them into one ODM run, so each
+  flight takes its own panel factors. No report lists the group, so the entry keeps its set
+  record in `group_set_record`, and the batch tick plans the entry from it. Each other map of
+  the same sets is an alternate map that the promotion supersedes too. A set below
+  `IHV_UPLOAD/_unsorted/` stops the request. This covers 3 of the 5 maps of several flights
+  that the reflectance scale refused: Cd 2025-12-17 and the two Big 2 maps of 2026-05-27.
 - The alert audit of December 28 led to four fixes. The admin change watch names the Pod kill
   of the South-East ThingsBoard mirror after each refresh. `k8s-haosu-05` joins the node
   registry as unusable after three stalled image pulls. The failed-Job sweeper gives each

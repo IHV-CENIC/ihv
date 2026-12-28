@@ -33,12 +33,15 @@ from ingestion.odm.runner import advance_direct_odm_batch
 from ingestion.odm.sorted.planning import build_sorted_odm_pipeline_report
 from ingestion.workflows.pipeline import update_dataset_record
 from tests.support.direct_odm_batch_runner_test_support import BatchApiDouble
-from tests.support.direct_odm_rerun_test_support import register_plan
-from tests.support.sorted_odm_pipeline_test_support import m3m_file_rows
+from tests.support.direct_odm_rerun_test_support import (
+    register_plan,
+    sorted_catalog,
+    sorted_report,
+    sorted_set,
+)
 
 LEGACY_ROOT = "IHV_UPLOAD/_sorted_data/BLOCKS"
 SORTED_ROOT = "IHV/SORTED/BLOCKS"
-BAND_BYTES = 10_087_424
 CD = "Cd/2025-12-17/m3m/DJI_202512171409_015"
 CD_ID = "drone-multispectral-20251217-cd-dji-202512171409-015"
 CD_MAP = "derived-odm-cd-202512171409-015"
@@ -53,65 +56,6 @@ CACC = "Ca+Cb+Cc/2026-05-29/m3m/DJI_202605291431_007"
 CACC_ID = "drone-multispectral-20260529-dji-202605291431-007"
 CACC_MAP = "derived-odm-202605291431-007"
 PUBLIC = "https://s3-west.nrp-nautilus.io/ihv-cenic/"
-
-
-Set = tuple[dict[str, Any], list[dict[str, Any]]]
-
-
-def _set(
-    root: str,
-    relative: str,
-    captures: int,
-    *,
-    rgb: bool = True,
-    block: str | None = "",
-) -> Set:
-    """Return one ready multispectral set record of a sorted-media report, with its file rows.
-
-    Args:
-        root: Report root, legacy or current.
-        relative: Set path below the root.
-        captures: Captures in the folder. Each has four band TIFFs and, with ``rgb``, one JPG.
-        rgb: Whether each capture has its RGB JPG.
-        block: Block of the path metadata. The default takes it from the path, as the current
-            parser does. None leaves it out, as the reports of September did for Ca+Cb+Cc.
-    """
-
-    block_id, date, source, name = relative.split("/")
-    rows = m3m_file_rows(relative, captures, rgb=rgb, root=root)
-    record = {
-        "asset_class": "drone_multispectral",
-        "classification_confidence": "high",
-        "extracted_metadata": {
-            "capture_start": f"{date}T14:09:00Z",
-            "capture_end": f"{date}T14:20:00Z",
-            "capture_geometry": {"bbox": [-122.8944, 38.4598, -122.8939, 38.4602]},
-        },
-        "file_count": len(rows),
-        "modality": "multispectral",
-        "path_metadata": {
-            "block_id": block_id if block == "" else block,
-            "capture_date": date,
-            "review_notes": [],
-            "set_name": name,
-            "source": source.lower(),
-        },
-        "relative_set_path": relative,
-        "set_prefix": f"{root}/{relative}",
-        "status": "ready",
-        "total_size": len(rows) * BAND_BYTES,
-    }
-    return record, rows
-
-
-def _report(root: str, *sets: Set) -> dict[str, Any]:
-    """Return a sorted-media metadata report of the given sets and their file rows."""
-
-    return {
-        "files": [row for _, rows in sets for row in rows],
-        "source": {"bucket": "ihv-cenic", "prefix": root, "uri": f"s3://ihv-cenic/{root}/"},
-        "set_validation": {"sets": [record for record, _ in sets]},
-    }
 
 
 def _december_12_manifest(tmp_path: Path, report: dict[str, Any], **states: str) -> Path:
@@ -143,18 +87,6 @@ def _december_12_manifest(tmp_path: Path, report: dict[str, Any], **states: str)
     path = tmp_path / "direct-odm-batch-approval.json"
     path.write_text(json.dumps(manifest))
     return path
-
-
-def _catalog(tmp_path: Path, report: dict[str, Any], *relatives: str) -> CatalogStore:
-    """Register the source record and published map of each set, from its sorted folder."""
-
-    store = CatalogStore.from_path(tmp_path / "catalog")
-    for relative in relatives:
-        plan = build_sorted_odm_pipeline_report(
-            report, selected_set_id=f"{report['source']['prefix']}/{relative}"
-        )
-        register_plan(store, plan)
-    return store
 
 
 def _relocate(store: CatalogStore, dataset_id: str, legacy: str) -> None:
@@ -210,9 +142,9 @@ def _entries(manifest: Path) -> dict[str, dict[str, Any]]:
 def _cd_case(tmp_path: Path) -> tuple[Path, dict[str, Any], CatalogStore]:
     """Return the December 12 manifest, the current report, and the catalog of Cd `_015`."""
 
-    legacy = _report(LEGACY_ROOT, _set(LEGACY_ROOT, CD, 58))
-    current = _report(SORTED_ROOT, _set(SORTED_ROOT, CD, 57))
-    store = _catalog(tmp_path, current, CD)
+    legacy = sorted_report(LEGACY_ROOT, sorted_set(LEGACY_ROOT, CD, 58))
+    current = sorted_report(SORTED_ROOT, sorted_set(SORTED_ROOT, CD, 57))
+    store = sorted_catalog(tmp_path, current, CD)
     _relocate(store, CD_ID, f"{LEGACY_ROOT}/{CD}")
     return _december_12_manifest(tmp_path, legacy), current, store
 
@@ -293,9 +225,9 @@ def _h2_case(tmp_path: Path, *, rgb: bool = True) -> tuple[Path, dict[str, Any],
     4 sidecars of the flight that makes 539 files, or 432 without the JPGs.
     """
 
-    legacy = _report(LEGACY_ROOT, _set(LEGACY_ROOT, H2, 107, rgb=rgb))
-    current = _report(SORTED_ROOT, _set(SORTED_ROOT, H2, 107, rgb=rgb))
-    store = _catalog(tmp_path, current, H2)
+    legacy = sorted_report(LEGACY_ROOT, sorted_set(LEGACY_ROOT, H2, 107, rgb=rgb))
+    current = sorted_report(SORTED_ROOT, sorted_set(SORTED_ROOT, H2, 107, rgb=rgb))
+    store = sorted_catalog(tmp_path, current, H2)
     _relocate(store, H2_ID, f"{LEGACY_ROOT}/{H2}")
     return _december_12_manifest(tmp_path, legacy), current, store
 
@@ -348,17 +280,17 @@ def test_a_rerun_downloads_the_four_bands_and_leaves_each_rgb_photo(
 
 def test_the_plain_e_set_is_not_its_twin_folder(tmp_path: Path) -> None:
     """The set whose folder ends in " E" has its own source record and map."""
-    legacy = _report(
+    legacy = sorted_report(
         LEGACY_ROOT,
-        _set(LEGACY_ROOT, E_PLAIN, 224),
-        _set(LEGACY_ROOT, E_TWIN, 112),
+        sorted_set(LEGACY_ROOT, E_PLAIN, 224),
+        sorted_set(LEGACY_ROOT, E_TWIN, 112),
     )
-    current = _report(
+    current = sorted_report(
         SORTED_ROOT,
-        _set(SORTED_ROOT, E_PLAIN, 221),
-        _set(SORTED_ROOT, E_TWIN, 112),
+        sorted_set(SORTED_ROOT, E_PLAIN, 221),
+        sorted_set(SORTED_ROOT, E_TWIN, 112),
     )
-    store = _catalog(tmp_path, current, E_PLAIN, E_TWIN)
+    store = sorted_catalog(tmp_path, current, E_PLAIN, E_TWIN)
     manifest = _december_12_manifest(tmp_path, legacy)
     assert set(_entries(manifest)) == {E_ID, f"{E_ID}-e"}
 
@@ -372,9 +304,9 @@ def test_the_plain_e_set_is_not_its_twin_folder(tmp_path: Path) -> None:
 
 def test_a_failed_entry_drops_its_recovery_strategy(tmp_path: Path) -> None:
     """A failed December 12 entry reruns with the full recipe of a new approval."""
-    legacy = _report(LEGACY_ROOT, _set(LEGACY_ROOT, CD, 58))
-    current = _report(SORTED_ROOT, _set(SORTED_ROOT, CD, 57))
-    store = _catalog(tmp_path, current, CD)
+    legacy = sorted_report(LEGACY_ROOT, sorted_set(LEGACY_ROOT, CD, 58))
+    current = sorted_report(SORTED_ROOT, sorted_set(SORTED_ROOT, CD, 57))
+    store = sorted_catalog(tmp_path, current, CD)
     manifest = _december_12_manifest(tmp_path, legacy, **{CD_ID: "failed"})
     assert _entries(manifest)[CD_ID]["odm_orthophoto_strategy"] == "spatially-tiled-bands"
 
@@ -409,17 +341,17 @@ def _e_case(tmp_path: Path) -> tuple[Path, dict[str, Any], CatalogStore]:
     alternate map lies in the folder that ends in " E" and derives from the same source.
     """
 
-    legacy = _report(
+    legacy = sorted_report(
         LEGACY_ROOT,
-        _set(LEGACY_ROOT, E_PLAIN, 224),
-        _set(LEGACY_ROOT, E_TWIN, 112),
+        sorted_set(LEGACY_ROOT, E_PLAIN, 224),
+        sorted_set(LEGACY_ROOT, E_TWIN, 112),
     )
-    current = _report(
+    current = sorted_report(
         SORTED_ROOT,
-        _set(SORTED_ROOT, E_PLAIN, 221),
-        _set(SORTED_ROOT, E_TWIN, 112),
+        sorted_set(SORTED_ROOT, E_PLAIN, 221),
+        sorted_set(SORTED_ROOT, E_TWIN, 112),
     )
-    store = _catalog(tmp_path, current, E_PLAIN)
+    store = sorted_catalog(tmp_path, current, E_PLAIN)
     alternate = copy.deepcopy(
         build_sorted_odm_pipeline_report(current, selected_set_id=f"{SORTED_ROOT}/{E_PLAIN}")
     )
@@ -522,9 +454,9 @@ def _cacc_case(tmp_path: Path) -> tuple[Path, dict[str, Any], CatalogStore]:
     and map IDs have none. The current report gives it the block ``Ca+Cb+Cc``.
     """
 
-    september = _report(SORTED_ROOT, _set(SORTED_ROOT, CACC, 590, block=None))
-    current = _report(SORTED_ROOT, _set(SORTED_ROOT, CACC, 590))
-    store = _catalog(tmp_path, september, CACC)
+    september = sorted_report(SORTED_ROOT, sorted_set(SORTED_ROOT, CACC, 590, block=None))
+    current = sorted_report(SORTED_ROOT, sorted_set(SORTED_ROOT, CACC, 590))
+    store = sorted_catalog(tmp_path, september, CACC)
     manifest = tmp_path / "direct-odm-batch-approval.json"
     manifest.write_text(json.dumps({"candidates": []}))
     return manifest, current, store
@@ -617,7 +549,7 @@ def test_a_source_record_under_another_id_is_found_by_its_legacy_folder(
     source = records.pop(CD_ID) | {"dataset_id": "drone-multispectral-cd-202512171409-015"}
     records[source["dataset_id"]] = source
     records[CD_MAP]["derived_from"] = [source["dataset_id"]]
-    report = _report(SORTED_ROOT, _set(SORTED_ROOT, CD, 57))
+    report = sorted_report(SORTED_ROOT, sorted_set(SORTED_ROOT, CD, 57))
 
     found = _source(records, report, set_prefix=f"{LEGACY_ROOT}/{CD}")
 
@@ -690,7 +622,7 @@ def test_a_rerun_source_that_is_not_one_current_set_with_one_map_is_refused(
     """
     records = _records(tmp_path)
     change(records)
-    report = _report(report_root, _set(report_root, CD, 57))
+    report = sorted_report(report_root, sorted_set(report_root, CD, 57))
     with pytest.raises(ValueError, match=message):
         _source(records, report)
 

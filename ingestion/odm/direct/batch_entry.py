@@ -78,7 +78,9 @@ def advance_direct_odm_batch_entry(
         )
     if state in {"completed", "failed"}:
         return {"dataset_id": dataset_id, "state": state}
-    plan = _build_plan(context.metadata, selected_set_id=str(entry["relative_set_path"]))
+    plan = _build_plan(
+        _entry_metadata(entry, context), selected_set_id=str(entry["relative_set_path"])
+    )
     if not plan.get("orthomosaic_products"):
         execution["state"] = "failed"
         execution["reason"] = "batch_entry_not_plannable"
@@ -95,6 +97,25 @@ def advance_direct_odm_batch_entry(
         product,
         context=context,
     )
+
+
+def _entry_metadata(
+    entry: Mapping[str, Any], context: DirectOdmBatchEntryContext
+) -> Mapping[str, Any]:
+    """Return the metadata report that plans an entry.
+
+    The rerun of a processing group keeps the set record of its group in
+    ``group_set_record``, as no report lists the group. The other entries plan from the
+    report of the tick.
+    """
+
+    record = entry.get("group_set_record")
+    if record is None:
+        return context.metadata
+    return {
+        "source": dict(context.metadata.get("source") or {}),
+        "set_validation": {"sets": [record]},
+    }
 
 
 __all__ = ["DirectOdmBatchEntryContext", "advance_direct_odm_batch_entry"]

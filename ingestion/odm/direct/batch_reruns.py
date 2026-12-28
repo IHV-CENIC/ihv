@@ -4,7 +4,8 @@
 folder that holds it now, from the catalog source record and the sorted-media metadata report
 (:mod:`ingestion.odm.direct.rerun_sources`). It keeps the source dataset ID as ``rerun_of`` and
 names the published map that it replaces, with any alternate map of that map, as
-``published_map``. The batch tick then runs it like
+``published_map``. A request that names ``map_id`` in place of ``dataset_id`` reruns the
+processing group of a map of several sets. The batch tick then runs it like
 any entry. Its Jobs take new names from the rerun dataset ID, its outputs go below
 ``derivatives/odm-<token>`` of the published set, and its product registers unlisted, so the
 published map stays as it is. ``add_rerun_requests`` adds several reruns for the Dagster
@@ -34,7 +35,12 @@ from ingestion.odm.direct import retry_policy
 from ingestion.odm.direct.entry_outputs import entry_output_prefix
 from ingestion.odm.direct.pose_recipe import pose_recipe_mode
 from ingestion.odm.direct.processor_stages import STAGED_WORKSPACE_MODE
-from ingestion.odm.direct.rerun_sources import RerunCatalog, current_rerun_source
+from ingestion.odm.direct.rerun_sources import (
+    RerunCatalog,
+    RerunSource,
+    current_group_rerun_source,
+    current_rerun_source,
+)
 from ingestion.odm.sorted.publication import public_asset_is_available
 from ingestion.storage.media_storage_paths import odm_run_folder
 from ingestion.storage.s3_clients import DEFAULT_PROFILE, s3_client
@@ -64,13 +70,14 @@ def add_rerun_entry(
     *,
     approval_manifest_path: str | Path,
     report_root: str | Path,
-    dataset_id: str,
     run_token: str,
     reason: str,
     approved_by: str,
     active_runs: ActiveRuns,
     metadata_report: Mapping[str, Any],
     catalog: RerunCatalog,
+    dataset_id: str = "",
+    map_id: str = "",
     overrides: Mapping[str, Any] | None = None,
     prefix_is_empty: Callable[[str], bool] | None = None,
     public_asset_probe: Callable[[str], bool] | None = None,
@@ -80,18 +87,20 @@ def add_rerun_entry(
 
     The rerun reads the set in the folder that holds it now, with the counts of the current
     report. A manifest entry of the set is optional. When there is one, it must be completed
-    or failed, and not a rerun.
+    or failed, and not a rerun. With ``map_id``, the rerun reads each set of that map of
+    several sets as one processing group, and its ID starts with the source set ID of the map.
 
     Args:
         approval_manifest_path: Durable direct-ODM approval manifest.
         report_root: Root for the operator audit.
-        dataset_id: Source dataset ID of the published set.
         run_token: Token of the rerun. The rerun ID is ``<dataset_id>-<token>``.
         reason: Why we rerun the set.
         approved_by: Who approves the rerun.
         active_runs: Returns the IDs of other active runs that write the manifest.
         metadata_report: Current sorted-media metadata report, the one the batch tick reads.
         catalog: Catalog records with the source record and the published map of the set.
+        dataset_id: Source dataset ID of the published set. Give it or ``map_id``.
+        map_id: Dataset ID of a published map of several sets, whose group the rerun reads.
         overrides: Optional ``pose_recipe``, ``keep_workspace``, ``odm_stage_memory_gib``,
             ``allow_oblique``, ``heading_offset``, ``auto_promote``, or ``workspace_mode``.
         prefix_is_empty: Returns whether an S3 prefix holds no object. Default: an S3 list.
@@ -103,31 +112,44 @@ def add_rerun_entry(
         maps, and state, and any run that became active during the write.
 
     Raises:
-        ValueError: If a run is active, the source cannot be rerun, the token or an override
-            is not valid, the rerun ID exists, or the rerun folder already holds objects.
+        ValueError: If a run is active, the request names both or neither of ``dataset_id``
+            and ``map_id``, the source cannot be rerun, the token or an override is not valid,
+            the rerun ID exists, or the rerun folder already holds objects.
     """
 
     token, reason, approved_by = run_token.strip(), reason.strip(), approved_by.strip()
     if not token or not reason or not approved_by:
         raise ValueError("a rerun needs a token, a reason, and an approver")
+    if bool(dataset_id.strip()) == bool(map_id.strip()):
+        raise ValueError("a rerun names a source set or a map of several sets, not both")
     odm_run_folder(token)
     checked_overrides = _checked_overrides(overrides or {})
     _require_no_active_run(active_runs())
     manifest_path = Path(approval_manifest_path)
     manifest = _load_json_object(manifest_path)
     candidates = manifest.setdefault("candidates", [])
+    probe = public_asset_probe or public_asset_is_available
+    group: RerunSource | None = None
+    if map_id.strip():
+        group = current_group_rerun_source(
+            map_id.strip(),
+            metadata_report=metadata_report,
+            catalog=catalog,
+            public_asset_probe=probe,
+        )
+        dataset_id = group.source_record
     rerun_id = f"{dataset_id}-{token}"
     if any(
         isinstance(item, Mapping) and item.get("dataset_id") == rerun_id for item in candidates
     ):
         raise ValueError(f"the manifest already has the rerun entry: {rerun_id}")
     source_entry = _source_entry(candidates, dataset_id)
-    source = current_rerun_source(
+    source = group or current_rerun_source(
         dataset_id,
         source_entry,
         metadata_report=metadata_report,
         catalog=catalog,
-        public_asset_probe=public_asset_probe or public_asset_is_available,
+        public_asset_probe=probe,
     )
     at = added_at or _utc_now_iso(timespec="seconds")
     entry = {
@@ -196,9 +218,10 @@ def add_rerun_requests(
 ) -> dict[str, list[dict[str, Any]]]:
     """Add one rerun entry for each request, and report each refusal with its reason.
 
-    Each request names ``dataset_id``, ``run_token``, and ``reason``. It may set the overrides
-    of :func:`add_rerun_entry`, and ``metadata_report`` in place of the report of the batch. A
-    refused request leaves the manifest as it was and does not stop the requests after it.
+    Each request names ``run_token``, ``reason``, and ``dataset_id`` or ``map_id``. It may set
+    the overrides of :func:`add_rerun_entry`, and ``metadata_report`` in place of the report of
+    the batch. A refused request leaves the manifest as it was and does not stop the requests
+    after it.
 
     Args:
         requests: Rerun requests in the order to add them.
@@ -211,15 +234,16 @@ def add_rerun_requests(
         **checks: Optional ``prefix_is_empty`` and ``public_asset_probe`` test doubles.
 
     Returns:
-        ``added`` with the result of each new entry, ``refused`` with the dataset ID, token,
-        and reason of each refusal, and ``overlapping`` with each entry that a run may have
-        read during its write.
+        ``added`` with the result of each new entry, ``refused`` with the dataset ID or map
+        ID, token, and reason of each refusal, and ``overlapping`` with each entry that a run
+        may have read during its write.
     """
 
     reports: dict[str, Mapping[str, Any]] = {}
     summary: dict[str, list[dict[str, Any]]] = {"added": [], "refused": [], "overlapping": []}
     for request in requests:
         dataset_id = str(request.get("dataset_id") or "")
+        map_id = str(request.get("map_id") or "")
         run_token = str(request.get("run_token") or "")
         report_path = str(request.get("metadata_report") or metadata_report_path)
         try:
@@ -229,6 +253,7 @@ def add_rerun_requests(
                 approval_manifest_path=approval_manifest_path,
                 report_root=report_root,
                 dataset_id=dataset_id,
+                map_id=map_id,
                 run_token=run_token,
                 reason=str(request.get("reason") or ""),
                 approved_by=approved_by,
@@ -245,7 +270,7 @@ def add_rerun_requests(
         except Exception as error:  # One refused request must not stop the others.
             summary["refused"].append(
                 {
-                    "dataset_id": dataset_id,
+                    "dataset_id": dataset_id or map_id,
                     "run_token": run_token,
                     "reason": f"{type(error).__name__}: {error}",
                 }

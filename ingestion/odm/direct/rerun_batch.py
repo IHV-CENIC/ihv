@@ -68,7 +68,9 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
             "--store-kind", default="live", help="Catalog backend: live or local."
         )
         command.add_argument("--store-root", default="", help="Root of a local catalog.")
-    add.add_argument("--dataset-id", required=True, help="Source dataset ID of the set.")
+    source = add.add_mutually_exclusive_group(required=True)
+    source.add_argument("--dataset-id", help="Source dataset ID of the set.")
+    source.add_argument("--map-id", help="Map of several sets whose group to rerun.")
     add.add_argument("--run-token", required=True, help="Token of the rerun folder and ID.")
     add.add_argument("--approved-by", required=True, help="Who approves the rerun.")
     add.add_argument("--pose-recipe", choices=POSE_RECIPE_MODES, help="Pose recipe mode.")
@@ -147,7 +149,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     result = add_rerun_entry(
         approval_manifest_path=args.manifest,
         report_root=args.report_root,
-        dataset_id=args.dataset_id,
+        dataset_id=args.dataset_id or "",
+        map_id=args.map_id or "",
         run_token=args.run_token,
         reason=args.reason,
         approved_by=args.approved_by,

@@ -922,10 +922,13 @@ done.
     of the 42 maps. On December 27 the scale runs registered 37 maps of several flights and 8
     maps of panel days, and the verify of the 8 passed.
     [Scale runs](../tmp/tasks/map/reflectance-calibration-1223/day-rule-1227/README.md#scale-runs)
-    5 maps combine source sets whose flights take different factors. They need a rerun, but
-    `map_direct_odm_rerun_job` reruns one source set, so 3 reruns of combined processing groups
-    would cover them. 7 maps have no `images.json` and stay unscaled. The verify of the 37 maps
-    passed on December 28. Next: decide the reruns of the 5 maps.
+    5 maps combine source sets whose flights take different factors. They need a rerun. On
+    December 28 `map_direct_odm_rerun_job` got `map_id`, which reruns a map of several sets as
+    one processing group. 7 maps have no `images.json` and stay unscaled. The verify of the 37
+    maps passed on December 28. Next: roll out the Dagster image, then rerun the Cd 2025-12-17
+    map and the Big 2 2026-05-27 pair. The Big 2 2026-06-01 pair waits for the route split of
+    `DJI_202606011407_003`, which is unsorted with 118 Big 2 and 377 Big 3 shots.
+    [Record](../tmp/tasks/map/group-rerun-1228/README.md)
   - [WAIT] Use the medians of 14 panel shots. On December 26 a search of every M3M capture for
     marker 63 found 7 more shots from 3 m to 15 m, and we measured them. The medians move to G
     5.41, R 5.24, RE 4.79, and NIR 4.15, each by at most 0.9 standard errors, and NDVI rises by

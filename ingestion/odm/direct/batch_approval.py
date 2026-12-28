@@ -157,6 +157,31 @@ def approval_entry_for_prefix(report: Mapping[str, Any], set_prefix: str) -> dic
             native-header evidence, or the report does not list each file of the set.
     """
 
+    set_record = ready_set_record(report, set_prefix)
+    path = _stripped_text(set_record.get("relative_set_path")).strip("/")
+    return {
+        **_set_summary(set_record),
+        **m3m_four_band_fields(set_record, _files_by_set(report).get(path, [])),
+        "workspace_mode": set_record.get("workspace_mode")
+        or default_workspace_mode(_stripped_text(set_record.get("asset_class"))),
+    }
+
+
+def ready_set_record(report: Mapping[str, Any], set_prefix: str) -> Mapping[str, Any]:
+    """Return the set record of the ready single-source M3M set in one sorted folder.
+
+    Args:
+        report: Sorted-media metadata report.
+        set_prefix: Key of the sorted set folder.
+
+    Returns:
+        The set record of the report.
+
+    Raises:
+        ValueError: If the report has no single set record in that folder, the set is not a
+            ready still-image M3M set, or it is a joint set.
+    """
+
     folder = set_prefix.strip("/")
     matches = [
         item
@@ -176,13 +201,7 @@ def approval_entry_for_prefix(report: Mapping[str, Any], set_prefix: str) -> dic
     reason = _joint_native_header_review_reason(set_record, evidence_loader=None)
     if reason:
         raise ValueError(f"a joint set needs its reviewed manifest entry ({reason}): {folder}")
-    path = _stripped_text(set_record.get("relative_set_path")).strip("/")
-    return {
-        **_set_summary(set_record),
-        **m3m_four_band_fields(set_record, _files_by_set(report).get(path, [])),
-        "workspace_mode": set_record.get("workspace_mode")
-        or default_workspace_mode(asset_class),
-    }
+    return set_record
 
 
 def _files_by_set(report: Mapping[str, Any]) -> dict[str, list[Mapping[str, Any]]]:
@@ -450,4 +469,8 @@ def _ensure_unique_dataset_ids(candidates: Sequence[Mapping[str, Any]]) -> None:
         raise ValueError(f"direct ODM batch has duplicate dataset IDs: {joined}")
 
 
-__all__ = ["approval_entry_for_prefix", "build_direct_odm_batch_approval_manifest"]
+__all__ = [
+    "approval_entry_for_prefix",
+    "build_direct_odm_batch_approval_manifest",
+    "ready_set_record",
+]

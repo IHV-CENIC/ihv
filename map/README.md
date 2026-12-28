@@ -1929,10 +1929,11 @@ The Dagster UI intentionally exposes a small operator surface:
   CephFS workspaces go to a separate low-resource uploader, then resume through full-resolution
   COG publication, public inspection, TiTiler, and live STAC registration.
 - `map_direct_odm_rerun_job`: add a rerun entry of a published direct-ODM set for each request
-  of its run config. A refused request does not stop the others, and the run fails with each
-  refusal in its metadata. The batch tick runs the entries, and it promotes a rerun with
-  `auto_promote: true` after a clean quality review while `MAP_DIRECT_ODM_AUTO_PROMOTE_ENABLED`
-  is true.
+  of its run config. A request with `map_id` reruns a map of several sets as one processing
+  group ([SCALEODM.md](SCALEODM.md)). A refused request does not stop the others, and the run
+  fails with each refusal in its metadata. The batch tick runs the entries, and it promotes a
+  rerun with `auto_promote: true` after a clean quality review while
+  `MAP_DIRECT_ODM_AUTO_PROMOTE_ENABLED` is true.
 - `map_direct_odm_promote_job`: promote one reviewed rerun, such as a held flagged map, and
   record the promotion on its entry. The batch job and both rerun jobs carry the run tag
   `map/direct-odm-manifest`, and the run coordinator admits one such run at a time.

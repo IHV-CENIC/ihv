@@ -2,6 +2,8 @@
 
 The rerun tests, the promotion tests, and the Dagster rerun job tests use one set: the H4
 multispectral flight of 2026-01-08. Each helper writes into the test folder that it gets.
+``sorted_set``, ``sorted_report``, and ``sorted_catalog`` build the reports and catalogs of
+other sorted sets, for the tests of sets that moved and of processing groups.
 """
 
 from __future__ import annotations
@@ -17,7 +19,7 @@ from ingestion.odm.direct.batch_approval import build_direct_odm_batch_approval_
 from ingestion.odm.direct.entry_outputs import apply_entry_outputs
 from ingestion.odm.sorted.planning import build_sorted_odm_pipeline_report
 from ingestion.odm.sorted.registration import register_published_sorted_odm_products
-from tests.support.sorted_odm_pipeline_test_support import _metadata_report
+from tests.support.sorted_odm_pipeline_test_support import _metadata_report, m3m_file_rows
 
 SOURCE_ID = "drone-multispectral-20260108-h4-dji-202601081557-002"
 PUBLISHED_ID = "derived-odm-h4-202601081557-002"
@@ -38,6 +40,78 @@ SPATIAL = {
         ],
     },
 }
+
+
+BAND_BYTES = 10_087_424
+SortedSet = tuple[dict[str, Any], list[dict[str, Any]]]
+
+
+def sorted_set(
+    root: str,
+    relative: str,
+    captures: int,
+    *,
+    rgb: bool = True,
+    block: str | None = "",
+) -> SortedSet:
+    """Return one ready multispectral set record of a sorted-media report, with its file rows.
+
+    Args:
+        root: Report root, legacy or current.
+        relative: Set path below the root.
+        captures: Captures in the folder. Each has four band TIFFs and, with ``rgb``, one JPG.
+        rgb: Whether each capture has its RGB JPG.
+        block: Block of the path metadata. The default takes it from the path, as the current
+            parser does. None leaves it out, as the reports of September did for Ca+Cb+Cc.
+    """
+
+    block_id, date, source, name = relative.split("/")
+    rows = m3m_file_rows(relative, captures, rgb=rgb, root=root)
+    record = {
+        "asset_class": "drone_multispectral",
+        "classification_confidence": "high",
+        "extracted_metadata": {
+            "capture_start": f"{date}T14:09:00Z",
+            "capture_end": f"{date}T14:20:00Z",
+            "capture_geometry": {"bbox": [-122.8944, 38.4598, -122.8939, 38.4602]},
+        },
+        "file_count": len(rows),
+        "modality": "multispectral",
+        "path_metadata": {
+            "block_id": block_id if block == "" else block,
+            "capture_date": date,
+            "review_notes": [],
+            "set_name": name,
+            "source": source.lower(),
+        },
+        "relative_set_path": relative,
+        "set_prefix": f"{root}/{relative}",
+        "status": "ready",
+        "total_size": len(rows) * BAND_BYTES,
+    }
+    return record, rows
+
+
+def sorted_report(root: str, *sets: SortedSet) -> dict[str, Any]:
+    """Return a sorted-media metadata report of the given sets and their file rows."""
+
+    return {
+        "files": [row for _, rows in sets for row in rows],
+        "source": {"bucket": "ihv-cenic", "prefix": root, "uri": f"s3://ihv-cenic/{root}/"},
+        "set_validation": {"sets": [record for record, _ in sets]},
+    }
+
+
+def sorted_catalog(tmp_path: Path, report: dict[str, Any], *relatives: str) -> CatalogStore:
+    """Register the source record and published map of each set, from its sorted folder."""
+
+    store = CatalogStore.from_path(tmp_path / "catalog")
+    for relative in relatives:
+        plan = build_sorted_odm_pipeline_report(
+            report, selected_set_id=f"{report['source']['prefix']}/{relative}"
+        )
+        register_plan(store, plan)
+    return store
 
 
 def write_manifest(tmp_path: Path, state: str | None = "completed") -> Path:
@@ -246,6 +320,7 @@ def catalog_audit(tmp_path: Path) -> list[dict[str, Any]]:
 
 __all__ = [
     "ARCHIVE",
+    "BAND_BYTES",
     "PUBLIC",
     "PUBLISHED_ID",
     "RERUN_COG",
@@ -266,6 +341,9 @@ __all__ = [
     "register_plan",
     "register_products",
     "report_file",
+    "sorted_catalog",
+    "sorted_report",
+    "sorted_set",
     "request_arguments",
     "rerun_arguments",
     "stac_item_path",

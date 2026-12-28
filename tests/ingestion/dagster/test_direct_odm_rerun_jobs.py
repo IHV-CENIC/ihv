@@ -155,6 +155,29 @@ def test_the_rerun_job_succeeds_when_each_request_is_added(tmp_path: Path) -> No
     assert result.dagster_run.tags[MANIFEST_RUN_TAG] == "true"
 
 
+@pytest.mark.usefixtures("s3_doubles")
+def test_the_rerun_job_takes_a_map_of_several_sets_in_place_of_a_set(tmp_path: Path) -> None:
+    """map_id names a map of several sets. A map of one set and a request of neither fail."""
+    manifest = write_manifest(tmp_path)
+    requests = [
+        {"map_id": PUBLISHED_ID, "run_token": TOKEN, "reason": "group rerun"},
+        {"run_token": TOKEN, "reason": "no source"},
+    ]
+
+    with DagsterInstance.ephemeral() as instance:
+        result = rerun_jobs.map_direct_odm_rerun_job.execute_in_process(
+            run_config=_rerun_config(tmp_path, manifest, requests),
+            instance=instance,
+            raise_on_error=False,
+        )
+
+    failure = result.failure_data_for_node("add_direct_odm_reruns")
+    refused = failure.user_failure_data.metadata["refused"].data
+    assert [item["dataset_id"] for item in refused] == [PUBLISHED_ID, ""]
+    assert "a map of several sets" in refused[0]["reason"]
+    assert "not both" in refused[1]["reason"]
+
+
 def _promote_config(tmp_path: Path, manifest: Path, **changes: Any) -> dict:
     """Return the run config of the promote job for a local catalog."""
     config = {

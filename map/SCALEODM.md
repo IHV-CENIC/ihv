@@ -213,6 +213,17 @@ alternate in `published_map.alternate_maps`. The rerun outputs go below
 the checkpoints. Its product has the ID `<published-map-id>-<token>` and registers unlisted, so
 the map keeps the published record.
 
+A request names `map_id` in place of `dataset_id` to rerun a map of several sets, such as the
+Cd 2025-12-17 map of four flights. The job reads each set of the map's `derived_from` in the
+sorted folder that holds it now, as above, and the entry downloads each set into one ODM run. A
+set that is not in a sorted folder stops the request. So a set below `IHV_UPLOAD/_unsorted/` is
+sorted first. The sets must have one capture date and the four-band selection. No report lists
+the group, so the entry keeps a set record of it in `group_set_record`, and the batch tick
+plans the entry from that record. The group takes the block or route of the map. The entry has
+the ID `<source_set_id of the map>-<token>`. It writes below `derivatives/odm-<token>/` of the
+map's published folder. Each other map with the same sets, such as the second Big 2 map of
+2026-05-27, goes in `published_map.alternate_maps`, and the promotion supersedes it too.
+
 A request may also set `pose_recipe`, `keep_workspace`, `allow_oblique`, `heading_offset`,
 `metadata_report`, `workspace_mode`, and `auto_promote`. `allow_oblique` admits a set with
 photos more than 10 degrees off nadir. An entry admits them by default since December 24, and

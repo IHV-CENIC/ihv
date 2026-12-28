@@ -2,10 +2,11 @@
 
 ``map_direct_odm_rerun_job`` adds one rerun entry to the approval manifest for each request of
 its run config. It reads the catalog once, and the sorted-media metadata report of the batch,
-so each entry reads its set in the folder that holds it now. A refused request does not stop
-the others, and the run fails when any request was refused, so we see it. The batch tick then
-runs each entry. It promotes an entry with
-``auto_promote: true`` after a clean quality review. ``map_direct_odm_promote_job`` promotes
+so each entry reads its set in the folder that holds it now. A request with ``map_id`` reruns
+the processing group of a map of several sets, and reads each of its sets that way. A refused
+request does not stop the others, and the run fails when any request was refused, so we see
+it. The batch tick then runs each entry. It promotes an entry with ``auto_promote: true`` after
+a clean quality review. ``map_direct_odm_promote_job`` promotes
 one rerun by hand, for example after we review a flagged map.
 ``map_direct_odm_requeue_publication_job`` sends entries that the coverage review failed back
 to registration, so the next tick reviews their finished COGs again with no new ODM run.
@@ -62,7 +63,16 @@ _MANIFEST_FIELDS = {
 }
 _REQUEST = Shape(
     {
-        "dataset_id": Field(String, description="Source dataset ID of the published set."),
+        "dataset_id": Field(
+            String,
+            is_required=False,
+            description="Source dataset ID of the published set. Give it or map_id.",
+        ),
+        "map_id": Field(
+            String,
+            is_required=False,
+            description="ID of a published map of several sets: rerun its processing group.",
+        ),
         "run_token": Field(String, description="Token of the rerun folder and dataset ID."),
         "reason": Field(String, description="Why we rerun the set."),
         "allow_oblique": Field(Bool, is_required=False),
