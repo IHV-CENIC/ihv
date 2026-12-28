@@ -1,4 +1,5 @@
-"""Keep the JupyterHub core Pods in North America, prefer West, and avoid excluded nodes."""
+"""Keep the JupyterHub hub in West beside its claim, the proxy in North America, and both
+off excluded nodes."""
 
 import json
 from pathlib import Path
@@ -6,7 +7,7 @@ from typing import Any
 
 import yaml
 
-from tests.support.k8s_manifest_support import NORTH_AMERICA_EXPRESSION
+from tests.support.k8s_manifest_support import NORTH_AMERICA_EXPRESSION, WEST_EXPRESSION
 
 ROOT = Path(__file__).resolve().parents[2]
 WEST_PREFERENCE = [
@@ -34,17 +35,19 @@ def _profiles() -> dict[str, list[str]]:
     return registry["profiles"]
 
 
-def _excluded_host_lists(node_affinity: dict[str, Any]) -> list[list[str]]:
+def _excluded_host_lists(
+    node_affinity: dict[str, Any], region: dict[str, Any] = NORTH_AMERICA_EXPRESSION
+) -> list[list[str]]:
     """Return the NotIn host list of each hostname expression in the one required term.
 
-    The term also requires a North America region, so the West preference cannot start the
-    Pod overseas.
+    The term also requires ``region``: North America for a Pod that prefers West, so the
+    preference cannot start it overseas, or us-west for a Pod beside a West claim.
     """
     required = node_affinity["requiredDuringSchedulingIgnoredDuringExecution"]
     terms = required["nodeSelectorTerms"]
     assert len(terms) == 1
-    assert NORTH_AMERICA_EXPRESSION in terms[0]["matchExpressions"]
-    expressions = [e for e in terms[0]["matchExpressions"] if e != NORTH_AMERICA_EXPRESSION]
+    assert region in terms[0]["matchExpressions"]
+    expressions = [e for e in terms[0]["matchExpressions"] if e != region]
     assert all(e["key"] == "kubernetes.io/hostname" for e in expressions)
     assert all(e["operator"] == "NotIn" for e in expressions)
     return [e["values"] for e in expressions]
@@ -72,7 +75,21 @@ def test_hub_and_proxy_affinity_is_the_only_core_affinity() -> None:
 
     assert values["scheduling"]["corePods"]["nodeAffinity"]["matchNodePurpose"] == "ignore"
     hub_affinity = values["hub"]["extraPodSpec"]["affinity"]["nodeAffinity"]
-    assert hub_affinity["preferredDuringSchedulingIgnoredDuringExecution"] == WEST_PREFERENCE
+    assert "requiredDuringSchedulingIgnoredDuringExecution" in hub_affinity
+
+
+def test_hub_requires_west_beside_its_database_claim() -> None:
+    """The hub keeps its database on a West rook-ceph-block claim, so it requires us-west.
+
+    On December 28, 2026, a West preference let kafka-0 start in Korea beside its West
+    claim. A Pod that requires us-west has no West preference.
+    """
+    hub = _values()["hub"]
+    node_affinity = hub["extraPodSpec"]["affinity"]["nodeAffinity"]
+
+    assert hub["db"]["pvc"]["storageClassName"] == "rook-ceph-block"
+    assert _excluded_host_lists(node_affinity, WEST_EXPRESSION)
+    assert "preferredDuringSchedulingIgnoredDuringExecution" not in node_affinity
 
 
 def test_hub_avoids_its_own_and_core_service_exclusions() -> None:
@@ -84,7 +101,7 @@ def test_hub_avoids_its_own_and_core_service_exclusions() -> None:
     profiles = _profiles()
     node_affinity = _values()["hub"]["extraPodSpec"]["affinity"]["nodeAffinity"]
 
-    assert _excluded_host_lists(node_affinity) == [
+    assert _excluded_host_lists(node_affinity, WEST_EXPRESSION) == [
         profiles["jupyterhub-hub"],
         profiles["core-services"],
     ]

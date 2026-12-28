@@ -252,8 +252,9 @@ hub:
       memory: 1Gi
   networkPolicy:
     enabled: false
-  # The hub database claim is West RBD, so prefer West nodes over cross-region reads. The chart
-  # writes extraPodSpec after its own affinity, so corePods.nodeAffinity below is set to ignore.
+  # The hub database claim is West RBD, so the hub requires West, as each Pod beside a West
+  # block claim does. The chart writes extraPodSpec after its own affinity, so
+  # corePods.nodeAffinity below is set to ignore.
   extraPodSpec:
     affinity:
       nodeAffinity:
@@ -266,9 +267,6 @@ hub:
                   operator: In
                   values:
                     - us-west
-                    - us-mountain
-                    - us-central
-                    - us-east
                 - key: kubernetes.io/hostname
                   operator: NotIn
                   values: # node-exclusions: jupyterhub-hub
@@ -349,13 +347,6 @@ hub:
                     - ucsd-nrp.cern.ch
                     - k8s-haosu-07.sdsc.optiputer.net
                     - k8s-haosu-11.sdsc.optiputer.net
-        preferredDuringSchedulingIgnoredDuringExecution:
-          - weight: 100
-            preference:
-              matchExpressions:
-                - key: topology.kubernetes.io/region
-                  operator: In
-                  values: [us-west]
 proxy:
   # Let the Helm chart generate and persist a random token; never check one into this file.
   secretToken: ""
