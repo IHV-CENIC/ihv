@@ -238,11 +238,14 @@ done.
   - [/] Give each completion-marker read of the failed-Job sweeper 30 s. Commit a6a36a7d0, in
     runtime `305f68e3…`, pinned by da7b81efc and mcp commit cb0c349. Its check passed, and 18
     objects that write no data run it since 08:01 UTC, the sweeper included.
-    - [WAIT] Roll runtime `305f68e3…` to the 16 objects that write data: the alert-audit, CVAT
-      backend, and ChirpStack backups, the bucket, CephFS, and regional S3 copies, the Dagster
-      artifacts and Qdrant snapshot copies, `ihv-purpleair-sync`, `thingsboard-mirror-refresh`,
-      and `ihv-weather-gov-observation-sync`. Wait: our approval, as on December 24. They keep
-      `22c97e97…`, which works.
+    - [/] Roll runtime `305f68e3…` to the 16 objects that write data, approved on December 28.
+      Stage 3 at 16:14 UTC: `ihv-purpleair-sync` rolled out, and its first cycle passed; the
+      first run of `ihv-weather-gov-observation-sync` passed at 16:17. Stage 4 at 16:18 UTC:
+      the other 14 CronJobs, from commit cbebf5e8e. Their diffs held only the runtime and
+      hostname lists in another order. Their first runs end by 06:30 UTC on December 29, and
+      `s3-bucket-mirror-east` stays suspended. Until a node keeps the new runtime, each run
+      there pulls it once more, so the alert-audit backups can fail on pull time more often for
+      a day. [Stages](tmp/tasks/dev/alert-audit-1228/README.md#objects-that-write-data)
   - [x] Review again the maps Big-2 July 27 and Big-3 August 4, whose reviews ended in error
         after a broken S3 read on `ren-gp-argo-01.madren.org`. Dagster image `a3e517a4…`
         (55fa924b9) went live at 07:50 UTC with `retry_errors`, but its pass met the failed

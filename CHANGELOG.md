@@ -5,11 +5,12 @@
 - The alert audit of December 28 led to four fixes. The admin change watch names the Pod kill
   of the South-East ThingsBoard mirror after each refresh. `k8s-haosu-05` joins the node
   registry as unusable after three stalled image pulls. The failed-Job sweeper gives each
-  completion-marker read 30 s, in runtime `305f68e3…`, which now runs in the 18 objects that
-  write no data. The review backfill can retry a map whose review ended in error, and each
-  retry gets its own Job name beside the failed Job. The Dagster webserver and daemon run
-  `95ce4d10…` with the decision 11 placement, a required North America region that prefers
-  us-west. [Fixes](tmp/tasks/dev/alert-audit-1228/README.md#fixes)
+  completion-marker read 30 s, in runtime `305f68e3…`. It runs in the 18 objects that write no
+  data since 08:01 UTC and, after our approval, in the 16 that write data since 16:18 UTC. The
+  review backfill can retry a map whose review ended in error, and each retry gets its own Job
+  name beside the failed Job. The Dagster webserver and daemon run `95ce4d10…` with the
+  decision 11 placement, a required North America region that prefers us-west.
+  [Fixes](tmp/tasks/dev/alert-audit-1228/README.md#fixes)
 - We went through the open decisions one at a time and recorded each answer in `TODO.md`.
   [Record](tmp/tasks/dev/decisions-1228/README.md)
 - The Kafka brokers of ThingsBoard require a us-west node. A preference let `kafka-0` start in
