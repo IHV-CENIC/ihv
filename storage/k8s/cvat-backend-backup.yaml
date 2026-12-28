@@ -180,7 +180,7 @@ spec:
               type: RuntimeDefault
           initContainers:
             - name: install-failure-archive
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:22c97e977841344ca836e7b42ae44b4278592c6fda9f4ec1a8f8df6245660279
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:305f68e3b1f946fbf1235ec03501089be3c5102ded41468e9042ef3cd7b9a707
               imagePullPolicy: IfNotPresent
               command:
                 [cp, /opt/ihv-runtime/failure-logging.pyz, /failure-code/failure-logging.pyz]
@@ -487,7 +487,7 @@ spec:
               type: RuntimeDefault
           initContainers:
             - name: install-failure-archive
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:22c97e977841344ca836e7b42ae44b4278592c6fda9f4ec1a8f8df6245660279
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:305f68e3b1f946fbf1235ec03501089be3c5102ded41468e9042ef3cd7b9a707
               imagePullPolicy: IfNotPresent
               command:
                 [cp, /opt/ihv-runtime/failure-logging.pyz, /failure-code/failure-logging.pyz]
@@ -753,7 +753,7 @@ spec:
               type: RuntimeDefault
           initContainers:
             - name: install-failure-archive
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:22c97e977841344ca836e7b42ae44b4278592c6fda9f4ec1a8f8df6245660279
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:305f68e3b1f946fbf1235ec03501089be3c5102ded41468e9042ef3cd7b9a707
               imagePullPolicy: IfNotPresent
               command:
                 [cp, /opt/ihv-runtime/failure-logging.pyz, /failure-code/failure-logging.pyz]
