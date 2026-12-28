@@ -60,6 +60,7 @@ rules:
   - apiGroups: [acid.zalan.do]
     resources: [postgresqls]
     resourceNames: # node-consumers: nrp-thingsboard postgresql
+      - thingsboard-timescaledb
       - thingsboard-timescaledb-east
     verbs: [get]
 ---

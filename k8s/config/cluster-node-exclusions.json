@@ -2347,6 +2347,7 @@
     "k8s/monitoring/failed-job-archive.yaml",
     "sensors/influxdb/runtime/timescaledb-east.yaml",
     "sensors/influxdb/runtime/timescaledb-walg.yaml",
+    "sensors/influxdb/runtime/timescaledb-west.patch.yaml",
     "sensors/thingsboard/k8s/regional/postgres-replicas.yaml",
     "vision/label-studio/k8s/label-studio-postgres.yaml",
     "vision/label-studio/k8s/label-studio.yaml",

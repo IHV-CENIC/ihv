@@ -11,6 +11,7 @@ the cluster rendered them.
 from __future__ import annotations
 
 from collections.abc import Iterator
+import json
 from pathlib import Path
 import subprocess
 from typing import Any
@@ -370,14 +371,30 @@ def test_each_west_block_claim_template_keeps_its_pod_in_us_west() -> None:
 
 
 def test_the_west_timescaledb_patch_requires_us_west() -> None:
-    """The patch of the West TimescaleDB cluster requires us-west and drops the preference.
+    """The patch of the West TimescaleDB cluster requires us-west, avoids the core-services
+    nodes, and drops the preference.
 
     The live cluster ``thingsboard-timescaledb`` keeps its database on a ``rook-ceph-block``
-    claim, and the repo has only this patch of it. A merge patch removes a key set to null.
+    claim, and the repo has only this patch of it. Without a host list, its restart of
+    December 28, 2026 placed it on an unstable node. A merge patch removes a key set to null.
     """
     patch = yaml.safe_load((ROOT / TIMESCALEDB_WEST_PATCH).read_text(encoding="utf-8"))
     rules = patch["spec"]["nodeAffinity"]
+    registry = json.loads(
+        (ROOT / "k8s/config/cluster-node-exclusions.json").read_text(encoding="utf-8")
+    )
 
-    assert _required_terms(rules) == [{"matchExpressions": [WEST_EXPRESSION]}]
+    assert _required_terms(rules) == [
+        {
+            "matchExpressions": [
+                WEST_EXPRESSION,
+                {
+                    "key": "kubernetes.io/hostname",
+                    "operator": "NotIn",
+                    "values": registry["profiles"]["core-services"],
+                },
+            ]
+        }
+    ]
     assert "preferredDuringSchedulingIgnoredDuringExecution" in rules
     assert rules["preferredDuringSchedulingIgnoredDuringExecution"] is None

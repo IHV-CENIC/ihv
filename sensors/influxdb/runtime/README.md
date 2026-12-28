@@ -124,7 +124,9 @@ queries.
 Apply the region rule through the cluster resource. The database lives on a West
 `rook-ceph-block` claim, so the rule requires us-west, and a reschedule cannot move the
 database away from its claim. On December 28, 2026, a West preference let `kafka-0` start in
-Korea beside its West claim:
+Korea beside its West claim. The rule also avoids the `core-services` nodes. The node registry
+writes that list into the patch, and the weekly review reads it in the live cluster resource.
+Each change of the patch restarts the database:
 
 ```bash
 kubectl -n nrp-thingsboard patch postgresql thingsboard-timescaledb \
