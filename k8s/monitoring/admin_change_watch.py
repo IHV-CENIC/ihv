@@ -13,7 +13,9 @@ namespaces every 15 minutes and reports three kinds of findings:
   is a ``SuccessfulDelete`` event that names the Pod or its Job, an eviction, preemption, or
   deadline event of the Pod, a probe failure in the message, or a Pod name that a pattern of
   the config matches, such as the job Pods that our GitLab runner deletes. Events expire
-  after about 1 hour, so a run every 15 minutes sees each one.
+  after about 1 hour, so a run every 15 minutes sees each one. A database operator that
+  replaces a Pod leaves no cause event, so a pattern names the mirror Pods that the refresh
+  hibernates, and a planned restart of a database cluster gets an acknowledgement first.
 - ``workload``: a maintained workload that is gone, that has fewer replicas than its manifest,
   or whose ``suspend`` differs from its manifest. The ``workloads`` command writes the expected
   state of each Deployment, StatefulSet, and CronJob in the registry targets of ``k8s/nodes``,

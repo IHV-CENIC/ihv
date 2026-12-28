@@ -107,6 +107,10 @@ data:
         {
           "pattern": "^read-bundles-[0-9]{10}$",
           "reason": "python3 -m k8s.failure_logging.read_bundles deletes its reader Pod after each read."
+        },
+        {
+          "pattern": "^thingsboard-postgres-south-east-[0-9]+$",
+          "reason": "sensors/thingsboard/mirror_refresh.py hibernates the South-East copy after each refresh, at 04:40 and 16:40 UTC, and the CloudNativePG operator then deletes its Pod."
         }
       ],
       "acknowledged": [

@@ -303,6 +303,29 @@ def test_the_manifest_config_parses_and_each_acknowledgement_has_a_reason() -> N
         assert {"check", "object", "detail"} <= set(entry), entry
 
 
+def test_the_manifest_patterns_explain_the_hibernation_of_the_south_east_mirror() -> None:
+    """Keep the refresh hibernation of South-East quiet, and each other database kill open.
+
+    On December 28 the refresh of 04:40 UTC failed four watch runs with the South-East Pod.
+    """
+    patterns = [entry["pattern"] for entry in _manifest_config()["pod_patterns"]]
+    events = [
+        _event("Killing", "Pod", pod, "Stopping container postgres")
+        for pod in (
+            "thingsboard-postgres-south-east-1",
+            "thingsboard-postgres-east-1",
+            "thingsboard-postgres-pacific-1",
+            "thingsboard-timescaledb-0",
+        )
+    ]
+    found = watch.kill_findings("nrp-thingsboard", events, patterns)
+    assert [finding["object"] for finding in found] == [
+        "Pod nrp-thingsboard/thingsboard-postgres-east-1",
+        "Pod nrp-thingsboard/thingsboard-postgres-pacific-1",
+        "Pod nrp-thingsboard/thingsboard-timescaledb-0",
+    ]
+
+
 def _manifest_config() -> dict[str, Any]:
     """Return the parsed ``config.json`` of the watch ConfigMap."""
     for document in yaml.safe_load_all(watch.MANIFEST.read_text()):
