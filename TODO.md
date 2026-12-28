@@ -219,7 +219,9 @@ done.
   7 of 23 runs failed on pull time. At 11:33 UTC `pas.minn.net.internet2.edu` pulled the 18 MB
   runtime "in 1.333s (12m41.095s including waiting)", behind another pull. At 12:25 UTC a West
   backup started 14 minutes into its run. Its Pod deadline stopped it 3 s later.
-  [Later runs](tmp/tasks/dev/data-protection-check-1228/README.md#check-at-1228-utc) Wait: our
+  [Later runs](tmp/tasks/dev/data-protection-check-1228/README.md#check-at-1228-utc) From 12:31
+  to 18:31 UTC all 19 runs passed.
+  [Check](tmp/tasks/dev/data-protection-check-1228/README.md#check-at-1901-utc) Wait: our
   choice.
 
 - [WAIT] Decide on an exclusion record for `nrp-c17.nysernet.org`. Its image pulls stalled
