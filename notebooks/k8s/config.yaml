@@ -307,6 +307,7 @@ hub:
                     - ucsd-nrp.cern.ch
                     - k8s-haosu-07.sdsc.optiputer.net
                     - k8s-haosu-11.sdsc.optiputer.net
+                    - k8s-haosu-05.sdsc.optiputer.net
                 - key: kubernetes.io/hostname
                   operator: NotIn
                   values: # node-exclusions: core-services
@@ -347,6 +348,7 @@ hub:
                     - ucsd-nrp.cern.ch
                     - k8s-haosu-07.sdsc.optiputer.net
                     - k8s-haosu-11.sdsc.optiputer.net
+                    - k8s-haosu-05.sdsc.optiputer.net
 proxy:
   # Let the Helm chart generate and persist a random token; never check one into this file.
   secretToken: ""
@@ -415,6 +417,7 @@ proxy:
                       - ucsd-nrp.cern.ch
                       - k8s-haosu-07.sdsc.optiputer.net
                       - k8s-haosu-11.sdsc.optiputer.net
+                      - k8s-haosu-05.sdsc.optiputer.net
           preferredDuringSchedulingIgnoredDuringExecution:
             - weight: 100
               preference:
@@ -560,6 +563,7 @@ singleuser:
                   - tusk-ps.sox.net
                   - ucsd-nrp.cern.ch
                   - k8s-haosu-07.sdsc.optiputer.net
+                  - k8s-haosu-05.sdsc.optiputer.net
               - key: topology.kubernetes.io/region
                 operator: In
                 values: ["us-west"]
@@ -599,6 +603,7 @@ singleuser:
                   - tusk-ps.sox.net
                   - ucsd-nrp.cern.ch
                   - k8s-haosu-07.sdsc.optiputer.net
+                  - k8s-haosu-05.sdsc.optiputer.net
               - key: topology.kubernetes.io/region
                 operator: In
                 values: ["us-west"]

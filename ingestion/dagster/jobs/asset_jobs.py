@@ -33,7 +33,10 @@ from ingestion.dagster.direct_odm.visual_review_job import (
     map_orthophoto_visual_review_job as _map_orthophoto_visual_review_job,
 )
 from ingestion.dagster.direct_odm.reflectance_assets import (
-    REFLECTANCE_RUN_K8S_TAGS as _REFLECTANCE_RUN_K8S_TAGS,
+    REFLECTANCE_SCALE_RUN_K8S_TAGS as _REFLECTANCE_SCALE_RUN_K8S_TAGS,
+)
+from ingestion.dagster.direct_odm.reflectance_assets import (
+    REFLECTANCE_VERIFY_RUN_K8S_TAGS as _REFLECTANCE_VERIFY_RUN_K8S_TAGS,
 )
 from ingestion.dagster.production.config import (
     map_production_ingestion_run_config as _map_production_ingestion_run_config,
@@ -180,12 +183,12 @@ def build_dagster_asset_jobs(
         _DagsterAssetJobSpec(
             "map_reflectance_scale_job",
             tuple(reflectance_assets[:1]),
-            tags=_REFLECTANCE_RUN_K8S_TAGS,
+            tags=_REFLECTANCE_SCALE_RUN_K8S_TAGS,
         ),
         _DagsterAssetJobSpec(
             "map_reflectance_verify_job",
             tuple(reflectance_assets[1:2]),
-            tags=_REFLECTANCE_RUN_K8S_TAGS,
+            tags=_REFLECTANCE_VERIFY_RUN_K8S_TAGS,
         ),
     )
     by_name = {spec.name: _define_selected_asset_job(spec) for spec in job_specs}

@@ -13,10 +13,11 @@ registration fails, or when a scaled COG has no receipt.
 ``map_reflectance_verify_job`` materializes ``map_reflectance_verify``. It runs the rows check
 on the scaled maps of ``dataset_ids``, or on every scaled map when ``all_scaled`` is true, the
 seams check on each pair of ``seam_pairs``, and the leave-one-out check of the survey medians.
-It reads the maps decimated, so it runs in the run Pod. The run fails when a check flags a map
-or cannot read it.
+It reads sample windows of the maps, 4 maps at a time, so it runs in the run Pod. The run fails
+when a check flags a map or cannot read it.
 
-Both runs ask for 1 CPU and 2 GiB, as they read the catalog and S3 and follow Jobs.
+Both runs ask for 1 CPU, as they mostly wait on the catalog, S3, and Jobs. The scale run asks
+for 2 GiB. The verify run asks for 4 GiB, for the windows of 4 maps at once.
 """
 
 from __future__ import annotations
@@ -46,19 +47,24 @@ from dagster import (  # type: ignore[import-not-found]
 )
 
 REFLECTANCE_GROUP = "reflectance_calibration"
-REFLECTANCE_RUN_K8S_TAGS = {
-    "dagster-k8s/config": json.dumps(
-        {
-            "container_config": {
-                "resources": {
-                    "requests": {"cpu": "1", "memory": "2Gi"},
-                    "limits": {"cpu": "1200m", "memory": "3Gi"},
-                },
-            },
-        },
-        sort_keys=True,
-    ),
-}
+
+
+def _run_k8s_tags(memory: str, memory_limit: str) -> dict[str, str]:
+    """Return the run tags of a run Pod with 1 CPU and the given memory."""
+
+    resources = {
+        "requests": {"cpu": "1", "memory": memory},
+        "limits": {"cpu": "1200m", "memory": memory_limit},
+    }
+    return {
+        "dagster-k8s/config": json.dumps(
+            {"container_config": {"resources": resources}}, sort_keys=True
+        )
+    }
+
+
+REFLECTANCE_SCALE_RUN_K8S_TAGS = _run_k8s_tags("2Gi", "3Gi")
+REFLECTANCE_VERIFY_RUN_K8S_TAGS = _run_k8s_tags("4Gi", "4608Mi")
 REFLECTANCE_SCALE_DEFAULTS: dict[str, Any] = {
     "dataset_ids": [],
     "all_single_flight": False,
@@ -285,7 +291,8 @@ REFLECTANCE_ASSETS = (map_reflectance_scale, map_reflectance_verify)
 
 __all__ = [
     "REFLECTANCE_ASSETS",
-    "REFLECTANCE_RUN_K8S_TAGS",
+    "REFLECTANCE_SCALE_RUN_K8S_TAGS",
+    "REFLECTANCE_VERIFY_RUN_K8S_TAGS",
     "map_reflectance_scale",
     "map_reflectance_verify",
 ]

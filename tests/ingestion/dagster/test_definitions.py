@@ -108,8 +108,8 @@ def test_dagster_schedules_default_to_running_when_available() -> None:
         ),
         (
             "map_reflectance_verify_job",
-            {"cpu": "1", "memory": "2Gi"},
-            {"cpu": "1200m", "memory": "3Gi"},
+            {"cpu": "1", "memory": "4Gi"},
+            {"cpu": "1200m", "memory": "4608Mi"},
         ),
         (
             "standalone_cluster_smoke_job",
