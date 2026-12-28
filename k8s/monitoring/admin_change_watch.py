@@ -361,8 +361,9 @@ def api_lister(client: Any) -> Lister:
         items: list[dict[str, Any]] = []
         while True:
             page = client.request(path, query=query, accept_header=accept)
-            items += page.get("items", [])
-            token = page.get("metadata", {}).get("continue")
+            # An empty list can come back with ``"items": null``.
+            items += page.get("items") or []
+            token = (page.get("metadata") or {}).get("continue")
             if not token:
                 return items
             query = query | {"continue": token}

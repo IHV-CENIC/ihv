@@ -208,6 +208,14 @@ def test_the_api_lister_follows_each_page_and_reads_job_metadata_only() -> None:
     ]
 
 
+def test_the_api_lister_reads_an_empty_list_with_null_items() -> None:
+    """The API answers a kind with no objects, such as DaemonSets, with null items."""
+    client = FakeClient([{"items": None, "metadata": {}}, {"items": None, "metadata": None}])
+    list_items = watch.api_lister(client)
+    assert list_items("DaemonSet", "ihv-cenic") == []
+    assert list_items("Job", "nrp-thingsboard") == []
+
+
 def test_the_expected_workloads_come_from_the_registry_targets(tmp_path: Path) -> None:
     """Other namespaces, other kinds, and files without objects give no workload."""
     (tmp_path / "k8s/config").mkdir(parents=True)
