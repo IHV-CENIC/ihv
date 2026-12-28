@@ -441,6 +441,7 @@ singleuser:
     securityContext:
       fsGroupChangePolicy: "OnRootMismatch"
       fsGroup: 100
+  # Each server mounts the West CephFS claim ihv-data-cephfs-west-v1, so it stays in West.
   extraNodeAffinity:
     required:
       - matchExpressions:
@@ -533,6 +534,7 @@ singleuser:
       profile_group: IHV
       description: Ultralytics YOLO training and inference with IHV and CVAT CephFS data mounts.
       kubespawner_override:
+        # The GPU servers mount the West CephFS claim ihv-data-cephfs-west-v1 too.
         node_affinity_required: &pytorch_gpu_west_affinity
           - matchExpressions:
               - key: kubernetes.io/hostname
