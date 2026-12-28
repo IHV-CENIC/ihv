@@ -2175,17 +2175,18 @@
       "classes": ["unstable"]
     },
     "k8s-haosu-09.sdsc.optiputer.net": {
-      "reason": "Retain after December 25 review. The node was not Ready for 8 minutes in seven days, the last at 10:29 UTC on December 24. Its first pass can come after 10:29 UTC on December 27. A release needs at most 10 not-Ready minutes in seven days, none in the last 72 hours.",
+      "reason": "Retain after December 28 review. The node was not Ready for 185 minutes in seven days, the last at 17:21 UTC on December 27. Its first pass can come after 02:04 UTC on January 3. A release needs at most 10 not-Ready minutes in seven days, none in the last 72 hours.",
       "evidence": [
         "tmp/tasks/dev/unstable-node-move-1204/README.md",
         "tmp/tasks/dev/unstable-node-move-1204/boots-7d.json",
         "tmp/tasks/dev/simplify-rebuild-1210/README.md",
         "tmp/tasks/dev/node-review-1211/README.md",
         "tmp/tasks/dev/node-review-1218/README.md",
-        "tmp/tasks/dev/node-review-1225/README.md"
+        "tmp/tasks/dev/node-review-1225/README.md",
+        "tmp/tasks/dev/node-review-1228/README.md"
       ],
-      "last_reviewed": "2026-12-25",
-      "review_due": "2026-12-28",
+      "last_reviewed": "2026-12-28",
+      "review_due": "2027-01-03",
       "classes": ["unstable"]
     },
     "suncave-14": {

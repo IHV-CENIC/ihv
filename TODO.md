@@ -1067,12 +1067,14 @@ done.
         `k8s-haosu-03` and `suncave-14` report fault conditions, and the Kafka hold of
         `nautilus-it-cpu13` has no safe copy.
         [December 25 review](tmp/tasks/dev/node-review-1225/README.md#review-on-december-25)
-  - [WAIT] Review the 10 records kept on December 25 on their dates: `k8s-haosu-09` on December
-    28, `hcc-chase-shor-c4709` on December 29, `nrp-01.laccd.edu` on December 30,
-    `k8s-chase-ci-07` and `ucm-fiona01` on December 31, `hcc-nrp-sec-c1109`, `k8s-haosu-03`,
-    and `suncave-14` on January 1, `ry-gpu-08` on January 2, and `nautilus-it-cpu13` on
-    January 8. [Review](tmp/tasks/dev/node-review-1225/README.md#review-on-december-25) Wait:
-    their review dates.
+  - [WAIT] Review the records kept on December 25 on their dates: `hcc-chase-shor-c4709` on
+    December 29, `nrp-01.laccd.edu` on December 30, `k8s-chase-ci-07` and `ucm-fiona01` on
+    December 31, `hcc-nrp-sec-c1109`, `k8s-haosu-03`, and `suncave-14` on January 1,
+    `ry-gpu-08` on January 2, and `nautilus-it-cpu13` on January 8.
+    [Review](tmp/tasks/dev/node-review-1225/README.md#review-on-december-25) On December 28
+    `k8s-haosu-09` stayed until January 3, because it was not Ready for 185 minutes in seven
+    days, the last at 17:21 UTC on December 27.
+    [December 28](tmp/tasks/dev/node-review-1228/README.md) Wait: their review dates.
   - [x] Decide on an exclusion record for `starlightdtn108.scidmz.northwestern.edu`. The
         December 18 review released it. Then cluster DNS failed there twice for the central
         alert-audit backup, at 11:21 and 21:21 UTC on December 24, and runs on other nodes
