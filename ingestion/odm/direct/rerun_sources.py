@@ -340,8 +340,8 @@ def _group_set_record(
     extracted: dict[str, Any] = {}
     starts = [str(item["capture_start"]) for item in found if item.get("capture_start")]
     ends = [str(item["capture_end"]) for item in found if item.get("capture_end")]
-    boxes = [dict(item.get("capture_geometry") or {}).get("bbox") for item in found]
-    boxes = [box for box in boxes if isinstance(box, list) and len(box) == 4]
+    found_boxes = [dict(item.get("capture_geometry") or {}).get("bbox") for item in found]
+    boxes = [box for box in found_boxes if isinstance(box, list) and len(box) == 4]
     if starts:
         extracted["capture_start"] = min(starts)
     if ends:
