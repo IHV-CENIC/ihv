@@ -47,7 +47,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: stt
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-field-capture-stt@sha256:a5945766f070ac0bad6fc24a002ac2570ea68f69c4d9c633bfcef46187fa6e92
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-field-capture-stt@sha256:9796c55fd9bdacdd93176dfc8c0742505bbacb7eaeaf11f1f3dc5e5820319379
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
