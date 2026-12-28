@@ -207,6 +207,32 @@ done.
       [Stages](tmp/tasks/dev/decisions-1228/README.md#backup-image-rollout)
       [Pulls](tmp/tasks/dev/alert-audit-1228/README.md#east-alert-audit-backup-at-0631-utc)
 
+- [/] Apply the four fixes of the alert audit of December 28, approved that day.
+  [Fixes](tmp/tasks/dev/alert-audit-1228/README.md#fixes)
+  - [x] Admin change watch: the pattern `^thingsboard-postgres-south-east-[0-9]+$` names the
+        Pod kill of the South-East mirror after each refresh, and a planned restart of a
+        database cluster gets an acknowledgement first. Commit 77346be09, applied at 07:22 UTC.
+  - [x] Exclude `k8s-haosu-05.sdsc.optiputer.net` as `unusable`, with `review_due` 2027-01-04:
+        three stalled image pulls on December 27 and 28. Commit e3873dcdf and mcp commit
+        457d346. Published from b42752546, and synced to 50 CronJobs and 12 stateless
+        Deployments. `hub`, `proxy`, and `ihv-purpleair-sync` take the lists at their restart
+        CronJobs; `ihv-alert-audit`, `label-studio`, and `label-studio-s3-gateway` wait for the
+        pull cancels to end; the stateful objects take them at their next coordinated restart.
+  - [/] Give each completion-marker read of the failed-Job sweeper 30 s. Commit a6a36a7d0, in
+    runtime `305f68e3…`, pinned by da7b81efc and mcp commit cb0c349. Its check passed, and 18
+    objects that write no data run it since 08:01 UTC, the sweeper included.
+    - [WAIT] Roll runtime `305f68e3…` to the 16 objects that write data: the alert-audit, CVAT
+      backend, and ChirpStack backups, the bucket, CephFS, and regional S3 copies, the Dagster
+      artifacts and Qdrant snapshot copies, `ihv-purpleair-sync`, `thingsboard-mirror-refresh`,
+      and `ihv-weather-gov-observation-sync`. Wait: our approval, as on December 24. They keep
+      `22c97e97…`, which works.
+  - [x] Review again the maps Big-2 July 27 and Big-3 August 4, whose reviews ended in error
+        after a broken S3 read on `ren-gp-argo-01.madren.org`. Dagster image `a3e517a4…`
+        (55fa924b9) went live at 07:50 UTC with `retry_errors`, but its pass met the failed
+        Jobs, which keep their names for 7 days. Commit b64efb5df gives each retry its own Job
+        name, in image `95ce4d10…` (8c0c9cb06), live at 08:57 UTC. The retry pass of 09:02 UTC
+        found both maps `clean`.
+
 - [x] Apply the new Pod deadlines of 8 CronJobs that write data. On December 27 the Pacific
       mirror run `ihv-data-mirror-pacific-29971333` left no log at its deadline. Its grace
       period of 60 s equaled the gap between its Pod and Job deadlines. So the Job controller
