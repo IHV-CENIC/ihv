@@ -221,6 +221,16 @@ done.
   [Later runs](tmp/tasks/dev/data-protection-check-1228/README.md#check-at-1228-utc) Wait: our
   choice.
 
+- [WAIT] Decide on an exclusion record for `nrp-c17.nysernet.org`. Its image pulls stalled
+  three times: an East alert-audit backup at 12:43 UTC on December 27, the first pull of the
+  East backup of 09:31 UTC on December 28, and the `ihv-operations` build Pod of pipeline
+  100687 from 17:17 UTC on December 28. We deleted the build Pod at 17:48 UTC. Its replacement
+  went to the same node and made no progress in its first 5 minutes, and the deleted Pod still
+  showed `Terminating`. The node is Ready since December 14, with no fault condition and a
+  `kured-node-reboot` taint. The build Job requires only a North America region, so a record
+  keeps the image builds off the node only if the builder takes the exclusion lists.
+  [Node](tmp/tasks/dev/image-parity-1228/README.md#build-on-nrp-c17) Wait: our choice.
+
 - [/] Apply the four fixes of the alert audit of December 28, approved that day.
   [Fixes](tmp/tasks/dev/alert-audit-1228/README.md#fixes)
   - [x] Admin change watch: the pattern `^thingsboard-postgres-south-east-[0-9]+$` names the
