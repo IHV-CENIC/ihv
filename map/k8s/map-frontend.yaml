@@ -86,6 +86,7 @@ spec:
                       - k8s-haosu-07.sdsc.optiputer.net
                       - k8s-haosu-11.sdsc.optiputer.net
                       - k8s-haosu-05.sdsc.optiputer.net
+                      - nrp-c17.nysernet.org
       containers:
         - name: nginx
           image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-frontend@sha256:56a062d06b227f9632a4d82ec393d724d31669466f844e525f6e01cea23966eb

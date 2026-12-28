@@ -98,6 +98,7 @@ spec:
                       - k8s-haosu-07.sdsc.optiputer.net
                       - k8s-haosu-11.sdsc.optiputer.net
                       - k8s-haosu-05.sdsc.optiputer.net
+                      - nrp-c17.nysernet.org
                   - key: kubernetes.io/hostname
                     operator: NotIn
                     values: # node-exclusions: walg-archive
@@ -139,6 +140,7 @@ spec:
                       - k8s-haosu-07.sdsc.optiputer.net
                       - k8s-haosu-11.sdsc.optiputer.net
                       - k8s-haosu-05.sdsc.optiputer.net
+                      - nrp-c17.nysernet.org
       securityContext:
         runAsNonRoot: true
         runAsUser: 26
@@ -349,6 +351,7 @@ spec:
                           - k8s-haosu-07.sdsc.optiputer.net
                           - k8s-haosu-11.sdsc.optiputer.net
                           - k8s-haosu-05.sdsc.optiputer.net
+                          - nrp-c17.nysernet.org
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: walg-archive
@@ -390,6 +393,7 @@ spec:
                           - k8s-haosu-07.sdsc.optiputer.net
                           - k8s-haosu-11.sdsc.optiputer.net
                           - k8s-haosu-05.sdsc.optiputer.net
+                          - nrp-c17.nysernet.org
           securityContext:
             runAsNonRoot: true
             runAsUser: 26
@@ -580,6 +584,7 @@ spec:
                           - k8s-haosu-07.sdsc.optiputer.net
                           - k8s-haosu-11.sdsc.optiputer.net
                           - k8s-haosu-05.sdsc.optiputer.net
+                          - nrp-c17.nysernet.org
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: walg-archive
@@ -621,6 +626,7 @@ spec:
                           - k8s-haosu-07.sdsc.optiputer.net
                           - k8s-haosu-11.sdsc.optiputer.net
                           - k8s-haosu-05.sdsc.optiputer.net
+                          - nrp-c17.nysernet.org
           securityContext:
             runAsNonRoot: true
             runAsUser: 26
@@ -827,6 +833,7 @@ spec:
                           - k8s-haosu-07.sdsc.optiputer.net
                           - k8s-haosu-11.sdsc.optiputer.net
                           - k8s-haosu-05.sdsc.optiputer.net
+                          - nrp-c17.nysernet.org
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: walg-archive
@@ -868,6 +875,7 @@ spec:
                           - k8s-haosu-07.sdsc.optiputer.net
                           - k8s-haosu-11.sdsc.optiputer.net
                           - k8s-haosu-05.sdsc.optiputer.net
+                          - nrp-c17.nysernet.org
           securityContext:
             runAsNonRoot: true
             # wal-g looks up its user, and ihv-wal-g knows only UID 26. The restore step runs as

@@ -129,6 +129,7 @@ cvat:
                       - k8s-haosu-07.sdsc.optiputer.net
                       - k8s-haosu-11.sdsc.optiputer.net
                       - k8s-haosu-05.sdsc.optiputer.net
+                      - nrp-c17.nysernet.org
       # Only the server-file browser and import worker need the source share.
       # Keep other workers independent of this claim. Both consumers are read-only.
       additionalVolumes: &cvatSourceVolumes
@@ -349,6 +350,7 @@ cvat:
                     - k8s-haosu-07.sdsc.optiputer.net
                     - k8s-haosu-11.sdsc.optiputer.net
                     - k8s-haosu-05.sdsc.optiputer.net
+                    - nrp-c17.nysernet.org
     resources:
       requests:
         cpu: "1"
@@ -449,6 +451,7 @@ clickhouse:
                   - k8s-haosu-07.sdsc.optiputer.net
                   - k8s-haosu-11.sdsc.optiputer.net
                   - k8s-haosu-05.sdsc.optiputer.net
+                  - nrp-c17.nysernet.org
   resources:
     requests:
       cpu: "1"
@@ -542,6 +545,7 @@ redis:
                     - k8s-haosu-07.sdsc.optiputer.net
                     - k8s-haosu-11.sdsc.optiputer.net
                     - k8s-haosu-05.sdsc.optiputer.net
+                    - nrp-c17.nysernet.org
       podAntiAffinity:
         preferredDuringSchedulingIgnoredDuringExecution:
           - podAffinityTerm:

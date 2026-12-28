@@ -101,6 +101,7 @@ spec:
                       - k8s-haosu-07.sdsc.optiputer.net
                       - k8s-haosu-11.sdsc.optiputer.net
                       - k8s-haosu-05.sdsc.optiputer.net
+                      - nrp-c17.nysernet.org
       containers:
         # The app runs migrations and `label-studio init` at start, then uwsgi on port 8000.
         - name: app
@@ -368,6 +369,7 @@ spec:
                       - k8s-haosu-07.sdsc.optiputer.net
                       - k8s-haosu-11.sdsc.optiputer.net
                       - k8s-haosu-05.sdsc.optiputer.net
+                      - nrp-c17.nysernet.org
           preferredDuringSchedulingIgnoredDuringExecution:
             - weight: 100
               preference:

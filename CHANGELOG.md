@@ -23,6 +23,11 @@
   the external disk yield to the landing walk and the bisync. We loaded it at 18:32 UTC, after
   the audit run of December 27. The reload changed only that key.
   [Load](tmp/tasks/dev/alert-audit-1227/README.md#audit-launchagent-loaded-on-december-28)
+- The node registry excludes `nrp-c17.nysernet.org` as `unusable`, with review on January 4.
+  Pulls of our images stalled there three times on December 27 and 28, the build of the parity
+  fix among them. The image build Job template `k8s/jobs/build-support-image.job.yaml` now
+  takes the list of the new profile `image-builds`, so builds avoid `unusable` and `unstable`
+  nodes. [Record](tmp/tasks/dev/node-review-1228/README.md#record-for-nrp-c17nysernetorg)
 - The alert-audit backups keep their deadlines, Job 900 s and Pod 840 s. From 04:31 to 12:11
   UTC on December 28, 7 of 23 runs failed while new images reached the nodes. Then all 19 runs
   from 12:31 to 18:31 UTC passed.
