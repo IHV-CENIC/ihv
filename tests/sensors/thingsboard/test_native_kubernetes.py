@@ -250,6 +250,22 @@ def test_kafka_excludes_the_observed_snapshot_transfer_stall_node():
         )
 
 
+def test_kafka_brokers_require_west_beside_their_log_claims():
+    """Keep each broker in West, where its rook-ceph-block log claim lives."""
+    kafka = manifest_resource(_objects(), "StatefulSet", "thingsboard-native-kafka")
+    affinity = pod_spec_of(kafka)["affinity"]["nodeAffinity"]
+    terms = affinity["requiredDuringSchedulingIgnoredDuringExecution"]["nodeSelectorTerms"]
+    assert terms
+    for term in terms:
+        assert {
+            "key": "topology.kubernetes.io/region",
+            "operator": "In",
+            "values": ["us-west"],
+        } in term["matchExpressions"]
+    claims = kafka["spec"]["volumeClaimTemplates"]
+    assert [claim["spec"]["storageClassName"] for claim in claims] == ["rook-ceph-block"]
+
+
 def test_java_services_mount_complete_runtime_logging_config():
     """Mount the shared JVM and logback configuration into every Java service."""
 

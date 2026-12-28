@@ -54,6 +54,12 @@ spec:
           requiredDuringSchedulingIgnoredDuringExecution:
             nodeSelectorTerms:
               - matchExpressions:
+                  # Each broker keeps its log on a West rook-ceph-block claim. A preference let
+                  # kafka-0 start in Korea on December 28, and replay its log over the Pacific.
+                  - key: topology.kubernetes.io/region
+                    operator: In
+                    values:
+                      - us-west
                   - key: kubernetes.io/hostname
                     operator: NotIn
                     values: # node-exclusions: thingsboard-kafka
@@ -94,14 +100,6 @@ spec:
                       - ucm-fiona01.ucmerced.edu
                       - ucsd-nrp.cern.ch
                       - k8s-haosu-07.sdsc.optiputer.net
-          preferredDuringSchedulingIgnoredDuringExecution:
-            - weight: 100
-              preference:
-                matchExpressions:
-                  - key: topology.kubernetes.io/region
-                    operator: In
-                    values:
-                      - us-west
         podAntiAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:
             - labelSelector:
