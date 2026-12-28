@@ -15,13 +15,15 @@ RUN python3 /tmp/install_walg.py \
 
 # The archive check CronJob runs python3 -m storage.recovery.walg.walg_archive_check. The
 # retention CronJob runs walg_retention and restore_check.sh, which its plan step copies with
-# wal-g for a restore in the database's own image.
+# wal-g for a restore in the database's own image. The mirror catch-up Job runs walg_catchup.
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PYTHONPATH=/workspace
 COPY --chown=0:0 --chmod=0644 storage/recovery/walg/walg_archive_check.py \
-    storage/recovery/walg/walg_retention.py /workspace/storage/recovery/walg/
+    storage/recovery/walg/walg_catchup.py storage/recovery/walg/walg_retention.py \
+    /workspace/storage/recovery/walg/
 COPY --chown=0:0 --chmod=0755 storage/recovery/walg/restore_check.sh \
     /workspace/storage/recovery/walg/restore_check.sh
 RUN python3 -m storage.recovery.walg.walg_archive_check --help >/dev/null \
+    && python3 -m storage.recovery.walg.walg_catchup --help >/dev/null \
     && python3 -m storage.recovery.walg.walg_retention --help >/dev/null \
     && sh -n /workspace/storage/recovery/walg/restore_check.sh
 USER 26:26

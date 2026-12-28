@@ -2,6 +2,11 @@
 
 ## 2026-12-28
 
+- The ThingsBoard primary keeps 8 GB of WAL on WAL volumes of 20 GiB, so a hibernated mirror
+  can catch up after about 42 hours, not 21. The copies keep 4 GB on their 10 GiB volumes. We
+  applied it at 23:52 UTC with no restart. A catch-up Job from the WAL-G archive is next, for a
+  mirror that sleeps longer.
+  [Record](tmp/tasks/sensors/thingsboard-pacific-wal-gap-1226/README.md#option-c-live-december-28)
 - The Mac Studio duplicate removal took items 3 and 11. We approved each plan by its SHA-256.
   The tool removed 12,635 NVMe `IHV/EXPERIMENTS` copies (65.1 GiB) and 3 i360 previews in the
   archive `IHV-UPLOAD/_quarantine/I360/` (4.6 GiB). Item 11 is the first removal in a synced

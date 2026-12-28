@@ -9,6 +9,11 @@ strategy, so its Pod is Ready only when it streams from the primary within the c
 A refresh marks the Cluster with ``REFRESH_MARK`` while the mirror is awake. A later run then
 finishes a refresh that stopped before it hibernated the mirror. A mirror that is awake with
 no mark was woken by someone else, for example for a failover, and the run leaves it alone.
+
+When the primary removed WAL that a timed-out mirror needs, the receipt names the first
+missing segment as ``missingSegment``. The catch-up Job, which runs
+``storage.recovery.walg.walg_catchup``, fetches it and the next segments from the WAL-G
+archive into the hibernated mirror.
 """
 
 from __future__ import annotations
@@ -18,6 +23,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
 import json
+import re
 import sys
 import time
 from typing import Any, Protocol
@@ -29,6 +35,7 @@ NAMESPACE = "nrp-thingsboard"
 HIBERNATION = "cnpg.io/hibernation"
 REFRESH_MARK = "ihv-cenic/mirror-refresh-started"
 SUCCESSFUL_OUTCOMES = frozenset({"refreshed", "skipped"})
+REMOVED_SEGMENT = re.compile(r"requested WAL segment ([0-9A-F]{24}) has already been removed")
 
 
 class ApiClient(Protocol):
@@ -90,7 +97,9 @@ def refresh_mirror(
     Returns:
         The receipt. ``outcome`` is ``refreshed``, ``timeout``, or ``skipped``. ``hibernated``
         is the time when the Pod went away, or None when it did not go away in time. After a
-        timeout, ``logTail`` holds the last lines of the PostgreSQL log.
+        timeout, ``logTail`` holds the last lines of the PostgreSQL log, and
+        ``missingSegment`` names the first segment that the primary removed, when the log
+        says so.
 
     Raises:
         KubernetesApiError: The API rejected a request. The mirror is hibernated again first
@@ -168,6 +177,9 @@ def refresh_mirror(
         else:
             # The Pod and its log go away with the hibernation, so keep the end of the log.
             receipt["logTail"] = log_tail()
+            removed = REMOVED_SEGMENT.search("\n".join(receipt["logTail"]))
+            if removed:
+                receipt["missingSegment"] = removed.group(1)
     finally:
         set_annotations({HIBERNATION: "on", REFRESH_MARK: None})
         gone = wait_for(lambda: not instance_pods(), settings.sleep_timeout_seconds)

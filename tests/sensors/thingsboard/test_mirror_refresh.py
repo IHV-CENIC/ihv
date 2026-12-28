@@ -67,6 +67,7 @@ class FakeCluster:
         gone_after: float = 20,
         fail_pod_list: bool = False,
         log_error: bool = False,
+        log_text: str = "restore_command failed\nstill not streaming\n",
     ) -> None:
         self.clock = clock
         self.annotations = dict(annotations)
@@ -74,6 +75,7 @@ class FakeCluster:
         self.gone_after = gone_after
         self.fail_pod_list = fail_pod_list
         self.log_error = log_error
+        self.log_text = log_text
         self.patches: list[dict[str, Any]] = []
         self.log_reads = 0
         self.woken_at: float | None = 0.0 if annotations.get(HIBERNATION) == "off" else None
@@ -107,7 +109,7 @@ class FakeCluster:
             self.log_reads += 1
             if self.log_error:
                 raise KubernetesApiError("GET", path, 400, "container is waiting to start")
-            return "restore_command failed\nstill not streaming\n"
+            return self.log_text
         if path == "/api/v1/namespaces/nrp-thingsboard/pods":
             assert options["query"] == {
                 "labelSelector": f"cnpg.io/cluster={CLUSTER},cnpg.io/podRole=instance"
@@ -186,6 +188,24 @@ def test_refresh_hibernates_the_mirror_again_when_it_does_not_catch_up():
     # The Pod and its log go away with the hibernation, so the receipt keeps the log tail.
     assert receipt["logTail"] == ["restore_command failed", "still not streaming"]
     assert fake.log_reads == 1
+
+
+def test_refresh_names_the_first_segment_that_the_primary_removed():
+    """Name the removed segment of a timed-out mirror: the catch-up Job starts there."""
+
+    clock = FakeClock()
+    line = (
+        '{"level":"info","record":{"error_severity":"FATAL","sql_state_code":"08P01",'
+        '"message":"could not receive data from WAL stream: ERROR:  requested WAL segment '
+        '0000000B00000090000000CD has already been removed","backend_type":"walreceiver"}}\n'
+    )
+    fake = FakeCluster(clock, {HIBERNATION: "on"}, ready_after=None, log_text=line)
+
+    receipt = run(fake, clock)
+
+    assert receipt["outcome"] == "timeout"
+    assert receipt["missingSegment"] == "0000000B00000090000000CD"
+    assert fake.annotations == {HIBERNATION: "on"}
 
 
 def test_refresh_keeps_the_timeout_receipt_when_the_log_cannot_be_read():
