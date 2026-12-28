@@ -9,7 +9,7 @@ import pytest
 
 from k8s.runtime.k8s_service_account import KubernetesApiError
 from sensors.thingsboard import mirror_refresh
-from sensors.thingsboard.regional_postgres import HIBERNATED_REGIONS
+from sensors.thingsboard.regional_postgres import HIBERNATED_REGIONS, REFRESHED_REGIONS
 from sensors.thingsboard.mirror_refresh import (
     HIBERNATION,
     REFRESH_MARK,
@@ -313,14 +313,15 @@ def test_main_needs_at_least_one_mirror(capsys):
 
 
 def test_cronjob_refreshes_each_hibernated_mirror_with_access_to_only_those_clusters():
-    """Run the module for each hibernated mirror with a Role limited to those clusters.
+    """Run the module for each refreshed mirror with a Role limited to those clusters.
 
     The wait for each mirror covers the slowest catch-up we measured, and the Job deadline
     covers that wait and the stop of every mirror in turn.
     """
 
     documents = manifest_documents(MANIFEST)
-    mirrors = ["thingsboard-postgres-" + region for region in HIBERNATED_REGIONS]
+    assert set(REFRESHED_REGIONS) <= set(HIBERNATED_REGIONS)
+    mirrors = ["thingsboard-postgres-" + region for region in REFRESHED_REGIONS]
     cronjob = manifest_resource(documents, "CronJob", "thingsboard-mirror-refresh")
     pod = pod_spec_of(cronjob)
     container = pod["containers"][0]

@@ -14,6 +14,11 @@ REGIONS = ("east", "south-east", "pacific")
 # These copies keep their claims as data mirrors with no running Pod. Their refresh, twice a
 # day, streams the WAL that the West primary keeps by its wal_keep_size.
 HIBERNATED_REGIONS = ("south-east", "pacific")
+# The daily refresh wakes these copies. The Pacific copy needs WAL segment
+# 0000000B00000090000000CD, which the primary removed on December 25, so it cannot catch up.
+# It stays out of the refresh until a new base backup replaces it, after the NRP repair of
+# rook-pacific.
+REFRESHED_REGIONS = ("south-east",)
 # The East copy may run on any us-east node outside this registry profile.
 EAST_EXCLUSION_PROFILE = "monitoring"
 

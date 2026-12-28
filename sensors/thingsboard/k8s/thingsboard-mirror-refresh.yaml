@@ -1,7 +1,7 @@
 # Wake each hibernated ThingsBoard mirror once a day, wait until it streams from the West
 # primary, and hibernate it again. The mirrors and their settings come from
 # sensors/thingsboard/regional_postgres.py. A test keeps the --cluster list in step with its
-# HIBERNATED_REGIONS.
+# REFRESHED_REGIONS, which leaves out the Pacific copy until it is replaced.
 apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -26,7 +26,6 @@ rules:
       - clusters
     resourceNames:
       - thingsboard-postgres-south-east
-      - thingsboard-postgres-pacific
     verbs:
       - get
       - patch
@@ -44,7 +43,6 @@ rules:
       - pods/log
     resourceNames:
       - thingsboard-postgres-south-east-1
-      - thingsboard-postgres-pacific-1
     verbs:
       - get
 ---
@@ -135,8 +133,6 @@ spec:
               args:
                 - --cluster
                 - thingsboard-postgres-south-east
-                - --cluster
-                - thingsboard-postgres-pacific
                 # South-East replays a day of WAL from the archive in 1.5 to 2.5 hours.
                 - --ready-timeout-seconds
                 - "10800"

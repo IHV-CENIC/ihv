@@ -306,6 +306,12 @@ wakes each mirror twice a day, at 04:40 and 16:40 UTC, waits until it is Ready, 
 it again. It leaves a mirror alone that someone else woke. We apply it with the next failure
 runtime move.
 
+From December 28 the refresh wakes only South-East, the regions of `REFRESHED_REGIONS` in
+`regional_postgres.py`. The Pacific copy needs WAL segment `0000000B00000090000000CD`, which
+the primary removed on December 25, so it cannot catch up. It stays out of the refresh until a
+new base backup replaces it, after the NRP repair of `rook-pacific`. That replacement deletes
+its claim and needs our approval.
+
 To fail over in South-East or Pacific:
 
 1. To use the mirror itself, set `cnpg.io/hibernation: "off"` on it. It streams from the
