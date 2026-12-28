@@ -23,6 +23,10 @@
   the external disk yield to the landing walk and the bisync. We loaded it at 18:32 UTC, after
   the audit run of December 27. The reload changed only that key.
   [Load](tmp/tasks/dev/alert-audit-1227/README.md#audit-launchagent-loaded-on-december-28)
+- The alert-audit backups keep their deadlines, Job 900 s and Pod 840 s. From 04:31 to 12:11
+  UTC on December 28, 7 of 23 runs failed while new images reached the nodes. Then all 19 runs
+  from 12:31 to 18:31 UTC passed.
+  [Check](tmp/tasks/dev/data-protection-check-1228/README.md#check-at-1901-utc)
 - Failures from 17:30 to 18:13 UTC needed no change. The admin change watch reported the delete
   of a reader Pod that a peer session made by hand. Five dead-man runs failed while the NRP
   ingress refused the Mac Studio heartbeat for about 5 minutes, and one lost its deadline to a

@@ -205,24 +205,24 @@ done.
       [Stages](tmp/tasks/dev/decisions-1228/README.md#backup-image-rollout)
       [Pulls](tmp/tasks/dev/alert-audit-1228/README.md#east-alert-audit-backup-at-0631-utc)
 
-- [WAIT] Decide whether to give the alert-audit backups more time for their image pulls. From
-  04:31 to 09:31 UTC on December 28, 5 of the 16 runs on `8f665468…` failed on cancelled pulls.
-  Each of the 5 ran on a different node. A pull ends after about 5 minutes without progress,
-  and the next pull can be fast. At 09:46:35 UTC `nrp-c17.nysernet.org` reported the second
-  pull of the 236 MB image "in 10.343s (5m34.516s including waiting)". The Job deadline of 900
-  s deleted the Pod 35 s before that. Option A keeps the deadlines, and the failures become
-  fewer as more nodes keep the image. Option B raises the Job deadline to 1800 s and the Pod
-  deadline to 1740 s in `k8s/monitoring/alert-audit-backup.yaml`, so more pulls fit in each
-  hourly run. The CronJobs use `Forbid`, so a run of 30 minutes cannot overlap the next. The
-  WAL-G archive of the alert-audit database covers the gaps.
-  [Pulls](tmp/tasks/dev/data-protection-check-1228/README.md#pulls-from-0927-utc) By 12:11 UTC,
-  7 of 23 runs failed on pull time. At 11:33 UTC `pas.minn.net.internet2.edu` pulled the 18 MB
-  runtime "in 1.333s (12m41.095s including waiting)", behind another pull. At 12:25 UTC a West
-  backup started 14 minutes into its run. Its Pod deadline stopped it 3 s later.
-  [Later runs](tmp/tasks/dev/data-protection-check-1228/README.md#check-at-1228-utc) From 12:31
-  to 18:31 UTC all 19 runs passed.
-  [Check](tmp/tasks/dev/data-protection-check-1228/README.md#check-at-1901-utc) Wait: our
-  choice.
+- [x] Decide whether to give the alert-audit backups more time for their image pulls. From
+      04:31 to 09:31 UTC on December 28, 5 of the 16 runs on `8f665468…` failed on cancelled
+      pulls. Each of the 5 ran on a different node. A pull ends after about 5 minutes without
+      progress, and the next pull can be fast. At 09:46:35 UTC `nrp-c17.nysernet.org` reported
+      the second pull of the 236 MB image "in 10.343s (5m34.516s including waiting)". The Job
+      deadline of 900 s deleted the Pod 35 s before that. Option A keeps the deadlines, and the
+      failures become fewer as more nodes keep the image. Option B raises the Job deadline to
+      1800 s and the Pod deadline to 1740 s in `k8s/monitoring/alert-audit-backup.yaml`, so
+      more pulls fit in each hourly run. The CronJobs use `Forbid`, so a run of 30 minutes
+      cannot overlap the next. The WAL-G archive of the alert-audit database covers the gaps.
+      [Pulls](tmp/tasks/dev/data-protection-check-1228/README.md#pulls-from-0927-utc) By 12:11
+      UTC, 7 of 23 runs failed on pull time. At 11:33 UTC `pas.minn.net.internet2.edu` pulled
+      the 18 MB runtime "in 1.333s (12m41.095s including waiting)", behind another pull. At
+      12:25 UTC a West backup started 14 minutes into its run. Its Pod deadline stopped it 3 s
+      later. [Later runs](tmp/tasks/dev/data-protection-check-1228/README.md#check-at-1228-utc)
+      From 12:31 to 18:31 UTC all 19 runs passed.
+      [Check](tmp/tasks/dev/data-protection-check-1228/README.md#check-at-1901-utc) On December
+      28 we chose option A: the deadlines stay at Job 900 s and Pod 840 s.
 
 - [WAIT] Decide on an exclusion record for `nrp-c17.nysernet.org`. Its image pulls stalled
   three times: an East alert-audit backup at 12:43 UTC on December 27, the first pull of the
