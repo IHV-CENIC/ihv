@@ -194,7 +194,9 @@ done.
   and the bisync. `storage/macos/install.sh --only-nightly` reloads the agent with `bootout`,
   which would stop the audit run of December 27, so we load it after that run ends, at about
   02:00 UTC on December 28. The watchdog grace of the same commit already stops the false
-  `media-landing` alerts during an audit.
+  `media-landing` alerts during an audit. At 00:13 UTC we ran `taskpolicy -b -p 18859` on the
+  running audit's `rclone check`, and the landing walk of both trees fell from 86 to 5.4
+  minutes. That setting ends with this run.
   [Audit](tmp/tasks/dev/alert-audit-1227/README.md#mac-studio-media-landing-check-during-the-weekly-checksum-audit)
   Wait: the end of the checksum audit run of December 27.
 
