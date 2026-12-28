@@ -673,9 +673,11 @@ done.
     Its first run, at 16:30 UTC on December 28, gave 121 false `image` findings with
     `live none` in 75 CronJobs. The items of an API list carry no kind, so `container_images`
     read each CronJob as a Deployment. The fix finds the CronJob template by its path, and the
-    report of the live objects of 17:02 UTC gives 0 open findings. Next: a new `ihv-operations`
-    build for `k8s/monitoring/admin-change-watch.yaml`, before the run of 16:30 UTC on
-    January 4. [Run](tmp/tasks/dev/image-parity-1228/README.md)
+    report of the live objects of 17:02 UTC gives 0 open findings. Pipeline 100687 published
+    `ihv-operations@sha256:ec5b459c…` from the fix at 18:19 UTC, and
+    `k8s/monitoring/admin-change-watch.yaml` pins it for both CronJobs. Next: the check in a
+    copy of `ihv-image-parity`, the apply, and the first run of the watch.
+    [Run](tmp/tasks/dev/image-parity-1228/README.md)
   - [x] Give the four workloads with no repo manifest a source that the report reads. A
         `parity-source` comment names the workload of the Influx read proxy and standby patch
         files, and the config names the scripts that render the sorter and coordinator
