@@ -81,24 +81,15 @@ spec:
       terminationGracePeriodSeconds: 30
       affinity:
         nodeAffinity:
-          preferredDuringSchedulingIgnoredDuringExecution:
-            - weight: 100
-              preference:
-                matchExpressions:
-                  - key: topology.kubernetes.io/region
-                    operator: In
-                    values:
-                      - us-west
           requiredDuringSchedulingIgnoredDuringExecution:
             nodeSelectorTerms:
               - matchExpressions:
+                  # Each member keeps its data and log on West rook-ceph-block claims. A
+                  # preference let kafka-0 start in Korea beside such a claim on December 28.
                   - key: topology.kubernetes.io/region
                     operator: In
                     values:
                       - us-west
-                      - us-mountain
-                      - us-central
-                      - us-east
                   - key: kubernetes.io/hostname
                     operator: NotIn
                     values: # node-exclusions: thingsboard-kafka
@@ -296,24 +287,14 @@ spec:
         kubernetes.io/arch: amd64
       affinity:
         nodeAffinity:
-          preferredDuringSchedulingIgnoredDuringExecution:
-            - weight: 100
-              preference:
-                matchExpressions:
-                  - key: topology.kubernetes.io/region
-                    operator: In
-                    values:
-                      - us-west
           requiredDuringSchedulingIgnoredDuringExecution:
             nodeSelectorTerms:
               - matchExpressions:
+                  # The append-only file lives on a West rook-ceph-block claim.
                   - key: topology.kubernetes.io/region
                     operator: In
                     values:
                       - us-west
-                      - us-mountain
-                      - us-central
-                      - us-east
                   - key: kubernetes.io/hostname
                     operator: NotIn
                     values: # node-exclusions: core-services

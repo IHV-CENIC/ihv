@@ -214,11 +214,13 @@ changes:
 
 ## West stateful placement
 
-Kafka and ZooKeeper prefer Nautilus `us-west` compute. Kafka also uses its scoped node
-exclusions from `k8s/config/cluster-node-exclusions.json`. A template change retains `OnDelete`
-and requires a separate guarded replacement of the affected member. Valkey generation 3
-requires West compute and uses a fresh West block claim. Host separation and required node
-exclusions remain enforced. Placement rules do not create independent regional data copies.
+Kafka, ZooKeeper and Valkey generation 3 require Nautilus `us-west` compute, because each keeps
+its data on West `rook-ceph-block` claims. On December 28, 2026, a West preference let
+`kafka-0` start in Korea beside its claim. Kafka and ZooKeeper also use their scoped node
+exclusions from `k8s/config/cluster-node-exclusions.json`. A Kafka template change retains
+`OnDelete` and requires a separate guarded replacement of the affected member. Host separation
+and required node exclusions remain enforced. Placement rules do not create independent
+regional data copies.
 
 ### Kafka readiness client
 
@@ -267,11 +269,11 @@ evidence. Do not restart the whole rollout after an observation timeout.
   after the normal graceful restart, then remove it. Verify the controller and Pod ownership
   before writing the canary.
 - TimescaleDB: use its operator resource and the
-  [West preference patch](../../../influxdb/runtime/README.md#timescaledb-west-preference).
-  Verify retained database identity and claims, transaction writes, and advancing bridge
-  watermarks after reconciliation. The operator can recreate its StatefulSet for affinity
-  changes. Verify the cluster resource identity and exact expected controller specification
-  before accepting a new controller UID. Verify Pod ownership and retained PVCs afterward.
+  [West patch](../../../influxdb/runtime/README.md#timescaledb-in-west). Verify retained
+  database identity and claims, transaction writes, and advancing bridge watermarks after
+  reconciliation. The operator can recreate its StatefulSet for affinity changes. Verify the
+  cluster resource identity and exact expected controller specification before accepting a new
+  controller UID. Verify Pod ownership and retained PVCs afterward.
 
 Afterward, verify each admitted node region, Pod readiness, application progress, and retained
 claims. A ready Pod alone does not prove quorum health, data continuity, or regional recovery.

@@ -42,6 +42,9 @@ ZONE = {
         ]
     },
 }
+# The storage class of the West block pool. The other regions add a suffix, such as -east.
+WEST_BLOCK_CLASS = "rook-ceph-block"
+TIMESCALEDB_WEST_PATCH = "sensors/influxdb/runtime/timescaledb-west.patch.yaml"
 # Two Helm templates of the paused Argo chart do not parse as YAML. Neither names a region.
 UNPARSED = {
     "splat/_wip/helm/splat-argo/templates/gpu-semaphore.configmap.yaml",
@@ -126,6 +129,14 @@ WEST_REQUIRED = {
         "sensors/influxdb/runtime/timescaledb-walg.yaml",
         "CronJob/thingsboard-timescaledb-walg-retention",
     ): "thingsboard-timescaledb-walg-retention-scratch",
+    (
+        "sensors/thingsboard/k8s/native/01-coordination.yaml",
+        "StatefulSet/thingsboard-native-zookeeper",
+    ): "data",
+    (
+        "sensors/thingsboard/k8s/native/01-coordination.yaml",
+        "StatefulSet/thingsboard-native-valkey-v3",
+    ): "data",
     (
         "sensors/thingsboard/k8s/native/02-kafka.yaml",
         "StatefulSet/thingsboard-native-kafka",
@@ -338,3 +349,35 @@ def test_only_pods_with_a_west_claim_require_us_west() -> None:
             ), name
             continue
         assert claim in _claims(document, pod), (name, workload)
+
+
+def test_each_west_block_claim_template_keeps_its_pod_in_us_west() -> None:
+    """A Pod template whose claim templates use ``rook-ceph-block`` requires us-west.
+
+    The class names the block pool of West. On December 28, 2026, a West preference let
+    kafka-0 start in Korea beside its claim, and ZooKeeper and Valkey had the same rule.
+    """
+    misses = [
+        f"{name}: {workload}"
+        for name, workload, document, pod in _pod_templates()
+        if any(
+            (template.get("spec") or {}).get("storageClassName") == WEST_BLOCK_CLASS
+            for template in (document.get("spec") or {}).get("volumeClaimTemplates") or []
+        )
+        and not _requires_west(pod)
+    ]
+    assert misses == []
+
+
+def test_the_west_timescaledb_patch_requires_us_west() -> None:
+    """The patch of the West TimescaleDB cluster requires us-west and drops the preference.
+
+    The live cluster ``thingsboard-timescaledb`` keeps its database on a ``rook-ceph-block``
+    claim, and the repo has only this patch of it. A merge patch removes a key set to null.
+    """
+    patch = yaml.safe_load((ROOT / TIMESCALEDB_WEST_PATCH).read_text(encoding="utf-8"))
+    rules = patch["spec"]["nodeAffinity"]
+
+    assert _required_terms(rules) == [{"matchExpressions": [WEST_EXPRESSION]}]
+    assert "preferredDuringSchedulingIgnoredDuringExecution" in rules
+    assert rules["preferredDuringSchedulingIgnoredDuringExecution"] is None

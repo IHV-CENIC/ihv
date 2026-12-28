@@ -1,4 +1,6 @@
 # Apply to the Zalando PostgreSQL resource, not its generated StatefulSet.
+# The database lives on a West rook-ceph-block claim, so the Pod requires us-west. The null
+# removes the old West preference, because a merge patch deletes a key set to null.
 spec:
   nodeAffinity:
     requiredDuringSchedulingIgnoredDuringExecution:
@@ -8,14 +10,4 @@ spec:
               operator: In
               values:
                 - us-west
-                - us-mountain
-                - us-central
-                - us-east
-    preferredDuringSchedulingIgnoredDuringExecution:
-      - weight: 100
-        preference:
-          matchExpressions:
-            - key: topology.kubernetes.io/region
-              operator: In
-              values:
-                - us-west
+    preferredDuringSchedulingIgnoredDuringExecution: null

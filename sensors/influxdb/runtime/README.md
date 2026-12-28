@@ -119,10 +119,12 @@ defaults to `require`. Each operation commits or rolls back its transaction, the
 connection. The watchdog uses the same PostgreSQL connection settings for read-only progress
 queries.
 
-### TimescaleDB West preference
+### TimescaleDB in West
 
-Apply the region rule through the cluster resource. It requires a North America region and
-prefers West, so a reschedule cannot move the database overseas:
+Apply the region rule through the cluster resource. The database lives on a West
+`rook-ceph-block` claim, so the rule requires us-west, and a reschedule cannot move the
+database away from its claim. On December 28, 2026, a West preference let `kafka-0` start in
+Korea beside its West claim:
 
 ```bash
 kubectl -n nrp-thingsboard patch postgresql thingsboard-timescaledb \
@@ -130,8 +132,8 @@ kubectl -n nrp-thingsboard patch postgresql thingsboard-timescaledb \
 ```
 
 The operator owns Pod replacement. Keep the existing West claim, database identity, and
-resource settings. Verify the generated preference, admitted region, database writes, and
-bridge progress after reconciliation. This preference does not create a regional replica. The
+resource settings. Verify the generated rule, admitted region, database writes, and bridge
+progress after reconciliation. This rule does not create a regional replica. The
 [operator documentation](https://postgres-operator.readthedocs.io/en/latest/user/#use-taints-tolerations-and-node-affinity-for-dedicated-postgresql-nodes)
 describes per-cluster node affinity.
 
