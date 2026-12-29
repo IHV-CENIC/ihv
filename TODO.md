@@ -751,9 +751,11 @@ done.
         `daf3a8f`, which also moves them to the job images of IHV. The new collectors image
         passed the Weather.gov import and help checks.
         [Rollouts](tmp/tasks/k8s/build-bases-1229/README.md#rollouts-of-december-29)
-        - [WAIT] Read the first run of each CronJob of both stages. Wait: the proxy restart at
-          02:00 UTC on December 30, and the last restart at 05:00 UTC on December 31.
-          [Watch](tmp/tasks/k8s/build-bases-1229/runtime-rollout/)
+        - [WAIT] Read the first run of each CronJob of both stages. By 23:04 UTC on December 29
+          each of the 9 objects of stage 1 had a passed run on the new runtime. Wait: the stage
+          2 restarts, from the proxy at 02:00 UTC on December 30 to the last at 05:00 UTC on
+          December 31. [Watch](tmp/tasks/k8s/build-bases-1229/runtime-rollout/)
+          [Stage 1](tmp/tasks/k8s/build-bases-1229/README.md#first-runs-of-runtime-stage-1)
         - [WAIT] Roll the new runtime and the collectors image to the objects that write data,
           with `qdrant-snapshot-east`. Wait: our approval.
       - [/] Batch 2: `python:3.15.3-slim-trixie` in the raw images of the alert digest and
