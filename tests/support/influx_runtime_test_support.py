@@ -21,7 +21,8 @@ def assert_central_backup_placement(cron_job: dict) -> None:
 
     The Central Jobs share the ReadWriteOnce claim ``influx-backup-central``, and their runs
     overlap. Each Pod requires a us-east host outside the ``core-services`` list, and the node
-    of a running Pod with the same claim label. No Pod names a host.
+    of a running Pod with the same claim label. No Pod names a host, and none tolerates the
+    reservation taint, which would admit it to the reserved us-east hosts of other groups.
 
     Args:
         cron_job: The CronJob that mounts ``influx-backup-central``.
@@ -30,6 +31,7 @@ def assert_central_backup_placement(cron_job: dict) -> None:
     pod = pod_spec_of(cron_job)
     assert template["metadata"]["labels"] == CENTRAL_CLAIM_LABELS
     assert pod["nodeSelector"] == {"kubernetes.io/arch": "amd64"}
+    assert not [t for t in pod.get("tolerations", []) if t["key"] == "nautilus.io/reservation"]
     term = pod["affinity"]["nodeAffinity"]["requiredDuringSchedulingIgnoredDuringExecution"][
         "nodeSelectorTerms"
     ]

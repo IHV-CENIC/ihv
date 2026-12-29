@@ -211,10 +211,6 @@ items:
               schedulerName: default-scheduler
               securityContext: {}
               terminationGracePeriodSeconds: 30
-              tolerations:
-                - effect: NoSchedule
-                  key: nautilus.io/reservation
-                  operator: Exists
               volumes:
                 - name: backup
                   persistentVolumeClaim:
@@ -371,10 +367,6 @@ items:
                               - k8s-haosu-05.sdsc.optiputer.net
                               - nrp-c17.nysernet.org
               restartPolicy: Never
-              tolerations:
-                - effect: NoSchedule
-                  key: nautilus.io/reservation
-                  operator: Exists
               volumes:
                 - name: backup
                   persistentVolumeClaim:

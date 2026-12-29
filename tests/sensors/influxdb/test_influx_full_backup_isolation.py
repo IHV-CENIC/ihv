@@ -62,6 +62,7 @@ def test_full_backup_jobs_have_independent_pvc_dependencies():
                 "topology.kubernetes.io/region": "us-east",
                 "topology.kubernetes.io/zone": "gatech",
             }
+            assert "tolerations" not in pod
             assert pod["affinity"]["nodeAffinity"][
                 "requiredDuringSchedulingIgnoredDuringExecution"
             ]["nodeSelectorTerms"] == [

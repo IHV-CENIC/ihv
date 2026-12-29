@@ -117,10 +117,6 @@ spec:
           serviceAccount: influx-watchdog
           serviceAccountName: influx-watchdog
           terminationGracePeriodSeconds: 30
-          tolerations:
-            - effect: NoSchedule
-              key: nautilus.io/reservation
-              operator: Exists
           volumes:
             - name: snapshots
               persistentVolumeClaim:

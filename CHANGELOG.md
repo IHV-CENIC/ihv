@@ -59,7 +59,9 @@
   running Pod with it, on any us-east host outside the `core-services` list. With no Pod
   running, the first matches its own term. `influxdb-backup-south-east` takes either Georgia
   Tech host outside that list, in place of `rich-gw-40g-ps.gatech.edu`. The three Central
-  runtime manifests become registry targets.
+  runtime manifests become registry targets. The five also lose their toleration of any
+  `nautilus.io/reservation` taint: `nrp-c16` is reserved for `wifire-pyregence`, and without a
+  host pin the toleration would admit them to the 14 reserved us-east hosts of other groups.
 - The InfluxDB primary and CVAT Redis lose their host preferences, with our approval of their
   restarts on December 29. The primary resource patch deletes the preference for three SDSC
   hosts that a `kubectl edit` on July 30 and a patch on November 27 added, and its required
