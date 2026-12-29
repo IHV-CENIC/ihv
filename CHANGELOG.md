@@ -2,6 +2,15 @@
 
 ## 2026-12-29
 
+- `map_direct_odm_retry_job` retries the failed stage of one direct-ODM entry in the workspace
+  that the failure kept, through the targeted retry owner. Its config can also give the entry
+  the recipe choices `heading_offset`, `accept_heading_scatter`, and `reviewed_heading_check`,
+  and the retry history and the audit record them. `reviewed_heading_check` names the heading
+  check record that a review stop left in the workspace. The sparse retry then gives each
+  flight the offset of that record with no new measurement, and runs the triangulation pass and
+  the pose gate. A workspace without the record stops the retry before any change. On December
+  29 the Cd 2025-12-17 group stopped for review after pass A, and this retry continues it.
+  [Record](tmp/tasks/map/group-rerun-1228/README.md#retry-with-the-reviewed-pass-a-record-december-29-utc)
 - Our Pods tolerate no `nautilus.io/reservation` taint, so the nodes that NRP reserves for
   other groups stay closed to them without a list. Only the InfluxDB family tolerated any
   reservation: six West CronJobs from their manifests, the standby from an apply of July 31,

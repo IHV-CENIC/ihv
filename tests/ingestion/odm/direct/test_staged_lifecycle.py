@@ -299,3 +299,81 @@ def test_a_staged_rgb_entry_fails_before_any_processor_job(
     assert execution["state"] == "failed"
     assert execution["reason"] == "staged_processor_needs_multispectral"
     assert _processor_jobs(api) == []
+
+
+REVIEWED = "odm_heading_check_triangulation.json"
+
+
+def _review_stop(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> tuple[BatchApiDouble, Path]:
+    """Fail the sparse Job of one staged set, as the review exit of its heading check does."""
+    args, api, manifest_path = _staged_batch(tmp_path, monkeypatch)
+    _finish(api, "map-odm-sparse-", "failed")
+    advance_direct_odm_batch(**args)
+    assert _execution(manifest_path)["odm_stage"] == "sparse"
+    return api, manifest_path
+
+
+def test_a_retry_after_a_review_stop_takes_the_reviewed_check_record(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The recipe changes reach the entry, the sparse retry, and the retry history."""
+    api, manifest_path = _review_stop(tmp_path, monkeypatch)
+    dataset_id = json.loads(manifest_path.read_text())["candidates"][0]["dataset_id"]
+    changes = {"reviewed_heading_check": REVIEWED, "accept_heading_scatter": True}
+
+    batch_retries.retry_failed_direct_odm_entry(
+        approval_manifest_path=manifest_path,
+        report_root=tmp_path,
+        dataset_id=dataset_id,
+        retry_token="reviewed-1229",
+        reason="we accept the drift of flight 1",
+        batch_api=api,
+        retried_at="2026-12-29T18:00:00Z",
+        recipe_changes=changes,
+    )
+
+    retry = api.created[-1]
+    assert retry["metadata"]["labels"]["ihv.cenic/odm-stage"] == "sparse"
+    script = pod_spec_of(retry)["containers"][0]["args"][0]
+    assert f"/{REVIEWED}\n" in script
+    assert "pose_gate.py --heading-check" not in script
+    assert "/pose_gate.py --accept-scatter " in script
+    (candidate,) = json.loads(manifest_path.read_text())["candidates"]
+    assert {key: candidate[key] for key in changes} == changes
+    assert candidate["execution"]["retry_history"][-1]["recipe_changes"] == changes
+    (audit,) = (tmp_path / "direct-odm-batch" / "retry-audits").iterdir()
+    assert json.loads(audit.read_text())["recipe_changes"] == changes
+
+
+@pytest.mark.parametrize(
+    ("changes", "message"),
+    [
+        ({"pose_recipe": "off"}, "a retry can change only"),
+        ({"reviewed_heading_check": "gate.json"}, "reviewed_heading_check must be one of"),
+        ({"accept_heading_scatter": True, "auto_promote": True}, "a retry can change only"),
+    ],
+)
+def test_a_refused_recipe_change_submits_no_retry(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, changes: dict[str, Any], message: str
+) -> None:
+    """A field outside the recipe choices, or a bad choice, leaves the manifest as it was."""
+    api, manifest_path = _review_stop(tmp_path, monkeypatch)
+    before = manifest_path.read_text()
+    created = len(api.created)
+    dataset_id = json.loads(before)["candidates"][0]["dataset_id"]
+
+    with pytest.raises(ValueError, match=message):
+        batch_retries.retry_failed_direct_odm_entry(
+            approval_manifest_path=manifest_path,
+            report_root=tmp_path,
+            dataset_id=dataset_id,
+            retry_token="reviewed-1229",
+            reason="we accept the drift of flight 1",
+            batch_api=api,
+            recipe_changes=changes,
+        )
+
+    assert len(api.created) == created
+    assert manifest_path.read_text() == before

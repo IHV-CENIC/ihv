@@ -3,13 +3,15 @@
 Legacy retries reuse the CephFS workspace. Local retries download sources again. A staged
 entry retries its failed stage Job on the kept workspace, or its first stage after a failed
 metadata Job. After an OOM kill of a stage Job, the retry raises the memory of that stage by
-half, up to its cap, and records the new value on the entry.
+half, up to its cap, and records the new value on the entry. A retry after a review stop of
+the pose recipe can change the recipe choices of the entry, such as the reviewed check record.
 The shared Kubernetes owner submits and records replacement Job identity. This owner
 persists the selected approval mutation and audit. The batch tick advances the replacement."""
 
 from __future__ import annotations
 
 import math
+from collections.abc import Mapping
 from copy import deepcopy
 from pathlib import Path
 from typing import Any
@@ -29,7 +31,7 @@ from ingestion.odm.direct.metadata_job import (
     odm_metadata_job_name,
     odm_retry_metadata_job_name,
 )
-from ingestion.odm.direct import retry_policy
+from ingestion.odm.direct import pose_recipe, retry_policy
 from ingestion.odm.direct.batch_process_job import OOM_EXIT_CODE
 from ingestion.odm.direct.batch_profiles import (
     direct_odm_stage_memory_cap_gib,
@@ -52,6 +54,7 @@ def retry_failed_direct_odm_entry(
     reason: str,
     batch_api: Any | None = None,
     retried_at: str | None = None,
+    recipe_changes: Mapping[str, Any] | None = None,
 ) -> dict[str, str]:
     """Submit one explicit retry with the workspace policy of its source entry.
 
@@ -67,6 +70,9 @@ def retry_failed_direct_odm_entry(
         reason: Auditable explanation for the explicit retry.
         batch_api: Optional Kubernetes BatchV1 API-compatible client.
         retried_at: Optional UTC timestamp for deterministic audit output.
+        recipe_changes: Pose recipe choices that the entry takes before the retry, from
+            :data:`~ingestion.odm.direct.pose_recipe.RECIPE_CHOICE_FIELDS`. The retry history
+            and the audit record them.
 
     Returns:
         Dataset ID, replacement Job name, and its processing state.
@@ -74,8 +80,15 @@ def retry_failed_direct_odm_entry(
     Raises:
         ValueError: If the entry has no failed processor or versioned metadata stage,
             its required metadata preflight has not succeeded, or the token, reason,
-            metadata identity, or replacement Job is invalid.
+            metadata identity, recipe change, or replacement Job is invalid.
     """
+
+    changes = dict(recipe_changes or {})
+    others = sorted(set(changes) - set(pose_recipe.RECIPE_CHOICE_FIELDS))
+    if others:
+        raise ValueError(
+            f"a retry can change only {pose_recipe.RECIPE_CHOICE_FIELDS}: {', '.join(others)}"
+        )
 
     manifest_path = Path(approval_manifest_path)
     manifest = _load_json_object(manifest_path)
@@ -152,6 +165,8 @@ def retry_failed_direct_odm_entry(
             and execution.get("odm_stage_exit_code") == OOM_EXIT_CODE
         ):
             memory_raise = _raise_stage_memory(entry, odm_stage)
+    # The manifest is written only after the submit, so a refused change leaves it as it was.
+    entry.update(changes)
     job = _build_retry_processor(
         entry,
         retry_token=retry_token,
@@ -209,6 +224,7 @@ def retry_failed_direct_odm_entry(
             **({"odm_stage": odm_stage} if odm_stage is not None else {}),
             **({"previous_exit_code": exit_code} if exit_code is not None else {}),
             **({"memory_gib": memory_raise} if memory_raise is not None else {}),
+            **({"recipe_changes": changes} if changes else {}),
         }
     )
     if previous_stage == "odm_metadata":
@@ -234,6 +250,7 @@ def retry_failed_direct_odm_entry(
             "retry_token": retry_token,
             "status": "submitted",
             **({"previous_stage": previous_stage} if previous_stage == "odm_metadata" else {}),
+            **({"recipe_changes": changes} if changes else {}),
         },
     )
     return {"dataset_id": dataset_id, "job_name": retry_name, "state": next_state}

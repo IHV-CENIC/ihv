@@ -932,8 +932,12 @@ done.
     `accept_heading_scatter`, because alone `_012` and `_013` fail the gate on scatter. We
     review the new Cd map before it replaces the old one. The `ihv-odm` image `0d1489ca` and
     the Dagster image `f75e6a2a` hold both since 19:07 UTC. The Cd rerun `group-1228` started
-    at 19:13 UTC on the staged path. Next: our review of the new Cd map when the run completes.
-    [Record](../tmp/tasks/map/group-rerun-1228/README.md#rollout-and-the-cd-launch-december-28-utc)
+    at 19:13 UTC on the staged path. On December 29 its sparse Job stopped for review after
+    pass A: flight 1 (`_011`) changed 3.77° along its line, against 3.0°, as `_011` alone did
+    on December 24. We accept that drift. `map_direct_odm_retry_job` retries a failed stage in
+    its kept workspace, and its `reviewed_heading_check` gives the sparse retry the four flight
+    offsets of pass A. Next: the retry, then our review of the new Cd map.
+    [Record](../tmp/tasks/map/group-rerun-1228/README.md#retry-with-the-reviewed-pass-a-record-december-29-utc)
   - [WAIT] Use the medians of 14 panel shots. On December 26 a search of every M3M capture for
     marker 63 found 7 more shots from 3 m to 15 m, and we measured them. The medians move to G
     5.41, R 5.24, RE 4.79, and NIR 4.15, each by at most 0.9 standard errors, and NDVI rises by

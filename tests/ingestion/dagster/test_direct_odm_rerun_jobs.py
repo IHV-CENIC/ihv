@@ -37,12 +37,13 @@ LIMIT = {"key": MANIFEST_RUN_TAG, "limit": 1}
 
 
 def test_each_manifest_job_carries_the_manifest_tag() -> None:
-    """The batch, rerun, promote, and requeue jobs share the tag of the concurrency limit."""
+    """The batch, rerun, retry, promote, and requeue jobs share the tag of the limit."""
     definitions = load_optional_dagster_definitions()
     assert definitions is not None
     for name in (
         "map_direct_odm_batch_job",
         "map_direct_odm_rerun_job",
+        "map_direct_odm_retry_job",
         "map_direct_odm_promote_job",
         "map_direct_odm_requeue_publication_job",
     ):
@@ -324,3 +325,107 @@ def test_the_requeue_job_waits_for_a_started_manifest_run(tmp_path: Path) -> Non
     failure = result.failure_data_for_node("requeue_direct_odm_publications")
     assert "batch-run" in failure.user_failure_data.description
     assert manifest.read_text() == before
+
+
+REVIEWED = "odm_heading_check_triangulation.json"
+
+
+def _retry_config(tmp_path: Path, **changes: Any) -> dict:
+    """Return the run config of the retry job for one failed entry."""
+    config = {
+        "dataset_id": RERUN_ID,
+        "retry_token": "reviewed-1229",
+        "reason": "we accept the drift of flight 1",
+        "approval_manifest_path": str(tmp_path / "manifest.json"),
+        "report_root": str(tmp_path),
+    } | changes
+    return {"ops": {"retry_direct_odm_entry": {"config": config}}}
+
+
+def _retry_double(calls: list[dict[str, Any]], error: str | None = None) -> Any:
+    """Return a stand-in for the targeted retry that records each call."""
+
+    def retry(**kwargs: Any) -> dict[str, str]:
+        calls.append(kwargs)
+        if error is not None:
+            raise ValueError(error)
+        return {
+            "dataset_id": kwargs["dataset_id"],
+            "job_name": "map-odm-retry-x",
+            "state": "x",
+        }
+
+    return retry
+
+
+def test_the_retry_job_gives_the_retry_its_recipe_changes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Only the recipe choices of the config reach the retry, which submits the Job."""
+    calls: list[dict[str, Any]] = []
+    monkeypatch.setattr(rerun_jobs, "retry_failed_direct_odm_entry", _retry_double(calls))
+    run_config = _retry_config(
+        tmp_path, reviewed_heading_check=REVIEWED, accept_heading_scatter=True
+    )
+
+    with DagsterInstance.ephemeral() as instance:
+        result = rerun_jobs.map_direct_odm_retry_job.execute_in_process(
+            run_config=run_config, instance=instance
+        )
+
+    (call,) = calls
+    assert call["recipe_changes"] == {
+        "reviewed_heading_check": REVIEWED,
+        "accept_heading_scatter": True,
+    }
+    assert (call["dataset_id"], call["retry_token"]) == (RERUN_ID, "reviewed-1229")
+    assert call["approval_manifest_path"] == str(tmp_path / "manifest.json")
+    assert result.output_for_node("retry_direct_odm_entry")["job_name"] == "map-odm-retry-x"
+    assert result.dagster_run.tags[MANIFEST_RUN_TAG] == "true"
+
+
+def test_the_retry_job_fails_with_the_reason_of_a_refused_retry(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A retry that the owner refuses fails the run with its reason."""
+    calls: list[dict[str, Any]] = []
+    error = "direct ODM retry requires a failed entry"
+    monkeypatch.setattr(
+        rerun_jobs, "retry_failed_direct_odm_entry", _retry_double(calls, error)
+    )
+
+    with DagsterInstance.ephemeral() as instance:
+        result = rerun_jobs.map_direct_odm_retry_job.execute_in_process(
+            run_config=_retry_config(tmp_path), instance=instance, raise_on_error=False
+        )
+
+    assert not result.success
+    assert calls[0]["recipe_changes"] == {}
+    failure = result.failure_data_for_node("retry_direct_odm_entry")
+    assert error in failure.user_failure_data.description
+
+
+def test_the_retry_job_waits_for_a_started_manifest_run(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A started batch run fails the retry run before the retry reads the manifest."""
+    calls: list[dict[str, Any]] = []
+    monkeypatch.setattr(rerun_jobs, "retry_failed_direct_odm_entry", _retry_double(calls))
+
+    with DagsterInstance.ephemeral() as instance:
+        instance.add_run(
+            DagsterRun(
+                job_name="map_direct_odm_batch_job",
+                run_id="batch-run",
+                status=DagsterRunStatus.STARTED,
+                tags={MANIFEST_RUN_TAG: "true"},
+            )
+        )
+        result = rerun_jobs.map_direct_odm_retry_job.execute_in_process(
+            run_config=_retry_config(tmp_path), instance=instance, raise_on_error=False
+        )
+
+    assert not result.success
+    failure = result.failure_data_for_node("retry_direct_odm_entry")
+    assert "batch-run" in failure.user_failure_data.description
+    assert calls == []

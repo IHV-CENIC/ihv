@@ -8,7 +8,9 @@ recipe of the catalog pose trials: the measured heading offset of each flight in
 and the pose gate. ``heading_offset.py`` reads the offsets from the check record, so each
 flight of a processing group takes its own. The incremental reconstruction of an oblique set
 is no heading reference, so a first triangulation pass on the raw tags gives the offset of an
-oblique set. An entry with ``heading_offset`` takes that offset with no measurement.
+oblique set. An entry with ``heading_offset`` takes that offset with no measurement. An entry
+with ``reviewed_heading_check`` takes the flight offsets of that check record, which an earlier
+attempt left in the workspace and we reviewed after its review stop.
 ``pose_recipe: on`` is the same as the default. A set whose heading is not a straightforward
 correction stops with a review failure before any change. So does a set whose ``images.json``
 came from the stock ODM image, which stores the flight yaw. Every path then checks that the
@@ -27,7 +29,7 @@ from __future__ import annotations
 import math
 import shlex
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 from typing import Any
 
 POSE_RECIPE_MODES = ("auto", "on", "off")
@@ -46,6 +48,8 @@ TAGS_FILE = "images.tags.json"
 # A later stage Job keeps the turned photo list of the sparse stage here during its checks.
 TURNED_FILE = "images.turned.json"
 SCRIPTS = "/opt/ihv-odm"
+# The heading check records of the incremental pass and of triangulation pass A.
+HEADING_CHECK_RECORDS = ("odm_heading_check.json", "odm_heading_check_triangulation.json")
 GATE_FAILED_EXIT = 90
 REVIEW_EXIT = 91
 SPARSE_CHANGED_EXIT = 92
@@ -58,10 +62,17 @@ class RecipeChoices:
     Attributes:
         heading_offset: Offset in degrees that the entry sets, or None to measure it.
         accept_heading_scatter: Whether the scatter tests pass by our waiver.
+        reviewed_heading_check: Name of the check record in the workspace whose flight
+            offsets apply with no new measurement, or None.
     """
 
     heading_offset: float | None = None
     accept_heading_scatter: bool = False
+    reviewed_heading_check: str | None = None
+
+
+# The entry fields of RecipeChoices. A targeted retry can change only these fields.
+RECIPE_CHOICE_FIELDS = tuple(field.name for field in fields(RecipeChoices))
 
 
 def pose_recipe_mode(entry: Mapping[str, Any], *, require_metadata: bool) -> str | None:
@@ -78,7 +89,7 @@ def pose_recipe_mode(entry: Mapping[str, Any], *, require_metadata: bool) -> str
 
     Raises:
         ValueError: If the field holds another value, or asks for the recipe on a set where it
-            does not apply, or the entry has a ``heading_offset`` or the scatter waiver and no
+            does not apply, or the entry sets a choice of :class:`RecipeChoices` and has no
             recipe, or a choice of :func:`recipe_choices_of` is not valid.
     """
     mode = entry.get("pose_recipe", "auto")
@@ -100,18 +111,23 @@ def pose_recipe_mode(entry: Mapping[str, Any], *, require_metadata: bool) -> str
         raise ValueError("heading_offset needs the pose recipe of a multispectral set")
     if recipe is None and choices.accept_heading_scatter:
         raise ValueError("accept_heading_scatter needs the pose recipe of a multispectral set")
+    if recipe is None and choices.reviewed_heading_check is not None:
+        raise ValueError("reviewed_heading_check needs the pose recipe of a multispectral set")
     return recipe
 
 
 def recipe_choices_of(entry: Mapping[str, Any]) -> RecipeChoices:
     """Return the sparse-step choices that an entry sets.
 
-    We set ``heading_offset`` in degrees to clear a review stop of the heading check, and
+    We set ``heading_offset`` in degrees, or ``reviewed_heading_check`` to the record that
+    the stop left, to clear a review stop of the heading check. We set
     ``accept_heading_scatter`` for a rerun whose map we review before it replaces the old one.
 
     Raises:
         ValueError: If ``heading_offset`` is not a finite number from -180 to 180, or
-            ``accept_heading_scatter`` is not true or false, or it comes with ``auto_promote``.
+            ``accept_heading_scatter`` is not true or false, or it comes with ``auto_promote``,
+            or ``reviewed_heading_check`` names no heading check record, or comes with
+            ``heading_offset``.
     """
     offset = entry.get("heading_offset")
     if offset is not None and (
@@ -126,7 +142,14 @@ def recipe_choices_of(entry: Mapping[str, Any]) -> RecipeChoices:
             "accept_heading_scatter waits for our review of the map,"
             " so it refuses auto_promote"
         )
-    return RecipeChoices(None if offset is None else float(offset), accept)
+    reviewed = entry.get("reviewed_heading_check")
+    if reviewed is not None and reviewed not in HEADING_CHECK_RECORDS:
+        raise ValueError(
+            f"reviewed_heading_check must be one of {HEADING_CHECK_RECORDS}: {reviewed!r}"
+        )
+    if reviewed is not None and offset is not None:
+        raise ValueError("give heading_offset or reviewed_heading_check, not both")
+    return RecipeChoices(None if offset is None else float(offset), accept, reviewed)
 
 
 def sparse_steps(
@@ -136,7 +159,8 @@ def sparse_steps(
 
     A nadir set measures its offsets on the incremental pass. An oblique set measures them on
     a first triangulation pass with the raw tags, and a second pass then takes the offsets. A
-    given ``heading_offset`` skips the measurement.
+    given ``heading_offset`` or ``reviewed_heading_check`` skips the measurement. A reviewed
+    record that is not in the workspace stops the Job before any change.
 
     Args:
         command: ODM command of the processor, with :data:`SFM_OPTIONS` in its options.
@@ -162,7 +186,9 @@ def sparse_steps(
     triangulation = (
         f"IHV_OPENSFM_CONFIG=$'{config}' {command} --rerun-from opensfm --end-with opensfm\n"
     )
-    if choices.heading_offset is None:
+    if choices.reviewed_heading_check is not None:
+        measure = _reviewed_offset(f"{workdir}/{choices.reviewed_heading_check}")
+    elif choices.heading_offset is None:
         measure = _measured_offset(command, workdir, triangulation, waiver)
     else:
         measure = f"recipe={shlex.quote(repr(choices.heading_offset))}\n"
@@ -193,8 +219,8 @@ def _measured_offset(command: str, workdir: str, triangulation: str, waiver: str
     offsets. ``recipe`` is then the path of the check record that holds them. Every set whose
     check is not straightforward stops with the review exit.
     """
-    check = shlex.quote(f"{workdir}/odm_heading_check.json")
-    check_a = shlex.quote(f"{workdir}/odm_heading_check_triangulation.json")
+    check_path, check_a_path = (f"{workdir}/{name}" for name in HEADING_CHECK_RECORDS)
+    check, check_a = shlex.quote(check_path), shlex.quote(check_a_path)
     heading_check = (
         f"python3 {SCRIPTS}/pose_gate.py --heading-check{waiver} {shlex.quote(workdir)}"
     )
@@ -217,16 +243,29 @@ def _measured_offset(command: str, workdir: str, triangulation: str, waiver: str
         "else:\n"
         '    print("review")\n'
         "PY_ODM_POSE_RECIPE\n"
-        ")\n"
-        + _review_stop(f"{workdir}/odm_heading_check.json")
-        + 'if [ "$recipe" = oblique ]; then\n'
+        ")\n" + _review_stop(check_path) + 'if [ "$recipe" = oblique ]; then\n'
         "  ODM_SFM=(--sfm-algorithm triangulation)\n"
         f"  {triangulation}"
         f"  {heading_check} {check_a}\n"
         "  recipe=$(python3 -c 'import json, sys; check = json.load(open(sys.argv[1])); "
         'print(sys.argv[1] if check["straightforward"] else "review")\''
         f" {check_a})\n"
-        "fi\n" + _review_stop(f"{workdir}/odm_heading_check_triangulation.json")
+        "fi\n" + _review_stop(check_a_path)
+    )
+
+
+def _reviewed_offset(record: str) -> str:
+    """Return the bash lines that set ``recipe`` to a reviewed check record in the workspace.
+
+    The Job stops before any change when the record is not there.
+    """
+    quoted = shlex.quote(record)
+    return (
+        f"if [ ! -f {quoted} ]; then\n"
+        f'  echo "no reviewed heading check: {record}" >&2\n'
+        "  exit 1\n"
+        "fi\n"
+        f"recipe={quoted}\n"
     )
 
 
@@ -320,8 +359,10 @@ def sparse_unchanged(workdir: str) -> str:
 
 
 __all__ = [
+    "HEADING_CHECK_RECORDS",
     "OPENSFM_CONFIG",
     "POSE_RECIPE_MODES",
+    "RECIPE_CHOICE_FIELDS",
     "RecipeChoices",
     "SFM_CHOICE_FILE",
     "SFM_OPTIONS",

@@ -6,8 +6,11 @@ so each entry reads its set in the folder that holds it now. A request with ``ma
 the processing group of a map of several sets, and reads each of its sets that way. A refused
 request does not stop the others, and the run fails when any request was refused, so we see
 it. The batch tick then runs each entry. It promotes an entry with ``auto_promote: true`` after
-a clean quality review. ``map_direct_odm_promote_job`` promotes
-one rerun by hand, for example after we review a flagged map.
+a clean quality review. ``map_direct_odm_retry_job`` retries the failed stage of one entry in
+the workspace that the failure kept. After a review stop of the heading check, it can also
+give the entry a recipe choice, such as the check record that we reviewed.
+``map_direct_odm_promote_job`` promotes one rerun by hand, for example after we review a
+flagged map.
 ``map_direct_odm_requeue_publication_job`` sends entries that the coverage review failed back
 to registration, so the next tick reviews their finished COGs again with no new ODM run.
 
@@ -27,6 +30,8 @@ from ingestion.dagster.direct_odm.batch_config import (
 )
 from ingestion.dagster.direct_odm.run_tags import DIRECT_ODM_RUN_TAGS, MANIFEST_RUN_TAG
 from ingestion.odm.direct.batch_reruns import RerunCatalog, add_rerun_requests
+from ingestion.odm.direct.batch_retries import retry_failed_direct_odm_entry
+from ingestion.odm.direct.pose_recipe import HEADING_CHECK_RECORDS, RECIPE_CHOICE_FIELDS
 from ingestion.odm.direct.publication_requeue import requeue_publications
 from ingestion.odm.direct.rerun_promotion import promote_manifest_entry
 
@@ -170,6 +175,63 @@ def add_direct_odm_reruns(context) -> Output[dict[str, Any]]:
 
 
 @op(
+    name="retry_direct_odm_entry",
+    config_schema={
+        "dataset_id": Field(String, description="ID of the failed entry."),
+        "retry_token": Field(String, description="Token of the retry Job name."),
+        "reason": Field(String, description="Why we retry the entry."),
+        "heading_offset": Field(
+            Float, is_required=False, description="Heading offset in degrees for the entry."
+        ),
+        "reviewed_heading_check": Field(
+            String,
+            is_required=False,
+            description=f"Reviewed check record in the workspace: {HEADING_CHECK_RECORDS}.",
+        ),
+        "accept_heading_scatter": Field(
+            Bool,
+            is_required=False,
+            description="Pass the scatter tests of the pose recipe. It refuses auto_promote.",
+        ),
+        "approval_manifest_path": _MANIFEST_FIELDS["approval_manifest_path"],
+        "report_root": _MANIFEST_FIELDS["report_root"],
+    },
+    out=Out(dict),
+)
+def retry_direct_odm_entry(context) -> Output[dict[str, Any]]:
+    """Retry the failed stage of one entry, with the recipe choices of the config.
+
+    Args:
+        context: Dagster op context with the failed entry in its config.
+
+    Returns:
+        The entry, the retry Job name, and the new state, also as op metadata.
+
+    Raises:
+        Failure: If another manifest run has started, or the retry was refused.
+    """
+
+    config = context.op_config
+    others = other_manifest_runs(context.instance, context.run_id)
+    if others:
+        raise Failure(description=f"another manifest run has started: {', '.join(others)}")
+    try:
+        result = retry_failed_direct_odm_entry(
+            approval_manifest_path=config["approval_manifest_path"],
+            report_root=config["report_root"],
+            dataset_id=config["dataset_id"],
+            retry_token=config["retry_token"],
+            reason=config["reason"],
+            recipe_changes={
+                name: config[name] for name in RECIPE_CHOICE_FIELDS if name in config
+            },
+        )
+    except ValueError as error:
+        raise Failure(description=str(error)) from error
+    return Output(result, metadata={"retry": MetadataValue.json(result)})
+
+
+@op(
     name="promote_direct_odm_rerun",
     config_schema={
         "dataset_id": Field(String, description="ID of the rerun entry."),
@@ -288,6 +350,17 @@ def map_direct_odm_rerun_job() -> None:
 
 
 @job(
+    name="map_direct_odm_retry_job",
+    tags=DIRECT_ODM_RUN_TAGS,
+    description="Retry the failed stage of one direct-ODM entry in its kept workspace.",
+)
+def map_direct_odm_retry_job() -> None:
+    """Retry the failed entry of the run config."""
+
+    retry_direct_odm_entry()
+
+
+@job(
     name="map_direct_odm_promote_job",
     tags=DIRECT_ODM_RUN_TAGS,
     description="Promote one reviewed rerun of a published direct-ODM set.",
@@ -314,7 +387,9 @@ __all__ = [
     "map_direct_odm_promote_job",
     "map_direct_odm_requeue_publication_job",
     "map_direct_odm_rerun_job",
+    "map_direct_odm_retry_job",
     "other_manifest_runs",
     "promote_direct_odm_rerun",
     "requeue_direct_odm_publications",
+    "retry_direct_odm_entry",
 ]

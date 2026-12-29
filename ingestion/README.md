@@ -240,7 +240,10 @@ entry removes it, after a check of the upload
 ([cleanup](../map/SCALEODM.md#claim-workspace-cleanup)). A staged entry
 (`workspace_mode: cephfs_staged`) retries only its failed stage Job, on the kept workspace.
 When that Job ended with an OOM kill, exit code 137, the retry asks for half more memory for
-the stage, up to its cap, and keeps the new value in `odm_stage_memory_gib`. Run it with
+the stage, up to its cap, and keeps the new value in `odm_stage_memory_gib`. The Dagster job
+`map_direct_odm_retry_job`, in `dagster/direct_odm/rerun_jobs.py`, runs it. That job can also
+give the entry the recipe choices of `RECIPE_CHOICE_FIELDS` in `odm/direct/pose_recipe.py`
+before the retry, such as the check record of a review stop. The command line is
 `./.venv/bin/python -m ingestion.odm.direct.retry_batch`. For a legacy failed entry, run the
 same command with `--preflight-only` and a new `--retry-token`. This submits a low-resource
 orientation metadata Job while the entry remains failed. Review the successful Job and its

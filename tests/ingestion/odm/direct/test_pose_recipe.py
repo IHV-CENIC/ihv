@@ -56,12 +56,15 @@ def _run(
     heading_offset: float | None = None,
     accept_scatter: bool = False,
     flight_offsets: tuple[float, ...] = (-1.53,),
+    reviewed_check: str | None = None,
+    reviewed_offsets: tuple[float, ...] | None = None,
 ) -> tuple[subprocess.CompletedProcess[str], Path, Path]:
     """Run the sparse steps of one scenario with the stand-in python3.
 
     The heading check of the incremental pass gives one flight with offset -1.53, or the
     flights of ``flight_offsets``. The check of the first triangulation pass of an oblique set
-    gives offset 4.2.
+    gives offset 4.2. ``reviewed_offsets`` writes a check record of an earlier attempt, with
+    these flight offsets, to the workspace as ``reviewed_check``.
 
     Returns the finished process, the folder of the stand-in logs, and the workspace.
     """
@@ -90,7 +93,15 @@ def _run(
     }
     (fake / "check-triangulation.json").write_text(json.dumps(triangulation))
     (fake / "gate.json").write_text(json.dumps({"gate_pass": gate_pass}))
-    choices = pose_recipe.RecipeChoices(heading_offset, accept_heading_scatter=accept_scatter)
+    if reviewed_check is not None and reviewed_offsets is not None:
+        flights = [{"flight": n, "offset": o} for n, o in enumerate(reviewed_offsets, start=1)]
+        record = {"nadir": False, "straightforward": False, "flights": flights}
+        (work / reviewed_check).write_text(json.dumps(record))
+    choices = pose_recipe.RecipeChoices(
+        heading_offset,
+        accept_heading_scatter=accept_scatter,
+        reviewed_heading_check=reviewed_check,
+    )
     script = "set -euo pipefail\n" + pose_recipe.sparse_steps(
         COMMAND, str(work), mode, choices
     )
@@ -213,6 +224,43 @@ def test_an_entry_heading_offset_skips_the_measurement(tmp_path: Path) -> None:
     assert (work / "odm_pose_gate.json").exists()
 
 
+@pytest.mark.parametrize("record", pose_recipe.HEADING_CHECK_RECORDS)
+def test_a_reviewed_check_record_gives_its_flight_offsets_with_no_new_measurement(
+    tmp_path: Path, record: str
+) -> None:
+    """The record of an earlier attempt that we reviewed gives the offsets, then pass B."""
+    offsets = (-0.39, -1.55, -2.75, -1.04)
+    done, fake, work = _run(
+        tmp_path,
+        "auto",
+        nadir=False,
+        earlier_offset=True,
+        accept_scatter=True,
+        reviewed_check=record,
+        reviewed_offsets=offsets,
+    )
+    assert done.returncode == 0, done.stderr
+    (call,) = _odm_calls(fake)
+    assert _is_triangulation_pass(call)
+    assert (fake / "offset.log").read_text().split() == [str(o) for o in offsets]
+    assert json.loads((work / record).read_text())["flights"][0]["offset"] == -0.39
+    assert (fake / "gate.log").read_text().splitlines() == [
+        f"--accept-scatter {work} {work}/odm_pose_gate.json"
+    ]
+    assert (work / "odm_sparse.sha256").exists()
+
+
+def test_a_missing_reviewed_check_record_stops_before_any_change(tmp_path: Path) -> None:
+    """A fresh workspace has no record that we reviewed, so the Job stops with no offset."""
+    record = "odm_heading_check_triangulation.json"
+    done, fake, work = _run(tmp_path, "auto", nadir=False, reviewed_check=record)
+    assert done.returncode == 1
+    assert f"no reviewed heading check: {work}/{record}" in done.stderr
+    assert _odm_calls(fake) == []
+    assert not (fake / "offset.log").exists()
+    assert not (work / "images.tags.json").exists()
+
+
 def test_a_failed_gate_stops_before_the_dense_stages(tmp_path: Path) -> None:
     """A triangulation reconstruction that fails the gate ends the Job with the gate exit."""
     done, _, work = _run(tmp_path, "auto", gate_pass=False)
@@ -319,6 +367,25 @@ def test_other_sets_keep_the_incremental_processor(
             },
             "refuses auto_promote",
         ),
+        (
+            {"asset_class": "drone_multispectral", "reviewed_heading_check": "gate.json"},
+            "reviewed_heading_check must be one of",
+        ),
+        (
+            {
+                "asset_class": "drone_multispectral",
+                "reviewed_heading_check": "odm_heading_check.json",
+                "heading_offset": -0.67,
+            },
+            "not both",
+        ),
+        (
+            {
+                "asset_class": "drone_rgb_image",
+                "reviewed_heading_check": "odm_heading_check.json",
+            },
+            "reviewed_heading_check needs the pose recipe",
+        ),
     ],
 )
 def test_an_invalid_pose_recipe_field_stops_the_render(
@@ -336,6 +403,18 @@ def test_the_processor_takes_the_entry_heading_offset() -> None:
     script = _script(entry)
     assert "recipe=-2.25\n" in script
     assert "pose_gate.py --heading-check" not in script
+    subprocess.run(["bash", "-n"], input=script, text=True, check=True)
+
+
+def test_the_processor_takes_the_reviewed_check_record_of_the_entry() -> None:
+    """A reviewed record replaces both heading checks, and the gate still runs."""
+    entry = direct_odm_entry() | {
+        "reviewed_heading_check": "odm_heading_check_triangulation.json"
+    }
+    script = _script(entry)
+    assert "/odm_heading_check_triangulation.json\n" in script
+    assert "pose_gate.py --heading-check" not in script
+    assert script.count("/pose_gate.py ") == 1
     subprocess.run(["bash", "-n"], input=script, text=True, check=True)
 
 

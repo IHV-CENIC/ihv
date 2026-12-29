@@ -275,11 +275,14 @@ heading check of that pass gives the offset. A second triangulation pass then ta
 and the pose gate follows. An oblique set needs an image database that holds the gimbal
 heading. The `pose_recipe` field of an approved entry is `auto` or `on`, which are the same, or
 `off`, which keeps the incremental reconstruction. A `heading_offset` field in degrees replaces
-the measurement for one set after our review. An `accept_heading_scatter: true` field passes
-the scatter tests, the RMS about the line and the 95% within 3°, for one rerun whose map we
-review before promotion, so it refuses `auto_promote`. The processor stops with exit 91 when
-the heading correction is not straightforward, with exit 90 when the gate fails, and with exit
-92 when the dense stages change the sparse reconstruction. The
+the measurement for one set after our review. A `reviewed_heading_check` field replaces it with
+the flight offsets of a check record that a review stop left in the workspace, for the retry
+after our review ([retry](SCALEODM.md#retry-a-failed-processor)). An
+`accept_heading_scatter: true` field passes the scatter tests, the RMS about the line and the
+95% within 3°, for one rerun whose map we review before promotion, so it refuses
+`auto_promote`. The processor stops with exit 91 when the heading correction is not
+straightforward, with exit 90 when the gate fails, and with exit 92 when the dense stages
+change the sparse reconstruction. The
 [port plan](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/e9b2efb4adfc/tmp/tasks/map/odm-production-port-1222/README.md#limits-of-a-straightforward-correction)
 records the limits and their evidence.
 

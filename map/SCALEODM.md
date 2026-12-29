@@ -126,6 +126,8 @@ entry keeps its folder, also when we set it after the entry is complete and befo
 starts. A failed or unfinished entry keeps its workspace for a resume. Node-local entries have
 no claim workspace.
 
+### Retry a failed processor
+
 When the previous Pod and checkpoint are gone, run a private diagnostic only after its matching
 metadata preflight succeeds. The diagnostic owner keeps the approval entry failed and sends
 processor output to
@@ -158,6 +160,27 @@ approval manifest/report directory:
   --dataset-id <failed-dataset-id> \
   --retry-token <unique-remedy-token> \
   --reason <observed-cause-and-remedy>
+```
+
+The Dagster job `map_direct_odm_retry_job` runs the same retry owner, and we launch retries
+with it. Its config takes `dataset_id`, `retry_token`, and `reason`. It also takes the recipe
+choices `heading_offset`, `reviewed_heading_check`, and `accept_heading_scatter`, which the
+entry takes before the retry. The retry history and the audit record them. After a review stop
+of the heading check, `reviewed_heading_check` names the check record that the stop left in the
+workspace: `odm_heading_check.json` or `odm_heading_check_triangulation.json`. The sparse retry
+then gives each flight the offset of that record with no new measurement, and runs the
+triangulation pass and the pose gate. A workspace without that record stops the retry before
+any change.
+
+```yaml
+ops:
+  retry_direct_odm_entry:
+    config:
+      dataset_id: <failed-dataset-id>
+      retry_token: <unique-remedy-token>
+      reason: <observed-cause-and-remedy>
+      reviewed_heading_check: odm_heading_check_triangulation.json
+      accept_heading_scatter: true
 ```
 
 This is intentionally not an automatic direct-ODM retry: expensive processors must have a root

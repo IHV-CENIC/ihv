@@ -104,6 +104,14 @@ STANDALONE_DAGSTER_SURFACES: tuple[dict[str, str], ...] = (
     },
     {
         "group": "direct_odm_batch",
+        "job": "map_direct_odm_retry_job",
+        "label": "Retry a failed direct ODM entry",
+        "purpose": "Retry the failed stage in its kept workspace, with recipe choices.",
+        "when": "Launch after we review a failure, such as a heading check stop.",
+        "writes": "The entry, its retry history, a retry Job, and an audit.",
+    },
+    {
+        "group": "direct_odm_batch",
         "job": "map_direct_odm_promote_job",
         "label": "Promote a reviewed rerun",
         "purpose": "List a reviewed rerun map and archive the STAC items it replaces.",
