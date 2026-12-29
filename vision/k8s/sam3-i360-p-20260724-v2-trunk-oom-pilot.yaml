@@ -59,6 +59,7 @@ spec:
                       - k8s-haosu-07.sdsc.optiputer.net
                       - k8s-haosu-05.sdsc.optiputer.net
                       - nrp-c17.nysernet.org
+                      - k8s-chase-ci-07.calit2.optiputer.net
       initContainers:
         - name: fetch-runtime-and-model
           image: amazon/aws-cli:2.36.25

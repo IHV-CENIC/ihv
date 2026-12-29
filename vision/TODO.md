@@ -261,16 +261,23 @@ done.
       times as many text polygons, with 990 instead of 95 at a score of 0.3 or more and half
       the median area. On May 29 tiles they outline most leaves that the 1,024 px answer
       missed, and some cover crop. On July 15 tiles they still outline groups of leaves. A GPU
-      fault on the shim's node failed 5 of the 9 sub-tiles of tile 23. Wait: our seed
-      annotation in project 3, and our choice between 1,024 px and 512 px text pre-annotation.
+      fault on the shim's node failed 5 of the 9 sub-tiles of tile 23. On December 28 we chose
+      512 px text pre-annotation: the text prompts run on the nine 512 px sub-tiles of each
+      1,024 px tile, and the polygons go back onto the 1,024 px tile, where annotation and
+      training stay. Wait: our seed annotation in project 3.
       [Label Studio guide](label-studio/README.md#leaf-and-cluster-tiles),
       [sub-tile test](../tmp/tasks/yolo/label-studio-pilot-1220/README.md#512-px-sub-tile-test),
       [sub-tile result](../tmp/tasks/yolo/label-studio-pilot-1220/README.md#512-px-sub-tile-result)
-      - [WAIT] Keep the SAM3 shim off nodes with a failed GPU. On December 22
+      - [ ] Give the text pre-annotation of each tile the nine 512 px sub-tiles, and merge
+            their polygons onto the 1,024 px tile. Keep each polygon of an overlap in the
+            sub-tile whose center is nearest its box center, as the December 22 `compare` did.
+            [Decision](../tmp/tasks/dev/decisions-1228b/README.md#decisions)
+      - [/] Keep the SAM3 shim off nodes with a failed GPU. On December 22
         `k8s-chase-ci-07.calit2.optiputer.net` lost GPU 0 with Xid 79 during a shim session,
-        and six prompts failed. The shim is not a registry target. A static profile needs
-        `make cluster-nodes-deploy`. Wait: our approval of the live exclusion reference in
-        [TODO.md](../TODO.md), which would place the shim from the registry.
+        and six prompts failed. Since commit `444a07c4d` the shim is a target of profile
+        `sam3-gpu`. As we decided on December 28, the registry record of the node now holds
+        `sam3-gpu`, which adds it to the lists of the SAM3 and YOLO26 shims, speech, and the
+        SAM3 i360 Jobs. Then publish the registry and set the live lists.
       - [x] Cut the tiles in a repo stage that imports `vision.label_studio.tiles` from an
             image. The Dagster image runs it as `python -m vision.label_studio.cut_tiles`. Its
             dry runs give the same bytes as all 420 pilot tiles and 72 sub-tiles.

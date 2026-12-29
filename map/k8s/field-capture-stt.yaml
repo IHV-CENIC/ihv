@@ -84,6 +84,7 @@ spec:
                       - k8s-haosu-07.sdsc.optiputer.net
                       - k8s-haosu-05.sdsc.optiputer.net
                       - nrp-c17.nysernet.org
+                      - k8s-chase-ci-07.calit2.optiputer.net
       containers:
         - name: stt
           image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-field-capture-stt@sha256:9796c55fd9bdacdd93176dfc8c0742505bbacb7eaeaf11f1f3dc5e5820319379

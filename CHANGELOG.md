@@ -25,6 +25,10 @@
   list goes in its patch file `sensors/influxdb/influx-read-proxy-west.patch.yaml`, which
   becomes a registry target. One of its two Pods ran on `nrp-01.laccd.edu`, which that profile
   excludes. The placement alert and the node review now cover it.
+- The registry record of `k8s-chase-ci-07.calit2.optiputer.net` holds `sam3-gpu`, as we decided
+  on December 28. On December 22 the node reported `GPUFailed` and GPU 0 fell off the bus with
+  Xid 79 during a session of our SAM3 shim, and six prompts failed. The host joins the lists of
+  the SAM3 and YOLO26 shims, speech, and the SAM3 i360 Jobs.
 - The node review of December 29 kept all 22 due records. Nine nodes that pass the time rule
   carry an NRP `NoSchedule` taint that blocks a probe, NRP no longer lists `tusk-ps.sox.net`,
   and `k8s-chase-ci-01` still has 0 allocatable GPUs. Eleven nodes fail the time rule, five of

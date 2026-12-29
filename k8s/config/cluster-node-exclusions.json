@@ -893,7 +893,8 @@
       "ucsd-nrp.cern.ch",
       "k8s-haosu-07.sdsc.optiputer.net",
       "k8s-haosu-05.sdsc.optiputer.net",
-      "nrp-c17.nysernet.org"
+      "nrp-c17.nysernet.org",
+      "k8s-chase-ci-07.calit2.optiputer.net"
     ],
     "sam3-dirt": [
       "bw6600-01.ts.fresnostate.edu",
@@ -2173,7 +2174,7 @@
       "classes": ["unusable"]
     },
     "k8s-chase-ci-07.calit2.optiputer.net": {
-      "reason": "Retain after December 25 review. The node was not Ready for 68 minutes in seven days, the last at 23:56 UTC on December 24. Its first pass can come after 17:09 UTC on December 30. A release needs at most 10 not-Ready minutes in seven days, none in the last 72 hours.",
+      "reason": "Retain after December 25 review. The node was not Ready for 68 minutes in seven days, the last at 23:56 UTC on December 24. Its first pass can come after 17:09 UTC on December 30. A release needs at most 10 not-Ready minutes in seven days, none in the last 72 hours. Held for sam3-gpu on December 29: at 04:10 UTC on December 22 the node reported GPUFailed, and GPU 0 fell off the bus with Xid 79, during a session of our SAM3 shim, and six prompts failed. GPU 2 reported Xid 79 in the seven days before.",
       "evidence": [
         "k8s/monitoring/incidents/2026-10-08-health-alert-recovery.md",
         "storage/k8s/dagster-artifacts-east.yaml",
@@ -2185,11 +2186,13 @@
         "tmp/tasks/dev/node-review-1204/README.md",
         "tmp/tasks/dev/node-review-1211/README.md",
         "tmp/tasks/dev/node-review-1218/README.md",
-        "tmp/tasks/dev/node-review-1225/README.md"
+        "tmp/tasks/dev/node-review-1225/README.md",
+        "tmp/tasks/yolo/label-studio-pilot-1220/README.md#512-px-sub-tile-result"
       ],
       "last_reviewed": "2026-12-25",
       "review_due": "2026-12-31",
-      "classes": ["unstable"]
+      "classes": ["unstable", "workload"],
+      "holds": ["sam3-gpu"]
     },
     "k8s-haosu-06.sdsc.optiputer.net": {
       "reason": "The direct-ODM resubmitter and a separate startup check fail before Python starts with a truncated libpython shared library. The same immutable image passes its West control. Exclude only this resubmitter. Require original image startup and the original bounded workload on this node before release. The underlying node fault remains unknown. On December 3 the ODM activation was still suspended, so the original resubmitter could not run.",
