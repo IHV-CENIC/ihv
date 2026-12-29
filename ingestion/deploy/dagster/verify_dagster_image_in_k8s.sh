@@ -11,9 +11,12 @@ if [[ ! "${image}" =~ @sha256:[0-9a-f]{64}$ ]]; then
     exit 2
 fi
 namespace="${K8S_NAMESPACE:-ihv-cenic}"
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 manifest="$(mktemp)"
 trap 'rm -f "${manifest}"' EXIT
-python3 - "${image}" "${namespace}" >"${manifest}" <<'PY'
+# constrain adds the dagster-runs host list of the node registry, so the check avoids the
+# nodes that our Dagster runs avoid.
+python3 - "${image}" "${namespace}" <<'PY' |
 import json
 import sys
 
@@ -41,6 +44,8 @@ print(json.dumps({
     },
 }))
 PY
+    (cd "${root}" && python3 -m k8s.nodes.cluster_node_exclusions constrain --profiles dagster-runs) \
+        >"${manifest}"
 job="$(kubectl -n "${namespace}" create -f "${manifest}" -o jsonpath='{.metadata.name}')"
 if ! python3 - "${namespace}" "${job}" <<'PYWAIT'
 import json
