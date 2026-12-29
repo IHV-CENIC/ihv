@@ -1486,12 +1486,14 @@ Defer advanced 3D polish until the core space-time data model is stable.
         files that were never captured, 11 have exact Central copies. The others are step
         outputs, caches, and set parts.
         [Comparison](../tmp/tasks/map/dagster-history-reconcile-1212/README.md)
-  - [WAIT] Review the eight sets that have a decision only in the dated June 11 decisions
-    sheet. The approval manifests skipped them, and the live review table lists them without a
-    decision. Enter current decisions through the review table, or leave the sets for later
-    review.
-    [Sets](../tmp/tasks/map/dagster-history-reconcile-1212/june11-unapplied-decisions.csv)
-    Wait: our block decisions.
+  - [ ] Enter the June 11 decisions of the eight sets that the approval manifests skipped,
+        through the review-table Dagster job, as we decided on December 28: F for
+        `DJI_202603251241_001`, `DJI_202603251254_002`, and `DJI_202606031337_005`, P for
+        `DJI_202606031227_003`, route Big 3 for `DJI_202606051241_003`, route Big 4 for
+        `DJI_202606081156_002`, and creek for `DJI_202603261335_001`. Find the June 11 block of
+        `DJI_202603141620_003` before its entry.
+        [Sets](../tmp/tasks/map/dagster-history-reconcile-1212/june11-unapplied-decisions.csv),
+        [decision](../tmp/tasks/dev/decisions-1228b/README.md#visual-reviews-december-28)
 
 - [WAIT] Include sorted I360 telemetry in glasses time and location matching. Wait: the third
   subtask.
@@ -1502,6 +1504,11 @@ Defer advanced 3D polish until the core space-time data model is stable.
   - [x] Flag location conflicts with time-matched I360 GPS. A set now needs review when native
         GPS is more than 150 m from the time-matched sample. All 23 July 23 files are 817 to
         940 m away.
-  - [WAIT] Review the H5 placement of chunk 002, which crosses H4 and H5, before changing
-    sorted associations. Chunk 002 matches eight glasses captures that we approved for H4 and
-    two for H5. Wait: our decision on the sorted block of chunk 002.
+  - [ ] Cut I360 chunk 002 of July 23 (`VID_20260723_092316_00_002.insv`, sorted under H5) at
+        17:05:37 UTC into an H4 part and an H5 part, with a Dagster job, and keep the original,
+        as we decided on December 28. Its GPS is in H4 from 16:53:20 to 17:05:37 (40.6%) and in
+        H5 after (57.5%). Each part keeps the GPS and gyro data of the Insta360 trailer, or
+        gets its samples as a sidecar. Chunk 002 matches eight glasses captures that we
+        approved for H4 and two for H5, on the matching sides of the cut.
+        [Split](../tmp/tasks/map/glasses-i360-conflict-1212/chunk002/blocks.out),
+        [decision](../tmp/tasks/dev/decisions-1228b/README.md#visual-reviews-december-28)
