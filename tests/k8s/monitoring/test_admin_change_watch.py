@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import UTC, date, datetime
 import json
 from pathlib import Path
 from typing import Any
@@ -16,6 +16,7 @@ from k8s.monitoring import admin_change_watch as watch
 OURS = "http://cilogon.org/serverE/users/415358"
 ADMIN = "http://cilogon.org/serverA/users/34552731"
 RUNNER = "^runner-[a-z0-9]+-project-6066-concurrent-"
+NOW = datetime(2026, 12, 29, 5, 45, 5, tzinfo=UTC)
 
 
 def _item(name: str, writer: str | None = None, **spec: Any) -> dict[str, Any]:
@@ -25,12 +26,17 @@ def _item(name: str, writer: str | None = None, **spec: Any) -> dict[str, Any]:
     return {"metadata": metadata, "spec": spec}
 
 
-def _event(reason: str, kind: str, name: str, message: str = "") -> dict[str, Any]:
-    return {
+def _event(
+    reason: str, kind: str, name: str, message: str = "", first: str | None = None
+) -> dict[str, Any]:
+    event = {
         "reason": reason,
         "involvedObject": {"kind": kind, "name": name},
         "message": message,
     }
+    if first is not None:
+        event["firstTimestamp"] = first
+    return event
 
 
 def test_a_human_writer_that_is_not_ours_is_a_finding() -> None:
@@ -57,7 +63,7 @@ def test_the_stop_event_of_reader_pod_explains_the_kill_of_its_reader() -> None:
         _event("ReaderStopped", "Pod", "s3-delete-1228", "Stopped by k8s.jobs.reader_pod"),
         _event("Killing", "Pod", "chunk002-track", "Stopping container reader"),
     ]
-    assert watch.kill_findings("ihv-cenic", events, []) == [
+    assert watch.kill_findings("ihv-cenic", events, [], NOW) == [
         {
             "check": "kill",
             "object": "Pod ihv-cenic/chunk002-track",
@@ -94,12 +100,45 @@ def test_a_pod_kill_needs_a_cause_in_the_events_of_its_namespace() -> None:
         ),
         _event("Killing", "Pod", "proxy-7d9-zzzzz", "Stopping container nginx"),
     ]
-    assert watch.kill_findings("ihv-cenic", events, [RUNNER]) == [
+    assert watch.kill_findings("ihv-cenic", events, [RUNNER], NOW) == [
         {
             "check": "kill",
             "object": "Pod ihv-cenic/proxy-7d9-zzzzz",
             "detail": "Stopping container main",
         }
+    ]
+
+
+def test_a_kill_is_judged_only_while_its_cause_is_still_listed() -> None:
+    """Judge a kill while its first event is under 45 minutes old, before its cause expires.
+
+    Events expire after about 1 hour. On December 29 a rollout deleted two ThingsBoard Pods at
+    about 04:45 UTC. The run of 05:45 UTC no longer listed the delete events, which came a few
+    seconds before the kills, and it failed on both kills.
+    """
+    events = [
+        _event(
+            "Killing",
+            "Pod",
+            "gateway-7dc-sr6rn",
+            "Stopping container gateway",
+            first="2026-12-29T04:45:06Z",
+        ),
+        _event(
+            "Killing",
+            "Pod",
+            "coap-578-bkkkc",
+            "Stopping container coap",
+            first="2026-12-29T05:00:06Z",
+        ),
+        _event("Killing", "Pod", "proxy-7d9-zzzzz", "Stopping container nginx"),
+    ]
+    assert [
+        finding["object"]
+        for finding in watch.kill_findings("nrp-thingsboard", events, [], NOW)
+    ] == [
+        "Pod nrp-thingsboard/coap-578-bkkkc",
+        "Pod nrp-thingsboard/proxy-7d9-zzzzz",
     ]
 
 
@@ -177,7 +216,7 @@ def test_a_run_reads_each_kind_once_per_namespace_and_reports_failed_reads() -> 
         },
     ]
     config = {"allowed_writers": [OURS], "pod_patterns": [], "acknowledged": []}
-    result = watch.check(config, workloads, list_items, date(2026, 12, 22))
+    result = watch.check(config, workloads, list_items, datetime(2026, 12, 22, tzinfo=UTC))
     assert sorted(reads) == sorted(
         (kind, namespace)
         for kind in ("CronJob", "DaemonSet", "Deployment", "Event", "Job", "StatefulSet")
@@ -339,7 +378,7 @@ def test_the_manifest_patterns_explain_the_hibernation_of_the_south_east_mirror(
             "thingsboard-timescaledb-0",
         )
     ]
-    found = watch.kill_findings("nrp-thingsboard", events, patterns)
+    found = watch.kill_findings("nrp-thingsboard", events, patterns, NOW)
     assert [finding["object"] for finding in found] == [
         "Pod nrp-thingsboard/thingsboard-postgres-east-1",
         "Pod nrp-thingsboard/thingsboard-postgres-pacific-1",

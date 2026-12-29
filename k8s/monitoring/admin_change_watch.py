@@ -14,7 +14,9 @@ namespaces every 15 minutes and reports three kinds of findings:
   deadline event of the Pod, the ``ReaderStopped`` event that ``k8s.jobs.reader_pod`` writes
   when it stops a reader, a probe failure in the message, or a Pod name that a pattern of
   the config matches, such as the job Pods that our GitLab runner deletes. Events expire
-  after about 1 hour, so a run every 15 minutes sees each one. A database operator that
+  after about 1 hour, and a cause event comes a few seconds before its kill, so the check
+  judges a kill only while its first event is under 45 minutes old. A run every 15 minutes
+  still sees each one three times. A database operator that
   replaces a Pod leaves no cause event, so a pattern names the mirror Pods that the refresh
   hibernates, and a planned restart of a database cluster gets an acknowledgement first.
 - ``workload``: a maintained workload that is gone, that has fewer replicas than its manifest,
@@ -31,7 +33,7 @@ from __future__ import annotations
 
 import argparse
 from collections.abc import Callable, Iterable, Mapping
-from datetime import date
+from datetime import UTC, date, datetime, timedelta
 import json
 from pathlib import Path
 import re
@@ -69,6 +71,8 @@ POD_CAUSES = frozenset(
         "TaintManagerEviction",
     }
 )
+# The kill check skips older kills, whose cause events can expire first. See the docstring.
+KILL_MAX_AGE = timedelta(minutes=45)
 PROBE_FAILURE = re.compile(r"failed (?:liveness|startup) probe")
 # A ReplicaSet, Job, or DaemonSet writes "Deleted pod: NAME", a StatefulSet "delete Pod NAME".
 DELETED_POD = re.compile(r"\b[Dd]elete(?:d)? [Pp]od:? (?P<pod>[a-z0-9][a-z0-9.-]*)")
@@ -117,8 +121,14 @@ def writer_findings(
     return found
 
 
+def _first_seen(event: Mapping[str, Any]) -> datetime | None:
+    """Return the time of the first occurrence of an event, or None when it has none."""
+    stamp = event.get("firstTimestamp") or event.get("eventTime")
+    return datetime.fromisoformat(stamp) if stamp else None
+
+
 def kill_findings(
-    namespace: str, events: Iterable[Mapping[str, Any]], patterns: Iterable[str]
+    namespace: str, events: Iterable[Mapping[str, Any]], patterns: Iterable[str], now: datetime
 ) -> list[dict[str, str]]:
     """Return each ``Killing`` event of a Pod that no other event or allowed pattern explains.
 
@@ -126,6 +136,7 @@ def kill_findings(
         namespace: Namespace of the events.
         events: Listed events of the namespace.
         patterns: Regular expressions of Pod names that our own tools delete.
+        now: Time of the run. A kill with a first event older than ``KILL_MAX_AGE`` is skipped.
 
     Returns:
         One ``kill`` finding for each such Pod, with the event message as its detail.
@@ -147,9 +158,11 @@ def kill_findings(
         involved = event.get("involvedObject", {})
         pod = involved.get("name", "")
         message = event.get("message") or ""
+        first = _first_seen(event)
         if (
             event.get("reason") != "Killing"
             or involved.get("kind") != "Pod"
+            or (first is not None and now - first >= KILL_MAX_AGE)
             or pod in explained
             or PROBE_FAILURE.search(message)
             or any(pod.startswith(f"{job}-") for job in deleted_jobs)
@@ -236,7 +249,7 @@ def check(
     config: Mapping[str, Any],
     workloads: Iterable[Mapping[str, Any]],
     list_items: Lister,
-    today: date,
+    now: datetime,
 ) -> dict[str, Any]:
     """Read both namespaces and return the findings of all three checks.
 
@@ -245,7 +258,7 @@ def check(
         workloads: Expected state of each maintained workload.
         list_items: Returns the listed objects of one kind in one namespace. It raises
             ``OSError``, ``RuntimeError``, or ``ValueError`` when the read fails.
-        today: Date of the run, for the review dates of the acknowledgements.
+        now: Time of the run, in UTC. Its date decides which acknowledgements expired.
 
     Returns:
         The ``open``, ``acknowledged``, and ``expired`` findings, the read ``errors``, and the
@@ -268,7 +281,7 @@ def check(
                 continue
             if kind == "Event":
                 checked["kill"] += len(items)
-                findings += kill_findings(namespace, items, patterns)
+                findings += kill_findings(namespace, items, patterns, now)
                 continue
             if kind in WRITER_KINDS:
                 checked["writer"] += len(items)
@@ -281,7 +294,7 @@ def check(
         entry for entry in workloads if (entry["kind"], entry["namespace"]) not in unread
     ]
     findings += workload_findings(readable, live)
-    result = settle(findings, config.get("acknowledged", []), today)
+    result = settle(findings, config.get("acknowledged", []), now.date())
     return result | {"errors": errors, "checked": checked}
 
 
@@ -407,7 +420,7 @@ def main(argv: list[str] | None = None, list_items: Lister | None = None) -> int
         from k8s.runtime.k8s_service_account import KubernetesServiceAccountClient
 
         list_items = api_lister(KubernetesServiceAccountClient.from_environment())
-    result = check(config, expected, list_items, date.today())
+    result = check(config, expected, list_items, datetime.now(UTC))
     print(json.dumps(result, indent=2))
     return int(bool(result["open"] or result["expired"] or result["errors"]))
 

@@ -2,6 +2,12 @@
 
 ## 2026-12-29
 
+- The admin change watch judges a Pod kill only while its first event is under 45 minutes old.
+  Events expire after about 1 hour, and the delete event that explains a kill comes a few
+  seconds before it. So at the edge of the hour the watch saw the kill without its cause. On
+  December 29 the run of 05:45 UTC failed on two old ThingsBoard Pods of a rollout at 04:45
+  UTC, after two runs had passed with the same events. A run every 15 minutes still sees each
+  kill three times. [Record](tmp/tasks/dev/failures-1229-0642/README.md)
 - The code of the `ihv-data` mirror prints its rclone stats each 60 s. `run_rclone` set
   `--log-level NOTICE`, and rclone prints its stats at `INFO`, so the stats never reached the
   Job log. The Pacific run of December 28 copied for 19.5 hours with no stats line. The copy
