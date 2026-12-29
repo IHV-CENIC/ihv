@@ -1,7 +1,7 @@
 # Compose trained Splat tile exports on CPU with the pinned SplatTransform compositor.
 # Build from the repository root. The repository layout under /opt/ihv lets the composition
 # module find splat/tools/compose_splats.mjs.
-FROM node:26.7.0-alpine3.24@sha256:aadf416b2cdce311a8811ba3f0608a61b77dbf997500e2eafe781b51f6a0b019
+FROM node:26.15.1-alpine3.25@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33
 
 RUN apk add --no-cache python3=3.14.11-r0 py3-numpy=2.4.6-r0 py3-boto3=1.43.6-r0
 

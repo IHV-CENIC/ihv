@@ -725,6 +725,10 @@ done.
         local ChirpStack archive. Publish each image. Their consumers write data, so each
         rollout waits for our approval. Dagster and the CI check image stay on 3.14.7, because
         Dagster 1.13.35 requires Python below 3.15. The sorter gets its own batch.
+      - [/] Batch 4: `node:26.15.1-alpine3.25` in the map frontend, auth, splat compositor, and
+        splat review and comments images. Publish `frontend`, `auth`, and `splat-compositor`,
+        and build the two review images by hand. The auth and comments services write data, so
+        their rollouts wait for our approval.
 
 - [/] Add a watch for admin changes to our workloads. NRP admins can stop or change Pods that
   run vulnerable code, as one did to two nginx Deployments on November 20. A CronJob runs every
