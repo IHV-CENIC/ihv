@@ -34,9 +34,6 @@ for case in ("recover", "exhaust"):
                 "spec": {
                     "restartPolicy": "Never",
                     "automountServiceAccountToken": False,
-                    "nodeSelector": {
-                        "kubernetes.io/hostname": "nautilus-it-cpu11.fullerton.edu"
-                    },
                     "volumes": [{"name": "mount", "configMap": {"name": cm_name}}],
                     "containers": [
                         {

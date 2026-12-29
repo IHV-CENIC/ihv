@@ -7,8 +7,6 @@ spec:
   template:
     spec:
       restartPolicy: Never
-      nodeSelector:
-        kubernetes.io/hostname: prp-gpu-2.t2.ucsd.edu
       imagePullSecrets:
         - name: gitlab-registry
       containers:

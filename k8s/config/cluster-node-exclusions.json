@@ -2482,6 +2482,7 @@
     "vision/cvat/k8s/cvat-postgres-regional-replicas.yaml",
     "vision/cvat/k8s/cvat-postgres-walg.yaml",
     "vision/k8s/sam3-i360-p-20260724-dense.yaml",
+    "vision/k8s/sam3-i360-p-20260724-segment0-stream0.yaml",
     "vision/k8s/sam3-i360-p-20260724-segment0-stream1.yaml",
     "vision/k8s/sam3-i360-p-20260724-v2-dense.yaml",
     "vision/k8s/sam3-i360-p-20260724-v2-dirt.yaml",

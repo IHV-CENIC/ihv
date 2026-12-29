@@ -25,9 +25,24 @@ spec:
       automountServiceAccountToken: false
       affinity:
         nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: topology.kubernetes.io/region
+                    operator: In
+                    values:
+                      - us-west
           requiredDuringSchedulingIgnoredDuringExecution:
             nodeSelectorTerms:
               - matchExpressions:
+                  - key: topology.kubernetes.io/region
+                    operator: In
+                    values:
+                      - us-west
+                      - us-mountain
+                      - us-central
+                      - us-east
                   - key: kubernetes.io/hostname
                     operator: NotIn
                     values: # node-exclusions: core-services

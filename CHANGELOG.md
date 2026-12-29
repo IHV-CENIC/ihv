@@ -30,6 +30,15 @@
   approval of their restarts. Four of their Pods ran on `k8s-chase-ci-07.calit2.optiputer.net`,
   CoAP on `nautilus-it-gpu06.fullerton.edu`, and one web UI Pod on `nrp-01.laccd.edu`. The
   bridge manifest becomes a registry target.
+- Six host pins outside the registry are gone. `map-titiler` takes the standard region rule,
+  whose preferred list replaces a live preference for `hcc-nrp-shor-c5934.unl.edu` that a
+  `kubectl patch` added on November 19 and that each apply kept. The template of every `rclone`
+  reader preferred the unusable `k8s-haosu-15`, the shared media reconcile Job
+  `nautilus-it-cpu11`, and the SAM3 i360 segment 0 stream 0 Job required one UNL host; it now
+  takes any A10 outside the `sam3-gpu` list, as stream 1. The skopeo debug Job and the mount
+  retry diagnostic lose their hosts. The pins of the InfluxDB, CVAT Redis, and Pacific
+  databases and of the Central and South-East InfluxDB backups wait for our approval.
+  [Survey](tmp/tasks/dev/node-pins-1229/README.md)
 - The registry record of `k8s-chase-ci-07.calit2.optiputer.net` holds `sam3-gpu`, as we decided
   on December 28. On December 22 the node reported `GPUFailed` and GPU 0 fell off the bus with
   Xid 79 during a session of our SAM3 shim, and six prompts failed. The host joins the lists of
