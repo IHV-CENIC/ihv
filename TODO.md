@@ -720,6 +720,11 @@ done.
         email bridge CronJobs, the CephFS transfer Pod, and the ODM cache init container. Apply
         both CronJobs and read their first runs. `pgstac-migrate` stays on 3.14.7: `pypgstac`
         0.10.0 needs `hydraters`, which has no Python 3.15 wheel.
+      - [/] Batch 3: `python:3.15.3-slim-trixie` in six catalog images (`sensor`, `api`,
+        `postgres-tls`, `influx-runtime`, `influx-public-api`, `sensor-reconciliation`) and the
+        local ChirpStack archive. Publish each image. Their consumers write data, so each
+        rollout waits for our approval. Dagster and the CI check image stay on 3.14.7, because
+        Dagster 1.13.35 requires Python below 3.15. The sorter gets its own batch.
 
 - [/] Add a watch for admin changes to our workloads. NRP admins can stop or change Pods that
   run vulnerable code, as one did to two nginx Deployments on November 20. A CronJob runs every
