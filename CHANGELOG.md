@@ -2,6 +2,12 @@
 
 ## 2026-12-29
 
+- The `ihv-wal-g` build `ec2df6ba` went live on the 24 WAL-G objects of our 6 databases. It
+  adds the catch-up module of the ThingsBoard mirrors. The 6 archive checks passed their first
+  runs at 00:41 UTC. The 6 receivers rolled one at a time from 00:46 to 00:48 UTC. Each new Pod
+  was ready. The base backups and retention take the image at their next runs, from January 2.
+  The receivers also took the `nrp-c17.nysernet.org` exclusion.
+  [Rollout](tmp/tasks/storage/walg-rollout-1229/README.md)
 - The splat viewer `splat-review` takes the `core-services` host list as a new registry target.
   Since 03:30 UTC on December 28 it ran on `nautilus-it-gpu06.fullerton.edu`, where the TLS
   handshake to `s3-west.nrp-nautilus.io` hung, so each splat file returned 504 and no splat

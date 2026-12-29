@@ -334,9 +334,11 @@ done.
       with `wal-g wal-fetch`, then wakes the copy. Each run needs our approval until we approve
       the tool. Built: `storage.recovery.walg.walg_catchup` in the WAL-G image,
       `sensors.thingsboard.mirror_catchup` for the Job, and `missingSegment` in the refresh
-      receipt. Next: publish and pin the `ihv-wal-g` build, then a qualification run with our
-      approval.
-      [Build](tmp/tasks/sensors/thingsboard-pacific-wal-gap-1226/README.md#build-of-option-a-december-28)
+      receipt. The `ihv-wal-g` build `ec2df6ba` went live on all 24 WAL-G objects on
+      December 29. Next: a qualification run with our approval, on a hibernated mirror such as
+      South-East. Then the docs of the restore path.
+      [Build](tmp/tasks/sensors/thingsboard-pacific-wal-gap-1226/README.md#build-of-option-a-december-28),
+      [rollout](tmp/tasks/storage/walg-rollout-1229/README.md)
 
 - [x] Deploy the fix of the Nextcloud push of listed files to the Mac Studio. From 01:08 UTC on
       December 25 each run failed with `--files-from-raw overrides all other filters`, so the
@@ -360,6 +362,13 @@ done.
       [Record](tmp/tasks/sensors/chirpstack-deadman-1224/README.md)
 
 ### Priority
+
+- [ ] Write the live hostname lists in the order of their manifests, so an image rollout after
+      a live sync does not hold each synced object. `sync_live_lists` writes the order of the
+      registry profile. `make cluster-nodes-sync` keeps the order of each manifest and adds new
+      hosts at the end. In the WAL-G rollout of December 29, all 18 CronJobs held the same 39
+      hosts in another order, and each needed an `--allow` pattern of the exact hostnames.
+      [Diff](tmp/tasks/storage/walg-rollout-1229/README.md#diff)
 
 - [x] Improve tenant access and evidence handling. Check permissions and ownership. Save
       interrupted Job evidence, report cleanup and support later review.
