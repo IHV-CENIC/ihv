@@ -98,7 +98,7 @@ spec:
                       - gpu-05.nrp.mghpcc.org
       containers:
         - name: nginx
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-frontend@sha256:56a062d06b227f9632a4d82ec393d724d31669466f844e525f6e01cea23966eb
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-frontend@sha256:d6d9df6450032f56ea46690032d170e584bb3af6ecc691ccac5364cd686e68fa
           imagePullPolicy: IfNotPresent
           env:
             # Start one nginx worker for each CPU of the limit, not one for each node CPU.
