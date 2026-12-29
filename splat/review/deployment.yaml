@@ -94,7 +94,7 @@ spec:
         - name: gitlab-registry-push
       containers:
         - name: nginx
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-splat-review:20261222-nginx-1.30.9@sha256:372598f146a2f5123b1fae18e1d5ac384f72ee1dfa05da069d124bfbe26e000d
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-splat-review:20261229-node26@sha256:7524ca68d67a0a5dbda804e67f221890370fb8e1ffda808ca72a96f4168e7fb8
           env:
             - name: NGINX_ENTRYPOINT_WORKER_PROCESSES_AUTOTUNE
               value: "1"
