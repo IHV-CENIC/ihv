@@ -155,6 +155,7 @@ items:
                               - pas.reno.net.internet2.edu
                               - gpu-11.nrp.mghpcc.org
                               - gpu-05.nrp.mghpcc.org
+                              - ren-gp-argo-01.madren.org
       schedule: 17 3 * * *
       successfulJobsHistoryLimit: 3
       suspend: false
@@ -282,6 +283,7 @@ items:
                               - pas.reno.net.internet2.edu
                               - gpu-11.nrp.mghpcc.org
                               - gpu-05.nrp.mghpcc.org
+                              - ren-gp-argo-01.madren.org
                 # The four Central CronJobs share the ReadWriteOnce claim influx-backup-central, and their
                 # runs overlap, so a new Pod joins a running one on its node. With none running, the
                 # first Pod matches its own term and may start on any allowed node.
@@ -389,6 +391,7 @@ items:
                               - pas.reno.net.internet2.edu
                               - gpu-11.nrp.mghpcc.org
                               - gpu-05.nrp.mghpcc.org
+                              - ren-gp-argo-01.madren.org
               restartPolicy: Never
               volumes:
                 - name: backup

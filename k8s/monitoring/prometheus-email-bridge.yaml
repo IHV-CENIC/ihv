@@ -146,6 +146,7 @@ spec:
                           - pas.reno.net.internet2.edu
                           - gpu-11.nrp.mghpcc.org
                           - gpu-05.nrp.mghpcc.org
+                          - ren-gp-argo-01.madren.org
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: email-bridge
@@ -197,6 +198,7 @@ spec:
                           - pas.reno.net.internet2.edu
                           - gpu-11.nrp.mghpcc.org
                           - gpu-05.nrp.mghpcc.org
+                          - ren-gp-argo-01.madren.org
           securityContext:
             runAsNonRoot: true
             runAsUser: 65532

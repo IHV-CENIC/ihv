@@ -103,6 +103,7 @@ spec:
                       - pas.reno.net.internet2.edu
                       - gpu-11.nrp.mghpcc.org
                       - gpu-05.nrp.mghpcc.org
+                      - ren-gp-argo-01.madren.org
           preferredDuringSchedulingIgnoredDuringExecution:
             - weight: 100
               preference:
@@ -305,6 +306,7 @@ spec:
                       - pas.reno.net.internet2.edu
                       - gpu-11.nrp.mghpcc.org
                       - gpu-05.nrp.mghpcc.org
+                      - ren-gp-argo-01.madren.org
       terminationGracePeriodSeconds: 90
       topologySpreadConstraints:
         - maxSkew: 1
@@ -463,6 +465,7 @@ spec:
                       - pas.reno.net.internet2.edu
                       - gpu-11.nrp.mghpcc.org
                       - gpu-05.nrp.mghpcc.org
+                      - ren-gp-argo-01.madren.org
           preferredDuringSchedulingIgnoredDuringExecution:
             - weight: 100
               preference:
@@ -610,6 +613,7 @@ spec:
                       - pas.reno.net.internet2.edu
                       - gpu-11.nrp.mghpcc.org
                       - gpu-05.nrp.mghpcc.org
+                      - ren-gp-argo-01.madren.org
           preferredDuringSchedulingIgnoredDuringExecution:
             - weight: 100
               preference:
@@ -768,6 +772,7 @@ spec:
                       - pas.reno.net.internet2.edu
                       - gpu-11.nrp.mghpcc.org
                       - gpu-05.nrp.mghpcc.org
+                      - ren-gp-argo-01.madren.org
           preferredDuringSchedulingIgnoredDuringExecution:
             - weight: 100
               preference:
@@ -927,6 +932,7 @@ spec:
                       - pas.reno.net.internet2.edu
                       - gpu-11.nrp.mghpcc.org
                       - gpu-05.nrp.mghpcc.org
+                      - ren-gp-argo-01.madren.org
           preferredDuringSchedulingIgnoredDuringExecution:
             - weight: 100
               preference:
@@ -1073,6 +1079,7 @@ spec:
                       - pas.reno.net.internet2.edu
                       - gpu-11.nrp.mghpcc.org
                       - gpu-05.nrp.mghpcc.org
+                      - ren-gp-argo-01.madren.org
           preferredDuringSchedulingIgnoredDuringExecution:
             - weight: 100
               preference:
@@ -1231,6 +1238,7 @@ spec:
                       - pas.reno.net.internet2.edu
                       - gpu-11.nrp.mghpcc.org
                       - gpu-05.nrp.mghpcc.org
+                      - ren-gp-argo-01.madren.org
           preferredDuringSchedulingIgnoredDuringExecution:
             - weight: 100
               preference:

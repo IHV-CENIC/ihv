@@ -204,12 +204,14 @@
   losa2, port, and reno. `gpu-11.nrp.mghpcc.org` followed with three failed pulls in 19 hours.
   `perfsonar.csusb.edu` holds the profile `archive-deadman` after two TLS handshake timeouts.
   `gpu-05.nrp.mghpcc.org` is Unusable after its second stalled pull.
-  `ren-gp-argo-01.madren.org` holds `archive-deadman` after two dead-man checks that passed
-  while their Pods did not finish. We published the registry and set the live lists by 18:57
-  UTC: 65 objects patched and 38 Deployments rolled out, and a later dry run found 119 current.
-  The Kafka broker on `pas.port`, the East TimescaleDB on `gpu-11`, and the 12 other held
-  databases and brokers take the lists at their next coordinated restart. The CI runner
-  settings wait for our approval. [Decisions](tmp/tasks/dev/node-exclusions-1229/README.md)
+  `ren-gp-argo-01.madren.org` is Unstable: three of our workloads failed in Pod setup or
+  teardown on it, and it was not Ready from 20:15 to 20:32 UTC. A fault of the node harms each
+  workload that lands on it, so we give the node a class, not a hold for each failed workload.
+  We published the registry and set the live lists by 18:57 UTC: 65 objects patched and 38
+  Deployments rolled out, and a later dry run found 119 current. The Kafka broker on
+  `pas.port`, the East TimescaleDB on `gpu-11`, and the 12 other held databases and brokers
+  take the lists at their next coordinated restart. The CI runner settings wait for our
+  approval. [Decisions](tmp/tasks/dev/node-exclusions-1229/README.md)
 
 ## 2026-12-28
 

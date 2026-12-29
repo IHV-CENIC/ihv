@@ -111,6 +111,7 @@ spec:
                       - pas.reno.net.internet2.edu
                       - gpu-11.nrp.mghpcc.org
                       - gpu-05.nrp.mghpcc.org
+                      - ren-gp-argo-01.madren.org
       containers:
         # The app runs migrations and `label-studio init` at start, then uwsgi on port 8000.
         - name: app
@@ -388,6 +389,7 @@ spec:
                       - pas.reno.net.internet2.edu
                       - gpu-11.nrp.mghpcc.org
                       - gpu-05.nrp.mghpcc.org
+                      - ren-gp-argo-01.madren.org
           preferredDuringSchedulingIgnoredDuringExecution:
             - weight: 100
               preference:
