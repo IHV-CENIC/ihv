@@ -35,7 +35,10 @@
   deletes its toleration too. `tests/k8s/nodes/test_reservation_tolerations.py` fails on a
   tracked manifest that tolerates a reservation. The alert `IHVPodOnReservedNode` fires when
   one of our Pods runs on a reserved node for 15 minutes, in `ihv-cenic`, `ihv-cenic-coder`,
-  and `nrp-thingsboard`.
+  and `nrp-thingsboard`. The CronJobs and the rule went live at 17:45 UTC. The standby
+  restarted at 17:46 onto `rci-tide-gpu-03.sdsu.edu`, and the primary at 17:48 onto
+  `node-2-11.sdsc.optiputer.net`; each was ready within 90 s, and no Pod of ours runs on a
+  reserved node.
 - The admin change watch judges a Pod kill only while its first event is under 45 minutes old.
   Events expire after about 1 hour, and the delete event that explains a kill comes a few
   seconds before it. So at the edge of the hour the watch saw the kill without its cause. On

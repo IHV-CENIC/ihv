@@ -1015,16 +1015,20 @@ done.
           InfluxDB primary for three SDSC hosts, live at 08:16 UTC. Each Pod was ready within a
           minute. [Redis](tmp/tasks/dev/node-pins-1229/README.md#cvat-redis-december-29)
           [InfluxDB](tmp/tasks/dev/node-pins-1229/README.md#influxdb-primary-december-29)
-    - [WAIT] Read the first runs of `influxdb-backup-central` and `influxdb-backup-south-east`
-      on December 30 and of `influxdb-restore-drill-central` on January 3. Wait: their
-      schedules.
-    - [/] Delete the toleration of any `nautilus.io/reservation` from the InfluxDB primary, the
-      standby, and the six West InfluxDB CronJobs, approved on December 29. The patch of
-      November 27 added it to the primary with the preference; without the preference the Pod
-      went to `node-1-5.sdsc.optiputer.net`, reserved for `osdf`, and the standby ran on
-      `nautilus-it-cpu02.fullerton.edu`, reserved for `csuf`. A repo test and the alert
-      `IHVPodOnReservedNode` keep it out.
-      [Record](tmp/tasks/dev/node-pins-1229/README.md#reserved-nodes-december-29)
+    - [WAIT] Read the first runs on the new rules: `influxdb-standby-reconcile` at 18:37 UTC on
+      December 29; `influxdb-backup` (03:17 UTC), `influxdb-backup-central`, and
+      `influxdb-backup-south-east` on December 30; and `influxdb-restore-drill` and
+      `influxdb-restore-drill-central` on January 3. Wait: their schedules.
+    - [x] Delete the toleration of any `nautilus.io/reservation` from the InfluxDB primary, the
+          standby, and the six West InfluxDB CronJobs, approved on December 29. The patch of
+          November 27 had added it to the primary, which went to the `osdf` node
+          `node-1-5.sdsc.optiputer.net` without its preference; the standby ran on the `csuf`
+          node `nautilus-it-cpu02.fullerton.edu`. Commits c584ea3c7 and d869307d7 went live at
+          17:45 to 17:49 UTC: the primary runs on `node-2-11.sdsc.optiputer.net` and the
+          standby on `rci-tide-gpu-03.sdsu.edu`, neither reserved, and the runs of 18:00 and
+          18:07 passed on unreserved nodes. A repo test and the alert `IHVPodOnReservedNode`
+          keep it out.
+          [Record](tmp/tasks/dev/node-pins-1229/README.md#reserved-node-tolerations-removed-december-29)
     - [WAIT] Keep the five Pacific databases on `fiona.its.hawaii.edu`. The other Hawaii hosts
       are reserved for `osdf`, so a zone rule places them as the pin does. Wait: our choice to
       keep the pin as the rule of record.
