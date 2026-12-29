@@ -14,7 +14,7 @@ s3://ihv-cenic/_logs/<resource-type>/<namespace>/<resource-name>/<timestamp>/
 ```
 
 The wrappers are split by image family, because the stock `kubectl`,
-`python:3.14.7-alpine3.24`, and `rclone/rclone:1.75.0` images cannot all execute the same
+`python:3.15.3-alpine3.25`, and `rclone/rclone:1.76.1` images cannot all execute the same
 helper stack:
 
 - Bash-capable restart jobs use `wrap_k8s_job_with_logging.sh` with the pinned `alpine/k8s`
@@ -193,13 +193,13 @@ volumes:
 
 ### Option 2: Python Jobs via the Python Wrapper
 
-Use the Python wrapper in images like `python:3.14.7-alpine3.24`. These images can talk to the
+Use the Python wrapper in images like `python:3.15.3-alpine3.25`. These images can talk to the
 Kubernetes API directly but do not carry `kubectl` or the AWS CLI:
 
 ```yaml
 containers:
   - name: safe-restart
-    image: python:3.14.7-alpine3.24
+    image: python:3.15.3-alpine3.25
     command:
       [
         "python",
@@ -236,7 +236,7 @@ Use the rclone wrapper in shell-driven sync/sorter jobs that already carry `sh` 
 ```yaml
 containers:
   - name: sync
-    image: rclone/rclone:1.75.0
+    image: rclone/rclone:1.76.1
     command: ["/scripts/k8s/failure_logging/run_with_rclone_failure_logging.sh", "sh", "-lc"]
 ```
 

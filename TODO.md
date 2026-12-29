@@ -711,8 +711,11 @@ done.
     - [WAIT] Move `rclone` in `ingestion/kubernetes/kubernetes_rclone_container.py` and
       `storage/k8s/Dockerfile.s3-mirror`. Wait: the next Dagster image build, and the end of
       the mirror seed.
-    - [ ] Build bases: Python 3.15.3 in about 26 Dockerfiles, Node, CUDA, PyTorch, Rust, the
-          Jupyter bases, GDAL, and TiTiler. Each rebuilt image needs its own rollout.
+    - [/] Build bases: Python 3.15.3 in about 26 Dockerfiles, Node, CUDA, PyTorch, Rust, the
+      Jupyter bases, GDAL, and TiTiler. Each rebuilt image needs its own rollout.
+      [Plan](tmp/tasks/k8s/build-bases-1229/README.md)
+      - [/] Batch 1: `python:3.15.3-alpine3.25` in the failure runtime and collectors images
+        and four raw Job images. Publish both images, then roll each out.
 
 - [/] Add a watch for admin changes to our workloads. NRP admins can stop or change Pods that
   run vulnerable code, as one did to two nginx Deployments on November 20. A CronJob runs every
