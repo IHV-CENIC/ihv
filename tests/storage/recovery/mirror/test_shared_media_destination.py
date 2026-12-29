@@ -89,3 +89,20 @@ def test_writer_comparison_reads_more_files_at_once_than_the_readback(
     copy(source, destination)
     mirror.verify_media(destination)
     assert checkers == ["32", "8"]
+
+
+def test_rclone_stats_reach_the_job_log(real_rclone, tmp_path, capfd):
+    """Print the rclone stats line at the log level the copy keeps.
+
+    On December 29 a Pacific copy ran 19.5 hours and its log held no stats line, because rclone
+    prints its stats at INFO and the copy keeps only NOTICE and above.
+    """
+    (tmp_path / "source").mkdir()
+    (tmp_path / "source/a.bin").write_bytes(b"x" * 1024)
+    destination = tmp_path / "destination"
+    with dest.destination_lock(destination, shared=False) as lock:
+        dest.run_rclone(
+            ["copy", str(tmp_path / "source"), str(destination)], lock_fd=lock.fileno()
+        )
+    err = capfd.readouterr().err
+    assert "NOTICE:" in err and "100%" in err

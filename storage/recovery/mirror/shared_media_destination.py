@@ -53,6 +53,9 @@ def run_rclone(command: list[str], *, lock_fd: int) -> None:
             "--stats",
             "60s",
             "--stats-one-line",
+            # rclone prints its stats at INFO unless told otherwise, below the NOTICE floor.
+            "--stats-log-level",
+            "NOTICE",
             "--log-level",
             "NOTICE",
         ],

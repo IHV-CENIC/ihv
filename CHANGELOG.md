@@ -2,6 +2,12 @@
 
 ## 2026-12-29
 
+- The code of the `ihv-data` mirror prints its rclone stats each 60 s. `run_rclone` set
+  `--log-level NOTICE`, and rclone prints its stats at `INFO`, so the stats never reached the
+  Job log. The Pacific run of December 28 copied for 19.5 hours with no stats line. The copy
+  now sets `--stats-log-level NOTICE`. The rollout waits for our approval. The same run showed
+  that the new Pod deadline keeps the log: the Pod stayed at its deadline, and the sweeper put
+  its log in S3. [Record](tmp/tasks/dev/mirror-pacific-1229/README.md)
 - The `ihv-wal-g` build `ec2df6ba` went live on the 24 WAL-G objects of our 6 databases. It
   adds the catch-up module of the ThingsBoard mirrors. The 6 archive checks passed their first
   runs at 00:41 UTC. The 6 receivers rolled one at a time from 00:46 to 00:48 UTC. Each new Pod

@@ -71,6 +71,12 @@ done.
     [client trace](tmp/tasks/dev/pacific-client-trace-0354-20261130-CxjiJWFQ/README.md), and
     [lock and admission checks](tmp/tasks/dev/pacific-cross-node-lock-20261130-DTwlnlP4/README.md).
 
+- [WAIT] Roll out the `ihv-s3-mirror` build that prints the rclone stats to the CronJobs
+  `ihv-data-mirror-east` and `ihv-data-mirror-pacific`. The Pacific run of December 28 copied
+  for 19.5 hours and its log held no stats line, so it could not show whether the copy moved
+  data. [Record](tmp/tasks/dev/mirror-pacific-1229/README.md) Wait: our approval, because both
+  CronJobs write data.
+
 - [x] Guard each automation that acts on a file missing on the Mac. A missing file alone must
       never hide or remove another copy.
       [Plan](tmp/tasks/storage/mac-disk-dedup-1225/README.md#plan-for-automations-that-act-on-a-missing-mac-file)
