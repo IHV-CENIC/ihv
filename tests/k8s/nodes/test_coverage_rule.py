@@ -79,6 +79,11 @@ def test_an_exception_that_the_index_names_is_refused() -> None:
     ],
 )
 def test_a_malformed_exception_is_refused(entry: dict) -> None:
+    """Refuse an unknown kind or namespace, a blank reason, a repeat, or a pattern."""
+    """Refuse a malformed exception.
+
+    A Job kind, a blank reason, a name twice, a name pattern, or another namespace fails.
+    """
     exceptions = {"owners": [{"namespace": "ihv-cenic", **entry}]}
 
     with pytest.raises(ValueError):
