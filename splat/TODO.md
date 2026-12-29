@@ -130,10 +130,14 @@ done.
         the `guided` phase fails at once when the prepared names hold out no capture in a
         held-out direction. [Usage](README.md#run-a-prepared-colmap-capture-with-dagster)
         [Decisions](../tmp/tasks/dev/decisions-1220/README.md)
-  - [WAIT] Qualify the Dagster ground-patch chain on one i360 capture set other than B North,
-    from a prepared plan with a `ground_patch` spec and the new `colmap-runner` digest. Wait:
-    the next coordinated Dagster image rollout, and our approval of a `map_splat_workflow_job`
-    run.
+  - [ ] Run the i360 preparation as a Dagster stage before the COLMAP phases, so the prepared
+        names hold out captures in each held-out direction. On December 28 we chose this stage
+        over a one-off preparation Job.
+        [Decision](../tmp/tasks/dev/decisions-1228b/README.md#decisions)
+  - [WAIT] Qualify the Dagster ground-patch chain on P July 24 i360 in one
+    `map_splat_workflow_job` run, which we approved on December 28, from a prepared plan with a
+    `ground_patch` spec and the new `colmap-runner` digest. Wait: the i360 preparation stage
+    above, and the next coordinated Dagster image rollout.
   - [x] A yaw and pitch for each face in `splat_video_projection`, with a matching rig, and
         `--yaws` and `--pitches` in the i360 preparation CLI. A plan with the default faces
         keeps its binding, so earlier batches still resume.
@@ -202,7 +206,10 @@ done.
     [Weight sweep](../tmp/tasks/splat/sky-weight-sweep-1218/README.md#results) The viewer lists
     `a005` and `b005`. A trainer Job builder that reads the profile's `job` section and makes
     the scene slug from the capture identity and the variant belongs to the parked Dagster
-    wiring above. Wait: our review of `a005` and `b005` in the viewer.
+    wiring above. On December 28 our viewer review found `a005` slightly better, although the
+    held-out numbers favor `b005`, so the profile takes option A at weight 0.05.
+    [Review](../tmp/tasks/dev/decisions-1228b/README.md#visual-reviews-december-28) Wait: the
+    parked Dagster wiring above.
 
 - [WAIT] Promote verified drone and Insta360 settings into the shared ingestion workflow.
   Preserve source identity, effective parameters, artifact metadata, and checkpoint recovery.
@@ -882,15 +889,18 @@ done.
   shows straight central rows from the same top view, where the original far-hold SPZ shows a
   dark blurred patch,
   [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=stitchedfull100farholdcentral4kspz)
-  for review. On December 17 new coverage repairs of x003-y018 and x003-y019 removed a hole
-  that this cause left in the cap 1 m row. A planning check of the general selector of commit
-  `40156541` on all 250 tiles gives three selected training views to 86% of the qualified core
-  points of the 100 tiles, against 70% on November 18, and to 92% with 88 views. The hole tiles
-  gain the most, but x003-y019 and x003-y020 stay near 71% even with 88 views. In the x003-y019
-  core the maintained selection leaves 5 seed-hole cells with 64 views and 3 with 88 views,
-  against 31 on November 18 and 2 for the December 17 repair. The 4k splat of the 88-view
-  selection scores better on the 4 held-out views than that repair, with PSNR 14.25 against
-  13.98 and LPIPS 0.704 against 0.745. Its composed row is
+  for review. On December 28 our review found its central rows good, with the hole in the same
+  spot as before
+  ([screenshot](../tmp/tasks/dev/decisions-1228b/stitched-central-hole-20261228.png)). On
+  December 17 new coverage repairs of x003-y018 and x003-y019 removed a hole that this cause
+  left in the cap 1 m row. A planning check of the general selector of commit `40156541` on all
+  250 tiles gives three selected training views to 86% of the qualified core points of the 100
+  tiles, against 70% on November 18, and to 92% with 88 views. The hole tiles gain the most,
+  but x003-y019 and x003-y020 stay near 71% even with 88 views. In the x003-y019 core the
+  maintained selection leaves 5 seed-hole cells with 64 views and 3 with 88 views, against 31
+  on November 18 and 2 for the December 17 repair. The 4k splat of the 88-view selection scores
+  better on the 4 held-out views than that repair, with PSNR 14.25 against 13.98 and LPIPS
+  0.704 against 0.745. Its composed row is
   [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=stitchedfull100selector19cap1m4kspz)
   beside the flight-path hole repair row. From above, both rows show no hole in x003-y019, and
   the repair row is slightly more opaque. Our proposed rule is 64 views, and 88 views for a

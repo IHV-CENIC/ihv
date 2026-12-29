@@ -1229,9 +1229,11 @@ done.
       not needed: ODM keeps the render before the 3 m cut as `odm_orthophoto.original.tif`, and
       the steps after the cut change no pixel. A count of that file on December 21 gave Ca
       98.87%, Cb 99.97%, and Cc 99.96%, all gaps at an edge. So Cb and Cc pass without the cut,
-      and Ca fails because no photo sees about 217 m² of it. Wait: our decision whether
-      production may turn the crop off for this source, and whether Ca gets a new capture over
-      its uncovered area or a written exception.
+      and Ca fails because no photo sees about 217 m² of it. On December 28 we decided that
+      production turns the 3 m crop off for this source, and Ca gets a written exception at
+      98.87%. Next: run the source with `crop: 0` through Dagster, publish Ca–Cc, and record
+      the Ca exception beside its coverage gate.
+      [Decision](../tmp/tasks/dev/decisions-1228b/README.md#decisions)
       [Sweep and trial](../tmp/tasks/map/july24-cacc-retry-1220/README.md)
       [crop 0 count](../tmp/tasks/map/july24-cacc-retry-1220/README.md#count-with-crop-0)
     - [x] Check the July 24 Ca–Cc map. Ten of 170 sampled Cb sites have no pixels. Check the 18
@@ -1454,9 +1456,11 @@ Defer advanced 3D polish until the core space-time data model is stable.
   - [x] Use timezone-bearing `CreationDate` when XMP agrees. Test date boundaries and the July
         10 timestamp discrepancy.
         [Evidence](../tmp/tasks/map/iphone-capture-time-1212/README.md)
-  - [WAIT] Use the camera source to classify ground-level clips. Recheck sorted iPhone records
-    labeled `drone_rgb_video`. No asset class fits a ground-level clip, so this needs a new
-    class and a new public STAC collection. Wait: our decision on that class and collection.
+  - [ ] Use the camera source to classify ground-level media. On December 28 we decided to add
+        `ground_rgb_image` and `ground_rgb_video`, each with its own public STAC collection
+        that mirrors the drone pair. Intake picks ground or drone from the camera source. Then
+        recheck the sorted iPhone photos and clips that carry a drone class.
+        [Decision](../tmp/tasks/dev/decisions-1228b/README.md#decisions)
 
 - [WAIT] Handle completed moves under `IHV_UPLOAD/_misc/`. Wait: the first subtask.
   - [WAIT] Verify the five local presentations that have cloud copies, then resolve the local

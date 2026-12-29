@@ -282,8 +282,11 @@ bench checks. Component implementation work stays in the component repository's 
   PostgreSQL stopped 13 seconds after the Pod deletion, but SQL stayed down for 6 minutes.
   `sensors/influxdb/runtime/timescaledb-readiness.patch.yaml` now exits on SIGTERM, and a local
   PID 1 test stopped in 0 seconds instead of the full grace period. Applying the patch restarts
-  the writer, so it needs our approval.
-  [Evidence](../tmp/tasks/dev/restart-window-1220/README.md) Wait: an approved writer restart.
+  the writer, so it needs our approval. On December 28 we decided to apply it with the next
+  writer restart that is needed anyway.
+  [Evidence](../tmp/tasks/dev/restart-window-1220/README.md)
+  [Decision](../tmp/tasks/dev/decisions-1228b/README.md#decisions) Wait: that restart, with our
+  approval.
 
 - [x] Explain and qualify InfluxDB full-restore behavior for the five restored-only
       measurements in the July 27–August 3 window. The September 28 restore contains 89,013
