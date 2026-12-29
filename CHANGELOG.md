@@ -51,6 +51,15 @@
   retry diagnostic lose their hosts. The pins of the InfluxDB, CVAT Redis, and Pacific
   databases and of the Central and South-East InfluxDB backups wait for our approval.
   [Survey](tmp/tasks/dev/node-pins-1229/README.md)
+- The InfluxDB backups lose their host pins, as we decided on December 29. The four Central
+  CronJobs (backup, metadata snapshot, snapshot check, and restore drill) ran only on
+  `nrp-c16.nysernet.org`, a temporary pin of the September 9 incident that no review removed.
+  They share the ReadWriteOnce claim `influx-backup-central` and their runs overlap, so each
+  Pod now carries the label `ihv-claim: influx-backup-central` and requires the node of a
+  running Pod with it, on any us-east host outside the `core-services` list. With no Pod
+  running, the first matches its own term. `influxdb-backup-south-east` takes either Georgia
+  Tech host outside that list, in place of `rich-gw-40g-ps.gatech.edu`. The three Central
+  runtime manifests become registry targets.
 - The registry record of `k8s-chase-ci-07.calit2.optiputer.net` holds `sam3-gpu`, as we decided
   on December 28. On December 22 the node reported `GPUFailed` and GPU 0 fell off the bus with
   Xid 79 during a session of our SAM3 shim, and six prompts failed. The host joins the lists of

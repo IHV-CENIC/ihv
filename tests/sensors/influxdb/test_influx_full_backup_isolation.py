@@ -11,6 +11,7 @@ import yaml
 
 from k8s.nodes.cluster_node_exclusions import MANIFEST as NODE_MANIFEST
 from k8s.nodes.cluster_node_exclusions import load_manifest
+from tests.support.influx_runtime_test_support import assert_central_backup_placement
 from tests.support.k8s_manifest_support import pod_spec_of
 from tests.support.shell_script_test_support import write_executable
 
@@ -53,12 +54,29 @@ def test_full_backup_jobs_have_independent_pvc_dependencies():
                 }
             ]
         elif claim == "influx-backup-central":
-            assert pod["nodeSelector"] == {"kubernetes.io/hostname": "nrp-c16.nysernet.org"}
-            assert "affinity" not in pod
+            assert_central_backup_placement(item)
         else:
+            # The claim is South-East Ceph RBD, so either Georgia Tech host outside the list.
             assert pod["nodeSelector"] == {
-                "kubernetes.io/hostname": "rich-gw-40g-ps.gatech.edu"
+                "kubernetes.io/arch": "amd64",
+                "topology.kubernetes.io/region": "us-east",
+                "topology.kubernetes.io/zone": "gatech",
             }
+            assert pod["affinity"]["nodeAffinity"][
+                "requiredDuringSchedulingIgnoredDuringExecution"
+            ]["nodeSelectorTerms"] == [
+                {
+                    "matchExpressions": [
+                        {
+                            "key": "kubernetes.io/hostname",
+                            "operator": "NotIn",
+                            "values": load_manifest(NODE_MANIFEST)["profiles"][
+                                "core-services"
+                            ],
+                        }
+                    ]
+                }
+            ]
             assert not pod["automountServiceAccountToken"]
             env = {entry["name"]: entry.get("value") for entry in container["env"]}
             assert env["BACKUP_ROOT"] == "/backup/south-east-archives"

@@ -12,6 +12,7 @@ from unittest.mock import Mock
 import pytest
 import yaml
 
+from tests.support.influx_runtime_test_support import assert_central_backup_placement
 from tests.support.influx_runtime_test_support import prepend_image_source_dirs
 from tests.support.influx_runtime_test_support import watchdog as watchdog
 from tests.support.k8s_manifest_support import pod_spec_of
@@ -134,7 +135,7 @@ def test_regional_jobs_have_only_their_own_readonly_mount(region):
         if region == "west":
             assert pod["nodeSelector"] == {"topology.kubernetes.io/region": "us-west"}
         else:
-            assert pod["nodeSelector"] == {"kubernetes.io/hostname": "nrp-c16.nysernet.org"}
+            assert_central_backup_placement(job)
         env = {item["name"]: item for item in container["env"]}
         if "snapshot-check" in filename:
             if region == "central":

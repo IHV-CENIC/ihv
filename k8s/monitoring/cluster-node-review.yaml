@@ -52,8 +52,13 @@ rules:
       - ihv-prometheus-alert-digest
       - ihv-prometheus-alert-email
       - influxdb-backup
+      - influxdb-backup-central
+      - influxdb-backup-south-east
       - influxdb-metadata-snapshot
+      - influxdb-metadata-snapshot-central
       - influxdb-restore-drill
+      - influxdb-restore-drill-central
+      - influxdb-snapshot-check-central
       - influxdb-snapshot-check-west
       - influxdb-standby-reconcile
       - influxdb-watchdog

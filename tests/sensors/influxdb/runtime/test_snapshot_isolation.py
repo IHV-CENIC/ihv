@@ -4,6 +4,7 @@ from pathlib import Path
 
 import yaml
 
+from tests.support.influx_runtime_test_support import assert_central_backup_placement
 from tests.support.k8s_manifest_support import pod_spec_of
 
 
@@ -42,6 +43,6 @@ def test_metadata_jobs_have_independent_regional_mount_dependencies() -> None:
             # Bound missed-start counting after long maintenance.
             assert job["spec"]["suspend"] is False
             assert 10 <= job["spec"]["startingDeadlineSeconds"] <= 15 * 60
-            assert pod["nodeSelector"] == {"kubernetes.io/hostname": "nrp-c16.nysernet.org"}
+            assert_central_backup_placement(job)
     assert claims == {"influx-backup", "influx-backup-central"}
     assert names == {"influxdb-metadata-snapshot", "influxdb-metadata-snapshot-central"}
