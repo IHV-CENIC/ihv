@@ -9,7 +9,7 @@ metadata:
     ihv-storage-region: east
 spec:
   instances: 1
-  imageName: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-postgis:18.6-ihv.1@sha256:bb47baad633c94a89a4945e7562bf5f103bf5adf9f96d5a3390c8a84a1a27fce
+  imageName: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-postgis:18.6-ihv.2@sha256:105c29bfa5d02e0d5d6ccf9104454a2513639aedbf9103ccaa6ce3b22ed32c73
   postgresUID: 70
   postgresGID: 70
   enablePDB: true
@@ -266,7 +266,7 @@ metadata:
     ihv-storage-region: pacific
 spec:
   instances: 1
-  imageName: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-postgis:18.6-ihv.1@sha256:bb47baad633c94a89a4945e7562bf5f103bf5adf9f96d5a3390c8a84a1a27fce
+  imageName: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-postgis:18.6-ihv.2@sha256:105c29bfa5d02e0d5d6ccf9104454a2513639aedbf9103ccaa6ce3b22ed32c73
   postgresUID: 70
   postgresGID: 70
   enablePDB: true
