@@ -272,12 +272,14 @@ done.
             their polygons onto the 1,024 px tile. Keep each polygon of an overlap in the
             sub-tile whose center is nearest its box center, as the December 22 `compare` did.
             [Decision](../tmp/tasks/dev/decisions-1228b/README.md#decisions)
-      - [/] Keep the SAM3 shim off nodes with a failed GPU. On December 22
-        `k8s-chase-ci-07.calit2.optiputer.net` lost GPU 0 with Xid 79 during a shim session,
-        and six prompts failed. Since commit `444a07c4d` the shim is a target of profile
-        `sam3-gpu`. As we decided on December 28, the registry record of the node now holds
-        `sam3-gpu`, which adds it to the lists of the SAM3 and YOLO26 shims, speech, and the
-        SAM3 i360 Jobs. Then publish the registry and set the live lists.
+      - [x] Keep the SAM3 shim off nodes with a failed GPU. On December 22
+            `k8s-chase-ci-07.calit2.optiputer.net` lost GPU 0 with Xid 79 during a shim
+            session, and six prompts failed. Since commit `444a07c4d` the shim is a target of
+            profile `sam3-gpu`. As we decided on December 28, the registry record of the node
+            now holds `sam3-gpu`, which adds it to the lists of the SAM3 and YOLO26 shims,
+            speech, and the SAM3 i360 Jobs. Registry `8da19f5f1` is published, and the live
+            lists of the parked shims and speech hold the node since 01:38 UTC on December 29.
+            [Record](../tmp/tasks/dev/decisions-1228b/README.md#live-lists-of-8da19f5f1-december-29)
       - [x] Cut the tiles in a repo stage that imports `vision.label_studio.tiles` from an
             image. The Dagster image runs it as `python -m vision.label_studio.cut_tiles`. Its
             dry runs give the same bytes as all 420 pilot tiles and 72 sub-tiles.

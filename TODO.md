@@ -943,10 +943,13 @@ done.
   - [x] Give the Jobs of `verify_dagster_image_in_k8s.sh` the registry list. The script pipes
         its Job through `cluster_node_exclusions constrain`, which adds the 40 `dagster-runs`
         hosts.
-  - [/] Give `influx-read-proxy` the `core-services` list. Its Deployment is not in the repo,
-    so the list goes in its patch file `sensors/influxdb/influx-read-proxy-west.patch.yaml`, a
-    registry target. Then patch the live Deployment. One of its two Pods runs on
-    `nrp-01.laccd.edu`, which that profile excludes.
+  - [x] Give `influx-read-proxy` the `core-services` list. Its Deployment is not in the repo,
+        so the list goes in its patch file
+        `sensors/influxdb/influx-read-proxy-west.patch.yaml`, a registry target since
+        `4a0eb02ff`. One of its two Pods ran on `nrp-01.laccd.edu`, which that profile
+        excludes. The committed patch went live at 01:38 UTC on December 29, and both new Pods
+        run on hosts outside the list.
+        [Record](tmp/tasks/dev/decisions-1228b/README.md#live-lists-of-8da19f5f1-december-29)
   - [ ] Add the owner coverage check of the survey to the weekly node review, so that a new
         owner without a list, or a Pod on a host that its profile excludes, fails the review.
 
