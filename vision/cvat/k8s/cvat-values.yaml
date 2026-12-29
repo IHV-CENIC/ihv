@@ -137,6 +137,7 @@ cvat:
                       - pas.losa2.net.internet2.edu
                       - pas.port.net.internet2.edu
                       - pas.reno.net.internet2.edu
+                      - gpu-11.nrp.mghpcc.org
       # Only the server-file browser and import worker need the source share.
       # Keep other workers independent of this claim. Both consumers are read-only.
       additionalVolumes: &cvatSourceVolumes
@@ -365,6 +366,7 @@ cvat:
                     - pas.losa2.net.internet2.edu
                     - pas.port.net.internet2.edu
                     - pas.reno.net.internet2.edu
+                    - gpu-11.nrp.mghpcc.org
     resources:
       requests:
         cpu: "1"
@@ -473,6 +475,7 @@ clickhouse:
                   - pas.losa2.net.internet2.edu
                   - pas.port.net.internet2.edu
                   - pas.reno.net.internet2.edu
+                  - gpu-11.nrp.mghpcc.org
   resources:
     requests:
       cpu: "1"
@@ -566,6 +569,7 @@ redis:
                     - pas.losa2.net.internet2.edu
                     - pas.port.net.internet2.edu
                     - pas.reno.net.internet2.edu
+                    - gpu-11.nrp.mghpcc.org
       podAntiAffinity:
         preferredDuringSchedulingIgnoredDuringExecution:
           - podAffinityTerm:

@@ -98,6 +98,7 @@ spec:
                           - pas.losa2.net.internet2.edu
                           - pas.port.net.internet2.edu
                           - pas.reno.net.internet2.edu
+                          - gpu-11.nrp.mghpcc.org
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: map-west-outage-recovery
@@ -147,6 +148,7 @@ spec:
                           - pas.losa2.net.internet2.edu
                           - pas.port.net.internet2.edu
                           - pas.reno.net.internet2.edu
+                          - gpu-11.nrp.mghpcc.org
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: cvat-backend-backup
@@ -196,6 +198,7 @@ spec:
                           - pas.losa2.net.internet2.edu
                           - pas.port.net.internet2.edu
                           - pas.reno.net.internet2.edu
+                          - gpu-11.nrp.mghpcc.org
           securityContext:
             runAsNonRoot: true
             runAsUser: 1000
@@ -429,6 +432,7 @@ spec:
                           - pas.losa2.net.internet2.edu
                           - pas.port.net.internet2.edu
                           - pas.reno.net.internet2.edu
+                          - gpu-11.nrp.mghpcc.org
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: map-west-outage-recovery
@@ -478,6 +482,7 @@ spec:
                           - pas.losa2.net.internet2.edu
                           - pas.port.net.internet2.edu
                           - pas.reno.net.internet2.edu
+                          - gpu-11.nrp.mghpcc.org
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: cvat-backend-backup
@@ -527,6 +532,7 @@ spec:
                           - pas.losa2.net.internet2.edu
                           - pas.port.net.internet2.edu
                           - pas.reno.net.internet2.edu
+                          - gpu-11.nrp.mghpcc.org
           securityContext:
             runAsNonRoot: true
             runAsUser: 1000
@@ -760,6 +766,7 @@ spec:
                           - pas.losa2.net.internet2.edu
                           - pas.port.net.internet2.edu
                           - pas.reno.net.internet2.edu
+                          - gpu-11.nrp.mghpcc.org
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: map-west-outage-recovery
@@ -809,6 +816,7 @@ spec:
                           - pas.losa2.net.internet2.edu
                           - pas.port.net.internet2.edu
                           - pas.reno.net.internet2.edu
+                          - gpu-11.nrp.mghpcc.org
           securityContext:
             runAsNonRoot: true
             runAsUser: 1000

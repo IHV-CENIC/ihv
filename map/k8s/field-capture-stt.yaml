@@ -91,6 +91,7 @@ spec:
                       - pas.losa2.net.internet2.edu
                       - pas.port.net.internet2.edu
                       - pas.reno.net.internet2.edu
+                      - gpu-11.nrp.mghpcc.org
       containers:
         - name: stt
           image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-field-capture-stt@sha256:9796c55fd9bdacdd93176dfc8c0742505bbacb7eaeaf11f1f3dc5e5820319379
@@ -269,6 +270,7 @@ spec:
                       - pas.losa2.net.internet2.edu
                       - pas.port.net.internet2.edu
                       - pas.reno.net.internet2.edu
+                      - gpu-11.nrp.mghpcc.org
       containers:
         - name: worker
           image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-field-capture@sha256:d9dc9ad2568d53885ce12631d8592a60eb95787607c991ea015e2cd304a70605

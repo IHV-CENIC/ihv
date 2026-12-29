@@ -166,7 +166,8 @@
       "pas.losa.net.internet2.edu",
       "pas.losa2.net.internet2.edu",
       "pas.port.net.internet2.edu",
-      "pas.reno.net.internet2.edu"
+      "pas.reno.net.internet2.edu",
+      "gpu-11.nrp.mghpcc.org"
     ],
     "monitoring": [
       "k8s-chase-ci-05.calit2.optiputer.net",
@@ -214,7 +215,8 @@
       "pas.losa.net.internet2.edu",
       "pas.losa2.net.internet2.edu",
       "pas.port.net.internet2.edu",
-      "pas.reno.net.internet2.edu"
+      "pas.reno.net.internet2.edu",
+      "gpu-11.nrp.mghpcc.org"
     ],
     "map-tls-health": [
       "k8s-chase-ci-05.calit2.optiputer.net",
@@ -262,7 +264,8 @@
       "pas.losa.net.internet2.edu",
       "pas.losa2.net.internet2.edu",
       "pas.port.net.internet2.edu",
-      "pas.reno.net.internet2.edu"
+      "pas.reno.net.internet2.edu",
+      "gpu-11.nrp.mghpcc.org"
     ],
     "archive-heartbeat": [
       "k8s-chase-ci-05.calit2.optiputer.net",
@@ -310,7 +313,8 @@
       "pas.losa.net.internet2.edu",
       "pas.losa2.net.internet2.edu",
       "pas.port.net.internet2.edu",
-      "pas.reno.net.internet2.edu"
+      "pas.reno.net.internet2.edu",
+      "gpu-11.nrp.mghpcc.org"
     ],
     "email-bridge": [
       "nrp-01.laccd.edu",
@@ -358,7 +362,8 @@
       "pas.losa.net.internet2.edu",
       "pas.losa2.net.internet2.edu",
       "pas.port.net.internet2.edu",
-      "pas.reno.net.internet2.edu"
+      "pas.reno.net.internet2.edu",
+      "gpu-11.nrp.mghpcc.org"
     ],
     "archive-deadman": [
       "nrp-01.laccd.edu",
@@ -407,7 +412,8 @@
       "pas.losa2.net.internet2.edu",
       "pas.port.net.internet2.edu",
       "pas.reno.net.internet2.edu",
-      "perfsonar.csusb.edu"
+      "perfsonar.csusb.edu",
+      "gpu-11.nrp.mghpcc.org"
     ],
     "cvat-tls-cephfs-health": [
       "prp-gpu-2.t2.ucsd.edu",
@@ -455,7 +461,8 @@
       "pas.losa.net.internet2.edu",
       "pas.losa2.net.internet2.edu",
       "pas.port.net.internet2.edu",
-      "pas.reno.net.internet2.edu"
+      "pas.reno.net.internet2.edu",
+      "gpu-11.nrp.mghpcc.org"
     ],
     "internet2-hartford": [
       "service-01.nrp.mghpcc.org",
@@ -503,7 +510,8 @@
       "pas.losa.net.internet2.edu",
       "pas.losa2.net.internet2.edu",
       "pas.port.net.internet2.edu",
-      "pas.reno.net.internet2.edu"
+      "pas.reno.net.internet2.edu",
+      "gpu-11.nrp.mghpcc.org"
     ],
     "csub-storage": [
       "service-01.nrp.mghpcc.org",
@@ -551,7 +559,8 @@
       "pas.losa.net.internet2.edu",
       "pas.losa2.net.internet2.edu",
       "pas.port.net.internet2.edu",
-      "pas.reno.net.internet2.edu"
+      "pas.reno.net.internet2.edu",
+      "gpu-11.nrp.mghpcc.org"
     ],
     "dagster-runs": [
       "k8s-chase-ci-05.calit2.optiputer.net",
@@ -600,7 +609,8 @@
       "pas.losa.net.internet2.edu",
       "pas.losa2.net.internet2.edu",
       "pas.port.net.internet2.edu",
-      "pas.reno.net.internet2.edu"
+      "pas.reno.net.internet2.edu",
+      "gpu-11.nrp.mghpcc.org"
     ],
     "dagster-health": [
       "k8s-chase-ci-05.calit2.optiputer.net",
@@ -648,7 +658,8 @@
       "pas.losa.net.internet2.edu",
       "pas.losa2.net.internet2.edu",
       "pas.port.net.internet2.edu",
-      "pas.reno.net.internet2.edu"
+      "pas.reno.net.internet2.edu",
+      "gpu-11.nrp.mghpcc.org"
     ],
     "dagster-services": [
       "ry-gpu-15.sdsc.optiputer.net",
@@ -696,7 +707,8 @@
       "pas.losa.net.internet2.edu",
       "pas.losa2.net.internet2.edu",
       "pas.port.net.internet2.edu",
-      "pas.reno.net.internet2.edu"
+      "pas.reno.net.internet2.edu",
+      "gpu-11.nrp.mghpcc.org"
     ],
     "dagster-steps": [
       "k8s-chase-ci-05.calit2.optiputer.net",
@@ -730,7 +742,8 @@
       "pas.losa.net.internet2.edu",
       "pas.losa2.net.internet2.edu",
       "pas.port.net.internet2.edu",
-      "pas.reno.net.internet2.edu"
+      "pas.reno.net.internet2.edu",
+      "gpu-11.nrp.mghpcc.org"
     ],
     "reference-ingest": [
       "hcc-chase-shor-c4705.unl.edu",
@@ -770,7 +783,8 @@
       "pas.losa.net.internet2.edu",
       "pas.losa2.net.internet2.edu",
       "pas.port.net.internet2.edu",
-      "pas.reno.net.internet2.edu"
+      "pas.reno.net.internet2.edu",
+      "gpu-11.nrp.mghpcc.org"
     ],
     "ml-build": [
       "k8s-chase-ci-02.calit2.optiputer.net",
@@ -805,7 +819,8 @@
       "pas.losa.net.internet2.edu",
       "pas.losa2.net.internet2.edu",
       "pas.port.net.internet2.edu",
-      "pas.reno.net.internet2.edu"
+      "pas.reno.net.internet2.edu",
+      "gpu-11.nrp.mghpcc.org"
     ],
     "cvat-autoscaler": [
       "k8s-chase-ci-05.calit2.optiputer.net",
@@ -853,7 +868,8 @@
       "pas.losa.net.internet2.edu",
       "pas.losa2.net.internet2.edu",
       "pas.port.net.internet2.edu",
-      "pas.reno.net.internet2.edu"
+      "pas.reno.net.internet2.edu",
+      "gpu-11.nrp.mghpcc.org"
     ],
     "purpleair": [
       "hcc-nrp-sec-c1109.unl.edu",
@@ -901,7 +917,8 @@
       "pas.losa.net.internet2.edu",
       "pas.losa2.net.internet2.edu",
       "pas.port.net.internet2.edu",
-      "pas.reno.net.internet2.edu"
+      "pas.reno.net.internet2.edu",
+      "gpu-11.nrp.mghpcc.org"
     ],
     "weather-gov": [
       "nautilus-ext-gpu01.fullerton.edu",
@@ -949,7 +966,8 @@
       "pas.losa.net.internet2.edu",
       "pas.losa2.net.internet2.edu",
       "pas.port.net.internet2.edu",
-      "pas.reno.net.internet2.edu"
+      "pas.reno.net.internet2.edu",
+      "gpu-11.nrp.mghpcc.org"
     ],
     "notebook-gpu": [
       "nautilus-it-gpu05.fullerton.edu",
@@ -988,7 +1006,8 @@
       "pas.losa.net.internet2.edu",
       "pas.losa2.net.internet2.edu",
       "pas.port.net.internet2.edu",
-      "pas.reno.net.internet2.edu"
+      "pas.reno.net.internet2.edu",
+      "gpu-11.nrp.mghpcc.org"
     ],
     "sam3-gpu": [
       "bw6600-01.ts.fresnostate.edu",
@@ -1028,7 +1047,8 @@
       "pas.losa.net.internet2.edu",
       "pas.losa2.net.internet2.edu",
       "pas.port.net.internet2.edu",
-      "pas.reno.net.internet2.edu"
+      "pas.reno.net.internet2.edu",
+      "gpu-11.nrp.mghpcc.org"
     ],
     "sam3-dirt": [
       "bw6600-01.ts.fresnostate.edu",
@@ -1062,7 +1082,8 @@
       "pas.losa.net.internet2.edu",
       "pas.losa2.net.internet2.edu",
       "pas.port.net.internet2.edu",
-      "pas.reno.net.internet2.edu"
+      "pas.reno.net.internet2.edu",
+      "gpu-11.nrp.mghpcc.org"
     ],
     "map-west-outage-recovery": [
       "cph-blade12.humboldt.edu",
@@ -1110,7 +1131,8 @@
       "pas.losa.net.internet2.edu",
       "pas.losa2.net.internet2.edu",
       "pas.port.net.internet2.edu",
-      "pas.reno.net.internet2.edu"
+      "pas.reno.net.internet2.edu",
+      "gpu-11.nrp.mghpcc.org"
     ],
     "influx-full-backup-west": [
       "bw6600-01.ts.fresnostate.edu",
@@ -1158,7 +1180,8 @@
       "pas.losa.net.internet2.edu",
       "pas.losa2.net.internet2.edu",
       "pas.port.net.internet2.edu",
-      "pas.reno.net.internet2.edu"
+      "pas.reno.net.internet2.edu",
+      "gpu-11.nrp.mghpcc.org"
     ],
     "influx-restore-west": [
       "bw6600-01.ts.fresnostate.edu",
@@ -1206,7 +1229,8 @@
       "pas.losa.net.internet2.edu",
       "pas.losa2.net.internet2.edu",
       "pas.port.net.internet2.edu",
-      "pas.reno.net.internet2.edu"
+      "pas.reno.net.internet2.edu",
+      "gpu-11.nrp.mghpcc.org"
     ],
     "dagster-artifacts-east": [
       "k8s-chase-ci-07.calit2.optiputer.net",
@@ -1254,7 +1278,8 @@
       "pas.losa.net.internet2.edu",
       "pas.losa2.net.internet2.edu",
       "pas.port.net.internet2.edu",
-      "pas.reno.net.internet2.edu"
+      "pas.reno.net.internet2.edu",
+      "gpu-11.nrp.mghpcc.org"
     ],
     "s3-cephfs-mirror": [
       "nautilus-ext-gpu01.fullerton.edu",
@@ -1302,7 +1327,8 @@
       "pas.losa.net.internet2.edu",
       "pas.losa2.net.internet2.edu",
       "pas.port.net.internet2.edu",
-      "pas.reno.net.internet2.edu"
+      "pas.reno.net.internet2.edu",
+      "gpu-11.nrp.mghpcc.org"
     ],
     "thingsboard-kafka": [
       "nautilus-it-cpu13.fullerton.edu",
@@ -1351,7 +1377,8 @@
       "pas.losa.net.internet2.edu",
       "pas.losa2.net.internet2.edu",
       "pas.port.net.internet2.edu",
-      "pas.reno.net.internet2.edu"
+      "pas.reno.net.internet2.edu",
+      "gpu-11.nrp.mghpcc.org"
     ],
     "audit-backup-central": [
       "service-01.nrp.mghpcc.org",
@@ -1399,7 +1426,8 @@
       "pas.losa.net.internet2.edu",
       "pas.losa2.net.internet2.edu",
       "pas.port.net.internet2.edu",
-      "pas.reno.net.internet2.edu"
+      "pas.reno.net.internet2.edu",
+      "gpu-11.nrp.mghpcc.org"
     ],
     "cvat-redis": [
       "fiona-dtn-1.calit2.uci.edu",
@@ -1448,7 +1476,8 @@
       "pas.losa.net.internet2.edu",
       "pas.losa2.net.internet2.edu",
       "pas.port.net.internet2.edu",
-      "pas.reno.net.internet2.edu"
+      "pas.reno.net.internet2.edu",
+      "gpu-11.nrp.mghpcc.org"
     ],
     "cvat-backend-backup": [
       "nautilus-it-gpu06.fullerton.edu",
@@ -1496,7 +1525,8 @@
       "pas.losa.net.internet2.edu",
       "pas.losa2.net.internet2.edu",
       "pas.port.net.internet2.edu",
-      "pas.reno.net.internet2.edu"
+      "pas.reno.net.internet2.edu",
+      "gpu-11.nrp.mghpcc.org"
     ],
     "cvat-coordinated-backup": [
       "k8s-haosu-15.sdsc.optiputer.net",
@@ -1544,7 +1574,8 @@
       "pas.losa.net.internet2.edu",
       "pas.losa2.net.internet2.edu",
       "pas.port.net.internet2.edu",
-      "pas.reno.net.internet2.edu"
+      "pas.reno.net.internet2.edu",
+      "gpu-11.nrp.mghpcc.org"
     ],
     "direct-odm-resubmitter": [
       "k8s-haosu-06.sdsc.optiputer.net",
@@ -1592,7 +1623,8 @@
       "pas.losa.net.internet2.edu",
       "pas.losa2.net.internet2.edu",
       "pas.port.net.internet2.edu",
-      "pas.reno.net.internet2.edu"
+      "pas.reno.net.internet2.edu",
+      "gpu-11.nrp.mghpcc.org"
     ],
     "ci-runner-jobs": [
       "bw6600-01.ts.fresnostate.edu",
@@ -1627,7 +1659,8 @@
       "pas.losa.net.internet2.edu",
       "pas.losa2.net.internet2.edu",
       "pas.port.net.internet2.edu",
-      "pas.reno.net.internet2.edu"
+      "pas.reno.net.internet2.edu",
+      "gpu-11.nrp.mghpcc.org"
     ],
     "jupyterhub-hub": [
       "bw6600-01.ts.fresnostate.edu",
@@ -1675,7 +1708,8 @@
       "pas.losa.net.internet2.edu",
       "pas.losa2.net.internet2.edu",
       "pas.port.net.internet2.edu",
-      "pas.reno.net.internet2.edu"
+      "pas.reno.net.internet2.edu",
+      "gpu-11.nrp.mghpcc.org"
     ],
     "core-services": [
       "ucm-fiona01.ucmerced.edu",
@@ -1723,7 +1757,8 @@
       "pas.losa.net.internet2.edu",
       "pas.losa2.net.internet2.edu",
       "pas.port.net.internet2.edu",
-      "pas.reno.net.internet2.edu"
+      "pas.reno.net.internet2.edu",
+      "gpu-11.nrp.mghpcc.org"
     ],
     "walg-archive": [
       "nautilus-it-gpu05.fullerton.edu",
@@ -1771,7 +1806,8 @@
       "pas.losa.net.internet2.edu",
       "pas.losa2.net.internet2.edu",
       "pas.port.net.internet2.edu",
-      "pas.reno.net.internet2.edu"
+      "pas.reno.net.internet2.edu",
+      "gpu-11.nrp.mghpcc.org"
     ],
     "image-builds": [
       "bw6600-01.ts.fresnostate.edu",
@@ -1819,7 +1855,8 @@
       "pas.losa.net.internet2.edu",
       "pas.losa2.net.internet2.edu",
       "pas.port.net.internet2.edu",
-      "pas.reno.net.internet2.edu"
+      "pas.reno.net.internet2.edu",
+      "gpu-11.nrp.mghpcc.org"
     ]
   },
   "nodes": {
@@ -2789,6 +2826,18 @@
       "review_due": "2027-01-05",
       "classes": ["workload"],
       "holds": ["archive-deadman"]
+    },
+    "gpu-11.nrp.mghpcc.org": {
+      "reason": "Added on December 29. Pulls of our images on the node failed in three of our hourly failure records: at 22:58 UTC on December 28, and at 05:33 and 17:31 UTC on December 29. Each run reached its deadline, and runs on other nodes passed. This is the rule of the six pas hosts of the same day.",
+      "evidence": [
+        "tmp/tasks/dev/failures-1229-0011/README.md",
+        "tmp/tasks/dev/failures-1229-0543/README.md",
+        "tmp/tasks/dev/failures-1229-1754/README.md",
+        "tmp/tasks/dev/node-exclusions-1229/README.md"
+      ],
+      "last_reviewed": "2026-12-29",
+      "review_due": "2027-01-05",
+      "classes": ["unusable"]
     }
   },
   "targets": [

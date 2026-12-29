@@ -85,6 +85,7 @@ spec:
                   - pas.losa2.net.internet2.edu
                   - pas.port.net.internet2.edu
                   - pas.reno.net.internet2.edu
+                  - gpu-11.nrp.mghpcc.org
       preferredDuringSchedulingIgnoredDuringExecution:
         # Prefer MGHPCC, the only site whose path to East Ceph we measured.
         - weight: 100
@@ -260,6 +261,7 @@ spec:
                   - pas.losa2.net.internet2.edu
                   - pas.port.net.internet2.edu
                   - pas.reno.net.internet2.edu
+                  - gpu-11.nrp.mghpcc.org
   postgresql:
     shared_preload_libraries:
       - pgaudit

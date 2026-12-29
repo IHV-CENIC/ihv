@@ -316,6 +316,7 @@ hub:
                     - pas.losa2.net.internet2.edu
                     - pas.port.net.internet2.edu
                     - pas.reno.net.internet2.edu
+                    - gpu-11.nrp.mghpcc.org
                 - key: kubernetes.io/hostname
                   operator: NotIn
                   values: # node-exclusions: core-services
@@ -365,6 +366,7 @@ hub:
                     - pas.losa2.net.internet2.edu
                     - pas.port.net.internet2.edu
                     - pas.reno.net.internet2.edu
+                    - gpu-11.nrp.mghpcc.org
 proxy:
   # Let the Helm chart generate and persist a random token; never check one into this file.
   secretToken: ""
@@ -442,6 +444,7 @@ proxy:
                       - pas.losa2.net.internet2.edu
                       - pas.port.net.internet2.edu
                       - pas.reno.net.internet2.edu
+                      - gpu-11.nrp.mghpcc.org
           preferredDuringSchedulingIgnoredDuringExecution:
             - weight: 100
               preference:
@@ -595,6 +598,7 @@ singleuser:
                   - pas.losa2.net.internet2.edu
                   - pas.port.net.internet2.edu
                   - pas.reno.net.internet2.edu
+                  - gpu-11.nrp.mghpcc.org
               - key: topology.kubernetes.io/region
                 operator: In
                 values: ["us-west"]
@@ -642,6 +646,7 @@ singleuser:
                   - pas.losa2.net.internet2.edu
                   - pas.port.net.internet2.edu
                   - pas.reno.net.internet2.edu
+                  - gpu-11.nrp.mghpcc.org
               - key: topology.kubernetes.io/region
                 operator: In
                 values: ["us-west"]

@@ -157,9 +157,10 @@
   and 29. `k8s-haosu-23` moved from a workload record to Unstable, with the hold `ml-build`,
   after it broke 13 monitoring and data protection runs on December 29. Six Internet2 pas hosts
   with stalled image pulls in at least two hourly records are Unusable: char, hous, losa,
-  losa2, port, and reno. `perfsonar.csusb.edu` holds the profile `archive-deadman` after two
-  TLS handshake timeouts. The Kafka broker on `pas.port` moves at its next coordinated restart.
-  [Decisions](tmp/tasks/dev/node-exclusions-1229/README.md)
+  losa2, port, and reno. `gpu-11.nrp.mghpcc.org` followed with three failed pulls in 19 hours.
+  `perfsonar.csusb.edu` holds the profile `archive-deadman` after two TLS handshake timeouts.
+  The Kafka broker on `pas.port` and the East TimescaleDB on `gpu-11` move at their next
+  coordinated restart. [Decisions](tmp/tasks/dev/node-exclusions-1229/README.md)
 
 ## 2026-12-28
 

@@ -1252,10 +1252,11 @@ done.
   - [WAIT] Review the three records kept on December 23 that remain on their dates:
     `k8s-haosu-12` on January 4, after the December 29 review, and the record of `prp-gpu-2` on
     December 30. On December 29 we moved `k8s-haosu-23` to Unstable with the hold `ml-build`,
-    and added six Internet2 pas hosts and a hold on `perfsonar.csusb.edu`, all with a review on
-    January 5. [Decisions](tmp/tasks/dev/node-exclusions-1229/README.md) The December 25 review
-    kept `hcc-chase-shor-c4709`, `hcc-nrp-sec-c1109`, and `nrp-01.laccd.edu`. The December 26
-    review kept `prp-gpu-2`, which was not Ready from 19:21 to 19:40 UTC that day.
+    and added six Internet2 pas hosts, `gpu-11.nrp.mghpcc.org`, and a hold on
+    `perfsonar.csusb.edu`, all with a review on January 5.
+    [Decisions](tmp/tasks/dev/node-exclusions-1229/README.md) The December 25 review kept
+    `hcc-chase-shor-c4709`, `hcc-nrp-sec-c1109`, and `nrp-01.laccd.edu`. The December 26 review
+    kept `prp-gpu-2`, which was not Ready from 19:21 to 19:40 UTC that day.
     [Dates](tmp/tasks/dev/node-review-1223/README.md#time-rule)
     [December 26 review](tmp/tasks/dev/node-review-1226/README.md#review-at-2205-utc) Wait:
     their review dates.

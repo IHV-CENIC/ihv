@@ -101,6 +101,7 @@ spec:
                       - pas.losa2.net.internet2.edu
                       - pas.port.net.internet2.edu
                       - pas.reno.net.internet2.edu
+                      - gpu-11.nrp.mghpcc.org
           preferredDuringSchedulingIgnoredDuringExecution:
             - weight: 100
               preference:
@@ -301,6 +302,7 @@ spec:
                       - pas.losa2.net.internet2.edu
                       - pas.port.net.internet2.edu
                       - pas.reno.net.internet2.edu
+                      - gpu-11.nrp.mghpcc.org
       terminationGracePeriodSeconds: 90
       topologySpreadConstraints:
         - maxSkew: 1
@@ -457,6 +459,7 @@ spec:
                       - pas.losa2.net.internet2.edu
                       - pas.port.net.internet2.edu
                       - pas.reno.net.internet2.edu
+                      - gpu-11.nrp.mghpcc.org
           preferredDuringSchedulingIgnoredDuringExecution:
             - weight: 100
               preference:
@@ -602,6 +605,7 @@ spec:
                       - pas.losa2.net.internet2.edu
                       - pas.port.net.internet2.edu
                       - pas.reno.net.internet2.edu
+                      - gpu-11.nrp.mghpcc.org
           preferredDuringSchedulingIgnoredDuringExecution:
             - weight: 100
               preference:
@@ -758,6 +762,7 @@ spec:
                       - pas.losa2.net.internet2.edu
                       - pas.port.net.internet2.edu
                       - pas.reno.net.internet2.edu
+                      - gpu-11.nrp.mghpcc.org
           preferredDuringSchedulingIgnoredDuringExecution:
             - weight: 100
               preference:
@@ -915,6 +920,7 @@ spec:
                       - pas.losa2.net.internet2.edu
                       - pas.port.net.internet2.edu
                       - pas.reno.net.internet2.edu
+                      - gpu-11.nrp.mghpcc.org
           preferredDuringSchedulingIgnoredDuringExecution:
             - weight: 100
               preference:
@@ -1059,6 +1065,7 @@ spec:
                       - pas.losa2.net.internet2.edu
                       - pas.port.net.internet2.edu
                       - pas.reno.net.internet2.edu
+                      - gpu-11.nrp.mghpcc.org
           preferredDuringSchedulingIgnoredDuringExecution:
             - weight: 100
               preference:
@@ -1215,6 +1222,7 @@ spec:
                       - pas.losa2.net.internet2.edu
                       - pas.port.net.internet2.edu
                       - pas.reno.net.internet2.edu
+                      - gpu-11.nrp.mghpcc.org
           preferredDuringSchedulingIgnoredDuringExecution:
             - weight: 100
               preference:

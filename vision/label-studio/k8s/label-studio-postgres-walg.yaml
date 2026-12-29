@@ -105,6 +105,7 @@ spec:
                       - pas.losa2.net.internet2.edu
                       - pas.port.net.internet2.edu
                       - pas.reno.net.internet2.edu
+                      - gpu-11.nrp.mghpcc.org
                   - key: kubernetes.io/hostname
                     operator: NotIn
                     values: # node-exclusions: walg-archive
@@ -154,6 +155,7 @@ spec:
                       - pas.losa2.net.internet2.edu
                       - pas.port.net.internet2.edu
                       - pas.reno.net.internet2.edu
+                      - gpu-11.nrp.mghpcc.org
       securityContext:
         runAsNonRoot: true
         runAsUser: 26
@@ -377,6 +379,7 @@ spec:
                           - pas.losa2.net.internet2.edu
                           - pas.port.net.internet2.edu
                           - pas.reno.net.internet2.edu
+                          - gpu-11.nrp.mghpcc.org
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: walg-archive
@@ -426,6 +429,7 @@ spec:
                           - pas.losa2.net.internet2.edu
                           - pas.port.net.internet2.edu
                           - pas.reno.net.internet2.edu
+                          - gpu-11.nrp.mghpcc.org
           securityContext:
             runAsNonRoot: true
             runAsUser: 26
@@ -630,6 +634,7 @@ spec:
                           - pas.losa2.net.internet2.edu
                           - pas.port.net.internet2.edu
                           - pas.reno.net.internet2.edu
+                          - gpu-11.nrp.mghpcc.org
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: walg-archive
@@ -679,6 +684,7 @@ spec:
                           - pas.losa2.net.internet2.edu
                           - pas.port.net.internet2.edu
                           - pas.reno.net.internet2.edu
+                          - gpu-11.nrp.mghpcc.org
           securityContext:
             runAsNonRoot: true
             runAsUser: 26
@@ -899,6 +905,7 @@ spec:
                           - pas.losa2.net.internet2.edu
                           - pas.port.net.internet2.edu
                           - pas.reno.net.internet2.edu
+                          - gpu-11.nrp.mghpcc.org
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: walg-archive
@@ -948,6 +955,7 @@ spec:
                           - pas.losa2.net.internet2.edu
                           - pas.port.net.internet2.edu
                           - pas.reno.net.internet2.edu
+                          - gpu-11.nrp.mghpcc.org
           securityContext:
             runAsNonRoot: true
             runAsUser: 26
