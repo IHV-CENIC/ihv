@@ -1110,7 +1110,7 @@ done.
   for diagnostics. Keep each hold until its workload passes. Track exact CronJob ownership when
   qualifying natural runs.
   [Reviewer and ownership audit](tmp/tasks/dev/cron-integrity-2330-20261126-KHDsmC/README.md#cronjob-ownership)
-  Wait: the review dates in the subtasks, the next on December 29.
+  Wait: the review dates in the subtasks, the next on December 30.
   - [x] Review the seven records due December 23. `k8s-haosu-11` left the registry after three
         rounds of pinned autoscaler copies passed. On `k8s-haosu-23` the kubelet could not stop
         one copy's Pod sandbox, so it keeps its three holds. Five `unstable` records had
@@ -1123,10 +1123,10 @@ done.
         `kubectl diff` showed only that host line. Routine node-review applies need no
         approval.
   - [WAIT] Review the three records kept on December 23 that remain on their dates:
-    `k8s-haosu-12` on December 29, and the three holds of `k8s-haosu-23` and the record of
-    `prp-gpu-2` on December 30. The December 25 review kept `hcc-chase-shor-c4709`,
-    `hcc-nrp-sec-c1109`, and `nrp-01.laccd.edu`. The December 26 review kept `prp-gpu-2`, which
-    was not Ready from 19:21 to 19:40 UTC that day.
+    `k8s-haosu-12` on January 4, after the December 29 review, and the three holds of
+    `k8s-haosu-23` and the record of `prp-gpu-2` on December 30. The December 25 review kept
+    `hcc-chase-shor-c4709`, `hcc-nrp-sec-c1109`, and `nrp-01.laccd.edu`. The December 26 review
+    kept `prp-gpu-2`, which was not Ready from 19:21 to 19:40 UTC that day.
     [Dates](tmp/tasks/dev/node-review-1223/README.md#time-rule)
     [December 26 review](tmp/tasks/dev/node-review-1226/README.md#review-at-2205-utc) Wait:
     their review dates.
@@ -1139,8 +1139,11 @@ done.
         [December 26 review](tmp/tasks/dev/node-review-1226/README.md#review-at-2205-utc)
   - [WAIT] Review the 22 rules kept on December 22. Each node still had a fault or a taint that
     blocks a probe. `k8s-chase-ci-05` now also reports `GPUFailed`, and `k8s-chase-ci-01` still
-    has 0 GPUs. [December 22 review](tmp/tasks/dev/node-review-1222/README.md) Wait: their
-    review date, December 29.
+    has 0 GPUs. [December 22 review](tmp/tasks/dev/node-review-1222/README.md) On December 29
+    the 20 records of this group stayed until January 5. Each still had a blocking NRP taint, a
+    fault, no NRP listing, or 0 allocatable GPUs.
+    [December 29 review](tmp/tasks/dev/node-review-1229/README.md) Wait: their review date,
+    January 5.
   - [x] Keep the `monitoring` and `core-services` workloads off
         `nautilus-it-gpu06.fullerton.edu` and `nautilus-it-gpu05.fullerton.edu`. Done
         December 22. TLS handshakes from both nodes to NRP S3 and the NRP GitLab registry time
@@ -1167,12 +1170,12 @@ done.
         `nautilus-it-cpu13` has no safe copy.
         [December 25 review](tmp/tasks/dev/node-review-1225/README.md#review-on-december-25)
   - [WAIT] Review the records kept on December 25 on their dates: `hcc-chase-shor-c4709` on
-    December 29, `nrp-01.laccd.edu` on December 30, `k8s-chase-ci-07` and `ucm-fiona01` on
-    December 31, `hcc-nrp-sec-c1109`, `k8s-haosu-03`, and `suncave-14` on January 1,
-    `ry-gpu-08` on January 2, and `nautilus-it-cpu13` on January 8.
-    [Review](tmp/tasks/dev/node-review-1225/README.md#review-on-december-25) On December 28
-    `k8s-haosu-09` stayed until January 3, because it was not Ready for 185 minutes in seven
-    days, the last at 17:21 UTC on December 27.
+    January 3, after the December 29 review, `nrp-01.laccd.edu` on December 30,
+    `k8s-chase-ci-07` and `ucm-fiona01` on December 31, `hcc-nrp-sec-c1109`, `k8s-haosu-03`,
+    and `suncave-14` on January 1, `ry-gpu-08` on January 2, and `nautilus-it-cpu13` on
+    January 8. [Review](tmp/tasks/dev/node-review-1225/README.md#review-on-december-25) On
+    December 28 `k8s-haosu-09` stayed until January 3, because it was not Ready for 185 minutes
+    in seven days, the last at 17:21 UTC on December 27.
     [December 28](tmp/tasks/dev/node-review-1228/README.md) Wait: their review dates.
   - [x] Decide on an exclusion record for `starlightdtn108.scidmz.northwestern.edu`. The
         December 18 review released it. Then cluster DNS failed there twice for the central

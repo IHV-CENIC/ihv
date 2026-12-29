@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-29
+
+- The node review of December 29 kept all 22 due records. Nine nodes that pass the time rule
+  carry an NRP `NoSchedule` taint that blocks a probe, NRP no longer lists `tusk-ps.sox.net`,
+  and `k8s-chase-ci-01` still has 0 allocatable GPUs. Eleven nodes fail the time rule, five of
+  them not Ready now. `hcc-chase-shor-c4709` is next due on January 3, `k8s-haosu-12` on
+  January 4, and the other 20 on January 5. No host list changed.
+  [Review](tmp/tasks/dev/node-review-1229/README.md)
+
 ## 2026-12-28
 
 - The ThingsBoard primary keeps 8 GB of WAL on WAL volumes of 20 GiB, so a hibernated mirror
@@ -50,6 +59,15 @@
   UTC on December 28, 7 of 23 runs failed while new images reached the nodes. Then all 19 runs
   from 12:31 to 18:31 UTC passed.
   [Check](tmp/tasks/dev/data-protection-check-1228/README.md#check-at-1901-utc)
+- Failures from 18:33 to 23:03 UTC on December 28 needed no change. The admin change watch
+  reported Pods that peer sessions deleted, and a PurpleAir Pod that a node outage stopped.
+  Most dead-man and copy runs lost their deadlines to pull waits of the new runtime. From 21:12
+  UTC the `media-holds` check of the Mac Studio fails for 6 hours, because the bisync held the
+  NVMe copies of three files that an approved duplicate removal took from the archive drive.
+  Each file keeps its archive twin with the same SHA-256.
+  [18:33](tmp/tasks/dev/failures-1228-2057/README.md),
+  [20:57](tmp/tasks/dev/failures-1228-2200/README.md),
+  [22:00](tmp/tasks/dev/failures-1228-2303/README.md)
 - Failures from 17:30 to 18:13 UTC needed no change. The admin change watch reported the delete
   of a reader Pod that a peer session made by hand. Five dead-man runs failed while the NRP
   ingress refused the Mac Studio heartbeat for about 5 minutes, and one lost its deadline to a

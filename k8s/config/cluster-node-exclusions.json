@@ -1572,7 +1572,7 @@
   },
   "nodes": {
     "dtn-sp.testbeds.rnp.br": {
-      "reason": "Retain after December 22 review. The node carried an NRP issue taint. No IHV workload can be scheduled there for a probe.",
+      "reason": "Retain after December 29 review. The taint `nautilus.io/issue:NoSchedule` blocks a probe. It was not Ready for 13 minutes in seven days, the last at 01:13 UTC on December 22. Its first pass of the time rule can come after 01:02 UTC on December 29.",
       "evidence": [
         "ingestion/deploy/dagster/k8s/dagster.yaml",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
@@ -1586,14 +1586,15 @@
         "tmp/tasks/dev/node-review-1202-Kp3sWq8z/overdue-state.json",
         "tmp/tasks/dev/node-review-1208/README.md",
         "tmp/tasks/dev/node-review-1215/README.md",
-        "tmp/tasks/dev/node-review-1222/README.md"
+        "tmp/tasks/dev/node-review-1222/README.md",
+        "tmp/tasks/dev/node-review-1229/README.md"
       ],
-      "last_reviewed": "2026-12-22",
-      "review_due": "2026-12-29",
+      "last_reviewed": "2026-12-29",
+      "review_due": "2027-01-05",
       "classes": ["unusable"]
     },
     "hcc-chase-shor-c4705.unl.edu": {
-      "reason": "Retain after December 22 review. The node carried an NRP testing taint. No IHV workload can be scheduled there for a probe.",
+      "reason": "Retain after December 29 review. The taint `nautilus.io/testing:NoSchedule` blocks a probe. It had no not-Ready minute in seven days.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
@@ -1611,10 +1612,11 @@
         "tmp/tasks/dev/node-review-1202-Kp3sWq8z/overdue-state.json",
         "tmp/tasks/dev/node-review-1208/README.md",
         "tmp/tasks/dev/node-review-1215/README.md",
-        "tmp/tasks/dev/node-review-1222/README.md"
+        "tmp/tasks/dev/node-review-1222/README.md",
+        "tmp/tasks/dev/node-review-1229/README.md"
       ],
-      "last_reviewed": "2026-12-22",
-      "review_due": "2026-12-29",
+      "last_reviewed": "2026-12-29",
+      "review_due": "2027-01-05",
       "classes": ["unusable"]
     },
     "hcc-nrp-sec-c1109.unl.edu": {
@@ -1661,7 +1663,7 @@
       "classes": ["gpu"]
     },
     "k8s-chase-ci-02.calit2.optiputer.net": {
-      "reason": "Retain after December 22 review. The node was not Ready, reported GPUFailed, and carried unreachable and self-node-remediation taints. No IHV workload can be scheduled there for a probe.",
+      "reason": "Retain after December 29 review. Its Ready status is unknown. It reports `GPUFailed`. The taints `node.kubernetes.io/unreachable:NoExecute`, `node.kubernetes.io/unreachable:NoSchedule`, `remediation.medik8s.io/self-node-remediation:NoSchedule` block a probe. It was not Ready for 9939 minutes in seven days, the last at 00:04 UTC on December 29. Its first pass of the time rule can come after 23:54 UTC on January 4.",
       "evidence": [
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "tmp/tasks/k8s/monitoring/evidence/2026-09-17-node-exclusion-review.json",
@@ -1674,14 +1676,15 @@
         "tmp/tasks/dev/node-review-1202-Kp3sWq8z/overdue-state.json",
         "tmp/tasks/dev/node-review-1208/README.md",
         "tmp/tasks/dev/node-review-1215/README.md",
-        "tmp/tasks/dev/node-review-1222/README.md"
+        "tmp/tasks/dev/node-review-1222/README.md",
+        "tmp/tasks/dev/node-review-1229/README.md"
       ],
-      "last_reviewed": "2026-12-22",
-      "review_due": "2026-12-29",
+      "last_reviewed": "2026-12-29",
+      "review_due": "2027-01-05",
       "classes": ["unusable"]
     },
     "k8s-chase-ci-05.calit2.optiputer.net": {
-      "reason": "Retain after December 22 review. The node carried an NRP issue taint and reported GPUFailed, with 55 not-Ready minutes in seven days. No IHV workload can be scheduled there for a probe.",
+      "reason": "Retain after December 29 review. It reports `GPUFailed`. The taint `nautilus.io/issue:NoSchedule` blocks a probe. It was not Ready for 74 minutes in seven days, the last at 23:54 UTC on December 28. Its first pass of the time rule can come after 23:35 UTC on January 4.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
@@ -1699,10 +1702,11 @@
         "tmp/tasks/dev/node-review-1202-Kp3sWq8z/overdue-state.json",
         "tmp/tasks/dev/node-review-1208/README.md",
         "tmp/tasks/dev/node-review-1215/README.md",
-        "tmp/tasks/dev/node-review-1222/README.md"
+        "tmp/tasks/dev/node-review-1222/README.md",
+        "tmp/tasks/dev/node-review-1229/README.md"
       ],
-      "last_reviewed": "2026-12-22",
-      "review_due": "2026-12-29",
+      "last_reviewed": "2026-12-29",
+      "review_due": "2027-01-05",
       "classes": ["unusable"]
     },
     "k8s-haosu-07.sdsc.optiputer.net": {
@@ -1713,7 +1717,7 @@
       "classes": ["unusable"]
     },
     "k8s-haosu-17.sdsc.optiputer.net": {
-      "reason": "Retain after December 22 review. The node carried an NRP issue taint. No IHV workload can be scheduled there for a probe.",
+      "reason": "Retain after December 29 review. The taint `nautilus.io/issue:NoSchedule` blocks a probe. It had no not-Ready minute in seven days.",
       "evidence": [
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "tmp/tasks/k8s/monitoring/evidence/2026-09-17-node-exclusion-review.json",
@@ -1726,14 +1730,15 @@
         "tmp/tasks/dev/node-review-1202-Kp3sWq8z/overdue-state.json",
         "tmp/tasks/dev/node-review-1208/README.md",
         "tmp/tasks/dev/node-review-1215/README.md",
-        "tmp/tasks/dev/node-review-1222/README.md"
+        "tmp/tasks/dev/node-review-1222/README.md",
+        "tmp/tasks/dev/node-review-1229/README.md"
       ],
-      "last_reviewed": "2026-12-22",
-      "review_due": "2026-12-29",
+      "last_reviewed": "2026-12-29",
+      "review_due": "2027-01-05",
       "classes": ["unusable"]
     },
     "k8s-haosu-18.sdsc.optiputer.net": {
-      "reason": "Retain after December 22 review. The node carried an NRP issue taint. No IHV workload can be scheduled there for a probe.",
+      "reason": "Retain after December 29 review. The taint `nautilus.io/issue:NoSchedule` blocks a probe. It had no not-Ready minute in seven days.",
       "evidence": [
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "tmp/tasks/k8s/monitoring/evidence/2026-09-17-node-exclusion-review.json",
@@ -1747,10 +1752,11 @@
         "tmp/tasks/dev/node-review-1202-Kp3sWq8z/overdue-state.json",
         "tmp/tasks/dev/node-review-1208/README.md",
         "tmp/tasks/dev/node-review-1215/README.md",
-        "tmp/tasks/dev/node-review-1222/README.md"
+        "tmp/tasks/dev/node-review-1222/README.md",
+        "tmp/tasks/dev/node-review-1229/README.md"
       ],
-      "last_reviewed": "2026-12-22",
-      "review_due": "2026-12-29",
+      "last_reviewed": "2026-12-29",
+      "review_due": "2027-01-05",
       "classes": ["unusable"]
     },
     "k8s-haosu-23.sdsc.optiputer.net": {
@@ -1774,7 +1780,7 @@
       "holds": ["map-tls-health", "ml-build", "cvat-autoscaler"]
     },
     "nautilus-ext-gpu01.fullerton.edu": {
-      "reason": "Retain after December 22 review. The node carried an NRP issue taint. No IHV workload can be scheduled there for a probe.",
+      "reason": "Retain after December 29 review. The taint `nautilus.io/issue:NoSchedule` blocks a probe. It was not Ready for 4 minutes in seven days, the last at 00:17 UTC on December 25.",
       "evidence": [
         "ingestion/deploy/dagster/k8s/dagster.yaml",
         "k8s/monitoring/incidents/2026-09-10-platform-followup.md",
@@ -1793,10 +1799,11 @@
         "tmp/tasks/dev/node-review-1202-Kp3sWq8z/overdue-state.json",
         "tmp/tasks/dev/node-review-1208/README.md",
         "tmp/tasks/dev/node-review-1215/README.md",
-        "tmp/tasks/dev/node-review-1222/README.md"
+        "tmp/tasks/dev/node-review-1222/README.md",
+        "tmp/tasks/dev/node-review-1229/README.md"
       ],
-      "last_reviewed": "2026-12-22",
-      "review_due": "2026-12-29",
+      "last_reviewed": "2026-12-29",
+      "review_due": "2027-01-05",
       "classes": ["unusable"]
     },
     "nautilus-it-gpu05.fullerton.edu": {
@@ -1842,7 +1849,7 @@
       "classes": ["unusable"]
     },
     "nautilus02.hsrn.nyu.edu": {
-      "reason": "Retain after December 22 review. The node was not Ready, reported GPUFailed and NVRMRPCFailed, and carried unreachable and self-node-remediation taints. No IHV workload can be scheduled there for a probe.",
+      "reason": "Retain after December 29 review. Its Ready status is unknown. It reports `GPUFailed`, `NVRMRPCFailed`. The taints `node.kubernetes.io/unreachable:NoExecute`, `node.kubernetes.io/unreachable:NoSchedule`, `remediation.medik8s.io/self-node-remediation:NoSchedule` block a probe. It was not Ready for 9939 minutes in seven days, the last at 00:04 UTC on December 29. Its first pass of the time rule can come after 23:54 UTC on January 4.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
@@ -1858,10 +1865,11 @@
         "tmp/tasks/dev/node-review-1202-Kp3sWq8z/overdue-state.json",
         "tmp/tasks/dev/node-review-1208/README.md",
         "tmp/tasks/dev/node-review-1215/README.md",
-        "tmp/tasks/dev/node-review-1222/README.md"
+        "tmp/tasks/dev/node-review-1222/README.md",
+        "tmp/tasks/dev/node-review-1229/README.md"
       ],
-      "last_reviewed": "2026-12-22",
-      "review_due": "2026-12-29",
+      "last_reviewed": "2026-12-29",
+      "review_due": "2027-01-05",
       "classes": ["unusable"]
     },
     "ren-gp-argo-01.madren.org": {
@@ -1884,7 +1892,7 @@
       "classes": ["gpu"]
     },
     "ry-gpu-15.sdsc.optiputer.net": {
-      "reason": "Retain after December 22 review. The node carried a reservation taint. No IHV workload can be scheduled there for a probe.",
+      "reason": "Retain after December 29 review. The taint `nautilus.io/reservation:NoSchedule` blocks a probe. It was not Ready for 11 minutes in seven days, the last at 19:02 UTC on December 23. Its first pass of the time rule can come after 13:42 UTC on December 30.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
@@ -1903,14 +1911,15 @@
         "tmp/tasks/dev/node-review-1202-Kp3sWq8z/overdue-state.json",
         "tmp/tasks/dev/node-review-1208/README.md",
         "tmp/tasks/dev/node-review-1215/README.md",
-        "tmp/tasks/dev/node-review-1222/README.md"
+        "tmp/tasks/dev/node-review-1222/README.md",
+        "tmp/tasks/dev/node-review-1229/README.md"
       ],
-      "last_reviewed": "2026-12-22",
-      "review_due": "2026-12-29",
+      "last_reviewed": "2026-12-29",
+      "review_due": "2027-01-05",
       "classes": ["unusable"]
     },
     "ry-gpu-16.sdsc.optiputer.net": {
-      "reason": "Retain after December 22 review. The node carried a reservation taint. No IHV workload can be scheduled there for a probe.",
+      "reason": "Retain after December 29 review. The taint `nautilus.io/reservation:NoSchedule` blocks a probe. It had no not-Ready minute in seven days.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
@@ -1928,14 +1937,15 @@
         "tmp/tasks/dev/node-review-1202-Kp3sWq8z/overdue-state.json",
         "tmp/tasks/dev/node-review-1208/README.md",
         "tmp/tasks/dev/node-review-1215/README.md",
-        "tmp/tasks/dev/node-review-1222/README.md"
+        "tmp/tasks/dev/node-review-1222/README.md",
+        "tmp/tasks/dev/node-review-1229/README.md"
       ],
-      "last_reviewed": "2026-12-22",
-      "review_due": "2026-12-29",
+      "last_reviewed": "2026-12-29",
+      "review_due": "2027-01-05",
       "classes": ["unusable"]
     },
     "ucsd-nrp.cern.ch": {
-      "reason": "Retain after December 22 review. The node carried a reservation taint. No IHV workload can be scheduled there for a probe.",
+      "reason": "Retain after December 29 review. The taint `nautilus.io/reservation:NoSchedule` blocks a probe. It was not Ready for 5 minutes in seven days, the last at 21:10 UTC on December 24.",
       "evidence": [
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "tmp/tasks/k8s/monitoring/evidence/2026-09-17-node-exclusion-review.json",
@@ -1948,14 +1958,15 @@
         "tmp/tasks/dev/node-review-1202-Kp3sWq8z/overdue-state.json",
         "tmp/tasks/dev/node-review-1208/README.md",
         "tmp/tasks/dev/node-review-1215/README.md",
-        "tmp/tasks/dev/node-review-1222/README.md"
+        "tmp/tasks/dev/node-review-1222/README.md",
+        "tmp/tasks/dev/node-review-1229/README.md"
       ],
-      "last_reviewed": "2026-12-22",
-      "review_due": "2026-12-29",
+      "last_reviewed": "2026-12-29",
+      "review_due": "2027-01-05",
       "classes": ["unusable"]
     },
     "tusk-ps.sox.net": {
-      "reason": "Retain after December 22 review. The node was absent from the cluster. Keep the record in case it returns with its recorded fault.",
+      "reason": "Retain after December 29 review. NRP no longer lists the node.",
       "evidence": [
         "k8s/monitoring/incidents/2026-09-10-alert-causes.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
@@ -1969,14 +1980,15 @@
         "tmp/tasks/dev/node-review-1202-Kp3sWq8z/overdue-state.json",
         "tmp/tasks/dev/node-review-1208/README.md",
         "tmp/tasks/dev/node-review-1215/README.md",
-        "tmp/tasks/dev/node-review-1222/README.md"
+        "tmp/tasks/dev/node-review-1222/README.md",
+        "tmp/tasks/dev/node-review-1229/README.md"
       ],
-      "last_reviewed": "2026-12-22",
-      "review_due": "2026-12-29",
+      "last_reviewed": "2026-12-29",
+      "review_due": "2027-01-05",
       "classes": ["unusable"]
     },
     "hcc-chase-shor-c4709.unl.edu": {
-      "reason": "Retain after December 25 review. The node was not Ready for 12 minutes in seven days, the last at 14:40 UTC on December 25. Its first pass can come after 14:40 UTC on December 28. A release needs at most 10 not-Ready minutes in seven days, none in the last 72 hours.",
+      "reason": "Retain after December 29 review. It was not Ready for 17 minutes in seven days, the last at 04:16 UTC on December 28. Its first pass of the time rule can come after 15:04 UTC on January 2.",
       "evidence": [
         "k8s/monitoring/incidents/2026-09-10-platform-followup.md",
         "k8s/monitoring/README.md",
@@ -1993,14 +2005,15 @@
         "tmp/tasks/dev/node-review-1216/README.md",
         "tmp/tasks/dev/node-review-1219/README.md",
         "tmp/tasks/dev/node-review-1223/README.md",
-        "tmp/tasks/dev/node-review-1225/README.md"
+        "tmp/tasks/dev/node-review-1225/README.md",
+        "tmp/tasks/dev/node-review-1229/README.md"
       ],
-      "last_reviewed": "2026-12-25",
-      "review_due": "2026-12-29",
+      "last_reviewed": "2026-12-29",
+      "review_due": "2027-01-03",
       "classes": ["unstable"]
     },
     "k8s-haosu-15.sdsc.optiputer.net": {
-      "reason": "Retain after December 22 review. The node was not Ready and cordoned, reported CPUFailed, GPUFailed, and NVRMRPCFailed, and carried out-of-service, unreachable, and NRP issue taints. No IHV workload can be scheduled there for a probe.",
+      "reason": "Retain after December 29 review. Its Ready status is unknown. It reports `CPUFailed`, `GPUFailed`, `NVRMRPCFailed`. It is cordoned. The taints `nautilus.io/issue:NoSchedule`, `node.kubernetes.io/out-of-service:NoExecute`, `node.kubernetes.io/unreachable:NoExecute`, `node.kubernetes.io/unreachable:NoSchedule`, `node.kubernetes.io/unschedulable:NoSchedule`, `remediation.medik8s.io/self-node-remediation:NoSchedule` block a probe. It was not Ready for 9939 minutes in seven days, the last at 00:04 UTC on December 29. Its first pass of the time rule can come after 23:54 UTC on January 4.",
       "evidence": [
         "k8s/monitoring/incidents/2026-09-12-alert-investigation.md",
         "k8s/monitoring/incidents/2026-09-17-node-qualification.md",
@@ -2014,14 +2027,15 @@
         "tmp/tasks/dev/node-review-1202-Kp3sWq8z/overdue-state.json",
         "tmp/tasks/dev/node-review-1208/README.md",
         "tmp/tasks/dev/node-review-1215/README.md",
-        "tmp/tasks/dev/node-review-1222/README.md"
+        "tmp/tasks/dev/node-review-1222/README.md",
+        "tmp/tasks/dev/node-review-1229/README.md"
       ],
-      "last_reviewed": "2026-12-22",
-      "review_due": "2026-12-29",
+      "last_reviewed": "2026-12-29",
+      "review_due": "2027-01-05",
       "classes": ["unusable"]
     },
     "gpu-01.csusb.edu": {
-      "reason": "Retain after December 22 review. The node carried a reservation taint. No IHV workload can be scheduled there for a probe.",
+      "reason": "Retain after December 29 review. The taint `nautilus.io/reservation:NoSchedule` blocks a probe. It had no not-Ready minute in seven days.",
       "evidence": [
         "sensors/influxdb/runtime/influxdb-snapshot-check-west.yaml",
         "sensors/influxdb/runtime/influxdb-metadata-snapshot.yaml",
@@ -2034,10 +2048,11 @@
         "tmp/tasks/dev/node-review-1202-Kp3sWq8z/overdue-state.json",
         "tmp/tasks/dev/node-review-1208/README.md",
         "tmp/tasks/dev/node-review-1215/README.md",
-        "tmp/tasks/dev/node-review-1222/README.md"
+        "tmp/tasks/dev/node-review-1222/README.md",
+        "tmp/tasks/dev/node-review-1229/README.md"
       ],
-      "last_reviewed": "2026-12-22",
-      "review_due": "2026-12-29",
+      "last_reviewed": "2026-12-29",
+      "review_due": "2027-01-05",
       "classes": ["unusable"]
     },
     "node-1-1.sdsc.optiputer.net": {
@@ -2097,7 +2112,7 @@
       "holds": ["reference-ingest"]
     },
     "bw6600-01.ts.fresnostate.edu": {
-      "reason": "Retain after December 22 review. The node carried a reservation taint. No IHV workload can be scheduled there for a probe.",
+      "reason": "Retain after December 29 review. The taint `nautilus.io/reservation:NoSchedule` blocks a probe. It had no not-Ready minute in seven days.",
       "evidence": [
         "sensors/influxdb/runtime/influxdb-metadata-snapshot.yaml",
         "sensors/influxdb/runtime/influxdb-snapshot-check-west.yaml",
@@ -2110,14 +2125,15 @@
         "tmp/tasks/dev/node-review-1202-Kp3sWq8z/overdue-state.json",
         "tmp/tasks/dev/node-review-1208/README.md",
         "tmp/tasks/dev/node-review-1215/README.md",
-        "tmp/tasks/dev/node-review-1222/README.md"
+        "tmp/tasks/dev/node-review-1222/README.md",
+        "tmp/tasks/dev/node-review-1229/README.md"
       ],
-      "last_reviewed": "2026-12-22",
-      "review_due": "2026-12-29",
+      "last_reviewed": "2026-12-29",
+      "review_due": "2027-01-05",
       "classes": ["unusable"]
     },
     "cph-blade12.humboldt.edu": {
-      "reason": "Retain after December 22 review. The node was not Ready and cordoned, with unreachable and NRP issue taints. No IHV workload can be scheduled there for a probe.",
+      "reason": "Retain after December 29 review. Its Ready status is unknown. It is cordoned. The taints `nautilus.io/issue:NoSchedule`, `node.kubernetes.io/unreachable:NoExecute`, `node.kubernetes.io/unreachable:NoSchedule`, `node.kubernetes.io/unschedulable:NoSchedule` block a probe. It was not Ready for 9939 minutes in seven days, the last at 00:04 UTC on December 29. Its first pass of the time rule can come after 23:54 UTC on January 4.",
       "evidence": [
         "k8s/monitoring/incidents/2026-10-02-map-stac-readonly-recovery.md",
         "map/k8s/postgis-west-recovery-20261002.yaml",
@@ -2129,14 +2145,15 @@
         "tmp/tasks/dev/node-review-1202-Kp3sWq8z/overdue-state.json",
         "tmp/tasks/dev/node-review-1208/README.md",
         "tmp/tasks/dev/node-review-1215/README.md",
-        "tmp/tasks/dev/node-review-1222/README.md"
+        "tmp/tasks/dev/node-review-1222/README.md",
+        "tmp/tasks/dev/node-review-1229/README.md"
       ],
-      "last_reviewed": "2026-12-22",
-      "review_due": "2026-12-29",
+      "last_reviewed": "2026-12-29",
+      "review_due": "2027-01-05",
       "classes": ["unusable"]
     },
     "cph-blade16.humboldt.edu": {
-      "reason": "Retain after December 22 review. The node was not Ready and cordoned, with unreachable and NRP issue taints. No IHV workload can be scheduled there for a probe.",
+      "reason": "Retain after December 29 review. Its Ready status is unknown. It is cordoned. The taints `nautilus.io/issue:NoSchedule`, `node.kubernetes.io/unreachable:NoExecute`, `node.kubernetes.io/unreachable:NoSchedule`, `node.kubernetes.io/unschedulable:NoSchedule` block a probe. It was not Ready for 9939 minutes in seven days, the last at 00:04 UTC on December 29. Its first pass of the time rule can come after 23:54 UTC on January 4.",
       "evidence": [
         "k8s/monitoring/incidents/2026-10-02-map-stac-readonly-recovery.md",
         "map/k8s/postgis-west-recovery-20261002.yaml",
@@ -2148,10 +2165,11 @@
         "tmp/tasks/dev/node-review-1202-Kp3sWq8z/overdue-state.json",
         "tmp/tasks/dev/node-review-1208/README.md",
         "tmp/tasks/dev/node-review-1215/README.md",
-        "tmp/tasks/dev/node-review-1222/README.md"
+        "tmp/tasks/dev/node-review-1222/README.md",
+        "tmp/tasks/dev/node-review-1229/README.md"
       ],
-      "last_reviewed": "2026-12-22",
-      "review_due": "2026-12-29",
+      "last_reviewed": "2026-12-29",
+      "review_due": "2027-01-05",
       "classes": ["unusable"]
     },
     "k8s-chase-ci-07.calit2.optiputer.net": {
@@ -2186,43 +2204,46 @@
       "classes": ["unusable"]
     },
     "k8s-chase-ci-01.calit2.optiputer.net": {
-      "reason": "Retain after December 22 review. The node was Ready with no NRP issue taint, but it carried the nvidia.com/gpu=nodeshutdown taint and had 0 allocatable GPUs, so the original GPU workload cannot run there for a probe. Its Ready condition also changed at 17:02 UTC on December 21.",
+      "reason": "Retain after December 29 review. It was not Ready for 4 minutes in seven days, the last at 22:41 UTC on December 24. It still has 0 allocatable GPUs of its 7 GTX 1080 Ti, so the GPU workloads of its class cannot run there for a probe.",
       "evidence": [
         "tmp/tasks/k8s/stack-recovery-20261119/reference-gpu-rejection.json",
         "tmp/tasks/dev/node-review-1202-Kp3sWq8z/overdue-state.json",
         "tmp/tasks/dev/node-review-1208/README.md",
         "tmp/tasks/dev/node-review-1215/README.md",
-        "tmp/tasks/dev/node-review-1222/README.md"
+        "tmp/tasks/dev/node-review-1222/README.md",
+        "tmp/tasks/dev/node-review-1229/README.md"
       ],
-      "last_reviewed": "2026-12-22",
-      "review_due": "2026-12-29",
+      "last_reviewed": "2026-12-29",
+      "review_due": "2027-01-05",
       "classes": ["gpu"]
     },
     "k8s-haosu-22.sdsc.optiputer.net": {
-      "reason": "Retain after December 22 review. The node carried an NRP issue taint. No IHV workload can be scheduled there for a probe.",
+      "reason": "Retain after December 29 review. The taint `nautilus.io/issue:NoSchedule` blocks a probe. It had no not-Ready minute in seven days.",
       "evidence": [
         "tmp/tasks/k8s/health-recovery-2026-11-18/reference-gpu-admission-failure.json",
         "tmp/tasks/dev/node-review-1202-Kp3sWq8z/overdue-state.json",
         "tmp/tasks/dev/node-review-1208/README.md",
         "tmp/tasks/dev/node-review-1215/README.md",
-        "tmp/tasks/dev/node-review-1222/README.md"
+        "tmp/tasks/dev/node-review-1222/README.md",
+        "tmp/tasks/dev/node-review-1229/README.md"
       ],
-      "last_reviewed": "2026-12-22",
-      "review_due": "2026-12-29",
+      "last_reviewed": "2026-12-29",
+      "review_due": "2027-01-05",
       "classes": ["unusable"]
     },
     "k8s-haosu-21.sdsc.optiputer.net": {
-      "reason": "Retain after December 22 review. The node carried an NRP issue taint. No IHV workload can be scheduled there for a probe.",
+      "reason": "Retain after December 29 review. The taint `nautilus.io/issue:NoSchedule` blocks a probe. It was not Ready for 3 minutes in seven days, the last at 19:25 UTC on December 27. Its first pass of the time rule can come after 19:25 UTC on December 30.",
       "evidence": [
         "tmp/tasks/k8s/health-recovery-2026-11-18/bridge-startup-deadline-pods.json",
         "tmp/tasks/k8s/health-recovery-2026-11-18/bridge-startup-deadline-events.json",
         "tmp/tasks/dev/node-review-1202-Kp3sWq8z/overdue-state.json",
         "tmp/tasks/dev/node-review-1208/README.md",
         "tmp/tasks/dev/node-review-1215/README.md",
-        "tmp/tasks/dev/node-review-1222/README.md"
+        "tmp/tasks/dev/node-review-1222/README.md",
+        "tmp/tasks/dev/node-review-1229/README.md"
       ],
-      "last_reviewed": "2026-12-22",
-      "review_due": "2026-12-29",
+      "last_reviewed": "2026-12-29",
+      "review_due": "2027-01-05",
       "classes": ["unusable"]
     },
     "fiona-dtn-1.calit2.uci.edu": {
@@ -2317,13 +2338,14 @@
       "classes": ["unstable"]
     },
     "k8s-haosu-12.sdsc.optiputer.net": {
-      "reason": "Retain after December 23 review. The node was not Ready for 31 minutes on December 22, the last at 23:01 UTC. Its first pass can come after 00:44 UTC on December 29, when enough of those minutes leave the window. A release needs at most 10, none in the last 72 hours.",
+      "reason": "Retain after December 29 review. It was not Ready for 383 minutes in seven days, the last at 21:14 UTC on December 27. Its first pass of the time rule can come after 17:37 UTC on January 3.",
       "evidence": [
         "tmp/tasks/dev/alert-audit-1216c/README.md",
-        "tmp/tasks/dev/node-review-1223/README.md"
+        "tmp/tasks/dev/node-review-1223/README.md",
+        "tmp/tasks/dev/node-review-1229/README.md"
       ],
-      "last_reviewed": "2026-12-23",
-      "review_due": "2026-12-29",
+      "last_reviewed": "2026-12-29",
+      "review_due": "2027-01-04",
       "classes": ["unstable"]
     },
     "k8s-haosu-03.sdsc.optiputer.net": {
