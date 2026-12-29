@@ -329,6 +329,17 @@ def test_an_only_option_without_one_namespace_and_name_is_refused(text: str) -> 
     assert exit_info.value.code == 2
 
 
+@pytest.mark.parametrize("text", ["", "x*", "^$", "("])
+def test_an_allow_pattern_that_matches_each_line_or_does_not_compile_is_refused(
+    text: str,
+) -> None:
+    """Refuse an --allow pattern that matches an empty line, as it would allow each line."""
+
+    with pytest.raises(SystemExit) as exit_info:
+        _main(Runner({}, {}), "--allow", text)
+    assert exit_info.value.code == 2
+
+
 def test_applied_lists_each_applied_object_with_the_time_before_its_apply(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

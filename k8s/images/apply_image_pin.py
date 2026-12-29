@@ -13,7 +13,8 @@ Before diff and again before apply, each rolling object must pass local NRP chec
 a server dry-run of the same body. A server warning holds the object for review.
 The object is ready when each changed line is an image line of the same repository, the
 ``generation`` counter, the ``nrp.ai/username`` last-writer annotation, or a line that matches
-an ``--allow`` pattern. Any other changed line holds the object for review. Without
+an ``--allow`` pattern. Any other changed line holds the object for review. A pattern that
+matches an empty line, such as ``""``, is refused, as it would allow each line. Without
 ``--apply`` the command only reports.
 
 A Job or a Pod runs once, so it takes the pin at its next submission and is skipped. A
@@ -95,6 +96,25 @@ def changed_lines(diff: str) -> list[str]:
         for line in diff.splitlines()
         if line.startswith(("+", "-")) and not line.startswith(("+++", "---"))
     ]
+
+
+def allow_pattern(text: str) -> re.Pattern[str]:
+    """Return an ``--allow`` pattern, and refuse one that matches an empty line.
+
+    A pattern such as ``""`` or ``x*`` matches each line, so it would let any change through.
+    """
+
+    try:
+        pattern = re.compile(text)
+    except re.error as error:
+        raise argparse.ArgumentTypeError(
+            f"{text!r} is not a regular expression: {error}"
+        ) from None
+    if pattern.search(""):
+        raise argparse.ArgumentTypeError(
+            f"{text!r} matches an empty line, so it allows each line"
+        )
+    return pattern
 
 
 def other_lines(diff: str, *, reference: str, allowed: Sequence[re.Pattern[str]]) -> list[str]:
@@ -227,7 +247,7 @@ def _parse_args(argv: Sequence[str]) -> argparse.Namespace:
         "--allow",
         action="append",
         default=[],
-        type=re.compile,
+        type=allow_pattern,
         help="Regular expression of a changed line that does not hold an object.",
     )
     parser.add_argument(

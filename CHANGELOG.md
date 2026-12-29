@@ -16,6 +16,11 @@
   November 29. Each of the 6 TLS handshakes to CVAT PostgreSQL at the default segment size
   timed out, and the 6 at 1,188 bytes or less passed. The control host passed all 12. The hold
   of the CVAT backups stays. [Check](tmp/tasks/dev/paired-tls-1229/README.md)
+- `apply_image_pin --allow` refuses a pattern that matches an empty line, such as `""`. Such a
+  pattern allowed each changed line. During the WAL-G rollout an empty pattern file made a diff
+  show all 24 objects ready. That run had no `--apply`, so it changed nothing. A pattern that
+  does not compile now gives a usage error, not a traceback.
+  [Record](tmp/tasks/storage/walg-rollout-1229/README.md#diff)
 
 ## 2026-12-28
 
