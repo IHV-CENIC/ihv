@@ -2,6 +2,15 @@
 
 ## 2026-12-29
 
+- The build bases of the image findings move to Python 3.15.3 and Node 26.15.1 in stages. On
+  December 29 the read-only InfluxDB public API went live at 19:51 UTC, the map frontend at
+  19:57 UTC, and the Splat review viewer at 20:07 UTC. The failure runtime `sha256:2783c09b…`
+  passed `qualify_runtime run` with our approval. The 9 objects of stage 1, which write no
+  data, run it since 22:34 UTC, and the 9 restart CronJobs of IHV and mcp since 22:38 UTC. The
+  alert digest and email bridge run Python 3.15.3. The splat compositor builds on Alpine 3.25
+  again: pip replaces the Alpine `s3transfer` and `python-dateutil` by hash, and `pip check`
+  stops the build on any other broken requirement. The objects that write data wait for our
+  approval. [Rollouts](tmp/tasks/k8s/build-bases-1229/README.md#rollouts-of-december-29)
 - `k8s.images.apply_image_pin` gives each hostname list that holds the hosts of its manifest
   the live order before the diff. The live list sync adds new hosts in name order, and the
   manifests add them at each sync, so a live list that missed a sync holds another order. The

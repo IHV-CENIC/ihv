@@ -721,8 +721,10 @@ done.
           from `2d5176698`, and the three Deployments run `rclone` v1.76.1. Job templates take
           a pin at their next submission. The three parked GPU shims keep the old images until
           their NRP preflight faults are fixed. [Batch](tmp/tasks/k8s/job-tools-1229/README.md)
-      - [WAIT] Read the first run of each CronJob. Wait: `chirpstack-archive-backup-east` at
-        19:30 UTC on December 29, and the last restart CronJobs at 05:00 UTC on December 31.
+      - [WAIT] Read the first run of each CronJob. The first `chirpstack-archive-backup-east`
+        run passed at 19:34 UTC on December 29: it verified four encrypted East copies with
+        `rclone` v1.76.1. Wait: the last restart CronJobs at 05:00 UTC on December 31.
+        [Runs](tmp/tasks/k8s/job-tools-1229/watch-1/ihv-cenic/)
     - [WAIT] Move `rclone` in `ingestion/kubernetes/kubernetes_rclone_container.py` and
       `storage/k8s/Dockerfile.s3-mirror`. Wait: the next Dagster image build, and the end of
       the mirror seed.
@@ -730,22 +732,49 @@ done.
       Jupyter bases, GDAL, and TiTiler. Each rebuilt image needs its own rollout.
       [Plan](tmp/tasks/k8s/build-bases-1229/README.md)
       - [/] Batch 1: `python:3.15.3-alpine3.25` in the failure runtime and collectors images
-        and four raw Job images. Publish both images, then roll each out.
+        and four raw Job images. Publish both images, then roll each out. With our approval,
+        `qualify_runtime run` passed runtime `sha256:2783c09b…` at 19:59 UTC on December 29.
+        `0ee6a7846` and mcp `1996a6f` pin it, and pipeline 101030 passed. Stage 1, the 9
+        objects that write no data, went live at 22:34 UTC. Stage 2, the 7 restart CronJobs
+        with `jhub-hub-restart`, went live at 22:37 UTC, and the 2 of mcp at 22:38 UTC with mcp
+        `daf3a8f`, which also moves them to the job images of IHV. The new collectors image
+        passed the Weather.gov import and help checks.
+        [Rollouts](tmp/tasks/k8s/build-bases-1229/README.md#rollouts-of-december-29)
+        - [WAIT] Read the first run of each CronJob of both stages. Wait: the proxy restart at
+          02:00 UTC on December 30, and the last restart at 05:00 UTC on December 31.
+          [Watch](tmp/tasks/k8s/build-bases-1229/runtime-rollout/)
+        - [WAIT] Roll the new runtime and the collectors image to the objects that write data,
+          with `qdrant-snapshot-east`. Wait: our approval.
       - [/] Batch 2: `python:3.15.3-slim-trixie` in the raw images of the alert digest and
         email bridge CronJobs, the CephFS transfer Pod, and the ODM cache init container. Apply
         both CronJobs and read their first runs. `pgstac-migrate` stays on 3.14.7: `pypgstac`
-        0.10.0 needs `hydraters`, which has no Python 3.15 wheel.
+        0.10.0 needs `hydraters`, which has no Python 3.15 wheel. Both CronJobs took the new
+        image in runtime stage 1 at 22:34 UTC on December 29. Next: their first runs.
       - [/] Batch 3: `python:3.15.3-slim-trixie` in six catalog images (`sensor`, `api`,
         `postgres-tls`, `influx-runtime`, `influx-public-api`, `sensor-reconciliation`) and the
         local ChirpStack archive. Publish each image. Their consumers write data, so each
         rollout waits for our approval. Dagster and the CI check image stay on 3.14.7, because
-        Dagster 1.13.35 requires Python below 3.15. The sorter gets its own batch.
+        Dagster 1.13.35 requires Python below 3.15. The sorter gets its own batch. Pipeline
+        101010 published the six images. The read-only `ihv-influx-public-api` runs
+        `sha256:0cfcbf8f…` since 19:51 UTC on December 29.
+        - [WAIT] Roll out `sensor`, `api`, `influx-runtime`, and `sensor-reconciliation`, and
+          `postgres-tls` with the CVAT database sidecar, which restarts that database. Wait:
+          our approval.
       - [/] Batch 4: `node:26.15.1-alpine3.25` in the map frontend, auth, splat compositor, and
         splat review and comments images. Publish `frontend`, `auth`, and `splat-compositor`,
         and build the two review images by hand. The auth and comments services write data, so
-        their rollouts wait for our approval.
+        their rollouts wait for our approval. The frontend runs `sha256:d6d9df64…` since 19:57
+        UTC on December 29, and the review viewer runs `20261229-node26` since 20:07 UTC.
+        `0ddf2ab71` fixes the compositor build on Alpine 3.25, and pipeline 101024 published
+        it. No manifest pins the compositor.
+        - [WAIT] Roll out `auth`, and build and roll out the comments image. Wait: our
+          approval.
       - [x] Batch 5: `ghcr.io/osgeo/gdal:ubuntu-small-3.13.4` in the map GIS import Pod, a
             one-off Pod that takes it at its next start.
+      - [ ] mcp: `python:3.15.3-slim-trixie` in `Dockerfile` and `Dockerfile.combined` of mcp,
+            which the image audit does not read. First check that each package of the GPU image
+            has a Python 3.15 wheel. mcp commit `daf3a8f` moved its two restart CronJobs to the
+            job images of IHV.
       - [WAIT] TiTiler 2.5.1 in the map Deployment and the `titiler-cases` job. The runner
         allows only the listed digest of that job image. Wait: the runner upgrade of the check
         image item.
