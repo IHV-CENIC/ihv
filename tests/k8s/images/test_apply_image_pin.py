@@ -74,6 +74,9 @@ class Runner:
         self.calls: list[list[str]] = []
         self.applied: list[str] = []
         self.apply_code = 0
+        # The live object of each name, and the last body that diff or apply sent.
+        self.live: dict[str, dict] = {}
+        self.bodies: dict[str, str] = {}
 
     def __call__(
         self, args: Sequence[str], stdin: str | None = None
@@ -87,7 +90,11 @@ class Runner:
                 return _done(args, 0, "".join(f"{rev}:{path}\n" for path in names))
             path = args[-1].split(":", 1)[1]
             return _done(args, 0, self.files[path])
+        if args[1] == "get":
+            live = self.live.get(args[3])
+            return _done(args, 0, json.dumps(live) if live else "")
         name = yaml.safe_load(stdin or "")["metadata"]["name"]
+        self.bodies[name] = stdin or ""
         if "--dry-run=server" in args:
             return _done(args, 0, "preview")
         if args[1] == "diff":
@@ -125,6 +132,73 @@ def test_an_image_only_diff_is_ready_and_then_applied(
     out = capsys.readouterr().out
     assert "APPLIED a.yaml: CronJob ihv-cenic/one: cronjob.batch/one configured" in out
     assert out.rstrip().endswith("1 applied, 0 ready, 0 same, 0 held, 0 skipped")
+
+
+def _with_lists(doc: dict, not_in: list[str], avoid: str) -> dict:
+    """Give the Pod template of a workload a hostname list and an avoid list."""
+
+    spec = doc["spec"]
+    template = (spec["jobTemplate"]["spec"] if "jobTemplate" in spec else spec)["template"]
+    expression = {"key": "kubernetes.io/hostname", "operator": "NotIn", "values": not_in}
+    template["spec"]["affinity"] = {
+        "nodeAffinity": {
+            "requiredDuringSchedulingIgnoredDuringExecution": {
+                "nodeSelectorTerms": [{"matchExpressions": [expression]}]
+            }
+        }
+    }
+    template["spec"]["containers"][0]["env"] = [{"name": "STEP_AVOID_NODES", "value": avoid}]
+    return doc
+
+
+def _lists(body: str) -> tuple[list[str], str]:
+    """Return the hostname list and the avoid list of a sent CronJob body."""
+
+    spec = yaml.safe_load(body)["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+    terms = spec["affinity"]["nodeAffinity"]["requiredDuringSchedulingIgnoredDuringExecution"]
+    values = terms["nodeSelectorTerms"][0]["matchExpressions"][0]["values"]
+    return values, spec["containers"][0]["env"][0]["value"]
+
+
+def test_a_hostname_list_with_the_hosts_of_its_manifest_keeps_its_live_order() -> None:
+    """Send the live order of each list that holds the same hosts, as the WAL-G pin needed.
+
+    A list order changes no scheduling. The live list sync and the manifest sync add new hosts
+    in other orders, so on December 29 the WAL-G pin held 24 objects on the place of one host.
+    """
+
+    manifest = ["x.example", "a.example", "c.example", "b.example"]
+    live = ["x.example", "a.example", "b.example", "c.example"]
+    doc = _with_lists(_workload("one"), manifest, ",".join(manifest))
+    runner = Runner({"a.yaml": [doc]}, {})
+    runner.live["one"] = _with_lists(
+        _workload("one"), live, "b.example,c.example,x.example,a.example"
+    )
+
+    assert _main(runner, "--apply") == 0
+    assert runner.applied == ["one"]
+    assert _lists(runner.bodies["one"]) == (live, "b.example,c.example,x.example,a.example")
+
+
+def test_a_hostname_list_with_other_hosts_keeps_the_list_of_its_manifest() -> None:
+    """Send the manifest list when the live list lacks a host, so the diff shows the change."""
+
+    doc = _with_lists(_workload("one"), ["a.example", "b.example"], "a.example,b.example")
+    runner = Runner({"a.yaml": [doc]}, {})
+    runner.live["one"] = _with_lists(_workload("one"), ["b.example"], "b.example")
+
+    assert _main(runner) == 0
+    assert _lists(runner.bodies["one"]) == (["a.example", "b.example"], "a.example,b.example")
+
+
+def test_a_new_object_is_sent_as_its_manifest() -> None:
+    """Send the manifest unchanged when no live object exists yet."""
+
+    doc = _with_lists(_workload("one"), ["b.example", "a.example"], "b.example,a.example")
+    runner = Runner({"a.yaml": [doc]}, {})
+
+    assert _main(runner) == 0
+    assert _lists(runner.bodies["one"]) == (["b.example", "a.example"], "b.example,a.example")
 
 
 def test_manifests_come_from_the_named_commit_and_repository() -> None:
@@ -397,7 +471,11 @@ def test_applied_lists_each_applied_object_with_the_time_before_its_apply(
         for args in runner.calls
         if args[0] == "kubectl"
     ]
-    assert commands == ["preview", "diff", "preview", "apply"] * 2 + ["preview", "diff"]
+    assert commands == ["get", "preview", "diff", "preview", "apply"] * 2 + [
+        "get",
+        "preview",
+        "diff",
+    ]
     rows = json.loads(applied.read_text())
     assert [(r["kind"], r["namespace"], r["name"], r["path"]) for r in rows] == [
         ("CronJob", "ihv-cenic", "one", "a.yaml"),
@@ -548,6 +626,26 @@ def test_rollout_checks_the_exact_object_before_kubectl(verb, decision, monkeypa
             ([*prefix, "apply", "--dry-run=server", "--warnings-as-errors", "-f", "-"], doc),
             ([*prefix, *arg[1:]], doc),
         ]
+
+
+def test_a_read_of_the_live_object_sends_no_object(monkeypatch) -> None:
+    """Run the read with the access prefix, without a preflight or a server dry run."""
+
+    calls = []
+
+    class Client:
+        prefix = ["--context", "initial"]
+
+    def capture(args, body):
+        calls.append((args, body))
+        return subprocess.CompletedProcess(args, 0, "{}", "")
+
+    monkeypatch.setattr(apply_image_pin, "operator_access", Client)
+    monkeypatch.setattr(apply_image_pin, "run_command", capture)
+    read = ["kubectl", "get", "cronjob", "one", "-n", "ns", "--ignore-not-found", "-o", "json"]
+
+    assert apply_image_pin.run_pinned(read, None).stdout == "{}"
+    assert calls == [(["kubectl", "--context", "initial", *read[1:]], None)]
 
 
 @pytest.mark.parametrize(

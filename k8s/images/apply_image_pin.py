@@ -10,7 +10,10 @@ manifest from the commit with ``git show``, never from the working tree. Without
 reads each YAML file of the commit that names ``NEW_REFERENCE``.
 
 Before diff and again before apply, each rolling object must pass local NRP checks and
-a server dry-run of the same body. A server warning holds the object for review.
+a server dry-run of the same body. A server warning holds the object for review. Before the
+diff, each hostname list of the manifest that holds the same hosts as the live list at the same
+place takes the live order. A list order changes no scheduling, and the live list sync and the
+manifest sync add new hosts in other orders, so a reorder alone would hold the object.
 The object is ready when each changed line is an image line of the same repository, the
 ``generation`` counter, the ``nrp.ai/username`` last-writer annotation, or a line that matches
 an ``--allow`` pattern. Any other changed line holds the object for review. A pattern that
@@ -36,6 +39,7 @@ from __future__ import annotations
 
 import argparse
 from collections.abc import Sequence
+import copy
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 import json
@@ -52,6 +56,7 @@ from common.io.cluster_access import AccessRequest, operator_access
 from common.io.nrp_preflight import manifest_report, preview_failed
 from k8s.dev.apply_committed import NotCommitted, Runner, run_command, show
 from k8s.jobs.job_evidence import object_option
+from k8s.nodes.current_exclusions import hostname_values
 
 ROLLING_KINDS = frozenset({"CronJob", "Deployment"})
 STATEFUL_KINDS = frozenset({"StatefulSet", "DaemonSet"})
@@ -176,6 +181,43 @@ def committed_documents(run: Runner, repo: str, commit: str, path: str) -> list[
     return list(yaml.safe_load_all(text))
 
 
+def live_object(doc: dict[str, Any], *, run: Runner) -> dict[str, Any] | None:
+    """Return the live object of a manifest, or None when it is absent or the read fails."""
+
+    metadata = doc["metadata"]
+    command = ["kubectl", "get", str(doc["kind"]).lower(), str(metadata["name"])]
+    command += ["-n", str(metadata["namespace"]), "--ignore-not-found", "-o", "json"]
+    result = run(command, None)
+    if result.returncode or not result.stdout.strip():
+        return None
+    live: dict[str, Any] = json.loads(result.stdout)
+    return live
+
+
+def with_live_order(doc: dict[str, Any], live: dict[str, Any] | None) -> dict[str, Any]:
+    """Return the manifest with the live order of each hostname list that holds its hosts.
+
+    A list with other hosts keeps the list of the manifest, so its change shows in the diff.
+    """
+
+    if live is None:
+        return doc
+    live_lists = {tuple(path): (raw, hosts) for path, raw, hosts in hostname_values(live)}
+    result = copy.deepcopy(doc)
+    for path, _, hosts in hostname_values(doc):
+        raw, live_hosts = live_lists.get(tuple(path), (None, None))
+        if (
+            live_hosts is not None
+            and live_hosts != hosts
+            and sorted(live_hosts) == sorted(hosts)
+        ):
+            parent: Any = result
+            for part in path[:-1]:
+                parent = parent[part]
+            parent[path[-1]] = raw
+    return result
+
+
 def _apply_document(
     doc: dict[str, Any],
     label: str,
@@ -193,7 +235,7 @@ def _apply_document(
     before its apply.
     """
 
-    body = yaml.safe_dump(doc)
+    body = yaml.safe_dump(with_live_order(doc, live_object(doc, run=run)))
     diff = run(["kubectl", "diff", "-f", "-"], body)
     if diff.returncode not in (0, 1):
         tally.held += 1
@@ -281,6 +323,10 @@ def run_pinned(args: Sequence[str], body: str | None) -> subprocess.CompletedPro
 
     if args[0] != "kubectl":
         return run_command(args, body)
+    if args[1] == "get":
+        # A read sends no object, so it needs no preflight or server dry run.
+        kubectl.enable_access()
+        return run_command(["kubectl", *operator_access().prefix, *args[1:]], None)
     doc = yaml.safe_load(body or "")
     report = manifest_report(doc)
     if report.blocks:

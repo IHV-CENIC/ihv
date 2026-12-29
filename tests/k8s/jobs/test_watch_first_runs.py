@@ -583,9 +583,11 @@ def test_the_file_of_apply_image_pin_feeds_the_watch(
     }
 
     def run_pin(args: Sequence[str], stdin: str | None = None) -> CompletedProcess[str]:
-        """Answer git grep, git show, kubectl diff, and kubectl apply for one CronJob."""
+        """Answer git grep, git show, kubectl get, diff, and apply for one new CronJob."""
 
         words = list(args)
+        if words[:2] == ["kubectl", "get"]:
+            return CompletedProcess(words, 0, "", "")
         if "grep" in words:
             return CompletedProcess(words, 0, "HEAD:k8s/alpha.yaml\n", "")
         if "show" in words:

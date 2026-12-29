@@ -2,6 +2,13 @@
 
 ## 2026-12-29
 
+- `k8s.images.apply_image_pin` gives each hostname list that holds the hosts of its manifest
+  the live order before the diff. The live list sync adds new hosts in name order, and the
+  manifests add them at each sync, so a live list that missed a sync holds another order. The
+  WAL-G pin at `0065de0b1` held all 24 WAL-G objects on the place of one host, and now gives 24
+  SAME. A list order changes no scheduling. `k8s.nodes.current_exclusions.hostname_values` now
+  finds the lists for both tools.
+  [Record](tmp/tasks/dev/hostname-order-check-1229/walg-report-0065-after.txt)
 - The three Map PostGIS clusters run `ihv-map-postgis@sha256:105c29bf…` with the new archive
   pins. The East and Pacific replicas took it at 18:11 and 18:13 UTC, and a switchover made
   `-3` the West writer at 18:17 UTC. The old writer stayed in shutdown for 10 minutes, because

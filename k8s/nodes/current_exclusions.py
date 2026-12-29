@@ -20,7 +20,6 @@ Usage: kubectl get deployment NAME -o json | python3 -m k8s.nodes.current_exclus
 from __future__ import annotations
 
 import argparse
-from collections.abc import Callable
 import json
 import os
 from pathlib import Path
@@ -58,6 +57,43 @@ def _targets(
     return targets
 
 
+def hostname_values(resource: dict[str, Any]) -> list[tuple[list[str | int], Any, list[str]]]:
+    """Return each hostname list that a JSON Patch can set, in document order.
+
+    Each item gives the path, the raw value, and its hosts. A list is a
+    ``kubernetes.io/hostname`` ``NotIn`` list, whose path ends in ``values``, or a
+    ``*_AVOID_NODES`` value of comma-separated hosts, whose path ends in ``value``. The
+    object's own metadata and status do not count.
+    """
+    found: list[tuple[list[str | int], Any, list[str]]] = []
+
+    def walk(value: Any, path: list[str | int]) -> None:
+        if isinstance(value, dict):
+            if (
+                value.get("key") == "kubernetes.io/hostname"
+                and value.get("operator") == "NotIn"
+            ):
+                raw = value.get("values")
+                found.append(([*path, "values"], raw, list(raw or [])))
+                return
+            name, setting = value.get("name"), value.get("value")
+            if isinstance(name, str) and name.endswith(AVOID_NODES_SUFFIX):
+                if isinstance(setting, str):
+                    hosts = [item.strip() for item in setting.split(",") if item.strip()]
+                    found.append(([*path, "value"], setting, hosts))
+                return
+            for key, item in value.items():
+                if not path and key in {"metadata", "status"}:
+                    continue
+                walk(item, [*path, key])
+        elif isinstance(value, list):
+            for index, item in enumerate(value):
+                walk(item, [*path, index])
+
+    walk(resource, [])
+    return found
+
+
 def current_list_ops(
     live: dict[str, Any], data: dict[str, Any], consumers: list[dict[str, Any]]
 ) -> list[dict[str, Any]]:
@@ -80,40 +116,14 @@ def current_list_ops(
     targets = _targets(live, data, entries[0])
     ops: list[dict[str, Any]] = []
 
-    def replace(
-        path: list[str | int], old: Any, current: list[str], form: Callable[[list[str]], Any]
-    ) -> None:
-        """Test and replace one list that differs, with the next hosts that its set needs."""
+    for path, old, current in hostname_values(live):
+        # Test and replace each list that differs, with the next hosts that its set needs.
         wanted = targets.get(frozenset(current))
         if wanted:
-            new = form(ordered_hosts(current, wanted.pop(0)))
+            new = ordered_hosts(current, wanted.pop(0))
+            value = new if path[-1] == "values" else ",".join(new)
             ops.append({"op": "test", "path": _pointer(path), "value": old})
-            ops.append({"op": "replace", "path": _pointer(path), "value": new})
-
-    def walk(value: Any, path: list[str | int]) -> None:
-        if isinstance(value, dict):
-            if (
-                value.get("key") == "kubernetes.io/hostname"
-                and value.get("operator") == "NotIn"
-            ):
-                hosts = list(value.get("values") or [])
-                replace([*path, "values"], value.get("values"), hosts, list)
-                return
-            name, setting = value.get("name"), value.get("value")
-            if isinstance(name, str) and name.endswith(AVOID_NODES_SUFFIX):
-                if isinstance(setting, str):
-                    hosts = [item.strip() for item in setting.split(",") if item.strip()]
-                    replace([*path, "value"], setting, hosts, ",".join)
-                return
-            for key, item in value.items():
-                if not path and key in {"metadata", "status"}:
-                    continue
-                walk(item, [*path, key])
-        elif isinstance(value, list):
-            for index, item in enumerate(value):
-                walk(item, [*path, index])
-
-    walk(live, [])
+            ops.append({"op": "replace", "path": _pointer(path), "value": value})
     return ops
 
 

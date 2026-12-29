@@ -171,8 +171,10 @@ that scales it back to one replica. So a registry change reaches these workloads
 scheduled restart, at most two days later, without another rollout. Each replace follows a test
 of the old value, so the API server refuses the patch when the workload changed after the read.
 A replaced list keeps the place of each host that stays and adds new hosts in name order, as
-`make cluster-nodes-sync` does in the manifests. So a list that held the order of its manifest
-gets the new order of its manifest, and a later image rollout finds no reordered list.
+`make cluster-nodes-sync` does in the manifests. A live list that missed a sync can still hold
+the hosts of its manifest in another order, because the manifest added them in more than one
+sync. A list order changes no scheduling, so `python3 -m k8s.images.apply_image_pin` gives each
+such list its live order before the diff, and the reorder does not hold an image rollout.
 
 For a native diagnostic, copy the live job template's `spec` into a standalone Job. Give it a
 unique name in `nrp-thingsboard` and omit CronJob ownership and schedule annotations. This

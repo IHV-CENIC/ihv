@@ -386,8 +386,18 @@ done.
       into both lists. Each replaced list now keeps the place of each host that stays and adds
       new hosts in name order, with the rule that orders the profiles. Two equal lists that
       need different hosts take one replacement each.
-  - [WAIT] Check the first image rollout after a live sync with this code. Its diff must show
-    no reordered list. Wait: the next live sync of a published registry.
+  - [x] Check the first image rollout after a live sync with this code. On December 29 the
+        WAL-G pin at `0065de0b1` held all 24 WAL-G objects on one host: the live sync at 18:57
+        UTC added 8 hosts at once in name order, but the manifests had added them in two syncs,
+        so `gpu-11.nrp.mghpcc.org` came last there.
+        [Record](tmp/tasks/dev/hostname-order-check-1229/walg-report.txt)
+  - [x] Keep the live order of each list that holds the hosts of its manifest. A dry run of the
+        live sync found 139 lists in about 90 objects in the order of no profile, and 26
+        profiles hold the same 47 hosts in 22 orders, so the sync cannot know the order of a
+        list. A list order changes no scheduling, so `k8s.images.apply_image_pin` gives such a
+        list its live order before the diff. The WAL-G report at `0065de0b1` now gives 24 SAME,
+        against 24 HOLD.
+        [Record](tmp/tasks/dev/hostname-order-check-1229/walg-report-0065-after.txt)
 
 - [x] Improve tenant access and evidence handling. Check permissions and ownership. Save
       interrupted Job evidence, report cleanup and support later review.
