@@ -21,6 +21,10 @@
   review deadline grows to 3,600 s for 120 consumers. The workloads that write data, the
   databases, and the CI runner wait for our approval.
   [Survey](tmp/tasks/dev/decisions-1228b/README.md#placement-survey-december-29)
+- `influx-read-proxy` takes the `core-services` list. Its Deployment is not in the repo, so the
+  list goes in its patch file `sensors/influxdb/influx-read-proxy-west.patch.yaml`, which
+  becomes a registry target. One of its two Pods ran on `nrp-01.laccd.edu`, which that profile
+  excludes. The placement alert and the node review now cover it.
 - The node review of December 29 kept all 22 due records. Nine nodes that pass the time rule
   carry an NRP `NoSchedule` taint that blocks a probe, NRP no longer lists `tusk-ps.sox.net`,
   and `k8s-chase-ci-01` still has 0 allocatable GPUs. Eleven nodes fail the time rule, five of

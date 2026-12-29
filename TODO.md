@@ -920,10 +920,18 @@ done.
   [Survey](tmp/tasks/dev/decisions-1228b/README.md#placement-survey-december-29)
   - [x] The viewer `splat-review` takes the `core-services` list since 00:20 UTC on
         December 29.
-  - [/] 26 manifests whose objects write no data or take a list only at their next Job: the
-    map, STAC, WebDAV, CVAT launcher and gateway, and InfluxDB public API Deployments, the
-    parked GPU shims, speech, media worker and NodeODM Deployments, the restart CronJobs, the
-    backup and watchdog CronJobs, and the two Splat build Job templates.
+  - [x] 26 manifests whose objects write no data or take a list only at their next Job: the
+        map, STAC, WebDAV, CVAT launcher and gateway, and InfluxDB public API Deployments, the
+        parked GPU shims, speech, media worker and NodeODM Deployments, the restart CronJobs,
+        the backup and watchdog CronJobs, and the two Splat build Job templates. By 01:00 UTC
+        on December 29 the live objects matched commit `1909b445b`: 15 CronJobs and 12
+        Deployments applied, the NodeODM affinity patched with its replicas left at 0, and the
+        generated alert rule, node review roles and CronJob, and admin change watch list
+        applied. A new survey found 15 Pods on excluded hosts, down from 23: 8 ThingsBoard and
+        2 CVAT Pods wait on the next subitem, `influx-read-proxy` has no manifest,
+        `label-studio-s3-gateway` waits on the sync that the December 28 node review held, and
+        3 Pods sit on hosts that only GPU or Kafka profiles exclude.
+        [Record](tmp/tasks/dev/decisions-1228b/README.md#placement-survey-december-29)
   - [WAIT] Workloads that write data: the six ThingsBoard native Deployments without a list
     (core, js, http, mqtt, coap, web UI, gateway), `influxdb-timescaledb-bridge`,
     `splat-review-comments`, the CVAT Helm workers, frontend, Nuclio, and OPA, and the
@@ -935,6 +943,12 @@ done.
   - [x] Give the Jobs of `verify_dagster_image_in_k8s.sh` the registry list. The script pipes
         its Job through `cluster_node_exclusions constrain`, which adds the 40 `dagster-runs`
         hosts.
+  - [/] Give `influx-read-proxy` the `core-services` list. Its Deployment is not in the repo,
+    so the list goes in its patch file `sensors/influxdb/influx-read-proxy-west.patch.yaml`, a
+    registry target. Then patch the live Deployment. One of its two Pods runs on
+    `nrp-01.laccd.edu`, which that profile excludes.
+  - [ ] Add the owner coverage check of the survey to the weekly node review, so that a new
+        owner without a list, or a Pod on a host that its profile excludes, fails the review.
 
 - [x] Keep CVAT kvrocks off the `core-services` hosts. On December 21 it restarted 6 times on
       `ucm-fiona01.ucmerced.edu`, which that profile excludes, because its Helm values had only

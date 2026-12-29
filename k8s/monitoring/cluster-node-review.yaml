@@ -22,6 +22,7 @@ rules:
     resources: [deployments]
     resourceNames: # node-consumers: nrp-thingsboard Deployment
       - ihv-influx-public-api
+      - influx-read-proxy
       - thingsboard-native-postgres-walg-receiver
       - thingsboard-native-rule-engine
       - thingsboard-timescaledb-walg-receiver
