@@ -932,10 +932,17 @@ done.
         `label-studio-s3-gateway` waits on the sync that the December 28 node review held, and
         3 Pods sit on hosts that only GPU or Kafka profiles exclude.
         [Record](tmp/tasks/dev/decisions-1228b/README.md#placement-survey-december-29)
-  - [WAIT] Workloads that write data: the six ThingsBoard native Deployments without a list
-    (core, js, http, mqtt, coap, web UI, gateway), `influxdb-timescaledb-bridge`,
-    `splat-review-comments`, the CVAT Helm workers, frontend, Nuclio, and OPA, and the
-    `ihv-sort-unsorted-nightly` installer. Wait: our approval of their restarts.
+  - [x] The seven ThingsBoard native Deployments without a list (core, JS, HTTP, MQTT, CoAP,
+        web UI, gateway) and `influxdb-timescaledb-bridge` take the `core-services` list from
+        `83ea9ebab`, applied one at a time with our approval from 04:40 to 05:01 UTC on
+        December 29. No new Pod runs on a listed host. The second core Pod waited on a stalled
+        image pull on `suncave-13` that the kubelet canceled after 6 minutes, and the retry
+        pulled. The bridge now runs on `k8s-3090-02.clemson.edu` in `us-east`, where its first
+        cycles found no gaps.
+        [Record](tmp/tasks/dev/decisions-1228b/README.md#thingsboard-and-bridge-restarts-december-29)
+  - [WAIT] Workloads that write data: `splat-review-comments`, the CVAT Helm workers, frontend,
+    Nuclio, and OPA, and the `ihv-sort-unsorted-nightly` installer. Wait: our approval of their
+    restarts.
   - [WAIT] Databases and the CI runner: `cvat-postgresql`, `coder-postgres`,
     `nrp-thingsboard-influxdb-influxdb2`, `thingsboard-timescaledb-pacific`, and
     `ihv-image-runner-gitlab-runner`, and the `ihv-mcp` Deployment of `mcp`. Wait: our
