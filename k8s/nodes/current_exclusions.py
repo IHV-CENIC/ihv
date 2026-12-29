@@ -8,8 +8,11 @@ lists without another rollout.
 The Pod mounts the ``ihv-node-exclusions`` claim read-only at ``/registry``. The publisher
 switches the registry and consumer index together in that namespace. The index names the
 profiles of each object. Each list goes to the profile it matches or overlaps most, as in the
-live drift report. Each replace follows a test of the current value, so the API server
-refuses the patch when a list changed after we read it.
+live drift report. Each list keeps the place of each host that stays and adds new hosts in name
+order, as the manifest sync does. So a list that held the order of its manifest takes the new
+order of its manifest, even when two profiles hold the same hosts in another order. Each
+replace follows a test of the current value, so the API server refuses the patch when a list
+changed after we read it.
 
 Usage: kubectl get deployment NAME -o json | python3 -m k8s.nodes.current_exclusions
 """
@@ -17,13 +20,14 @@ Usage: kubectl get deployment NAME -o json | python3 -m k8s.nodes.current_exclus
 from __future__ import annotations
 
 import argparse
+from collections.abc import Callable
 import json
 import os
 from pathlib import Path
 import sys
 from typing import Any
 
-from k8s.nodes.cluster_node_exclusions import REGISTRY_PATH_ENV, read_json
+from k8s.nodes.cluster_node_exclusions import REGISTRY_PATH_ENV, ordered_hosts, read_json
 from k8s.nodes.live_drift import AVOID_NODES_SUFFIX, live_drift, published_paths
 
 REGISTRY = Path("/registry/cluster-node-exclusions.json.gz")
@@ -35,22 +39,22 @@ def _pointer(parts: list[str | int]) -> str:
     return "".join("/" + str(part).replace("~", "~0").replace("/", "~1") for part in parts)
 
 
-def _hosts(csv: str) -> frozenset[str]:
-    return frozenset(item.strip() for item in csv.split(",") if item.strip())
-
-
 def _targets(
     live: dict[str, Any], data: dict[str, Any], entry: dict[str, Any]
-) -> dict[frozenset[str], list[str]]:
-    """Map the hosts of each live list that differs from its profile to the profile's list."""
+) -> dict[frozenset[str], list[frozenset[str]]]:
+    """Map the hosts of each live list that differs from its profile to the hosts it needs.
+
+    Two live lists can hold the same hosts and need different hosts. So each live set keeps
+    one entry for each differing list, and each list in document order takes the next one.
+    """
     report = live_drift(data, {"consumers": [entry], "unchecked": []}, lambda _: live)
-    targets: dict[frozenset[str], list[str]] = {}
+    targets: dict[frozenset[str], list[frozenset[str]]] = {}
     for record in report["drift"] + report["stricter"]:
         if record["profile"] is None:
             continue
-        want = data["profiles"][record["profile"]]
-        hosts = (frozenset(want) - set(record["missing_hosts"])) | set(record["extra_hosts"])
-        targets[hosts] = list(want)
+        want = frozenset(data["profiles"][record["profile"]])
+        hosts = (want - set(record["missing_hosts"])) | set(record["extra_hosts"])
+        targets.setdefault(hosts, []).append(want)
     return targets
 
 
@@ -76,25 +80,30 @@ def current_list_ops(
     targets = _targets(live, data, entries[0])
     ops: list[dict[str, Any]] = []
 
+    def replace(
+        path: list[str | int], old: Any, current: list[str], form: Callable[[list[str]], Any]
+    ) -> None:
+        """Test and replace one list that differs, with the next hosts that its set needs."""
+        wanted = targets.get(frozenset(current))
+        if wanted:
+            new = form(ordered_hosts(current, wanted.pop(0)))
+            ops.append({"op": "test", "path": _pointer(path), "value": old})
+            ops.append({"op": "replace", "path": _pointer(path), "value": new})
+
     def walk(value: Any, path: list[str | int]) -> None:
         if isinstance(value, dict):
             if (
                 value.get("key") == "kubernetes.io/hostname"
                 and value.get("operator") == "NotIn"
             ):
-                hosts = frozenset(value.get("values") or [])
-                if hosts in targets:
-                    where = _pointer([*path, "values"])
-                    ops.append({"op": "test", "path": where, "value": value["values"]})
-                    ops.append({"op": "replace", "path": where, "value": targets[hosts]})
+                hosts = list(value.get("values") or [])
+                replace([*path, "values"], value.get("values"), hosts, list)
                 return
             name, setting = value.get("name"), value.get("value")
             if isinstance(name, str) and name.endswith(AVOID_NODES_SUFFIX):
-                if isinstance(setting, str) and _hosts(setting) in targets:
-                    where = _pointer([*path, "value"])
-                    current = ",".join(targets[_hosts(setting)])
-                    ops.append({"op": "test", "path": where, "value": setting})
-                    ops.append({"op": "replace", "path": where, "value": current})
+                if isinstance(setting, str):
+                    hosts = [item.strip() for item in setting.split(",") if item.strip()]
+                    replace([*path, "value"], setting, hosts, ",".join)
                 return
             for key, item in value.items():
                 if not path and key in {"metadata", "status"}:

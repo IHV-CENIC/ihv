@@ -11,6 +11,11 @@
   07:27 UTC, and the watch run of 07:30 UTC passed.
   [Record](tmp/tasks/dev/failures-1229-0642/README.md)
   [Rollout](tmp/tasks/dev/watch-kill-age-1229/README.md)
+- The live list sync writes each hostname list in the order of its manifest. The profiles
+  `monitoring` and `walg-archive` hold the same 39 hosts in another order. The sync keyed each
+  replacement by the host set, so it wrote one order into both lists, and the WAL-G rollout of
+  December 29 met a reordered list in all 18 CronJobs. Each replaced list now keeps the place
+  of each host that stays and adds new hosts in name order, as `make cluster-nodes-sync` does.
 - The code of the `ihv-data` mirror prints its rclone stats each 60 s. `run_rclone` set
   `--log-level NOTICE`, and rclone prints its stats at `INFO`, so the stats never reached the
   Job log. The Pacific run of December 28 copied for 19.5 hours with no stats line. The copy

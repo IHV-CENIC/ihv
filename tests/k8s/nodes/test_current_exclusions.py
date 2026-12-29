@@ -107,6 +107,56 @@ def test_a_stricter_list_also_takes_its_profile() -> None:
     ]
 
 
+def test_each_list_keeps_its_own_order_when_two_profiles_hold_the_same_hosts() -> None:
+    """Write the order of each manifest, as in the WAL-G rollout of December 29.
+
+    Two profiles with the same hosts in another order give one name in the consumer index. A
+    sync that wrote one profile's order into both lists left an order that no manifest holds.
+    """
+    registry = {
+        "profiles": {
+            "monitoring": ["b.example", "a.example", "c.example"],
+            "walg": ["a.example", "b.example", "c.example"],
+        }
+    }
+    consumers = [{**CONSUMERS[0], "profiles": ["monitoring", "monitoring"]}]
+    live = _web(["b.example", "a.example"], "a.example,b.example")
+
+    assert module.current_list_ops(live, registry, consumers) == [
+        {"op": "test", "path": NOT_IN, "value": ["b.example", "a.example"]},
+        {"op": "replace", "path": NOT_IN, "value": ["b.example", "a.example", "c.example"]},
+        {"op": "test", "path": AVOID, "value": "a.example,b.example"},
+        {"op": "replace", "path": AVOID, "value": "a.example,b.example,c.example"},
+    ]
+
+
+def test_a_list_keeps_the_place_of_each_host_that_stays() -> None:
+    """Drop a released host and add a new host last in name order, as the manifests do."""
+    live = _web(["c.example", "old.example", "a.example"], "e.example,d.example")
+
+    assert module.current_list_ops(live, REGISTRY, CONSUMERS) == [
+        {"op": "test", "path": NOT_IN, "value": ["c.example", "old.example", "a.example"]},
+        {"op": "replace", "path": NOT_IN, "value": ["c.example", "a.example", "b.example"]},
+    ]
+
+
+def test_two_lists_with_the_same_hosts_take_one_profile_each() -> None:
+    """Replace only one of two equal lists when only one of their profiles changed."""
+    registry = {
+        "profiles": {
+            "svc": ["a.example", "b.example", "c.example"],
+            "steps": ["a.example", "b.example"],
+        }
+    }
+    consumers = [{**CONSUMERS[0], "profiles": ["steps", "svc"]}]
+    live = _web(["a.example", "b.example"], "a.example,b.example")
+
+    assert module.current_list_ops(live, registry, consumers) == [
+        {"op": "test", "path": NOT_IN, "value": ["a.example", "b.example"]},
+        {"op": "replace", "path": NOT_IN, "value": ["a.example", "b.example", "c.example"]},
+    ]
+
+
 def test_an_object_outside_the_index_needs_no_operation() -> None:
     """Leave a workload alone when the published index does not name it."""
     live = _web(["a.example"], "d.example", name="other")

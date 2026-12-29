@@ -150,6 +150,9 @@ each list that differs. The operations go in the restart patch, or, for the Hub,
 that scales it back to one replica. So a registry change reaches these workloads at their next
 scheduled restart, at most two days later, without another rollout. Each replace follows a test
 of the old value, so the API server refuses the patch when the workload changed after the read.
+A replaced list keeps the place of each host that stays and adds new hosts in name order, as
+`make cluster-nodes-sync` does in the manifests. So a list that held the order of its manifest
+gets the new order of its manifest, and a later image rollout finds no reordered list.
 
 For a native diagnostic, copy the live job template's `spec` into a standalone Job. Give it a
 unique name in `nrp-thingsboard` and omit CronJob ownership and schedule annotations. This

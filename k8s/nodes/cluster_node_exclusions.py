@@ -283,12 +283,18 @@ def _validate_classes(data: dict[str, Any]) -> None:
             raise ValueError(f"Node holds must be known profiles: {hostname}")
 
 
-def derive_profiles(data: dict[str, Any]) -> dict[str, list[str]]:
-    """Return the hosts of each profile from the node classes.
+def ordered_hosts(current: list[str], wanted: set[str] | frozenset[str]) -> list[str]:
+    """Return the wanted hosts in the order of a current list.
 
-    A host that stays keeps its place in the current list, and a new host follows in name
-    order. Each manifest holds the list in order, so a reorder would restart its Pods.
+    A host that stays keeps its place, and a new host follows in name order. The registry
+    profiles and the live list sync both use this order. A reorder of a manifest list would
+    restart its Pods, and a live list in another order holds an image rollout.
     """
+    return [host for host in current if host in wanted] + sorted(wanted - set(current))
+
+
+def derive_profiles(data: dict[str, Any]) -> dict[str, list[str]]:
+    """Return the hosts of each profile from the node classes, ordered by ordered_hosts."""
     wanted: dict[str, set[str]] = {profile: set() for profile in data["profiles"]}
     for hostname, record in data["nodes"].items():
         for name in record["classes"]:
@@ -302,8 +308,7 @@ def derive_profiles(data: dict[str, Any]) -> dict[str, list[str]]:
             for profile in targets:
                 wanted[profile].add(hostname)
     return {
-        profile: [host for host in current if host in wanted[profile]]
-        + sorted(wanted[profile] - set(current))
+        profile: ordered_hosts(current, wanted[profile])
         for profile, current in data["profiles"].items()
     }
 

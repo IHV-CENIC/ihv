@@ -263,8 +263,8 @@ done.
       at the `k8s-haosu-05` sync.
       [Record](tmp/tasks/dev/node-review-1228/README.md#land-publish-and-sync-of-the-record)
 
-- [/] Apply the four fixes of the alert audit of December 28, approved that day.
-  [Fixes](tmp/tasks/dev/alert-audit-1228/README.md#fixes)
+- [x] Apply the four fixes of the alert audit of December 28, approved that day.
+      [Fixes](tmp/tasks/dev/alert-audit-1228/README.md#fixes)
   - [x] Admin change watch: the pattern `^thingsboard-postgres-south-east-[0-9]+$` names the
         Pod kill of the South-East mirror after each refresh, and a planned restart of a
         database cluster gets an acknowledgement first. Commit 77346be09, applied at 07:22 UTC.
@@ -314,28 +314,30 @@ done.
       `launchctl print` shows `low priority i/o` for the audit agent.
       [Load](tmp/tasks/dev/alert-audit-1227/README.md#audit-launchagent-loaded-on-december-28)
 
-- [/] Replace the Pacific ThingsBoard copy `thingsboard-postgres-pacific`. It needs WAL segment
-  `0000000B00000090000000CD`, which the primary removed, and it has no archive since
+- [WAIT] Replace the Pacific ThingsBoard copy `thingsboard-postgres-pacific`. It needs WAL
+  segment `0000000B00000090000000CD`, which the primary removed, and it has no archive since
   December 22. So it cannot catch up, and `thingsboard-mirror-refresh` failed each run from
   16:40 UTC on December 25. The South-East copy refreshes, and four copies stream with no lag.
   A new base backup needs the deletion of the Pacific claim, and Pacific Ceph still has 5
   incomplete placement groups. On December 28 we chose option 2, then option 3.
-  [Record](tmp/tasks/sensors/thingsboard-pacific-wal-gap-1226/README.md#options)
+  [Record](tmp/tasks/sensors/thingsboard-pacific-wal-gap-1226/README.md#options) Wait: the
+  subtasks below.
   - [x] Leave `thingsboard-postgres-pacific` out of `thingsboard-mirror-refresh`, so the Job
         stops failing for a known cause. Keep its claim. Commit ffdc27dcc went live at 02:26
         UTC on December 28, and the run of 04:40 UTC passed with the South-East copy.
         [Refresh](tmp/tasks/dev/decisions-1228/README.md#thingsboard-mirror-refresh-decision-1)
   - [WAIT] Replace the Pacific copy with a new base backup. Wait: the NRP repair of
     `rook-pacific`, and our approval to delete the claim `thingsboard-postgres-pacific-1`.
-  - [/] Give each ThingsBoard copy a restore path from the WAL-G archive of the primary, so
+  - [WAIT] Give each ThingsBoard copy a restore path from the WAL-G archive of the primary, so
     that a copy that falls more than 4 GB behind can still catch up. The operator reads only a
     Barman Cloud archive, and NRP has no Barman Cloud plugin. On December 28 we chose options A
     and C.
     [Options](tmp/tasks/sensors/thingsboard-pacific-wal-gap-1226/README.md#restore-path-for-the-copies-options-december-28)
+    Wait: subtask A.
     - [x] C: the primary keeps `wal_keep_size` 8GB on WAL volumes of 20 GiB, about 42 hours of
           WAL. The copies keep 4GB on their 10 GiB volumes. Commit 51da222ea, applied at 23:52
           UTC on December 28 with no restart.
-    - [/] A: a catch-up step from the WAL-G archive. When a woken mirror needs WAL that the
+    - [WAIT] A: a catch-up step from the WAL-G archive. When a woken mirror needs WAL that the
       primary removed, it fetches the missing segments into the `pg_wal` of the hibernated copy
       with `wal-g wal-fetch`, then wakes the copy. Each run needs our approval until we approve
       the tool. Built: `storage.recovery.walg.walg_catchup` in the WAL-G image,
@@ -344,7 +346,8 @@ done.
       December 29. Next: a qualification run with our approval, on a hibernated mirror such as
       South-East. Then the docs of the restore path.
       [Build](tmp/tasks/sensors/thingsboard-pacific-wal-gap-1226/README.md#build-of-option-a-december-28),
-      [rollout](tmp/tasks/storage/walg-rollout-1229/README.md)
+      [rollout](tmp/tasks/storage/walg-rollout-1229/README.md) Wait: our approval of the
+      qualification run.
 
 - [x] Deploy the fix of the Nextcloud push of listed files to the Mac Studio. From 01:08 UTC on
       December 25 each run failed with `--files-from-raw overrides all other filters`, so the
@@ -369,12 +372,17 @@ done.
 
 ### Priority
 
-- [ ] Write the live hostname lists in the order of their manifests, so an image rollout after
-      a live sync does not hold each synced object. `sync_live_lists` writes the order of the
-      registry profile. `make cluster-nodes-sync` keeps the order of each manifest and adds new
-      hosts at the end. In the WAL-G rollout of December 29, all 18 CronJobs held the same 39
-      hosts in another order, and each needed an `--allow` pattern of the exact hostnames.
-      [Diff](tmp/tasks/storage/walg-rollout-1229/README.md#diff)
+- [x] Write the live hostname lists in the order of their manifests, so an image rollout after
+      a live sync does not hold each synced object. In the WAL-G rollout of December 29, all 18
+      CronJobs held the same 39 hosts in another order, and each needed an `--allow` pattern of
+      the exact hostnames. [Diff](tmp/tasks/storage/walg-rollout-1229/README.md#diff) The
+      cause: the profiles `monitoring` and `walg-archive` hold the same hosts in another order,
+      and the live sync keyed each replacement by the host set. So it wrote one profile's order
+      into both lists. Each replaced list now keeps the place of each host that stays and adds
+      new hosts in name order, with the rule that orders the profiles. Two equal lists that
+      need different hosts take one replacement each.
+  - [WAIT] Check the first image rollout after a live sync with this code. Its diff must show
+    no reordered list. Wait: the next live sync of a published registry.
 
 - [x] Improve tenant access and evidence handling. Check permissions and ownership. Save
       interrupted Job evidence, report cleanup and support later review.
