@@ -729,6 +729,11 @@ done.
         splat review and comments images. Publish `frontend`, `auth`, and `splat-compositor`,
         and build the two review images by hand. The auth and comments services write data, so
         their rollouts wait for our approval.
+      - [x] Batch 5: `ghcr.io/osgeo/gdal:ubuntu-small-3.13.4` in the map GIS import Pod, a
+            one-off Pod that takes it at its next start.
+      - [WAIT] TiTiler 2.5.1 in the map Deployment and the `titiler-cases` job. The runner
+        allows only the listed digest of that job image. Wait: the runner upgrade of the check
+        image item.
 
 - [/] Add a watch for admin changes to our workloads. NRP admins can stop or change Pods that
   run vulnerable code, as one did to two nginx Deployments on November 20. A CronJob runs every
