@@ -63,7 +63,11 @@ done.
         deadline, and it failed with `DeadlineExceeded` at 17:51 UTC on December 25. Pacific
         Ceph still had 5 incomplete placement groups. The run of December 26 stalled the same
         way after its inventory, and it failed at its deadline at 06:13:08 UTC on December 27.
-        At 09:05 UTC Pacific Ceph still had 5 incomplete placement groups.
+        At 09:05 UTC Pacific Ceph still had 5 incomplete placement groups. The runs of December
+        28 and 29 stalled the same way. On December 29 at 19:02 UTC `rclone` waited in
+        `ceph_mdsc_wait_request` with 104 B written, and Pacific Ceph still had 5 incomplete
+        placement groups.
+        [Run of December 29](tmp/tasks/dev/mirror-pacific-1229/README.md#run-of-december-29)
         [Deadline](tmp/tasks/dev/pacific-mirror-stall-1223/README.md#deadline-on-december-25)
   - The previous retry expired on December 2. Pacific Ceph reported slow metadata I/O and five
     incomplete placement groups on December 3. The December 22 probes tested client access.
@@ -74,8 +78,9 @@ done.
 - [/] Roll out the `ihv-s3-mirror` build that prints the rclone stats to the CronJobs
   `ihv-data-mirror-east` and `ihv-data-mirror-pacific`. The Pacific run of December 28 copied
   for 19.5 hours and its log held no stats line, so it could not show whether the copy moved
-  data. [Record](tmp/tasks/dev/mirror-pacific-1229/README.md) We approved it on December 29.
-  [Rollout](tmp/tasks/dev/mirror-stats-rollout-1229/README.md)
+  data. [Record](tmp/tasks/dev/mirror-pacific-1229/README.md) We approved it on December 29,
+  and we applied it at 19:00 UTC that day. Next: read the stats lines of the first runs at
+  10:13 UTC on December 30. [Rollout](tmp/tasks/dev/mirror-stats-rollout-1229/README.md)
 
 - [x] Guard each automation that acts on a file missing on the Mac. A missing file alone must
       never hide or remove another copy.
@@ -1296,7 +1301,8 @@ done.
     `k8s-haosu-12` on January 4, after the December 29 review, and the record of `prp-gpu-2` on
     December 30. On December 29 we moved `k8s-haosu-23` to Unstable with the hold `ml-build`,
     and added six Internet2 pas hosts, `gpu-11.nrp.mghpcc.org`, and a hold on
-    `perfsonar.csusb.edu`, all with a review on January 5.
+    `perfsonar.csusb.edu`, all with a review on January 5. The live lists were current by 18:57
+    UTC, except 14 held databases and brokers and the CI runner settings.
     [Decisions](tmp/tasks/dev/node-exclusions-1229/README.md) The December 25 review kept
     `hcc-chase-shor-c4709`, `hcc-nrp-sec-c1109`, and `nrp-01.laccd.edu`. The December 26 review
     kept `prp-gpu-2`, which was not Ready from 19:21 to 19:40 UTC that day.
