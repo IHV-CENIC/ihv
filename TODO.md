@@ -646,14 +646,15 @@ done.
         `cvat-cli` and `cvat-sdk` on the CVAT server version, and Pillow 13.0.0 until a fixed
         release exists.
         [Batch 1](tmp/tasks/k8s/version-audit-1222/README.md#batch-1-development-tools)
-  - [ ] Pin the rebuilt check image in `.gitlab-ci.yml`. Job 213520 published
-        `ihv-ci-check@sha256:64d2c08f…` with `django` 6.1.4, `filelock` 4.7.0, `tornado` 6.6.2,
-        and `cryptography` 51.0.1. The runner allows only the pinned digest, so a runner
-        upgrade that allows both digests comes first. On December 28 we approved one pause and
-        one runner upgrade. It also carries the record of `gpn-cisco2-nautilus`, the release of
-        `patternlab`, and the `us-west` preference of the runner and its job Pods. Pin the new
-        digest after the upgrade, and drop the old one at the next upgrade.
-        [Check image](tmp/tasks/k8s/version-audit-1222/README.md#check-image)
+  - [WAIT] Pin the rebuilt check image in `.gitlab-ci.yml`. Job 213520 published
+    `ihv-ci-check@sha256:64d2c08f…` with `django` 6.1.4, `filelock` 4.7.0, `tornado` 6.6.2, and
+    `cryptography` 51.0.1. The runner allows only the pinned digest, so a runner upgrade that
+    allows both digests comes first. On December 28 we approved one pause and one runner
+    upgrade. It also carries the record of `gpn-cisco2-nautilus`, the release of `patternlab`,
+    and the `us-west` preference of the runner and its job Pods. Pin the new digest after the
+    upgrade, and drop the old one at the next upgrade.
+    [Check image](tmp/tasks/k8s/version-audit-1222/README.md#check-image) Wait: the runner
+    upgrade, which waits for our review of decision 14.
   - [x] Dagster, Influx runtime, and sensor pins: `dagster` 1.13.35, SQLAlchemy 2.0.59,
         `rasterio` 1.5.2, `python-dateutil` 4, `reactivex` 6, `paho-mqtt` 2.2.0, and `numpy`
         2.5.5 pass their tests. A new hold keeps SQLAlchemy off 2.1, which needs psycopg 3.
