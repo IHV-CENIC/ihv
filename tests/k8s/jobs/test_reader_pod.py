@@ -567,7 +567,7 @@ def test_stop_writes_a_reader_stopped_event_after_the_delete(
     verbs = [args[0] for args, _ in fake.calls]
     assert verbs.index("delete") < verbs.index("create")
     ((args, options),) = fake.named("create")
-    assert args == ("create", "-f", "-", "-o", "name")
+    assert args == ("create", "-f", "-", "-o", "json")
     assert options["namespace"] == "ihv-cenic"
     event = json.loads(options["input_text"])
     assert event["reason"] == reader_pod.STOP_REASON == "ReaderStopped"

@@ -625,7 +625,7 @@ def stop(namespace: str, name: str, out: Path) -> int:
             "-f",
             "-",
             "-o",
-            "name",
+            "json",
             namespace=namespace,
             input_text=json.dumps(stop_event(pod)),
             request_timeout=REQUEST_SECONDS,

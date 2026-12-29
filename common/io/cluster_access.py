@@ -29,6 +29,14 @@ from common.io.nrp_preflight import job_fingerprint, manifest_report, preview_fa
 
 REVIEW_URL = "/apis/authorization.k8s.io/v1/selfsubjectaccessreviews"
 ACCESS_TTL = {"denied": 900, "allowed": 120}
+# The kinds that a guarded ``create -f -`` accepts, with the apiVersion of each.
+# The Event is the ReaderStopped event of k8s.jobs.reader_pod.
+CREATE_VERSIONS = {
+    "Pod": "v1",
+    "Job": "batch/v1",
+    "PersistentVolumeClaim": "v1",
+    "Event": "v1",
+}
 
 
 @dataclass(frozen=True)
@@ -168,17 +176,11 @@ def access_request(
         if body and "-f" in args:
             try:
                 kind = json.loads(body)["kind"]
+                version = CREATE_VERSIONS[kind]
             except (KeyError, TypeError, ValueError):
                 return []
-            if kind in ("Job", "Pod", "PersistentVolumeClaim"):
-                return [
-                    AccessRequest(
-                        "create",
-                        kind.lower() + "s",
-                        namespace,
-                        "batch" if kind == "Job" else "",
-                    )
-                ]
+            group = version.rpartition("/")[0]
+            return [AccessRequest("create", kind.lower() + "s", namespace, group)]
     if verb != "get":
         return []
     name = args[2] if len(args) > 2 and not args[2].startswith("-") else ""
@@ -366,10 +368,9 @@ class ClusterAccess:
                 report = manifest_report(doc)
                 if report.blocks:
                     return rejected(". ".join(report.blocks))
-                versions = {"Pod": "v1", "Job": "batch/v1", "PersistentVolumeClaim": "v1"}
                 if (
-                    doc.get("kind") not in versions
-                    or doc.get("apiVersion") != versions[doc["kind"]]
+                    doc.get("kind") not in CREATE_VERSIONS
+                    or doc.get("apiVersion") != CREATE_VERSIONS[doc["kind"]]
                 ):
                     return rejected("Unexpected create kind or API group")
                 meta = doc.get("metadata") or {}

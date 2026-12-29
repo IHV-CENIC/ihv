@@ -327,6 +327,42 @@ def test_submit_only_the_exact_server_checked_render(cluster, monkeypatch):
     assert calls[2][0][-5:] == ["create", "-f", "-", "-o", "json"]
 
 
+def test_an_event_create_is_reviewed_checked_and_sent(cluster, monkeypatch):
+    """A core v1 Event passes the self review and the server dry run before its create."""
+
+    cluster.answer = {"allowed": True}
+    client = access.ClusterAccess()
+    event = {
+        "apiVersion": "v1",
+        "kind": "Event",
+        "metadata": {"generateName": "reader."},
+        "involvedObject": {"apiVersion": "v1", "kind": "Pod", "name": "reader"},
+        "reason": "ReaderStopped",
+        "type": "Normal",
+    }
+    calls = []
+
+    def run(command, **kwargs):
+        if access.REVIEW_URL in command:
+            return cluster(command, **kwargs)
+        calls.append(command)
+        return subprocess.CompletedProcess(command, 0, "reply", "")
+
+    monkeypatch.setattr(access.subprocess, "run", run)
+    reply = client.run(["create", "-f", "-", "-o", "json"], "ns", json.dumps(event), 20, 30)
+    assert reply.stdout == "reply"
+    assert cluster.reviews[-1]["resource"] == "events"
+    assert cluster.reviews[-1]["verb"] == "create"
+    assert len(calls) == 2
+    assert "--dry-run=server" in calls[0] and "--warnings-as-errors" in calls[0]
+    assert calls[1][-5:] == ["create", "-f", "-", "-o", "json"]
+    event["apiVersion"] = "events.k8s.io/v1"
+    calls.clear()
+    refused = client.run(["create", "-f", "-", "-o", "json"], "ns", json.dumps(event), 20, 30)
+    assert refused.returncode and "Unexpected create kind" in refused.stderr
+    assert calls == []
+
+
 @pytest.mark.parametrize("mode", ["invalid", "warning", "refusal", "namespace", "timeout"])
 def test_no_create_after_failed_preflight(cluster, monkeypatch, mode):
     """Failure before submission cannot leave a Job or poison the authorization cache."""
