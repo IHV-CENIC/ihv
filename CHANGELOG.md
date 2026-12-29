@@ -7,7 +7,10 @@
   seconds before it. So at the edge of the hour the watch saw the kill without its cause. On
   December 29 the run of 05:45 UTC failed on two old ThingsBoard Pods of a rollout at 04:45
   UTC, after two runs had passed with the same events. A run every 15 minutes still sees each
-  kill three times. [Record](tmp/tasks/dev/failures-1229-0642/README.md)
+  kill three times. Image `ihv-operations@sha256:3e378405…` runs in both watch CronJobs since
+  07:27 UTC, and the watch run of 07:30 UTC passed.
+  [Record](tmp/tasks/dev/failures-1229-0642/README.md)
+  [Rollout](tmp/tasks/dev/watch-kill-age-1229/README.md)
 - The code of the `ihv-data` mirror prints its rclone stats each 60 s. `run_rclone` set
   `--log-level NOTICE`, and rclone prints its stats at `INFO`, so the stats never reached the
   Job log. The Pacific run of December 28 copied for 19.5 hours with no stats line. The copy
