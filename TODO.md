@@ -923,8 +923,9 @@ done.
     `nrp-thingsboard-influxdb-influxdb2`, `thingsboard-timescaledb-pacific`, and
     `ihv-image-runner-gitlab-runner`, and the `ihv-mcp` Deployment of `mcp`. Wait: our
     approval.
-  - [x] Give the Jobs of `verify_dagster_image_in_k8s.sh` the registry list. The script pipes its
-        Job through `cluster_node_exclusions constrain`, which adds the 40 `dagster-runs` hosts.
+  - [x] Give the Jobs of `verify_dagster_image_in_k8s.sh` the registry list. The script pipes
+        its Job through `cluster_node_exclusions constrain`, which adds the 40 `dagster-runs`
+        hosts.
 
 - [x] Keep CVAT kvrocks off the `core-services` hosts. On December 21 it restarted 6 times on
       `ucm-fiona01.ucmerced.edu`, which that profile excludes, because its Helm values had only
