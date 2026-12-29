@@ -716,6 +716,10 @@ done.
       [Plan](tmp/tasks/k8s/build-bases-1229/README.md)
       - [/] Batch 1: `python:3.15.3-alpine3.25` in the failure runtime and collectors images
         and four raw Job images. Publish both images, then roll each out.
+      - [/] Batch 2: `python:3.15.3-slim-trixie` in the raw images of the alert digest and
+        email bridge CronJobs, the CephFS transfer Pod, and the ODM cache init container. Apply
+        both CronJobs and read their first runs. `pgstac-migrate` stays on 3.14.7: `pypgstac`
+        0.10.0 needs `hydraters`, which has no Python 3.15 wheel.
 
 - [/] Add a watch for admin changes to our workloads. NRP admins can stop or change Pods that
   run vulnerable code, as one did to two nginx Deployments on November 20. A CronJob runs every

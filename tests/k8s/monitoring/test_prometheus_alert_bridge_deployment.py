@@ -121,7 +121,7 @@ def test_bridge_manifest_is_minimally_privileged_and_guaranteed() -> None:
             "values": profiles["email-bridge"],
         },
     ]
-    assert_pinned(container["image"], "python", r"3\.14\.\d+-slim-trixie")
+    assert_pinned(container["image"], "python", r"3\.15\.\d+-slim-trixie")
     assert container["resources"]["requests"] == container["resources"]["limits"]
     assert container["resources"]["limits"] == {"cpu": "1", "memory": "256Mi"}
     assert environment["PROMETHEUS_ALERT_QUERY"]["value"] == (

@@ -63,7 +63,7 @@ _DIRECT_ODM_SOURCE_PATTERNS = (
 )
 _M3M_RGB_SOURCE_PATTERNS = ("*_D_*.jpg", "*_D_*.JPG", "*_D_*.jpeg", "*_D_*.JPEG")
 _DirectOdmTransferStage = Literal["source-download", "workspace-upload"]
-_CACHE_INIT_IMAGE = "python:3.14.7-slim-trixie@sha256:ce40764625a4ff50df3548277632e7f96c4e77fe75fa848aae9885476e7df5a4"  # noqa: E501
+_CACHE_INIT_IMAGE = "python:3.15.3-slim-trixie@sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a"  # noqa: E501
 _DIRECT_ODM_TRANSFER_JOB_PREFIXES: dict[_DirectOdmTransferStage, str] = {
     "source-download": "map-download",
     "workspace-upload": "map-upload",
