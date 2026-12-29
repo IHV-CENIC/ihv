@@ -72,6 +72,10 @@
   UTC failed the watch runs of 20:00, 20:15, and 20:30 UTC. The pattern of the watch config
   matches only the probe names of the two senders.
   [Record](tmp/tasks/dev/failures-1229-2058/README.md)
+- The watch config drops the acknowledgement of the seed Pod
+  `s3-bucket-mirror-east-seed-3-rnj94`, whose review date was December 29. Its kill event
+  expired on December 28, so it covered nothing, and from December 30 it would have failed each
+  watch run as expired.
 - The live list sync writes each hostname list in the order of its manifest. The profiles
   `monitoring` and `walg-archive` hold the same 39 hosts in another order. The sync keyed each
   replacement by the host set, so it wrote one order into both lists, and the WAL-G rollout of

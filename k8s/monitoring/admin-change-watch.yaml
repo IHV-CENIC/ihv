@@ -119,13 +119,6 @@ data:
       ],
       "acknowledged": [
         {
-          "check": "kill",
-          "object": "Pod ihv-cenic/s3-bucket-mirror-east-seed-3-rnj94",
-          "detail": "Stopping container copy",
-          "reason": "We deleted seed Job s3-bucket-mirror-east-seed-3 at 02:52 UTC on December 28 after its first Pod ran out of memory.",
-          "review": "2026-12-29"
-        },
-        {
           "check": "workload",
           "object": "CronJob ihv-cenic/s3-bucket-mirror-east",
           "detail": "gone",
