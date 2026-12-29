@@ -1744,15 +1744,14 @@ done.
       the deadline of the CronJob, the archive window, and one hour. A live run listed 4
       bundles in 86 seconds. [Record](tmp/tasks/dev/failures-1229-0011/README.md#bundle-reader)
 
-<!-- working-on: Alerts: let the admin change watch tell the stop of our own reader Pods from an outside kill -->
-
-- [/] Alerts: let the admin change watch tell the stop of our own reader Pods from an outside
-  kill. On December 28 and 29 the stops of five `k8s.jobs.reader_pod` readers failed the watch
-  for about 1 hour each, so the CronJob failure alert fired. A reader name is free, so a name
-  pattern cannot match it. Our account can create events in both namespaces. Let
-  `reader_pod stop` write a `ReaderStopped` event on the Pod after the delete, and add that
-  reason to the causes of the watch. Roll the watch image with the skill `rollout`.
-  [Record](tmp/tasks/dev/failures-1229-0011/README.md)
+- [x] Alerts: let the admin change watch tell the stop of our own reader Pods from an outside
+      kill. On December 28 and 29 the stops of five `k8s.jobs.reader_pod` readers failed the
+      watch for about 1 hour each, so the CronJob failure alert fired. `reader_pod stop` now
+      writes a `ReaderStopped` event on the Pod after the delete, and the watch takes that
+      reason as a cause. The kubectl create guard first refused the Event, and `5121172b1`
+      fixed it. Image `ihv-operations@sha256:d6ef93b1…` runs in both watch CronJobs from 02:05
+      UTC on December 29. The run of 02:15 UTC did not name a test reader that we stopped at
+      02:05:51 UTC. [Rollout](tmp/tasks/dev/reader-stop-event-1229/README.md)
 
 ### Maintenance
 
