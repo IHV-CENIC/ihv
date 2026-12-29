@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 import os
 from pathlib import Path
 import shutil
@@ -10,6 +10,7 @@ import subprocess
 from typing import Any
 
 import pytest
+import yaml
 
 from common.io.kubectl import KubectlError
 from k8s.failure_logging import read_bundles as rb
@@ -97,7 +98,7 @@ def test_list_script_lists_the_jobs_of_a_cronjob_and_skips_other_names(
     """A CronJob takes only NAME-digits folders, and each line is JOB/FOLDER/FILE;SIZE;TIME."""
 
     result = run_script(
-        rb.LIST_SCRIPT, ["s3:ihv-cenic/_logs/job/ns", "--cronjob", "nightly"], rclone
+        rb.LIST_SCRIPT, ["s3:ihv-cenic/_logs/job/ns", "--cronjob", "nightly", "0"], rclone
     )
 
     assert result.returncode == 0, result.stderr
@@ -122,7 +123,7 @@ def test_list_script_lists_all_jobs_of_a_cronjob_with_one_recursive_call(
     """
 
     result = run_script(
-        rb.LIST_SCRIPT, ["s3:ihv-cenic/_logs/job/ns", "--cronjob", "nightly"], rclone
+        rb.LIST_SCRIPT, ["s3:ihv-cenic/_logs/job/ns", "--cronjob", "nightly", "0"], rclone
     )
 
     assert result.returncode == 0, result.stderr
@@ -154,7 +155,7 @@ def test_list_script_filters_the_jobs_of_a_cronjob_with_the_real_rclone(
         os.utime(path, (stamp, stamp))
     env = {**os.environ, "TZ": "UTC", "RCLONE_CONFIG": str(tmp_path / "none.conf")}
 
-    result = run_script(rb.LIST_SCRIPT, [str(base), "--cronjob", "nightly"], env)
+    result = run_script(rb.LIST_SCRIPT, [str(base), "--cronjob", "nightly", "0"], env)
 
     assert result.returncode == 0, result.stderr
     assert sorted(result.stdout.splitlines()) == [
@@ -163,11 +164,93 @@ def test_list_script_filters_the_jobs_of_a_cronjob_with_the_real_rclone(
     ]
 
 
+def test_list_script_skips_the_jobs_scheduled_before_the_first_minute(
+    rclone: dict[str, str],
+) -> None:
+    """The filter keeps only the Jobs whose scheduled minute is at or after the third word.
+
+    On December 29 the 1,935 Jobs of ihv-chirpstack-archive-backup-deadman listed nothing in
+    10 minutes, and its 39 Jobs of one day listed in 25 s.
+    """
+
+    result = run_script(
+        rb.LIST_SCRIPT,
+        ["s3:ihv-cenic/_logs/job/ns", "--cronjob", "nightly", "29960002"],
+        rclone,
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert [item.bundle for item in rb.parse_listing(result.stdout)] == [
+        "nightly-29960002/20261224T033507Z"
+    ]
+
+
+def test_first_minute_allows_the_deadline_the_archive_window_and_a_margin() -> None:
+    """A Job can write a bundle up to its deadline, one archive window, and one hour later."""
+
+    since = datetime(2026, 12, 29, 0, 30, tzinfo=UTC)
+
+    assert rb.first_minute(since, None) == 0
+    earliest = datetime(2026, 12, 27, 22, 30, tzinfo=UTC)
+    assert rb.first_minute(since, 3600) == int(earliest.timestamp()) // 60
+    assert rb.first_minute(datetime(1970, 1, 1, 1, tzinfo=UTC), 3600) == 0
+
+
+def test_cronjob_deadline_reads_the_job_template_and_keeps_each_job_on_errors(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The deadline comes from the Job template. No CronJob or an error gives None."""
+
+    answers: list[Any] = [
+        {"spec": {"jobTemplate": {"spec": {"activeDeadlineSeconds": 330}}}},
+        {"spec": {"jobTemplate": {"spec": {}}}},
+        None,
+        KubectlError(1, ["kubectl"], "", f"Authorization: Bearer {TOKEN}"),
+    ]
+    calls: list[tuple[Any, ...]] = []
+
+    def run_json(*args: str, **options: Any) -> Any:
+        calls.append((args, options["namespace"]))
+        answer = answers.pop(0)
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    monkeypatch.setattr(rb.kubectl, "run_json", run_json)
+
+    assert [rb.cronjob_deadline("ns", "nightly") for _ in range(4)] == [330, None, None, None]
+    assert calls[0] == (
+        ("get", "cronjob", "nightly", "--ignore-not-found", "-o", "json"),
+        "ns",
+    )
+    error = capsys.readouterr().err
+    assert "Cannot read the CronJob nightly" in error and TOKEN not in error
+
+
+def test_archive_window_matches_the_failed_job_archive() -> None:
+    """The cut uses the --window-minutes of the failed-Job archive CronJob."""
+
+    manifest = Path(__file__).resolve().parents[3] / "k8s/monitoring/failed-job-archive.yaml"
+    words = [
+        word
+        for document in yaml.safe_load_all(manifest.read_text())
+        if document and document.get("kind") == "CronJob"
+        for container in document["spec"]["jobTemplate"]["spec"]["template"]["spec"][
+            "containers"
+        ]
+        for word in container.get("command", []) + container.get("args", [])
+    ]
+
+    assert "--window-minutes" in words
+    minutes = int(words[words.index("--window-minutes") + 1])
+    assert rb.ARCHIVE_WINDOW == timedelta(minutes=minutes)
+
+
 def test_list_script_lists_nothing_for_a_cronjob_without_jobs(rclone: dict[str, str]) -> None:
     """A CronJob with no Job folder gives an empty listing and exit status 0."""
 
     result = run_script(
-        rb.LIST_SCRIPT, ["s3:ihv-cenic/_logs/job/ns", "--cronjob", "weekly"], rclone
+        rb.LIST_SCRIPT, ["s3:ihv-cenic/_logs/job/ns", "--cronjob", "weekly", "0"], rclone
     )
 
     assert result.returncode == 0, result.stderr
@@ -413,11 +496,13 @@ def test_main_lists_fetches_redacts_and_stops_the_reader(
 
 
 def test_main_with_since_and_list_only_copies_nothing(
-    reader: FakeReader, tmp_path: Path
+    reader: FakeReader, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """--since drops the old bundle, and --list-only stops after the listing."""
+    """--since drops the old bundle, the CronJob deadline sets the first minute, and
+    --list-only stops after the listing."""
 
     out = tmp_path / "out"
+    monkeypatch.setattr(rb, "cronjob_deadline", lambda namespace, name: 3600)
 
     status = rb.main(
         [
@@ -435,9 +520,28 @@ def test_main_with_since_and_list_only_copies_nothing(
     )
 
     assert status == 0
-    assert reader.calls[1][2] == ["s3:ihv-cenic/_logs/job/ns", "--cronjob", "c"]
+    first = rb.first_minute(datetime(2026, 12, 24, 2, tzinfo=UTC), 3600)
+    assert reader.calls[1][2] == ["s3:ihv-cenic/_logs/job/ns", "--cronjob", "c", str(first)]
     assert [call[0] for call in reader.calls] == ["start", "script", "stop"]
     assert len((out / "listing.tsv").read_text().splitlines()) == 2
+
+
+def test_main_keeps_each_job_of_a_cronjob_without_a_deadline(
+    reader: FakeReader,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """A CronJob without a deadline gives first minute 0, so the filter keeps each Job."""
+
+    monkeypatch.setattr(rb, "cronjob_deadline", lambda namespace, name: None)
+    argv = ["-n", "ns", "--cronjob", "c", "--since", "2026-12-24T02:00:00Z", "--list-only"]
+
+    status = rb.main([*argv, "--out", str(tmp_path / "out")], now=NOW)
+
+    assert status == 0
+    assert reader.calls[1][2] == ["s3:ihv-cenic/_logs/job/ns", "--cronjob", "c", "0"]
+    assert "Each Job of the CronJob" in capsys.readouterr().out
 
 
 def test_main_exits_one_on_a_failed_fetch_and_still_stops(

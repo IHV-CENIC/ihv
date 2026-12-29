@@ -31,6 +31,13 @@
   November 29. Each of the 6 TLS handshakes to CVAT PostgreSQL at the default segment size
   timed out, and the 6 at 1,188 bytes or less passed. The control host passed all 12. The hold
   of the CVAT backups stays. [Check](tmp/tasks/dev/paired-tls-1229/README.md)
+- `read_bundles --cronjob` lists only the Jobs that can have a bundle changed after `--since`.
+  It skips each Job scheduled before `--since` less the deadline of the CronJob, the
+  1,440-minute window of the failed-Job archive, and one hour. For
+  `ihv-chirpstack-archive-backup-deadman` the old listing of all 1,935 Jobs gave nothing in 10
+  minutes. The new listing found 4 bundles in 86 seconds. A test keeps the window in step with
+  `k8s/monitoring/failed-job-archive.yaml`.
+  [Record](tmp/tasks/dev/failures-1229-0011/README.md#bundle-reader)
 - `apply_image_pin --allow` refuses a pattern that matches an empty line, such as `""`. Such a
   pattern allowed each changed line. During the WAL-G rollout an empty pattern file made a diff
   show all 24 objects ready. That run had no `--apply`, so it changed nothing. A pattern that

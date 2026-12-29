@@ -14,8 +14,12 @@ host or the tool output. Only ``ihv-cenic`` has those keys, so ``--namespace`` n
 not the namespace of the reader. Then it does these steps:
 
 1. List the files of each bundle. With ``--cronjob``, the Jobs are the folders whose name is
-   the CronJob name, a hyphen, and digits. With ``--since``, a bundle counts when one of its
-   files changed at or after TIME.
+   the CronJob name, a hyphen, and digits, the minute of the schedule. A Job ends at most its
+   deadline after its schedule, and the failed-Job archive writes its last bundle at most one
+   archive window later. So the command skips each Job scheduled before TIME less the
+   ``activeDeadlineSeconds`` of the CronJob, the archive window, and one hour. A CronJob
+   without a deadline, or one that the command cannot read, keeps each Job. With ``--since``,
+   a bundle counts when one of its files changed at or after TIME.
 2. Write ``FOLDER/listing.tsv`` with the Job, the bundle folder, the file, its size, and its
    UTC time.
 3. Without ``--list-only``, copy the bundles into the Pod, without files over ``--max-size``.
@@ -33,17 +37,18 @@ import argparse
 from collections.abc import Callable, Iterable, Sequence
 import contextlib
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 import io
 from pathlib import Path
 import re
 import subprocess
 import sys
 
+from common.io import kubectl
 from common.io.kubectl import KubectlError
 from common.io.redaction import redact
 from k8s.jobs import reader_pod
-from k8s.jobs.job_evidence import dns_label, new_folder
+from k8s.jobs.job_evidence import PROCESS_SECONDS, REQUEST_SECONDS, dns_label, new_folder
 
 LOG_BASE = "s3:ihv-cenic/_logs/job"
 # Only this namespace has the Secret s3-readonly-credentials.
@@ -52,18 +57,27 @@ PROFILE = "rclone"
 READER_SECONDS = 1800
 COPY_ROOT = "/tmp/bundles"
 MAX_SIZE = "50M"
+# The failed-Job archive writes a bundle until this long after the Job ends. It is the
+# --window-minutes of k8s/monitoring/failed-job-archive.yaml.
+ARCHIVE_WINDOW = timedelta(minutes=1440)
+# Room for a late Job create, the run of the archive, and clock skew.
+CUT_MARGIN = timedelta(hours=1)
 SIZE = re.compile(r"\d+[KMG]?")
 # rclone gives each file as PATH;SIZE;TIME, with the time in the UTC zone of the Pod.
 SEPARATOR = ";"
 RCLONE_TIME = "%Y-%m-%d %H:%M:%S"
 # Exit status 3 of rclone means "directory not found": a Job without a bundle. A CronJob can
-# have thousands of Job folders, so one filtered rclone call lists them all, with rclone's
-# parallel listing, in place of one call for each Job.
+# have thousands of Job folders, so one filtered rclone call lists them, with rclone's parallel
+# listing, in place of one call for each Job. The call keeps only the Jobs scheduled at or
+# after minute $3. On December 29 the 1,935 Jobs of a CronJob listed nothing in 10 minutes, and
+# its 39 Jobs of one day listed in 25 s.
 LIST_SCRIPT = r"""base=$1; shift
 if [ "$1" = "--cronjob" ]; then
     jobs=$(rclone lsf --dirs-only "$base/") || exit $?
     rules=$(mktemp) || exit 125
-    printf '%s\n' "$jobs" | sed -n "s|^\($2-[0-9][0-9]*\)/\$|+ /\1/**|p" >"$rules"
+    printf '%s\n' "$jobs" | sed -n "s|^$2-\([0-9][0-9]*\)/\$|\1|p" | while read -r minute; do
+        if [ "$minute" -ge "$3" ]; then echo "+ /$2-$minute/**"; fi
+    done >"$rules"
     echo "- **" >>"$rules"
     rclone lsf -R --files-only --format pst --separator ';' --filter-from "$rules" "$base/"
     status=$?
@@ -87,7 +101,8 @@ done
 [ -d "$root" ] && find "$root" -type f
 exit 0
 """
-FETCH_ERRORS = (KubectlError, subprocess.TimeoutExpired, OSError, ValueError)
+# The errors of one kubectl call: its exit status, a time-out, a failed start, or bad output.
+CALL_ERRORS = (KubectlError, subprocess.TimeoutExpired, OSError, ValueError)
 
 
 @dataclass(frozen=True, order=True)
@@ -152,6 +167,50 @@ def safe_parts(path: str) -> tuple[str, ...]:
     if any(part in ("", ".", "..") for part in parts):
         raise ValueError(f"not a plain relative path: {path!r}")
     return parts
+
+
+def first_minute(since: datetime, deadline: int | None) -> int:
+    """Return the first scheduled minute of a Job that can have a file changed since TIME.
+
+    Args:
+        since: Time of ``--since``.
+        deadline: ``activeDeadlineSeconds`` of the Jobs of the CronJob, or ``None``.
+
+    Returns:
+        Minutes since the epoch, or 0 to keep each Job when there is no deadline.
+    """
+
+    if deadline is None:
+        return 0
+    earliest = since - timedelta(seconds=deadline) - ARCHIVE_WINDOW - CUT_MARGIN
+    return max(0, int(earliest.timestamp()) // 60)
+
+
+def cronjob_deadline(namespace: str, name: str) -> int | None:
+    """Return the ``activeDeadlineSeconds`` of the Jobs of a CronJob.
+
+    Returns ``None`` when the CronJob has no deadline, does not exist, or cannot be read.
+    """
+
+    try:
+        cronjob = kubectl.run_json(
+            "get",
+            "cronjob",
+            name,
+            "--ignore-not-found",
+            "-o",
+            "json",
+            namespace=namespace,
+            request_timeout=REQUEST_SECONDS,
+            timeout=PROCESS_SECONDS,
+        )
+    except CALL_ERRORS as error:
+        print(f"Cannot read the CronJob {name}: {redact(str(error))}", file=sys.stderr)
+        return None
+    if not isinstance(cronjob, dict):
+        return None
+    deadline = cronjob["spec"]["jobTemplate"]["spec"].get("activeDeadlineSeconds")
+    return None if deadline is None else int(deadline)
 
 
 def parse_listing(text: str) -> list[BundleFile]:
@@ -227,7 +286,7 @@ def fetch_bundles(namespace: str, reader: str, remote_paths: Sequence[str], out:
             target.parent.mkdir(parents=True, exist_ok=True)
             reader_pod.fetch(namespace, reader, remote_path, target, out=out / "reader")
             redact_file(target)
-        except FETCH_ERRORS as error:
+        except CALL_ERRORS as error:
             failures += 1
             print(f"Could not fetch {remote_path}: {redact(str(error))}", file=sys.stderr)
     return failures
@@ -236,7 +295,17 @@ def fetch_bundles(namespace: str, reader: str, remote_paths: Sequence[str], out:
 def read(args: argparse.Namespace, reader: str) -> int:
     """List, copy, and fetch the bundles in a running reader, and return the exit status."""
 
-    selector = ["--cronjob", args.cronjob] if args.cronjob else list(args.jobs)
+    if args.cronjob:
+        first = first_minute(args.since, cronjob_deadline(args.namespace, args.cronjob))
+        start = datetime.fromtimestamp(first * 60, UTC)
+        print(
+            f"Jobs scheduled from {start:%Y-%m-%dT%H:%MZ}"
+            if first
+            else "Each Job of the CronJob"
+        )
+        selector = ["--cronjob", args.cronjob, str(first)]
+    else:
+        selector = list(args.jobs)
     status, text = run_captured(
         lambda: reader_pod.run_script(
             READER_NAMESPACE,

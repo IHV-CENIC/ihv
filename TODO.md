@@ -1714,13 +1714,11 @@ done.
         because the skills need no code. Our tools are our variants, and each skill checks a
         variant against its outcomes.
 
-- [ ] Alerts: make `read_bundles --cronjob` list only the bundle folders that `--since` can
-      match. On December 29 it listed each of the 1,935 bundle folders of
-      `ihv-chirpstack-archive-backup-deadman` to find 3, and after 10 minutes `rclone lsf -R`
-      had printed nothing. With `--job` a reader on the same node listed the same 2 bundles 9
-      seconds after its create. Measure `--fast-list`, and a cut by the scheduled minute in the
-      folder name and the deadline of the CronJob. Keep each bundle whose files changed at or
-      after `--since`. [Record](tmp/tasks/dev/failures-1229-0011/README.md#bundle-reader)
+- [x] Alerts: make `read_bundles --cronjob` list only the bundle folders that `--since` can
+      match. It listed all 1,935 folders of `ihv-chirpstack-archive-backup-deadman` to find 3,
+      and gave nothing in 10 minutes. Done: it skips each Job scheduled before `--since` less
+      the deadline of the CronJob, the archive window, and one hour. A live run listed 4
+      bundles in 86 seconds. [Record](tmp/tasks/dev/failures-1229-0011/README.md#bundle-reader)
 
 ### Maintenance
 
