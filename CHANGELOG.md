@@ -51,6 +51,19 @@
   show all 24 objects ready. That run had no `--apply`, so it changed nothing. A pattern that
   does not compile now gives a usage error, not a traceback.
   [Record](tmp/tasks/storage/walg-rollout-1229/README.md#diff)
+- `python3 -m k8s.jobs.reader_pod stop` writes a `ReaderStopped` event on the Pod after its
+  delete. The admin change watch takes that event as the cause of the Killing event. The create
+  guard of `common.io.cluster_access` now accepts a core v1 Event, in one table of create
+  kinds, `CREATE_VERSIONS`. Image `ihv-operations@sha256:d6ef93b1…` runs in
+  `ihv-admin-change-watch` and `ihv-image-parity` from 02:05 UTC. We stopped a test reader at
+  02:05:51 UTC, and the watch run of 02:15 UTC did not name it.
+  [Rollout](tmp/tasks/dev/reader-stop-event-1229/README.md)
+- The failed Jobs from 00:55 to 01:39 UTC show no new class of fault. The data-protection check
+  of December 29 found none either. Three backup dead-man runs waited on
+  `k8s-haosu-23.sdsc.optiputer.net` while that node was not ready, and one Pod sandbox there
+  could not stop. Its exclusion record already names that fault.
+  [Failures](tmp/tasks/dev/failures-1229-0136/README.md)
+  [Check](tmp/tasks/dev/data-protection-check-1229/README.md)
 
 ## 2026-12-28
 
