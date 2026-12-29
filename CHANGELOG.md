@@ -24,7 +24,8 @@
   check record that a review stop left in the workspace. The sparse retry then gives each
   flight the offset of that record with no new measurement, and runs the triangulation pass and
   the pose gate. A workspace without the record stops the retry before any change. On December
-  29 the Cd 2025-12-17 group stopped for review after pass A, and this retry continues it.
+  29 the Cd 2025-12-17 group stopped for review after pass A, and this retry continues it. The
+  Dagster image `a258dbff` holds the job since 18:10 UTC.
   [Record](tmp/tasks/map/group-rerun-1228/README.md#retry-with-the-reviewed-pass-a-record-december-29-utc)
 - Our Pods tolerate no `nautilus.io/reservation` taint, so the nodes that NRP reserves for
   other groups stay closed to them without a list. Only the InfluxDB family tolerated any

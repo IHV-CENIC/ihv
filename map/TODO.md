@@ -936,8 +936,10 @@ done.
     pass A: flight 1 (`_011`) changed 3.77° along its line, against 3.0°, as `_011` alone did
     on December 24. We accept that drift. `map_direct_odm_retry_job` retries a failed stage in
     its kept workspace, and its `reviewed_heading_check` gives the sparse retry the four flight
-    offsets of pass A. Next: the retry, then our review of the new Cd map.
-    [Record](../tmp/tasks/map/group-rerun-1228/README.md#retry-with-the-reviewed-pass-a-record-december-29-utc)
+    offsets of pass A. The Dagster image `a258dbff` holds it since 18:10 UTC, and the sparse
+    retry started at 18:17 UTC. Next: pass B and the gate, the later stages, then our review of
+    the new Cd map.
+    [Record](../tmp/tasks/map/group-rerun-1228/README.md#rollout-and-the-retry-launch-december-29-utc)
   - [WAIT] Use the medians of 14 panel shots. On December 26 a search of every M3M capture for
     marker 63 found 7 more shots from 3 m to 15 m, and we measured them. The medians move to G
     5.41, R 5.24, RE 4.79, and NIR 4.15, each by at most 0.9 standard errors, and NDVI rises by
