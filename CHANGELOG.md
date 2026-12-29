@@ -66,6 +66,12 @@
   07:27 UTC, and the watch run of 07:30 UTC passed.
   [Record](tmp/tasks/dev/failures-1229-0642/README.md)
   [Rollout](tmp/tasks/dev/watch-kill-age-1229/README.md)
+- The admin change watch takes the probe Pods of
+  `python3 -m k8s.failure_logging.qualify_runtime` as Pods that our own tools delete. The
+  runtime check deletes its probe Pods after each run, and on December 29 its probes of 19:56
+  UTC failed the watch runs of 20:00, 20:15, and 20:30 UTC. The pattern of the watch config
+  matches only the probe names of the two senders.
+  [Record](tmp/tasks/dev/failures-1229-2058/README.md)
 - The live list sync writes each hostname list in the order of its manifest. The profiles
   `monitoring` and `walg-archive` hold the same 39 hosts in another order. The sync keyed each
   replacement by the host set, so it wrote one order into both lists, and the WAL-G rollout of

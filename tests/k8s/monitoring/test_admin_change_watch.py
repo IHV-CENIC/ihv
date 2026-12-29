@@ -10,6 +10,7 @@ from typing import Any
 import pytest
 import yaml
 
+from k8s.failure_logging import qualify_runtime
 from k8s.jobs import reader_pod
 from k8s.monitoring import admin_change_watch as watch
 
@@ -383,6 +384,25 @@ def test_the_manifest_patterns_explain_the_hibernation_of_the_south_east_mirror(
         "Pod nrp-thingsboard/thingsboard-postgres-east-1",
         "Pod nrp-thingsboard/thingsboard-postgres-pacific-1",
         "Pod nrp-thingsboard/thingsboard-timescaledb-0",
+    ]
+
+
+def test_the_manifest_patterns_explain_the_probe_pods_of_the_runtime_check() -> None:
+    """Keep the probe Pods that the runtime check deletes quiet, and other Pod kills open.
+
+    On December 29 the probes of 19:56 UTC failed the watch runs of 20:00, 20:15, and 20:30.
+    """
+    patterns = [entry["pattern"] for entry in _manifest_config()["pod_patterns"]]
+    stamp = datetime(2026, 12, 29, 19, 56, 40, tzinfo=UTC).strftime(qualify_runtime.STAMP)
+    pods = [f"runtime-probe-{name}-{stamp}" for name in qualify_runtime.SENDERS]
+    events = [
+        _event("Killing", "Pod", pod, "Stopping container copy")
+        for pod in (*pods, "runtime-probe-other-1229195640", "ihv-runtime-probe-python-1")
+    ]
+    found = watch.kill_findings("ihv-cenic", events, patterns, NOW)
+    assert [finding["object"] for finding in found] == [
+        "Pod ihv-cenic/runtime-probe-other-1229195640",
+        "Pod ihv-cenic/ihv-runtime-probe-python-1",
     ]
 
 
