@@ -6,6 +6,9 @@ spec:
       affinity:
         nodeAffinity:
           preferredDuringSchedulingIgnoredDuringExecution: null
+      # The patch of November 27 also let the Pod tolerate any nautilus.io/reservation taint,
+      # and no chart value holds it. Null deletes it, so the Pod stays off reserved nodes.
+      tolerations: null
       containers:
         - name: influxdb2
           env:

@@ -142,6 +142,15 @@ the registry and the consumer index, and `make cluster-nodes-deploy` applies it.
 not cover the Pods of a ConfigMap consumer, such as the Dagster runs, because no Pod names a
 ConfigMap as its owner. The rule header names these consumers.
 
+Reserved nodes need no list. NRP taints each node that it reserves for a group with
+`nautilus.io/reservation=<group>:NoSchedule`, and the taint keeps every Pod off the node unless
+the Pod tolerates it. None of our workloads tolerates it:
+`tests/k8s/nodes/test_reservation_tolerations.py` fails on a tracked manifest that does. The
+alert `IHVPodOnReservedNode`, in the same rule file, fires when one of our Pods runs for 15
+minutes on a reserved node anyway, for example after a live patch added a toleration. On
+December 29, 2026, the InfluxDB primary and standby ran on nodes of the `osdf` and `csuf`
+groups that way.
+
 Our restart CronJobs of `proxy`, `hub`, `ihv-purpleair-sync`, `map-dagster-webserver`, and
 `map-dagster-daemon` also set each list of their workload to the published registry. They mount
 the `ihv-node-exclusions` claim at `/registry`.

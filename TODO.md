@@ -997,12 +997,13 @@ done.
     - [WAIT] Read the first runs of `influxdb-backup-central` and `influxdb-backup-south-east`
       on December 30 and of `influxdb-restore-drill-central` on January 3. Wait: their
       schedules.
-    - [WAIT] Delete the toleration of any `nautilus.io/reservation` from the InfluxDB primary
-      and the six West InfluxDB CronJobs. The patch of November 27 added it to the primary with
-      the preference, and no file holds it; without the preference the Pod went to
-      `node-1-5.sdsc.optiputer.net`, reserved for `osdf`. Wait: our approval of a second
-      restart of the primary.
-      [Record](tmp/tasks/dev/node-pins-1229/README.md#influxdb-primary-december-29)
+    - [/] Delete the toleration of any `nautilus.io/reservation` from the InfluxDB primary, the
+      standby, and the six West InfluxDB CronJobs, approved on December 29. The patch of
+      November 27 added it to the primary with the preference; without the preference the Pod
+      went to `node-1-5.sdsc.optiputer.net`, reserved for `osdf`, and the standby ran on
+      `nautilus-it-cpu02.fullerton.edu`, reserved for `csuf`. A repo test and the alert
+      `IHVPodOnReservedNode` keep it out.
+      [Record](tmp/tasks/dev/node-pins-1229/README.md#reserved-nodes-december-29)
     - [WAIT] Keep the five Pacific databases on `fiona.its.hawaii.edu`. The other Hawaii hosts
       are reserved for `osdf`, so a zone rule places them as the pin does. Wait: our choice to
       keep the pin as the rule of record.

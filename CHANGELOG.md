@@ -2,6 +2,16 @@
 
 ## 2026-12-29
 
+- Our Pods tolerate no `nautilus.io/reservation` taint, so the nodes that NRP reserves for
+  other groups stay closed to them without a list. Only the InfluxDB family tolerated any
+  reservation: six West CronJobs from their manifests, the standby from an apply of July 31,
+  and the primary from a patch of November 27. The primary ran on an `osdf` node and the
+  standby on a `csuf` node, and no group gave us access. Commit c584ea3c7 deleted the
+  tolerations of the six CronJobs and of the standby patch, and the primary resource patch now
+  deletes its toleration too. `tests/k8s/nodes/test_reservation_tolerations.py` fails on a
+  tracked manifest that tolerates a reservation. The alert `IHVPodOnReservedNode` fires when
+  one of our Pods runs on a reserved node for 15 minutes, in `ihv-cenic`, `ihv-cenic-coder`,
+  and `nrp-thingsboard`.
 - The admin change watch judges a Pod kill only while its first event is under 45 minutes old.
   Events expire after about 1 hour, and the delete event that explains a kill comes a few
   seconds before it. So at the edge of the hour the watch saw the kill without its cause. On
