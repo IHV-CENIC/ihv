@@ -68,6 +68,13 @@ spec:
                       - tusk-ps.sox.net
                       - ucm-fiona01.ucmerced.edu
                       - ucsd-nrp.cern.ch
+                      - k8s-haosu-23.sdsc.optiputer.net
+                      - pas.char.net.internet2.edu
+                      - pas.hous.net.internet2.edu
+                      - pas.losa.net.internet2.edu
+                      - pas.losa2.net.internet2.edu
+                      - pas.port.net.internet2.edu
+                      - pas.reno.net.internet2.edu
           preferredDuringSchedulingIgnoredDuringExecution:
             - weight: 100
               preference:

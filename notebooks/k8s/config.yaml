@@ -309,6 +309,13 @@ hub:
                     - k8s-haosu-11.sdsc.optiputer.net
                     - k8s-haosu-05.sdsc.optiputer.net
                     - nrp-c17.nysernet.org
+                    - k8s-haosu-23.sdsc.optiputer.net
+                    - pas.char.net.internet2.edu
+                    - pas.hous.net.internet2.edu
+                    - pas.losa.net.internet2.edu
+                    - pas.losa2.net.internet2.edu
+                    - pas.port.net.internet2.edu
+                    - pas.reno.net.internet2.edu
                 - key: kubernetes.io/hostname
                   operator: NotIn
                   values: # node-exclusions: core-services
@@ -351,6 +358,13 @@ hub:
                     - k8s-haosu-11.sdsc.optiputer.net
                     - k8s-haosu-05.sdsc.optiputer.net
                     - nrp-c17.nysernet.org
+                    - k8s-haosu-23.sdsc.optiputer.net
+                    - pas.char.net.internet2.edu
+                    - pas.hous.net.internet2.edu
+                    - pas.losa.net.internet2.edu
+                    - pas.losa2.net.internet2.edu
+                    - pas.port.net.internet2.edu
+                    - pas.reno.net.internet2.edu
 proxy:
   # Let the Helm chart generate and persist a random token; never check one into this file.
   secretToken: ""
@@ -421,6 +435,13 @@ proxy:
                       - k8s-haosu-11.sdsc.optiputer.net
                       - k8s-haosu-05.sdsc.optiputer.net
                       - nrp-c17.nysernet.org
+                      - k8s-haosu-23.sdsc.optiputer.net
+                      - pas.char.net.internet2.edu
+                      - pas.hous.net.internet2.edu
+                      - pas.losa.net.internet2.edu
+                      - pas.losa2.net.internet2.edu
+                      - pas.port.net.internet2.edu
+                      - pas.reno.net.internet2.edu
           preferredDuringSchedulingIgnoredDuringExecution:
             - weight: 100
               preference:
@@ -568,6 +589,12 @@ singleuser:
                   - k8s-haosu-07.sdsc.optiputer.net
                   - k8s-haosu-05.sdsc.optiputer.net
                   - nrp-c17.nysernet.org
+                  - pas.char.net.internet2.edu
+                  - pas.hous.net.internet2.edu
+                  - pas.losa.net.internet2.edu
+                  - pas.losa2.net.internet2.edu
+                  - pas.port.net.internet2.edu
+                  - pas.reno.net.internet2.edu
               - key: topology.kubernetes.io/region
                 operator: In
                 values: ["us-west"]
@@ -609,6 +636,12 @@ singleuser:
                   - k8s-haosu-07.sdsc.optiputer.net
                   - k8s-haosu-05.sdsc.optiputer.net
                   - nrp-c17.nysernet.org
+                  - pas.char.net.internet2.edu
+                  - pas.hous.net.internet2.edu
+                  - pas.losa.net.internet2.edu
+                  - pas.losa2.net.internet2.edu
+                  - pas.port.net.internet2.edu
+                  - pas.reno.net.internet2.edu
               - key: topology.kubernetes.io/region
                 operator: In
                 values: ["us-west"]

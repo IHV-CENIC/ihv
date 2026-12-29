@@ -86,6 +86,12 @@ spec:
                           - k8s-haosu-11.sdsc.optiputer.net
                           - k8s-haosu-05.sdsc.optiputer.net
                           - nrp-c17.nysernet.org
+                          - pas.char.net.internet2.edu
+                          - pas.hous.net.internet2.edu
+                          - pas.losa.net.internet2.edu
+                          - pas.losa2.net.internet2.edu
+                          - pas.port.net.internet2.edu
+                          - pas.reno.net.internet2.edu
           containers:
             - name: tls-health
               image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-postgres-tls@sha256:448188064e3bf6f0eee731d2e388179155d3bc79a86075da23415f195cf86222

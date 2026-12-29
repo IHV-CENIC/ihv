@@ -94,6 +94,13 @@ spec:
                       - k8s-haosu-11.sdsc.optiputer.net
                       - k8s-haosu-05.sdsc.optiputer.net
                       - nrp-c17.nysernet.org
+                      - k8s-haosu-23.sdsc.optiputer.net
+                      - pas.char.net.internet2.edu
+                      - pas.hous.net.internet2.edu
+                      - pas.losa.net.internet2.edu
+                      - pas.losa2.net.internet2.edu
+                      - pas.port.net.internet2.edu
+                      - pas.reno.net.internet2.edu
           preferredDuringSchedulingIgnoredDuringExecution:
             - weight: 100
               preference:
@@ -287,6 +294,13 @@ spec:
                       - k8s-haosu-11.sdsc.optiputer.net
                       - k8s-haosu-05.sdsc.optiputer.net
                       - nrp-c17.nysernet.org
+                      - k8s-haosu-23.sdsc.optiputer.net
+                      - pas.char.net.internet2.edu
+                      - pas.hous.net.internet2.edu
+                      - pas.losa.net.internet2.edu
+                      - pas.losa2.net.internet2.edu
+                      - pas.port.net.internet2.edu
+                      - pas.reno.net.internet2.edu
       terminationGracePeriodSeconds: 90
       topologySpreadConstraints:
         - maxSkew: 1
@@ -436,6 +450,13 @@ spec:
                       - k8s-haosu-11.sdsc.optiputer.net
                       - k8s-haosu-05.sdsc.optiputer.net
                       - nrp-c17.nysernet.org
+                      - k8s-haosu-23.sdsc.optiputer.net
+                      - pas.char.net.internet2.edu
+                      - pas.hous.net.internet2.edu
+                      - pas.losa.net.internet2.edu
+                      - pas.losa2.net.internet2.edu
+                      - pas.port.net.internet2.edu
+                      - pas.reno.net.internet2.edu
           preferredDuringSchedulingIgnoredDuringExecution:
             - weight: 100
               preference:
@@ -574,6 +595,13 @@ spec:
                       - k8s-haosu-11.sdsc.optiputer.net
                       - k8s-haosu-05.sdsc.optiputer.net
                       - nrp-c17.nysernet.org
+                      - k8s-haosu-23.sdsc.optiputer.net
+                      - pas.char.net.internet2.edu
+                      - pas.hous.net.internet2.edu
+                      - pas.losa.net.internet2.edu
+                      - pas.losa2.net.internet2.edu
+                      - pas.port.net.internet2.edu
+                      - pas.reno.net.internet2.edu
           preferredDuringSchedulingIgnoredDuringExecution:
             - weight: 100
               preference:
@@ -723,6 +751,13 @@ spec:
                       - k8s-haosu-11.sdsc.optiputer.net
                       - k8s-haosu-05.sdsc.optiputer.net
                       - nrp-c17.nysernet.org
+                      - k8s-haosu-23.sdsc.optiputer.net
+                      - pas.char.net.internet2.edu
+                      - pas.hous.net.internet2.edu
+                      - pas.losa.net.internet2.edu
+                      - pas.losa2.net.internet2.edu
+                      - pas.port.net.internet2.edu
+                      - pas.reno.net.internet2.edu
           preferredDuringSchedulingIgnoredDuringExecution:
             - weight: 100
               preference:
@@ -873,6 +908,13 @@ spec:
                       - k8s-haosu-11.sdsc.optiputer.net
                       - k8s-haosu-05.sdsc.optiputer.net
                       - nrp-c17.nysernet.org
+                      - k8s-haosu-23.sdsc.optiputer.net
+                      - pas.char.net.internet2.edu
+                      - pas.hous.net.internet2.edu
+                      - pas.losa.net.internet2.edu
+                      - pas.losa2.net.internet2.edu
+                      - pas.port.net.internet2.edu
+                      - pas.reno.net.internet2.edu
           preferredDuringSchedulingIgnoredDuringExecution:
             - weight: 100
               preference:
@@ -1010,6 +1052,13 @@ spec:
                       - k8s-haosu-11.sdsc.optiputer.net
                       - k8s-haosu-05.sdsc.optiputer.net
                       - nrp-c17.nysernet.org
+                      - k8s-haosu-23.sdsc.optiputer.net
+                      - pas.char.net.internet2.edu
+                      - pas.hous.net.internet2.edu
+                      - pas.losa.net.internet2.edu
+                      - pas.losa2.net.internet2.edu
+                      - pas.port.net.internet2.edu
+                      - pas.reno.net.internet2.edu
           preferredDuringSchedulingIgnoredDuringExecution:
             - weight: 100
               preference:
@@ -1159,6 +1208,13 @@ spec:
                       - k8s-haosu-11.sdsc.optiputer.net
                       - k8s-haosu-05.sdsc.optiputer.net
                       - nrp-c17.nysernet.org
+                      - k8s-haosu-23.sdsc.optiputer.net
+                      - pas.char.net.internet2.edu
+                      - pas.hous.net.internet2.edu
+                      - pas.losa.net.internet2.edu
+                      - pas.losa2.net.internet2.edu
+                      - pas.port.net.internet2.edu
+                      - pas.reno.net.internet2.edu
           preferredDuringSchedulingIgnoredDuringExecution:
             - weight: 100
               preference:

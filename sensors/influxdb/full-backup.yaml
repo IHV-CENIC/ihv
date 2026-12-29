@@ -93,10 +93,6 @@ items:
               schedulerName: default-scheduler
               securityContext: {}
               terminationGracePeriodSeconds: 30
-              tolerations:
-                - effect: NoSchedule
-                  key: nautilus.io/reservation
-                  operator: Exists
               volumes:
                 - name: backup
                   persistentVolumeClaim:
@@ -150,6 +146,13 @@ items:
                               - k8s-haosu-11.sdsc.optiputer.net
                               - k8s-haosu-05.sdsc.optiputer.net
                               - nrp-c17.nysernet.org
+                              - k8s-haosu-23.sdsc.optiputer.net
+                              - pas.char.net.internet2.edu
+                              - pas.hous.net.internet2.edu
+                              - pas.losa.net.internet2.edu
+                              - pas.losa2.net.internet2.edu
+                              - pas.port.net.internet2.edu
+                              - pas.reno.net.internet2.edu
       schedule: 17 3 * * *
       successfulJobsHistoryLimit: 3
       suspend: false
@@ -268,6 +271,13 @@ items:
                               - k8s-haosu-11.sdsc.optiputer.net
                               - k8s-haosu-05.sdsc.optiputer.net
                               - nrp-c17.nysernet.org
+                              - k8s-haosu-23.sdsc.optiputer.net
+                              - pas.char.net.internet2.edu
+                              - pas.hous.net.internet2.edu
+                              - pas.losa.net.internet2.edu
+                              - pas.losa2.net.internet2.edu
+                              - pas.port.net.internet2.edu
+                              - pas.reno.net.internet2.edu
                 # The four Central CronJobs share the ReadWriteOnce claim influx-backup-central, and their
                 # runs overlap, so a new Pod joins a running one on its node. With none running, the
                 # first Pod matches its own term and may start on any allowed node.
@@ -366,6 +376,13 @@ items:
                               - k8s-haosu-11.sdsc.optiputer.net
                               - k8s-haosu-05.sdsc.optiputer.net
                               - nrp-c17.nysernet.org
+                              - k8s-haosu-23.sdsc.optiputer.net
+                              - pas.char.net.internet2.edu
+                              - pas.hous.net.internet2.edu
+                              - pas.losa.net.internet2.edu
+                              - pas.losa2.net.internet2.edu
+                              - pas.port.net.internet2.edu
+                              - pas.reno.net.internet2.edu
               restartPolicy: Never
               volumes:
                 - name: backup

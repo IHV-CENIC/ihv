@@ -71,11 +71,11 @@ done.
     [client trace](tmp/tasks/dev/pacific-client-trace-0354-20261130-CxjiJWFQ/README.md), and
     [lock and admission checks](tmp/tasks/dev/pacific-cross-node-lock-20261130-DTwlnlP4/README.md).
 
-- [WAIT] Roll out the `ihv-s3-mirror` build that prints the rclone stats to the CronJobs
+- [/] Roll out the `ihv-s3-mirror` build that prints the rclone stats to the CronJobs
   `ihv-data-mirror-east` and `ihv-data-mirror-pacific`. The Pacific run of December 28 copied
   for 19.5 hours and its log held no stats line, so it could not show whether the copy moved
-  data. [Record](tmp/tasks/dev/mirror-pacific-1229/README.md) Wait: our approval, because both
-  CronJobs write data.
+  data. [Record](tmp/tasks/dev/mirror-pacific-1229/README.md) We approved it on December 29.
+  [Rollout](tmp/tasks/dev/mirror-stats-rollout-1229/README.md)
 
 - [x] Guard each automation that acts on a file missing on the Mac. A missing file alone must
       never hide or remove another copy.
@@ -1228,10 +1228,12 @@ done.
         `kubectl diff` showed only that host line. Routine node-review applies need no
         approval.
   - [WAIT] Review the three records kept on December 23 that remain on their dates:
-    `k8s-haosu-12` on January 4, after the December 29 review, and the three holds of
-    `k8s-haosu-23` and the record of `prp-gpu-2` on December 30. The December 25 review kept
-    `hcc-chase-shor-c4709`, `hcc-nrp-sec-c1109`, and `nrp-01.laccd.edu`. The December 26 review
-    kept `prp-gpu-2`, which was not Ready from 19:21 to 19:40 UTC that day.
+    `k8s-haosu-12` on January 4, after the December 29 review, and the record of `prp-gpu-2` on
+    December 30. On December 29 we moved `k8s-haosu-23` to Unstable with the hold `ml-build`,
+    and added six Internet2 pas hosts and a hold on `perfsonar.csusb.edu`, all with a review on
+    January 5. [Decisions](tmp/tasks/dev/node-exclusions-1229/README.md) The December 25 review
+    kept `hcc-chase-shor-c4709`, `hcc-nrp-sec-c1109`, and `nrp-01.laccd.edu`. The December 26
+    review kept `prp-gpu-2`, which was not Ready from 19:21 to 19:40 UTC that day.
     [Dates](tmp/tasks/dev/node-review-1223/README.md#time-rule)
     [December 26 review](tmp/tasks/dev/node-review-1226/README.md#review-at-2205-utc) Wait:
     their review dates.

@@ -123,6 +123,13 @@
   exists. From `444a07c4d` the admin change watch expected 1 replica, so each run failed from
   02:15 UTC. Its baseline now expects 0. The live Deployment was at 0 already, so nothing
   restarted.
+- Our node registry keeps our workloads off more nodes that broke our CronJobs on December 28
+  and 29. `k8s-haosu-23` moved from a workload record to Unstable, with the hold `ml-build`,
+  after it broke 13 monitoring and data protection runs on December 29. Six Internet2 pas hosts
+  with stalled image pulls in at least two hourly records are Unusable: char, hous, losa,
+  losa2, port, and reno. `perfsonar.csusb.edu` holds the profile `archive-deadman` after two
+  TLS handshake timeouts. The Kafka broker on `pas.port` moves at its next coordinated restart.
+  [Decisions](tmp/tasks/dev/node-exclusions-1229/README.md)
 
 ## 2026-12-28
 

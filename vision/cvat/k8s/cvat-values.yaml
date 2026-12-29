@@ -130,6 +130,13 @@ cvat:
                       - k8s-haosu-11.sdsc.optiputer.net
                       - k8s-haosu-05.sdsc.optiputer.net
                       - nrp-c17.nysernet.org
+                      - k8s-haosu-23.sdsc.optiputer.net
+                      - pas.char.net.internet2.edu
+                      - pas.hous.net.internet2.edu
+                      - pas.losa.net.internet2.edu
+                      - pas.losa2.net.internet2.edu
+                      - pas.port.net.internet2.edu
+                      - pas.reno.net.internet2.edu
       # Only the server-file browser and import worker need the source share.
       # Keep other workers independent of this claim. Both consumers are read-only.
       additionalVolumes: &cvatSourceVolumes
@@ -351,6 +358,13 @@ cvat:
                     - k8s-haosu-11.sdsc.optiputer.net
                     - k8s-haosu-05.sdsc.optiputer.net
                     - nrp-c17.nysernet.org
+                    - k8s-haosu-23.sdsc.optiputer.net
+                    - pas.char.net.internet2.edu
+                    - pas.hous.net.internet2.edu
+                    - pas.losa.net.internet2.edu
+                    - pas.losa2.net.internet2.edu
+                    - pas.port.net.internet2.edu
+                    - pas.reno.net.internet2.edu
     resources:
       requests:
         cpu: "1"
@@ -452,6 +466,13 @@ clickhouse:
                   - k8s-haosu-11.sdsc.optiputer.net
                   - k8s-haosu-05.sdsc.optiputer.net
                   - nrp-c17.nysernet.org
+                  - k8s-haosu-23.sdsc.optiputer.net
+                  - pas.char.net.internet2.edu
+                  - pas.hous.net.internet2.edu
+                  - pas.losa.net.internet2.edu
+                  - pas.losa2.net.internet2.edu
+                  - pas.port.net.internet2.edu
+                  - pas.reno.net.internet2.edu
   resources:
     requests:
       cpu: "1"
@@ -538,6 +559,13 @@ redis:
                     - k8s-haosu-11.sdsc.optiputer.net
                     - k8s-haosu-05.sdsc.optiputer.net
                     - nrp-c17.nysernet.org
+                    - k8s-haosu-23.sdsc.optiputer.net
+                    - pas.char.net.internet2.edu
+                    - pas.hous.net.internet2.edu
+                    - pas.losa.net.internet2.edu
+                    - pas.losa2.net.internet2.edu
+                    - pas.port.net.internet2.edu
+                    - pas.reno.net.internet2.edu
       podAntiAffinity:
         preferredDuringSchedulingIgnoredDuringExecution:
           - podAffinityTerm:

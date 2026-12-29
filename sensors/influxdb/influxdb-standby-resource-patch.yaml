@@ -4,6 +4,9 @@
 spec:
   template:
     spec:
+      # An apply of July 31 let the Pod tolerate any nautilus.io/reservation taint, from a file
+      # that the repo no longer holds. Null deletes it, so the Pod stays off reserved nodes.
+      tolerations: null
       # West-first: run on West block storage and West nodes, away from unstable hosts.
       nodeSelector:
         kubernetes.io/hostname: null
@@ -56,6 +59,13 @@ spec:
                       - k8s-haosu-11.sdsc.optiputer.net
                       - k8s-haosu-05.sdsc.optiputer.net
                       - nrp-c17.nysernet.org
+                      - k8s-haosu-23.sdsc.optiputer.net
+                      - pas.char.net.internet2.edu
+                      - pas.hous.net.internet2.edu
+                      - pas.losa.net.internet2.edu
+                      - pas.losa2.net.internet2.edu
+                      - pas.port.net.internet2.edu
+                      - pas.reno.net.internet2.edu
       volumes:
         - name: data
           persistentVolumeClaim:

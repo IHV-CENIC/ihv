@@ -277,17 +277,15 @@ def test_map_tls_check_avoids_the_haosu_hosts_where_its_start_stalled():
     """Keep the map PostGIS TLS check off the three haosu hosts where its start stalled.
 
     From December 12 to 16 its runs stalled at container start on ``k8s-haosu-03``, ``-12``,
-    and ``-23``. ``-03`` and ``-12`` are Unstable, so the monitoring Jobs avoid them too.
-    ``-23`` holds only its workloads. ``k8s-haosu-07`` had stalled the CVAT TLS check, and the
-    December 25 review released it after its TLS probes passed.
+    and ``-23``. All three are Unstable, ``-23`` since December 29, so the monitoring Jobs
+    avoid them too. ``k8s-haosu-07`` had stalled the CVAT TLS check, and the December 25 review
+    released it after its TLS probes passed.
     """
     data = load_manifest(MANIFEST)
     haosu = {f"k8s-haosu-{n}.sdsc.optiputer.net" for n in ("03", "12", "23")}
-    held = {"k8s-haosu-23.sdsc.optiputer.net"}
     tls_profile = set(data["profiles"]["map-tls-health"])
-    assert set(data["profiles"]["monitoring"]) | held == tls_profile
+    assert set(data["profiles"]["monitoring"]) == tls_profile
     assert haosu <= tls_profile
-    assert not held & set(data["profiles"]["monitoring"])
 
     path = "map/k8s/postgis-tls-health.yaml"
     tls = _pod_affinity(path, "CronJob", "map-postgis-tls-health")
