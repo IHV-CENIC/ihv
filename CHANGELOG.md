@@ -2,6 +2,16 @@
 
 ## 2026-12-29
 
+- The three Map PostGIS clusters run `ihv-map-postgis@sha256:105c29bf…` with the new archive
+  pins. The East and Pacific replicas took it at 18:11 and 18:13 UTC, and a switchover made
+  `-3` the West writer at 18:17 UTC. The old writer stayed in shutdown for 10 minutes, because
+  the WAL-G receiver still held its replication connection, until the receiver probe restarted
+  it. Replication and the WAL-G archive lost nothing. `storage/recovery/walg/README.md` now
+  says how a planned switchover waits for the receiver and how a receiver restart ends the
+  wait. [Rollout](tmp/tasks/k8s/postgis-rollout-1229/README.md)
+- The job tools take their newest releases in 8 CronJobs and 3 Deployments since 18:30 to 18:33
+  UTC: `rclone` 1.76.1 and `alpine/k8s` 1.36.8. The applies also wrote the registry hostname
+  lists in the order of their manifests. [Batch](tmp/tasks/k8s/job-tools-1229/README.md)
 - `k8s.images.apply_image_pin` treats the old tag of the same repository as an image line, as
   its docstring says. It compared the whole new name with its tag before, so each third-party
   tag bump, such as `rclone/rclone` 1.75.0 to 1.76.1, held each object on its old image line. A

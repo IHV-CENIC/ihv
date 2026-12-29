@@ -50,7 +50,16 @@ retention steps. The archived databases are in these manifests. All times are UT
 
 Each output line names the check. A `slot` line with `active=f` means no receiver holds the
 slot. Read the receiver log. After a failover, the liveness probe restarts a receiver that
-holds the old primary.
+holds the old primary. The probe runs each 5 minutes, so the restart comes within 15 minutes.
+
+In a planned switchover on CloudNativePG, the old primary stays in shutdown until that restart,
+because its walsender waits for the receiver to confirm the last WAL. The operator waits up to
+`switchoverDelay`, by default 1 hour. A check in that time fails on the slot, and `wal-verify`
+can report `MISSING_LOST` on the new timeline. The new receiver uploads the history file of the
+new timeline when it starts, and the next check passes. To end the wait sooner, restart the
+receiver after the promotion with `kubectl rollout restart deployment/<receiver>`. The slot
+keeps the WAL while the receiver restarts. On December 29 the switchover of the West Map
+PostGIS writer waited 10 minutes for the probe.
 
 A `slot` line with `wal_status=lost` means the receiver was down longer than the slot cap. The
 receiver then fails with `cannot scan NULL into *string`. The archive has a gap, and only a new

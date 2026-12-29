@@ -635,12 +635,15 @@ done.
   - [x] Let the audit read pip pins in Dockerfiles, such as `rasterio` in `Dockerfile.dagster`,
         and every requirements file. It finds 34 more PyPI findings.
         [Requirement sources](tmp/tasks/k8s/version-audit-1222/README.md#requirement-sources)
-  - [ ] PostGIS archive pins: `barman` 3.21.0, `boto3` and `botocore` 1.45.7, `s3transfer`
+  - [x] PostGIS archive pins: `barman` 3.21.0, `boto3` and `botocore` 1.45.7, `s3transfer`
         0.19.5, `urllib3` 2.8.1, and `python-dateutil` 4 built as
-        `ihv-map-postgis@sha256:105c29bf…`. The West writer and two replicas still run
-        `bb47baad…`. On December 28 we approved the staged rollout: each replica in turn, then
-        a switchover of the writer, with a check of WAL archiving and replay after each step.
+        `ihv-map-postgis@sha256:105c29bf…`. On December 28 we approved the staged rollout. On
+        December 29 the East and Pacific replicas took it at 18:11 and 18:13 UTC, and a
+        switchover made `-3` the West writer at 18:17 UTC. The old writer `-1` stayed in
+        shutdown for 10 minutes, until the probe restarted the WAL-G receiver that held it, and
+        was ready at 18:28 UTC. Replication and the WAL-G archive lost nothing.
         [Batch 3](tmp/tasks/k8s/version-audit-1222/README.md#batch-3-postgis-archive-pins)
+        [Rollout](tmp/tasks/k8s/postgis-rollout-1229/README.md)
   - [x] Splat pins and two holds: `pyyaml` 6.0.5 in both splat images, and holds for OpenCV
         4.10.0.84, which Nerfstudio 1.1.5 requires, and the Alpine `s3transfer` 0.17.1.
         [Batch 4](tmp/tasks/k8s/version-audit-1222/README.md#batch-4-splat-pins-and-two-holds)
@@ -695,6 +698,21 @@ done.
     Plan each data service upgrade as its own item, with a backup and a staged rollout, and
     bring each to us for a go.
     [Images](tmp/tasks/k8s/version-audit-1222/README.md#image-findings)
+    - [x] Job tools: `aa00ef041` moves `rclone` to 1.76.1, both `aws-cli` images to 2.44.9,
+          `alpine/k8s` to 1.36.8, `alpine` to 3.25, `alpine/git` to 2.56.1, `busybox` to
+          1.38.0, `curl` to 8.24.0, and `skopeo` to v1.25.1, in 63 references of 49 files. A
+          hold keeps `alpine/k8s` within one minor version of the NRP API server, 1.35.12. On
+          December 29 from 18:30 to 18:33 UTC, 8 CronJobs and 3 Deployments took the new pins
+          from `2d5176698`, and the three Deployments run `rclone` v1.76.1. Job templates take
+          a pin at their next submission. The three parked GPU shims keep the old images until
+          their NRP preflight faults are fixed. [Batch](tmp/tasks/k8s/job-tools-1229/README.md)
+      - [WAIT] Read the first run of each CronJob. Wait: `chirpstack-archive-backup-east` at
+        19:30 UTC on December 29, and the last restart CronJobs at 05:00 UTC on December 31.
+    - [WAIT] Move `rclone` in `ingestion/kubernetes/kubernetes_rclone_container.py` and
+      `storage/k8s/Dockerfile.s3-mirror`. Wait: the next Dagster image build, and the end of
+      the mirror seed.
+    - [ ] Build bases: Python 3.15.3 in about 26 Dockerfiles, Node, CUDA, PyTorch, Rust, the
+          Jupyter bases, GDAL, and TiTiler. Each rebuilt image needs its own rollout.
 
 - [/] Add a watch for admin changes to our workloads. NRP admins can stop or change Pods that
   run vulnerable code, as one did to two nginx Deployments on November 20. A CronJob runs every
