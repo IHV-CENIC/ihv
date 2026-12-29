@@ -2513,6 +2513,7 @@
     "map/k8s/postgis-west-walg.yaml",
     "k8s/monitoring/alert-audit-postgres-walg.yaml",
     "vision/label-studio/k8s/label-studio-postgres-walg.yaml",
-    "k8s/jobs/build-support-image.job.yaml"
+    "k8s/jobs/build-support-image.job.yaml",
+    "splat/review/deployment.yaml"
   ]
 }

@@ -2,6 +2,10 @@
 
 ## 2026-12-29
 
+- The splat viewer `splat-review` takes the `core-services` host list as a new registry target.
+  Since 03:30 UTC on December 28 it ran on `nautilus-it-gpu06.fullerton.edu`, where the TLS
+  handshake to `s3-west.nrp-nautilus.io` hung, so each splat file returned 504 and no splat
+  loaded. Before, the viewer had only the region rule.
 - The node review of December 29 kept all 22 due records. Nine nodes that pass the time rule
   carry an NRP `NoSchedule` taint that blocks a probe, NRP no longer lists `tusk-ps.sox.net`,
   and `k8s-chase-ci-01` still has 0 allocatable GPUs. Eleven nodes fail the time rule, five of

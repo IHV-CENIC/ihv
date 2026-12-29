@@ -108,6 +108,7 @@ rules:
       - map-postgis-west-walg-receiver
       - map-sensor-ingestion
       - proxy
+      - splat-review
     verbs: [get]
   - apiGroups: [apps]
     resources: [statefulsets]
