@@ -124,7 +124,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: mirror
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-s3-mirror@sha256:b2b294c63075426050bd2f5e437486bb67f3021a070801bb2c14cc6b92ecb804
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-s3-mirror@sha256:497c5bf672cfd636a62663ae5d306bdb882a33d070edfc34bbb03599bffb6e92
               imagePullPolicy: IfNotPresent
               # The wrapper saves the log to S3 when the copy fails or stops at its deadline.
               command:
