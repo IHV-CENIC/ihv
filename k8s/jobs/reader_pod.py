@@ -49,8 +49,9 @@ Pod must have the same UID and the label ``app.kubernetes.io/managed-by`` set to
 it runs. A rendered Pod alone cannot prove that the server accepted it.
 
 ``stop`` saves the last state of the Pod in ``FOLDER/final.json`` and its log in
-``FOLDER/reader.log``. Then it deletes the Pod with its UID as a precondition. The command
-never deletes a claim, an S3 object, or a file in the Pod.
+``FOLDER/reader.log``. Then it deletes the Pod with its UID as a precondition, and writes a
+``ReaderStopped`` event on the Pod, so that the admin change watch knows the cause of the kill.
+The command never deletes a claim, an S3 object, or a file in the Pod.
 
 Exit status: 0 for success. 1 when the Pod does not run, a file does not match, or a call
 fails. 2 for a usage error or a refused create. ``exec`` exits with the status of the script.
@@ -62,6 +63,7 @@ import argparse
 import base64
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from datetime import UTC, datetime
 import hashlib
 import json
 import os
@@ -542,6 +544,37 @@ def fetch(
     return size, expected
 
 
+# The reason of the event that marks a stop by this tool. The admin change watch takes it as
+# the cause of the kill of the Pod.
+STOP_REASON = "ReaderStopped"
+
+
+def stop_event(pod: dict[str, Any]) -> dict[str, Any]:
+    """Return the event that names this tool as the cause of the stop of a reader Pod."""
+
+    meta = pod["metadata"]
+    stamp = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return {
+        "apiVersion": "v1",
+        "kind": "Event",
+        "metadata": {"generateName": f"{meta['name']}.", "namespace": meta["namespace"]},
+        "involvedObject": {
+            "apiVersion": "v1",
+            "kind": "Pod",
+            "name": meta["name"],
+            "namespace": meta["namespace"],
+            "uid": meta["uid"],
+        },
+        "reason": STOP_REASON,
+        "message": "Stopped by k8s.jobs.reader_pod",
+        "type": "Normal",
+        "source": {"component": "k8s.jobs.reader_pod"},
+        "firstTimestamp": stamp,
+        "lastTimestamp": stamp,
+        "count": 1,
+    }
+
+
 def stop(namespace: str, name: str, out: Path) -> int:
     """Save the last state and log of the reader, delete it, and return the exit status."""
 
@@ -585,6 +618,21 @@ def stop(namespace: str, name: str, out: Path) -> int:
             print(f"{target}: not deleted. It is gone, or it has a new UID.", file=sys.stderr)
             return 0
         raise
+    # The event comes after the delete, so it expires after the Killing event of the kubelet.
+    try:
+        kubectl.run(
+            "create",
+            "-f",
+            "-",
+            "-o",
+            "name",
+            namespace=namespace,
+            input_text=json.dumps(stop_event(pod)),
+            request_timeout=REQUEST_SECONDS,
+            timeout=PROCESS_SECONDS,
+        )
+    except (KubectlError, subprocess.TimeoutExpired) as error:
+        print(f"{target}: no {STOP_REASON} event: {redact(str(error))}", file=sys.stderr)
     print(f"{target}: deleted. Its last state is in {out / 'final.json'}.")
     return 0
 

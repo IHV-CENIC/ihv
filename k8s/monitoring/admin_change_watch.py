@@ -11,7 +11,8 @@ namespaces every 15 minutes and reports three kinds of findings:
   have names that start with ``system:``. Other kinds carry no such annotation.
 - ``kill``: a ``Killing`` event of a Pod with no cause in the events of its namespace. A cause
   is a ``SuccessfulDelete`` event that names the Pod or its Job, an eviction, preemption, or
-  deadline event of the Pod, a probe failure in the message, or a Pod name that a pattern of
+  deadline event of the Pod, the ``ReaderStopped`` event that ``k8s.jobs.reader_pod`` writes
+  when it stops a reader, a probe failure in the message, or a Pod name that a pattern of
   the config matches, such as the job Pods that our GitLab runner deletes. Events expire
   after about 1 hour, so a run every 15 minutes sees each one. A database operator that
   replaces a Pod leaves no cause event, so a pattern names the mirror Pods that the refresh
@@ -56,8 +57,17 @@ WRITER_KINDS = ("Deployment", "StatefulSet", "DaemonSet", "Job")
 # The kinds whose expected state the watch compares.
 WORKLOAD_KINDS = ("Deployment", "StatefulSet", "CronJob")
 # Event reasons of a Pod that stop it for a known cause.
+# ReaderStopped is the STOP_REASON of k8s.jobs.reader_pod. The image of the watch does not
+# carry that module.
 POD_CAUSES = frozenset(
-    {"DeadlineExceeded", "Evicted", "Preempted", "Preempting", "TaintManagerEviction"}
+    {
+        "DeadlineExceeded",
+        "Evicted",
+        "Preempted",
+        "Preempting",
+        "ReaderStopped",
+        "TaintManagerEviction",
+    }
 )
 PROBE_FAILURE = re.compile(r"failed (?:liveness|startup) probe")
 # A ReplicaSet, Job, or DaemonSet writes "Deleted pod: NAME", a StatefulSet "delete Pod NAME".

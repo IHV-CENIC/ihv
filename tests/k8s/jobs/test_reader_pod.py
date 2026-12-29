@@ -554,6 +554,45 @@ def test_stop_deletes_a_pod_whose_container_never_started(
     assert len(fake.named("delete")) == 1
 
 
+def test_stop_writes_a_reader_stopped_event_after_the_delete(
+    fake: FakeKubectl, tmp_path: Path
+) -> None:
+    """The event names the Pod and its UID, so the admin change watch knows the cause.
+
+    On December 28 and 29 the stops of five readers failed the watch for about 1 hour each.
+    """
+
+    receipt(tmp_path)
+    assert reader_pod.stop("ihv-cenic", "rdr", tmp_path) == 0
+    verbs = [args[0] for args, _ in fake.calls]
+    assert verbs.index("delete") < verbs.index("create")
+    ((args, options),) = fake.named("create")
+    assert args == ("create", "-f", "-", "-o", "name")
+    assert options["namespace"] == "ihv-cenic"
+    event = json.loads(options["input_text"])
+    assert event["reason"] == reader_pod.STOP_REASON == "ReaderStopped"
+    assert event["involvedObject"] == {
+        "apiVersion": "v1",
+        "kind": "Pod",
+        "name": "rdr",
+        "namespace": "ihv-cenic",
+        "uid": "uid-1",
+    }
+    assert event["metadata"] == {"generateName": "rdr.", "namespace": "ihv-cenic"}
+
+
+def test_stop_keeps_its_status_when_the_event_create_fails(
+    fake: FakeKubectl, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The Pod is gone, so a refused event only prints a redacted note."""
+
+    fake.create_error = error("Authorization: Bearer glpat-abcdefghijklmnopqrst forbidden")
+    receipt(tmp_path)
+    assert reader_pod.stop("ihv-cenic", "rdr", tmp_path) == 0
+    err = capsys.readouterr().err
+    assert "no ReaderStopped event" in err and "glpat-abcdefghijklmnopqrst" not in err
+
+
 @pytest.mark.parametrize(
     ("failure", "status"),
     [(error("the UID in the precondition (Conflict)"), 0), (error("connection refused"), 1)],
@@ -561,11 +600,13 @@ def test_stop_deletes_a_pod_whose_container_never_started(
 def test_a_delete_of_a_new_pod_is_refused_and_another_failure_fails(
     fake: FakeKubectl, tmp_path: Path, failure: KubectlError, status: int
 ) -> None:
-    """A UID conflict means the reader is gone. Another delete failure exits 1."""
+    """A UID conflict means the reader is gone. Another delete failure exits 1. Neither
+    writes a stop event."""
 
     fake.delete_error = failure
     receipt(tmp_path)
     assert reader_pod.main(["stop", "rdr", "--out", str(tmp_path)]) == status
+    assert not fake.named("create")
 
 
 def test_main_starts_with_the_committed_pin_of_the_profile(

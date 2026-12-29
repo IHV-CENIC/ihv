@@ -10,6 +10,7 @@ from typing import Any
 import pytest
 import yaml
 
+from k8s.jobs import reader_pod
 from k8s.monitoring import admin_change_watch as watch
 
 OURS = "http://cilogon.org/serverE/users/415358"
@@ -44,6 +45,26 @@ def test_a_human_writer_that_is_not_ours_is_a_finding() -> None:
     assert watch.writer_findings("Deployment", "ihv-cenic", items, [OURS]) == [
         {"check": "writer", "object": "Deployment ihv-cenic/proxy", "detail": ADMIN}
     ]
+
+
+def test_the_stop_event_of_reader_pod_explains_the_kill_of_its_reader() -> None:
+    """A reader that ``k8s.jobs.reader_pod`` stops leaves a ``ReaderStopped`` event.
+
+    On December 28 and 29 the stops of five readers failed the watch for about 1 hour each.
+    """
+    events = [
+        _event("Killing", "Pod", "s3-delete-1228", "Stopping container reader"),
+        _event("ReaderStopped", "Pod", "s3-delete-1228", "Stopped by k8s.jobs.reader_pod"),
+        _event("Killing", "Pod", "chunk002-track", "Stopping container reader"),
+    ]
+    assert watch.kill_findings("ihv-cenic", events, []) == [
+        {
+            "check": "kill",
+            "object": "Pod ihv-cenic/chunk002-track",
+            "detail": "Stopping container reader",
+        }
+    ]
+    assert reader_pod.STOP_REASON in watch.POD_CAUSES
 
 
 def test_a_pod_kill_needs_a_cause_in_the_events_of_its_namespace() -> None:
