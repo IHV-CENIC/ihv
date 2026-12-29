@@ -971,8 +971,18 @@ done.
         excludes. The committed patch went live at 01:38 UTC on December 29, and both new Pods
         run on hosts outside the list.
         [Record](tmp/tasks/dev/decisions-1228b/README.md#live-lists-of-8da19f5f1-december-29)
-  - [ ] Add the owner coverage check of the survey to the weekly node review, so that a new
+  - [x] Add the owner coverage check of the survey to the weekly node review, so that a new
         owner without a list, or a Pod on a host that its profile excludes, fails the review.
+        We chose an alert over a review step. `IHVPodOnExcludedNode` already finds a Pod on an
+        excluded host. The new `IHVOwnerWithoutNodeList` fires within an hour of a new owner
+        without a list, and it reads only kube-state-metrics, so it needs no new read access.
+        `k8s/config/node-coverage-exceptions.json` names the 25 known owners without a list. On
+        December 29 the rule found none other on NRP Prometheus, and without the exceptions it
+        found exactly those 25.
+    - [WAIT] Check that NRP Prometheus loads the rule and that it stays quiet for a day. Wait:
+      the apply after the push of this commit.
+    - [ ] Give the three `mcp` CronJobs `ihv-mcp-restart`, `ihv-reference-ingest-coordinator`,
+          and `qdrant-restart` the `core-services` list, and remove their exception.
   - [x] Remove the host pins outside the registry that need no restart of a data workload. A
         survey of the live objects and the three repos on December 29 found pins that a
         `kubectl patch` or `edit` added and each later apply kept. `aaf11248e` gives

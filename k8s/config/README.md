@@ -142,6 +142,17 @@ the registry and the consumer index, and `make cluster-nodes-deploy` applies it.
 not cover the Pods of a ConfigMap consumer, such as the Dagster runs, because no Pod names a
 ConfigMap as its owner. The rule header names these consumers.
 
+A workload without a list is a risk too. The alert `IHVOwnerWithoutNodeList` fires when a
+Deployment, StatefulSet, DaemonSet, or CronJob in our namespaces exists for 1 hour without a
+registry list. The consumer index names each owner with a list, and
+[`node-coverage-exceptions.json`](node-coverage-exceptions.json) names each known owner without
+one, with the reason. `make cluster-nodes-sync` writes the rule to
+[`cluster-node-coverage-alerts.yaml`](../monitoring/cluster-node-coverage-alerts.yaml), and
+`make cluster-nodes-deploy` applies it. The sync stops when an exception names an owner that
+the index also names, so remove the exception when its owner gets a list. The rule reads the
+`*_created` series of kube-state-metrics, so it needs no read access to the objects. A one-off
+Job or Pod has no durable owner, and the rule leaves it out.
+
 Reserved nodes need no list. NRP taints each node that it reserves for a group with
 `nautilus.io/reservation=<group>:NoSchedule`, and the taint keeps every Pod off the node unless
 the Pod tolerates it. None of our workloads tolerates it:

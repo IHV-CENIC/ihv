@@ -1,0 +1,73 @@
+{
+  "description": "Known owners of our Pods without a registry hostname list. k8s/nodes/coverage_rule.py leaves each one out of the IHVOwnerWithoutNodeList alert. Remove an entry when its manifest becomes a registry target: the generator refuses an entry that the consumer index names.",
+  "owners": [
+    {
+      "kind": "Deployment",
+      "namespace": "ihv-cenic",
+      "names": [
+        "cvat-backend-worker-annotation",
+        "cvat-backend-worker-chunks",
+        "cvat-backend-worker-consensus",
+        "cvat-backend-worker-export",
+        "cvat-backend-worker-import",
+        "cvat-backend-worker-qualityreports",
+        "cvat-backend-worker-utils",
+        "cvat-backend-worker-webhooks",
+        "cvat-frontend",
+        "cvat-nuclio-controller",
+        "cvat-nuclio-dashboard",
+        "cvat-opa",
+        "splat-review-comments"
+      ],
+      "reason": "A workload that writes data. Its list waits for our approval of its restart, as the TODO item of registry host lists says."
+    },
+    {
+      "kind": "CronJob",
+      "namespace": "ihv-cenic",
+      "names": ["ihv-sort-unsorted-nightly"],
+      "reason": "The Mac installer writes this CronJob from a template that names it by a placeholder. Its list waits for the installer run."
+    },
+    {
+      "kind": "Deployment",
+      "namespace": "ihv-cenic",
+      "names": ["ihv-image-runner-gitlab-runner", "ihv-mcp"],
+      "reason": "The CI runner and the mcp server. Their lists wait for our approval, as the TODO item of registry host lists says."
+    },
+    {
+      "kind": "StatefulSet",
+      "namespace": "ihv-cenic",
+      "names": ["cvat-postgresql"],
+      "reason": "A database. Its list waits for our approval, as the TODO item of registry host lists says."
+    },
+    {
+      "kind": "StatefulSet",
+      "namespace": "ihv-cenic-coder",
+      "names": ["coder-postgres"],
+      "reason": "A database. Its list waits for our approval, as the TODO item of registry host lists says."
+    },
+    {
+      "kind": "StatefulSet",
+      "namespace": "nrp-thingsboard",
+      "names": ["nrp-thingsboard-influxdb-influxdb2", "thingsboard-timescaledb-pacific"],
+      "reason": "A database. Its list waits for our approval, as the TODO item of registry host lists says."
+    },
+    {
+      "kind": "StatefulSet",
+      "namespace": "ihv-cenic",
+      "names": ["qdrant"],
+      "reason": "Its manifest is in the mcp repository, which keeps its own marked list outside the IHV consumer index."
+    },
+    {
+      "kind": "CronJob",
+      "namespace": "ihv-cenic",
+      "names": ["ihv-reference-ingest-nightly"],
+      "reason": "Its manifest is in the mcp repository, which keeps its own marked list outside the IHV consumer index."
+    },
+    {
+      "kind": "CronJob",
+      "namespace": "ihv-cenic",
+      "names": ["ihv-mcp-restart", "ihv-reference-ingest-coordinator", "qdrant-restart"],
+      "reason": "An mcp CronJob without a list. The TODO item of registry host lists has a subtask to give them the core-services list."
+    }
+  ]
+}

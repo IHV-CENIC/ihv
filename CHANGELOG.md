@@ -2,6 +2,12 @@
 
 ## 2026-12-29
 
+- The alert `IHVOwnerWithoutNodeList` fires when a Deployment, StatefulSet, DaemonSet, or
+  CronJob in our namespaces exists for 1 hour without a registry hostname list.
+  `k8s/nodes/coverage_rule.py` writes it in `make cluster-nodes-sync` from the consumer index
+  and `k8s/config/node-coverage-exceptions.json`, which names the 25 known owners without a
+  list with the reason. The rule reads the `*_created` series of kube-state-metrics, so it
+  needs no new read access. `make cluster-nodes-deploy` applies it with the placement alert.
 - `map_direct_odm_retry_job` retries the failed stage of one direct-ODM entry in the workspace
   that the failure kept, through the targeted retry owner. Its config can also give the entry
   the recipe choices `heading_offset`, `accept_heading_scatter`, and `reviewed_heading_check`,
