@@ -981,8 +981,16 @@ done.
         found exactly those 25.
     - [WAIT] Check that NRP Prometheus loads the rule and that it stays quiet for a day. Wait:
       the apply after the push of this commit.
-    - [ ] Give the three `mcp` CronJobs `ihv-mcp-restart`, `ihv-reference-ingest-coordinator`,
-          and `qdrant-restart` the `core-services` list, and remove their exception.
+    - [x] Give the `mcp` CronJobs `ihv-mcp-restart` and `qdrant-restart` the `core-services`
+          list. mcp `3b0e0e0` adds it with the standard region rule, live at 17:48 UTC on
+          December 29. Their exception stays, because the IHV consumer index does not read mcp
+          manifests. [Record](tmp/tasks/dev/mcp-restart-lists-1229/)
+      - [WAIT] Check that the first runs pass on a host outside the list. Wait: the runs at
+        02:00 UTC on December 31.
+    - [ ] Render `ihv-reference-ingest-coordinator` again from the mcp writer CronJob, so that
+          it takes the `reference-ingest` list of the writer. The live copy keeps a list of 4
+          hosts from an older render. The render also writes a suspended CronJob and a new
+          Role, but the live CronJob runs, so keep it unsuspended.
   - [x] Remove the host pins outside the registry that need no restart of a data workload. A
         survey of the live objects and the three repos on December 29 found pins that a
         `kubectl patch` or `edit` added and each later apply kept. `aaf11248e` gives

@@ -60,14 +60,14 @@
     {
       "kind": "CronJob",
       "namespace": "ihv-cenic",
-      "names": ["ihv-reference-ingest-nightly"],
+      "names": ["ihv-mcp-restart", "ihv-reference-ingest-nightly", "qdrant-restart"],
       "reason": "Its manifest is in the mcp repository, which keeps its own marked list outside the IHV consumer index."
     },
     {
       "kind": "CronJob",
       "namespace": "ihv-cenic",
-      "names": ["ihv-mcp-restart", "ihv-reference-ingest-coordinator", "qdrant-restart"],
-      "reason": "An mcp CronJob without a list. The TODO item of registry host lists has a subtask to give them the core-services list."
+      "names": ["ihv-reference-ingest-coordinator"],
+      "reason": "mcp renders it from the writer CronJob, and the live copy keeps an old list. The TODO item of registry host lists has a subtask to render it again."
     }
   ]
 }
