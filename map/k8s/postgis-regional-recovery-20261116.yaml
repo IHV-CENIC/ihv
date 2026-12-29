@@ -86,6 +86,7 @@ spec:
                   - pas.port.net.internet2.edu
                   - pas.reno.net.internet2.edu
                   - gpu-11.nrp.mghpcc.org
+                  - gpu-05.nrp.mghpcc.org
       preferredDuringSchedulingIgnoredDuringExecution:
         # Prefer MGHPCC, the only site whose path to East Ceph we measured.
         - weight: 100
@@ -348,6 +349,7 @@ spec:
                   - pas.port.net.internet2.edu
                   - pas.reno.net.internet2.edu
                   - gpu-11.nrp.mghpcc.org
+                  - gpu-05.nrp.mghpcc.org
   postgresql:
     parameters:
       max_connections: "100"

@@ -115,6 +115,7 @@ spec:
                           - pas.port.net.internet2.edu
                           - pas.reno.net.internet2.edu
                           - gpu-11.nrp.mghpcc.org
+                          - gpu-05.nrp.mghpcc.org
   schedule: 23 5 * * 0
   successfulJobsHistoryLimit: 2
   suspend: false

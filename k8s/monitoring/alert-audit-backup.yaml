@@ -105,6 +105,7 @@ spec:
                           - pas.port.net.internet2.edu
                           - pas.reno.net.internet2.edu
                           - gpu-11.nrp.mghpcc.org
+                          - gpu-05.nrp.mghpcc.org
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: map-west-outage-recovery
@@ -155,6 +156,7 @@ spec:
                           - pas.port.net.internet2.edu
                           - pas.reno.net.internet2.edu
                           - gpu-11.nrp.mghpcc.org
+                          - gpu-05.nrp.mghpcc.org
               preferredDuringSchedulingIgnoredDuringExecution:
                 - weight: 100
                   preference:
@@ -415,6 +417,7 @@ spec:
                           - pas.port.net.internet2.edu
                           - pas.reno.net.internet2.edu
                           - gpu-11.nrp.mghpcc.org
+                          - gpu-05.nrp.mghpcc.org
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: map-west-outage-recovery
@@ -465,6 +468,7 @@ spec:
                           - pas.port.net.internet2.edu
                           - pas.reno.net.internet2.edu
                           - gpu-11.nrp.mghpcc.org
+                          - gpu-05.nrp.mghpcc.org
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: audit-backup-central
@@ -515,6 +519,7 @@ spec:
                           - pas.port.net.internet2.edu
                           - pas.reno.net.internet2.edu
                           - gpu-11.nrp.mghpcc.org
+                          - gpu-05.nrp.mghpcc.org
           securityContext:
             runAsNonRoot: true
             runAsUser: 70
@@ -767,6 +772,7 @@ spec:
                           - pas.port.net.internet2.edu
                           - pas.reno.net.internet2.edu
                           - gpu-11.nrp.mghpcc.org
+                          - gpu-05.nrp.mghpcc.org
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: map-west-outage-recovery
@@ -817,6 +823,7 @@ spec:
                           - pas.port.net.internet2.edu
                           - pas.reno.net.internet2.edu
                           - gpu-11.nrp.mghpcc.org
+                          - gpu-05.nrp.mghpcc.org
           securityContext:
             runAsNonRoot: true
             runAsUser: 70

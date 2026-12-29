@@ -119,6 +119,7 @@ spec:
                       - pas.port.net.internet2.edu
                       - pas.reno.net.internet2.edu
                       - gpu-11.nrp.mghpcc.org
+                      - gpu-05.nrp.mghpcc.org
       containers:
         - name: nodeodm
           image: opendronemap/nodeodm@sha256:84b073896282f03bc82e3c0364bccb1e36d817f11ec344621ea0e90f4ebe5773

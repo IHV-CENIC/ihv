@@ -67,6 +67,7 @@ spec:
                       - pas.port.net.internet2.edu
                       - pas.reno.net.internet2.edu
                       - gpu-11.nrp.mghpcc.org
+                      - gpu-05.nrp.mghpcc.org
       initContainers:
         - name: fetch-runtime-and-model
           image: amazon/aws-cli:2.36.25

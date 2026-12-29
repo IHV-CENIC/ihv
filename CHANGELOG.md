@@ -177,11 +177,13 @@
   with stalled image pulls in at least two hourly records are Unusable: char, hous, losa,
   losa2, port, and reno. `gpu-11.nrp.mghpcc.org` followed with three failed pulls in 19 hours.
   `perfsonar.csusb.edu` holds the profile `archive-deadman` after two TLS handshake timeouts.
-  We published the registry and set the live lists by 18:57 UTC: 65 objects patched and 38
-  Deployments rolled out, and a later dry run found 119 current. The Kafka broker on
-  `pas.port`, the East TimescaleDB on `gpu-11`, and the 12 other held databases and brokers
-  take the lists at their next coordinated restart. The CI runner settings wait for our
-  approval. [Decisions](tmp/tasks/dev/node-exclusions-1229/README.md)
+  `gpu-05.nrp.mghpcc.org` is Unusable after its second stalled pull.
+  `ren-gp-argo-01.madren.org` holds `archive-deadman` after two dead-man checks that passed
+  while their Pods did not finish. We published the registry and set the live lists by 18:57
+  UTC: 65 objects patched and 38 Deployments rolled out, and a later dry run found 119 current.
+  The Kafka broker on `pas.port`, the East TimescaleDB on `gpu-11`, and the 12 other held
+  databases and brokers take the lists at their next coordinated restart. The CI runner
+  settings wait for our approval. [Decisions](tmp/tasks/dev/node-exclusions-1229/README.md)
 
 ## 2026-12-28
 

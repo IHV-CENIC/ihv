@@ -72,6 +72,7 @@ spec:
                       - pas.port.net.internet2.edu
                       - pas.reno.net.internet2.edu
                       - gpu-11.nrp.mghpcc.org
+                      - gpu-05.nrp.mghpcc.org
       containers:
         - name: stage
           image: rclone/rclone:1.76.1@sha256:62dae32d3bf7a5d665b6bdb184ae8a154f94a4ef3481de0172d9f25768166134

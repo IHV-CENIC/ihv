@@ -1302,7 +1302,9 @@ done.
     December 30. On December 29 we moved `k8s-haosu-23` to Unstable with the hold `ml-build`,
     and added six Internet2 pas hosts, `gpu-11.nrp.mghpcc.org`, and a hold on
     `perfsonar.csusb.edu`, all with a review on January 5. The live lists were current by 18:57
-    UTC, except 14 held databases and brokers and the CI runner settings.
+    UTC, except 14 held databases and brokers and the CI runner settings. Later that day we
+    made `gpu-05.nrp.mghpcc.org` Unusable and gave `ren-gp-argo-01.madren.org` the hold
+    `archive-deadman`. Next: set the live lists after the order fix of a peer session.
     [Decisions](tmp/tasks/dev/node-exclusions-1229/README.md) The December 25 review kept
     `hcc-chase-shor-c4709`, `hcc-nrp-sec-c1109`, and `nrp-01.laccd.edu`. The December 26 review
     kept `prp-gpu-2`, which was not Ready from 19:21 to 19:40 UTC that day.

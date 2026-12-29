@@ -95,6 +95,7 @@ spec:
                       - pas.port.net.internet2.edu
                       - pas.reno.net.internet2.edu
                       - gpu-11.nrp.mghpcc.org
+                      - gpu-05.nrp.mghpcc.org
       containers:
         - name: nginx
           image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-frontend@sha256:56a062d06b227f9632a4d82ec393d724d31669466f844e525f6e01cea23966eb
