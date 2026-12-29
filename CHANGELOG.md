@@ -2,6 +2,15 @@
 
 ## 2026-12-29
 
+- The four Pacific database copies may run on any Hawaii node outside the `monitoring` registry
+  list, in place of a pin to `fiona.its.hawaii.edu`, as we decided on December 29:
+  `cvat-postgres18-pacific`, `map-postgis-pacific-recovery-20261116`,
+  `thingsboard-postgres-pacific` from `regional_postgres.py`, and
+  `thingsboard-timescaledb-pacific`, which becomes a registry target and leaves the coverage
+  exceptions. Zone `hawaii` keeps them near the Pacific Ceph pool; the NRP region `pacific`
+  also holds Korea, Singapore, and Guam. The other three Hawaii nodes are reserved for `osdf`,
+  so the copies stay on fiona. The live objects keep the pin until the next planned restart of
+  each database.
 - The build bases of the image findings move to Python 3.15.3 and Node 26.15.1 in stages. On
   December 29 the read-only InfluxDB public API went live at 19:51 UTC, the map frontend at
   19:57 UTC, and the Splat review viewer at 20:07 UTC. The failure runtime `sha256:2783c09b…`

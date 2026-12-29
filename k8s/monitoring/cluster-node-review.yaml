@@ -75,12 +75,14 @@ rules:
     resources: [clusters]
     resourceNames: # node-consumers: nrp-thingsboard Cluster
       - thingsboard-postgres-east
+      - thingsboard-postgres-pacific
     verbs: [get]
   - apiGroups: [acid.zalan.do]
     resources: [postgresqls]
     resourceNames: # node-consumers: nrp-thingsboard postgresql
       - thingsboard-timescaledb
       - thingsboard-timescaledb-east
+      - thingsboard-timescaledb-pacific
     verbs: [get]
 ---
 apiVersion: rbac.authorization.k8s.io/v1

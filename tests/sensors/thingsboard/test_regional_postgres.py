@@ -74,17 +74,8 @@ def test_regional_replicas_use_independent_storage_and_preserve_identity():
         assert "minSyncReplicas" not in spec and "maxSyncReplicas" not in spec
         for field, size in [("storage", "40Gi"), ("walStorage", "10Gi")]:
             assert spec[field] == {"storageClass": "rook-ceph-block-" + region, "size": size}
-        if region == "pacific":
-            expected_selector = {
-                "topology.kubernetes.io/region": "pacific",
-                "kubernetes.io/arch": "amd64",
-            }
-        elif region == "east":
-            # Any us-east node outside the registry profile, with MGHPCC preferred.
-            expected_selector = {
-                "topology.kubernetes.io/region": "us-east",
-                "kubernetes.io/arch": "amd64",
-            }
+        if region in ("east", "pacific"):
+            # Any node of the site outside the registry profile, and no host of its own.
             node_affinity = spec["affinity"]["nodeAffinity"]
             required = node_affinity["requiredDuringSchedulingIgnoredDuringExecution"]
             assert required["nodeSelectorTerms"] == [
@@ -98,6 +89,22 @@ def test_regional_replicas_use_independent_storage_and_preserve_identity():
                     ]
                 }
             ]
+        if region == "pacific":
+            # Hawaii, near the Pacific Ceph pool. The region pacific also holds Korea,
+            # Singapore, and Guam.
+            expected_selector = {
+                "topology.kubernetes.io/region": "pacific",
+                "topology.kubernetes.io/zone": "hawaii",
+                "kubernetes.io/arch": "amd64",
+            }
+            assert "preferredDuringSchedulingIgnoredDuringExecution" not in node_affinity
+            assert "tolerations" not in spec["affinity"]
+        elif region == "east":
+            # Any us-east node outside the registry profile, with MGHPCC preferred.
+            expected_selector = {
+                "topology.kubernetes.io/region": "us-east",
+                "kubernetes.io/arch": "amd64",
+            }
             [preferred] = node_affinity["preferredDuringSchedulingIgnoredDuringExecution"]
             assert preferred["preference"]["matchExpressions"][0]["values"] == [zone]
         else:

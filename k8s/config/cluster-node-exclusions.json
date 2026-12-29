@@ -2987,6 +2987,7 @@
     "k8s/ci/runner-values.yaml",
     "k8s/monitoring/failed-job-archive.yaml",
     "sensors/influxdb/runtime/timescaledb-east.yaml",
+    "sensors/influxdb/runtime/timescaledb-pacific.yaml",
     "sensors/influxdb/runtime/timescaledb-walg.yaml",
     "sensors/influxdb/runtime/timescaledb-west.patch.yaml",
     "sensors/thingsboard/k8s/regional/postgres-replicas.yaml",

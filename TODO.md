@@ -1137,10 +1137,15 @@ done.
           18:07 passed on unreserved nodes. A repo test and the alert `IHVPodOnReservedNode`
           keep it out.
           [Record](tmp/tasks/dev/node-pins-1229/README.md#reserved-node-tolerations-removed-december-29)
-    - [WAIT] Keep the five Pacific databases on `fiona.its.hawaii.edu`. The other Hawaii hosts
-      are reserved for `osdf`, so a zone rule places them as the pin does. Wait: our choice to
-      keep the pin as the rule of record.
-      [Record](tmp/tasks/dev/node-pins-1229/README.md#pacific-databases-december-29)
+    - [x] Replace the pin of the four Pacific database copies to `fiona.its.hawaii.edu` with
+          zone `hawaii` and the `monitoring` registry list, as we decided on December 29. The
+          other three Hawaii nodes are reserved for `osdf`, so the copies stay on fiona, and
+          the NRP region `pacific` also holds Korea, Singapore, and Guam.
+          [Record](tmp/tasks/dev/node-pins-1229/README.md#pacific-zone-rule-december-29)
+    - [WAIT] Apply the zone rule to `cvat-postgres18-pacific`,
+      `map-postgis-pacific-recovery-20261116`, `thingsboard-postgres-pacific`, and
+      `thingsboard-timescaledb-pacific` at the next planned restart of each. An apply restarts
+      the database and leaves it on fiona. Wait: the next planned restart of each database.
 
 - [x] Keep CVAT kvrocks off the `core-services` hosts. On December 21 it restarted 6 times on
       `ucm-fiona01.ucmerced.edu`, which that profile excludes, because its Helm values had only

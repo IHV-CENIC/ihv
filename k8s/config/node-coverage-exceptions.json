@@ -48,7 +48,7 @@
     {
       "kind": "StatefulSet",
       "namespace": "nrp-thingsboard",
-      "names": ["nrp-thingsboard-influxdb-influxdb2", "thingsboard-timescaledb-pacific"],
+      "names": ["nrp-thingsboard-influxdb-influxdb2"],
       "reason": "A database. Its list waits for our approval, as the TODO item of registry host lists says."
     },
     {

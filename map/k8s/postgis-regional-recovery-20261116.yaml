@@ -289,17 +289,16 @@ spec:
     primary: map-postgis-west-recovery-20261002
     source: map-postgis-west-recovery-20261002
   affinity:
+    # Any Hawaii node outside the registry profile, near the Pacific Ceph pool. The NRP region
+    # pacific also holds Korea, Singapore, and Guam.
     nodeSelector:
       topology.kubernetes.io/region: pacific
+      topology.kubernetes.io/zone: hawaii
       kubernetes.io/arch: amd64
     nodeAffinity:
       requiredDuringSchedulingIgnoredDuringExecution:
         nodeSelectorTerms:
           - matchExpressions:
-              - key: kubernetes.io/hostname
-                operator: In
-                values:
-                  - fiona.its.hawaii.edu
               - key: kubernetes.io/hostname
                 operator: NotIn
                 values: # node-exclusions: monitoring

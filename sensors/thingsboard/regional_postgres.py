@@ -19,8 +19,8 @@ HIBERNATED_REGIONS = ("south-east", "pacific")
 # It stays out of the refresh until a new base backup replaces it, after the NRP repair of
 # rook-pacific.
 REFRESHED_REGIONS = ("south-east",)
-# The East copy may run on any us-east node outside this registry profile.
-EAST_EXCLUSION_PROFILE = "monitoring"
+# The East and Pacific copies may run on any node of their site outside this registry profile.
+EXCLUSION_PROFILE = "monitoring"
 
 
 def replica_manifest(
@@ -31,8 +31,8 @@ def replica_manifest(
     Args:
         primary: Maintained native primary Cluster manifest, including its namespace.
         region: NRP storage region from ``REGIONS``.
-        excluded: Hostnames the East copy must avoid. ``None`` reads the
-            ``EAST_EXCLUSION_PROFILE`` profile of the node exclusion registry.
+        excluded: Hostnames the East and Pacific copies must avoid. ``None`` reads the
+            ``EXCLUSION_PROFILE`` profile of the node exclusion registry.
 
     Returns:
         A Cluster using source-compatible settings and existing replication credentials. A
@@ -87,15 +87,9 @@ def replica_manifest(
         "topologyKey": "kubernetes.io/hostname",
         "tolerations": deepcopy(common["affinity"]["tolerations"]),
     }
-    if region == "east":
-        # Any us-east node outside the registry profile. MGHPCC is preferred, because it is
-        # the only site whose path to East Ceph we measured.
-        affinity["nodeSelector"] = {
-            "topology.kubernetes.io/region": "us-east",
-            "kubernetes.io/arch": "amd64",
-        }
+    if region in ("east", "pacific"):
         if excluded is None:
-            excluded = load_manifest()["profiles"][EAST_EXCLUSION_PROFILE]
+            excluded = load_manifest()["profiles"][EXCLUSION_PROFILE]
         affinity["nodeAffinity"] = {
             "requiredDuringSchedulingIgnoredDuringExecution": {
                 "nodeSelectorTerms": [
@@ -110,47 +104,39 @@ def replica_manifest(
                     }
                 ]
             },
-            "preferredDuringSchedulingIgnoredDuringExecution": [
-                {
-                    "weight": 100,
-                    "preference": {
-                        "matchExpressions": [
-                            {
-                                "key": "topology.kubernetes.io/zone",
-                                "operator": "In",
-                                "values": ["mghpcc"],
-                            }
-                        ]
-                    },
-                }
-            ],
         }
-        hosts = []
+    if region == "east":
+        # Any us-east node outside the registry profile. MGHPCC is preferred, because it is
+        # the only site whose path to East Ceph we measured.
+        affinity["nodeSelector"] = {
+            "topology.kubernetes.io/region": "us-east",
+            "kubernetes.io/arch": "amd64",
+        }
+        affinity["nodeAffinity"]["preferredDuringSchedulingIgnoredDuringExecution"] = [
+            {
+                "weight": 100,
+                "preference": {
+                    "matchExpressions": [
+                        {
+                            "key": "topology.kubernetes.io/zone",
+                            "operator": "In",
+                            "values": ["mghpcc"],
+                        }
+                    ]
+                },
+            }
+        ]
     elif region == "pacific":
-        hosts = ["fiona.its.hawaii.edu"]
+        # Any Hawaii node outside the registry profile, near the Pacific Ceph pool. The NRP
+        # region pacific also holds Korea, Singapore, and Guam. On December 29, 2026 the
+        # other three Hawaii nodes were reserved for osdf, so the copy runs on
+        # fiona.its.hawaii.edu, the one Hawaii node that passed the rook-pacific I/O check.
         affinity["nodeSelector"] = {
             "topology.kubernetes.io/region": "pacific",
+            "topology.kubernetes.io/zone": "hawaii",
             "kubernetes.io/arch": "amd64",
         }
         affinity.pop("tolerations")
-    else:
-        hosts = []
-    if hosts:
-        affinity["nodeAffinity"] = {
-            "requiredDuringSchedulingIgnoredDuringExecution": {
-                "nodeSelectorTerms": [
-                    {
-                        "matchExpressions": [
-                            {
-                                "key": "kubernetes.io/hostname",
-                                "operator": "In",
-                                "values": hosts,
-                            }
-                        ]
-                    }
-                ]
-            }
-        }
     source_cluster: dict[str, Any] = {
         "name": source,
         "connectionParameters": {
@@ -205,8 +191,9 @@ def replica_manifest(
 def main() -> None:
     """Print all regional manifests for checked-in generation and review.
 
-    The East hostname list carries the registry marker, so ``make cluster-nodes-sync`` keeps
-    it current. Format the output with Prettier before check-in.
+    The East and Pacific hostname lists carry the registry marker, so
+    ``make cluster-nodes-sync`` keeps them current. Format the output with Prettier before
+    check-in.
     """
     primary = yaml.safe_load(
         (Path(__file__).parent / "k8s/native/00-postgres.yaml").read_text()
@@ -217,9 +204,7 @@ def main() -> None:
     lines = text.splitlines(keepends=True)
     for index, line in enumerate(lines[1:], start=1):
         if lines[index - 1].strip() == "operator: NotIn" and line.strip() == "values:":
-            lines[index] = (
-                line.rstrip("\n") + f" # node-exclusions: {EAST_EXCLUSION_PROFILE}\n"
-            )
+            lines[index] = line.rstrip("\n") + f" # node-exclusions: {EXCLUSION_PROFILE}\n"
     print("".join(lines), end="")
 
 
