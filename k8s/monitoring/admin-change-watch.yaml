@@ -375,7 +375,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: watch
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:d6ef93b1448c5865f0fde553b6cfc6170225a3f4e05ad074494de391cad0097a
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:3e378405b1c591d6f3ad4b565ca1dc1ee6acd62b033735be28b939335f74e980
               command:
                 - python3
                 - -B
@@ -526,7 +526,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: parity
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:d6ef93b1448c5865f0fde553b6cfc6170225a3f4e05ad074494de391cad0097a
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:3e378405b1c591d6f3ad4b565ca1dc1ee6acd62b033735be28b939335f74e980
               command:
                 - python3
                 - -B
