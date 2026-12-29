@@ -959,6 +959,21 @@ done.
         [Record](tmp/tasks/dev/decisions-1228b/README.md#live-lists-of-8da19f5f1-december-29)
   - [ ] Add the owner coverage check of the survey to the weekly node review, so that a new
         owner without a list, or a Pod on a host that its profile excludes, fails the review.
+  - [x] Remove the host pins outside the registry that need no restart of a data workload. A
+        survey of the live objects and the three repos on December 29 found pins that a
+        `kubectl patch` or `edit` added and each later apply kept. `aaf11248e` gives
+        `map-titiler` the standard region rule, whose preferred list replaced a live preference
+        for `hcc-nrp-shor-c5934.unl.edu` at 05:57 UTC. It also drops the host preferences of
+        the `rclone` reader template and the shared media reconcile Job, the host of the SAM3
+        i360 segment 0 stream 0 Job, the skopeo debug Job, and the mount retry diagnostic.
+        [Survey](tmp/tasks/dev/node-pins-1229/README.md)
+  - [WAIT] Replace the host pins of the data workloads: the live preference of the InfluxDB
+    StatefulSet for three SDSC hosts, the `cvat-redis-master` preference for
+    `rci-tide-cpu-05.sdsu.edu`, the four Central InfluxDB CronJobs on `nrp-c16.nysernet.org` (a
+    temporary pin of September 9, shared ReadWriteOnce claim), `influxdb-backup-south-east` on
+    `rich-gw-40g-ps.gatech.edu`, and the five Pacific databases on `fiona.its.hawaii.edu`.
+    Wait: our choice of each replacement rule and our approval of the restarts.
+    [Survey](tmp/tasks/dev/node-pins-1229/README.md#findings-and-actions)
 
 - [x] Keep CVAT kvrocks off the `core-services` hosts. On December 21 it restarted 6 times on
       `ucm-fiona01.ucmerced.edu`, which that profile excludes, because its Helm values had only
