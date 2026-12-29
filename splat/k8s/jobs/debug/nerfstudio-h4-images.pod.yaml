@@ -10,7 +10,7 @@ spec:
   restartPolicy: Never
   initContainers:
     - name: stage-input
-      image: public.ecr.aws/aws-cli/aws-cli:2.36.25@sha256:d5b61bcb558149739b6d17410bdff21ec66518f3c921f0b8fc8ffa725f3f1b00
+      image: public.ecr.aws/aws-cli/aws-cli:2.44.9@sha256:74075ba6b5e397febb9a69e08c56edfae68dabe571fbad1f805ff3cbe4aec663
       imagePullPolicy: IfNotPresent
       resources:
         requests:

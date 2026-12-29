@@ -302,7 +302,7 @@ export STREAM_INDEX SEGMENT_START SEGMENT_END EXPECTED_SEGMENTS
         "initContainers": [
             {
                 "name": "fetch-runtime-and-model",
-                "image": "amazon/aws-cli:2.36.25@sha256:d5b61bcb558149739b6d17410bdff21ec66518f3c921f0b8fc8ffa725f3f1b00",  # noqa: E501
+                "image": "amazon/aws-cli:2.44.9@sha256:3bf049eeb7a834034d466c5b3ccd7e7bd77a59ccbb6b47d1ddae058296bd01f1",  # noqa: E501
                 "command": ["sh", "-ceu"],
                 "args": [
                     f"""aws --endpoint-url "$S3_ENDPOINT_URL" s3 cp \

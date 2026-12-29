@@ -34,7 +34,7 @@ def main(argv: list[str] | None = None) -> int:
     spec["volumes"].append({"name": "scripts", "emptyDir": {}})
     container = spec["containers"][0]
     container["image"] = (
-        "rclone/rclone:1.75.0@sha256:b06aed988cf5967de7c25be5925240983981c757f4ed1ac9d2fa659d51d60548"
+        "rclone/rclone:1.76.1@sha256:62dae32d3bf7a5d665b6bdb184ae8a154f94a4ef3481de0172d9f25768166134"
     )
     container["command"] = [
         "/scripts/k8s/failure_logging/run_with_rclone_failure_logging.sh",

@@ -134,6 +134,13 @@
       "version": "13.0.0",
       "reason": "OSV lists no fixed release for GHSA-rr9w-vmjp-9cg9, a moderate ImageMath division fault. We take the first Pillow release that fixes it.",
       "review": "2027-01-22"
+    },
+    {
+      "kind": "image",
+      "name": "alpine/k8s",
+      "version": "1.36.8",
+      "reason": "Its kubectl must stay within one minor version of the NRP API server, which runs 1.35.12. We move to 1.37 when NRP runs 1.36 or newer.",
+      "review": "2027-03-29"
     }
   ]
 }
