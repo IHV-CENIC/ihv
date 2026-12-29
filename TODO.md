@@ -979,8 +979,8 @@ done.
         `k8s/config/node-coverage-exceptions.json` names the 25 known owners without a list. On
         December 29 the rule found none other on NRP Prometheus, and without the exceptions it
         found exactly those 25.
-    - [WAIT] Check that NRP Prometheus loads the rule and that it stays quiet for a day. Wait:
-      the apply after the push of this commit.
+    - [WAIT] Check that the rule stays quiet for a day. It went live at 17:56 UTC on December
+      29, and its first evaluation was `ok` with no alert. Wait: 18:00 UTC on December 30.
     - [x] Give the `mcp` CronJobs `ihv-mcp-restart` and `qdrant-restart` the `core-services`
           list. mcp `3b0e0e0` adds it with the standard region rule, live at 17:48 UTC on
           December 29. Their exception stays, because the IHV consumer index does not read mcp
@@ -1910,7 +1910,10 @@ done.
   other nodes, and the Pacific mirror run of December 27, which stalled on Pacific Ceph and
   lost its log at the old Pod deadline. The Pacific run of 10:13 UTC on December 28 is the
   first with the new Pod deadline. [Check](tmp/tasks/dev/data-protection-check-1228/README.md)
-  Wait: the December 29 run.
+  The December 29 check at 01:40 UTC found 12 Jobs to review, and 11 had a record. The new one
+  is an East ChirpStack backup whose pull of the failure runtime stalled on
+  `gpu-05.nrp.mghpcc.org`, and later runs passed.
+  [Check](tmp/tasks/dev/data-protection-check-1229/README.md) Wait: the December 30 run.
 
 - [x] Deploy the bisync log change to the Mac Studio. From 12:15 to about 13:38 UTC on December
       20 one `IHV-UPLOAD` bisync run held the media-tree lock and changed no file. Media
