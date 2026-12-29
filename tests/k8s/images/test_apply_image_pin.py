@@ -165,6 +165,22 @@ def test_another_changed_line_holds_the_object(capsys: pytest.CaptureFixture[str
     assert "    +  schedule: 0 2 * * *" in out
 
 
+def test_the_old_tag_of_the_same_repository_is_an_image_line() -> None:
+    """Pass the old tag of a third-party image, but hold a repository with a longer name."""
+
+    new = f"rclone/rclone:1.76.1@sha256:{'b' * 64}"
+    other = f"-        image: rclone/rclone-extra:1.75.0@sha256:{'a' * 64}"
+    diff = "\n".join(
+        [
+            f"-        image: rclone/rclone:1.75.0@sha256:{'a' * 64}",
+            f"+        image: {new}",
+            other,
+        ]
+    )
+
+    assert apply_image_pin.other_lines(diff, reference=new, allowed=[]) == [other]
+
+
 def test_an_allowed_pattern_and_the_last_writer_annotation_do_not_hold() -> None:
     """Allow lines that match --allow, and the nrp.ai/username annotation by default."""
 

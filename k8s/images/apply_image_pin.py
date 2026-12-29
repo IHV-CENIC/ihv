@@ -129,12 +129,15 @@ def other_lines(diff: str, *, reference: str, allowed: Sequence[re.Pattern[str]]
         Each changed line that holds the object.
     """
 
-    image = reference.split("@", 1)[0] + "@sha256:"
+    name = reference.split("@", 1)[0]
+    # A tag follows the last colon of the last path part, so a registry port stays in the name.
+    repository = name.rsplit(":", 1)[0] if ":" in name.rsplit("/", 1)[-1] else name
+    image = re.compile(rf"(?<![\w./-]){re.escape(repository)}(?::[\w][\w.-]*)?@sha256:")
     patterns = [*_DEFAULT_ALLOWED, *allowed]
     return [
         line
         for line in changed_lines(diff)
-        if image not in line and not any(p.search(line[1:].strip()) for p in patterns)
+        if not image.search(line) and not any(p.search(line[1:].strip()) for p in patterns)
     ]
 
 

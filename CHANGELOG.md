@@ -2,6 +2,10 @@
 
 ## 2026-12-29
 
+- `k8s.images.apply_image_pin` treats the old tag of the same repository as an image line, as
+  its docstring says. It compared the whole new name with its tag before, so each third-party
+  tag bump, such as `rclone/rclone` 1.75.0 to 1.76.1, held each object on its old image line. A
+  repository with a longer name, such as `rclone/rclone-extra`, still holds the object.
 - The mcp CronJobs `ihv-mcp-restart` and `qdrant-restart` take the `core-services` list since
   mcp `3b0e0e0`, live at 17:48 UTC. The coverage alert keeps their exception with the reason
   that mcp keeps its own marked list. A new render of `ihv-reference-ingest-coordinator` from
