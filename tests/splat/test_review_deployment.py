@@ -11,12 +11,15 @@ MANIFEST = ROOT / "splat/review/deployment.yaml"
 NGINX = ROOT / "splat/review/nginx.conf"
 
 
-def test_viewer_prefers_the_west_region_and_names_no_host() -> None:
-    """A region preference keeps the viewer in West; a host pin kept it on a faulty node."""
+def test_viewer_prefers_the_west_region_and_pins_no_host() -> None:
+    """A region preference keeps the viewer in West; a host pin kept it on a faulty node.
+
+    The only hostname rule is the core-services exclusion list of the node registry: on
+    December 28 the viewer ran on a node where its S3 reads hung.
+    """
     pod = manifest_resource(MANIFEST, "Deployment")["spec"]["template"]["spec"]
-    preferred = pod["affinity"]["nodeAffinity"][
-        "preferredDuringSchedulingIgnoredDuringExecution"
-    ]
+    node_affinity = pod["affinity"]["nodeAffinity"]
+    preferred = node_affinity["preferredDuringSchedulingIgnoredDuringExecution"]
     assert preferred == [
         {
             "weight": 100,
@@ -31,7 +34,17 @@ def test_viewer_prefers_the_west_region_and_names_no_host() -> None:
             },
         }
     ]
-    assert "kubernetes.io/hostname" not in MANIFEST.read_text()
+    hostname_rules = [
+        expression
+        for term in node_affinity["requiredDuringSchedulingIgnoredDuringExecution"][
+            "nodeSelectorTerms"
+        ]
+        for expression in term["matchExpressions"]
+        if expression["key"] == "kubernetes.io/hostname"
+    ]
+    assert [rule["operator"] for rule in hostname_rules] == ["NotIn"]
+    assert "values: # node-exclusions: core-services" in MANIFEST.read_text()
+    assert "kubernetes.io/hostname" not in pod.get("nodeSelector", {})
     assert "nodeName" not in pod
 
 
