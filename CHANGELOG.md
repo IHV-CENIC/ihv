@@ -12,6 +12,10 @@
   them not Ready now. `hcc-chase-shor-c4709` is next due on January 3, `k8s-haosu-12` on
   January 4, and the other 20 on January 5. No host list changed.
   [Review](tmp/tasks/dev/node-review-1229/README.md)
+- The monthly paired TLS check of `nautilus-it-gpu06.fullerton.edu` found the same fault as on
+  November 29. Each of the 6 TLS handshakes to CVAT PostgreSQL at the default segment size
+  timed out, and the 6 at 1,188 bytes or less passed. The control host passed all 12. The hold
+  of the CVAT backups stays. [Check](tmp/tasks/dev/paired-tls-1229/README.md)
 
 ## 2026-12-28
 

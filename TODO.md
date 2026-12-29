@@ -1251,7 +1251,9 @@ done.
     Repeat the paired TLS Jobs monthly, and clear the hold only after the default attempts
     pass.
     [Paired TLS checks](tmp/tasks/dev/fullerton-cvat-recheck-2025-20261129-plcywMdN/README.md)
-    Wait: the next monthly paired TLS check, about December 29.
+    On December 29 each default attempt from the node timed out again, and each smaller one
+    passed. [December 29 check](tmp/tasks/dev/paired-tls-1229/README.md) Wait: the next monthly
+    paired TLS check, about January 29.
 
 - [WAIT] Qualify consistent alert state across both public Prometheus replicas. Compare each
   named replica with the public endpoint. Keep the bridge's union by alert identity and require
@@ -1678,6 +1680,14 @@ done.
   - [x] Keep our tools and their modules in IHV. We dropped the shared package `nrp-kit`,
         because the skills need no code. Our tools are our variants, and each skill checks a
         variant against its outcomes.
+
+- [ ] Alerts: make `read_bundles --cronjob` list only the bundle folders that `--since` can
+      match. On December 29 it listed each of the 1,935 bundle folders of
+      `ihv-chirpstack-archive-backup-deadman` to find 3, and after 10 minutes `rclone lsf -R`
+      had printed nothing. With `--job` a reader on the same node listed the same 2 bundles 9
+      seconds after its create. Measure `--fast-list`, and a cut by the scheduled minute in the
+      folder name and the deadline of the CronJob. Keep each bundle whose files changed at or
+      after `--since`. [Record](tmp/tasks/dev/failures-1229-0011/README.md#bundle-reader)
 
 ### Maintenance
 
