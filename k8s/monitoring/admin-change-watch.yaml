@@ -260,6 +260,7 @@ data:
       {"kind": "Deployment", "namespace": "ihv-cenic", "name": "nodeodm", "replicas": 1},
       {"kind": "Deployment", "namespace": "ihv-cenic", "name": "splat-review", "replicas": 1},
       {"kind": "Deployment", "namespace": "nrp-thingsboard", "name": "ihv-influx-public-api", "replicas": 2},
+      {"kind": "Deployment", "namespace": "nrp-thingsboard", "name": "influxdb-timescaledb-bridge", "replicas": 1},
       {"kind": "Deployment", "namespace": "nrp-thingsboard", "name": "thingsboard-native-coap", "replicas": 1},
       {"kind": "Deployment", "namespace": "nrp-thingsboard", "name": "thingsboard-native-core", "replicas": 2},
       {"kind": "Deployment", "namespace": "nrp-thingsboard", "name": "thingsboard-native-gateway", "replicas": 2},

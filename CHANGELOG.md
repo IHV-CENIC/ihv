@@ -25,6 +25,11 @@
   list goes in its patch file `sensors/influxdb/influx-read-proxy-west.patch.yaml`, which
   becomes a registry target. One of its two Pods ran on `nrp-01.laccd.edu`, which that profile
   excludes. The placement alert and the node review now cover it.
+- The seven ThingsBoard native Deployments without a list (core, JS, HTTP, MQTT, CoAP, web UI,
+  and gateway) and `influxdb-timescaledb-bridge` take the `core-services` list, with our
+  approval of their restarts. Four of their Pods ran on `k8s-chase-ci-07.calit2.optiputer.net`,
+  CoAP on `nautilus-it-gpu06.fullerton.edu`, and one web UI Pod on `nrp-01.laccd.edu`. The
+  bridge manifest becomes a registry target.
 - The registry record of `k8s-chase-ci-07.calit2.optiputer.net` holds `sam3-gpu`, as we decided
   on December 28. On December 22 the node reported `GPUFailed` and GPU 0 fell off the bus with
   Xid 79 during a session of our SAM3 shim, and six prompts failed. The host joins the lists of

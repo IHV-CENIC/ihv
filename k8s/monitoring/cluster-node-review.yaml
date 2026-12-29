@@ -23,8 +23,16 @@ rules:
     resourceNames: # node-consumers: nrp-thingsboard Deployment
       - ihv-influx-public-api
       - influx-read-proxy
+      - influxdb-timescaledb-bridge
+      - thingsboard-native-coap
+      - thingsboard-native-core
+      - thingsboard-native-gateway
+      - thingsboard-native-http
+      - thingsboard-native-js
+      - thingsboard-native-mqtt
       - thingsboard-native-postgres-walg-receiver
       - thingsboard-native-rule-engine
+      - thingsboard-native-web-ui
       - thingsboard-timescaledb-walg-receiver
     verbs: [get]
   - apiGroups: [apps]
