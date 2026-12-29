@@ -28,7 +28,8 @@ def test_nodeodm_has_a_single_bounded_api_worker_and_durable_task_storage() -> N
     container = pod_spec_of(deployment)["containers"][0]
 
     assert deployment["metadata"]["namespace"] == "ihv-cenic"
-    assert deployment["spec"]["replicas"] == 1
+    # Parked at 0 on December 29, 2026: nothing submits to it. It never runs more than one.
+    assert deployment["spec"]["replicas"] == 0
     assert deployment["spec"]["strategy"]["type"] == "Recreate"
     assert deployment["spec"]["selector"]["matchLabels"] == {"app": "nodeodm"}
     assert pod_spec_of(deployment)["automountServiceAccountToken"] is False

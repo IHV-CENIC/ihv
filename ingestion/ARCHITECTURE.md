@@ -211,6 +211,12 @@ structure, not current trial status or resource qualification.
 
 ## Bounded NodeODM service
 
+The `nodeodm` Deployment is parked at 0 replicas, our decision of December 29, 2026. No client,
+CLI, or Dagster stage submits to it, and its claim `nodeodm-results-pvc` no longer exists.
+Direct ODM Jobs are the current route. An apply of the whole manifest would create a new empty
+results claim, so apply only the Deployment. The rest of this section describes the service
+when it runs.
+
 `map/k8s/nodeodm.yaml` owns the single-replica `nodeodm` Deployment and its existing
 `nodeodm-service` Service in `ihv-cenic`. The deployment uses a `Recreate` strategy because its
 task-data PVC is `ReadWriteOnce`. A replacement cannot attach the task store concurrently. It

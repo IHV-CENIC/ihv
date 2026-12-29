@@ -44,7 +44,11 @@ metadata:
   labels:
     app.kubernetes.io/name: nodeodm
 spec:
-  replicas: 1
+  # Parked since before December 29, 2026, our decision of that day: no client, CLI, or
+  # Dagster stage submits to NodeODM, and its claim nodeodm-results-pvc no longer exists.
+  # Direct ODM Jobs are the current route. Apply only this Deployment, never the whole file,
+  # or the apply creates a new empty results claim.
+  replicas: 0
   strategy:
     type: Recreate
   selector:

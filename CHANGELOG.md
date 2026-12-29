@@ -69,6 +69,11 @@
   could not stop. Its exclusion record already names that fault.
   [Failures](tmp/tasks/dev/failures-1229-0136/README.md)
   [Check](tmp/tasks/dev/data-protection-check-1229/README.md)
+- NodeODM is parked at 0 replicas in `map/k8s/nodeodm.yaml`, our decision of December 29. No
+  client, CLI, or Dagster stage submits to it, and its claim `nodeodm-results-pvc` no longer
+  exists. From `444a07c4d` the admin change watch expected 1 replica, so each run failed from
+  02:15 UTC. Its baseline now expects 0. The live Deployment was at 0 already, so nothing
+  restarted.
 
 ## 2026-12-28
 

@@ -257,7 +257,7 @@ data:
       {"kind": "Deployment", "namespace": "ihv-cenic", "name": "map-sensor-ingestion", "replicas": 2},
       {"kind": "Deployment", "namespace": "ihv-cenic", "name": "map-stac-api", "replicas": 1},
       {"kind": "Deployment", "namespace": "ihv-cenic", "name": "map-titiler", "replicas": 1},
-      {"kind": "Deployment", "namespace": "ihv-cenic", "name": "nodeodm", "replicas": 1},
+      {"kind": "Deployment", "namespace": "ihv-cenic", "name": "nodeodm", "replicas": 0},
       {"kind": "Deployment", "namespace": "ihv-cenic", "name": "splat-review", "replicas": 1},
       {"kind": "Deployment", "namespace": "nrp-thingsboard", "name": "ihv-influx-public-api", "replicas": 2},
       {"kind": "Deployment", "namespace": "nrp-thingsboard", "name": "influxdb-timescaledb-bridge", "replicas": 1},
