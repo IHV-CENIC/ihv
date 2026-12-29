@@ -2,6 +2,16 @@
 
 ## 2026-12-29
 
+- The whole-bucket mirror `s3-bucket-mirror-east` copies again and checks again each object
+  that its one-way check finds missing, changed, or unread. The check lists West again after
+  the copy, and West writes new Dagster compute logs and backups in between. On December 29
+  four Pods of the seed Job `s3-bucket-mirror-east-seed-4` failed on 335, 43, 13, and 5 such
+  objects. A listed object that West deleted in between is skipped, and a failed check that
+  names no object still fails the run. Pipeline 101051 published
+  `ihv-s3-mirror@sha256:ec6c419a…`, which `63dbc0e9a` pins. The live CronJob keeps the old
+  image until we approve its apply, because that apply also moves it to failure runtime
+  `2783c09b`. [Seed](tmp/tasks/storage/bucket-mirror-seed-1229/README.md)
+
 - The four Pacific database copies may run on any Hawaii node outside the `monitoring` registry
   list, in place of a pin to `fiona.its.hawaii.edu`, as we decided on December 29:
   `cvat-postgres18-pacific`, `map-postgis-pacific-recovery-20261116`,

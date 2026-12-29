@@ -531,7 +531,7 @@ done.
       with its working file stays, and so does a staged mode change. 23 tests pass.
       [Record](tmp/tasks/dev/shared-commit-stale-index-1223/README.md)
 
-- [/] Mirror the whole `ihv-cenic` bucket outside the West Ceph cluster, in the private,
+- [WAIT] Mirror the whole `ihv-cenic` bucket outside the West Ceph cluster, in the private,
   versioned East bucket `ihv-cenic-mirror`. The CronJob `s3-bucket-mirror-east` copies without
   deletes and checks every West object. The seed Job `s3-bucket-mirror-east-seed` started at
   15:07 PT on December 22 (about 21 TiB, up to five days). Next: enable the daily schedule
@@ -545,7 +545,18 @@ done.
   second Pod had moved 13.539 TiB of the 13.647 TiB that it had listed, and 5 objects had
   failed with HTTP 502. Its failure wrapper kept the log under the resource name
   `s3-bucket-mirror-east`. [Seed](tmp/tasks/storage/bucket-mirror-seed-1227/README.md) A new
-  seed Job from the CronJob skips each object that matches, so it copies only the rest.
+  seed Job from the CronJob skips each object that matches, so it copies only the rest. Since
+  22:35 UTC on December 29, Pod `f2rcc` of `s3-bucket-mirror-east-seed-4` runs the sixth try on
+  the old image. Wait: the end of that Pod, and the subtask below.
+  - [x] Copy and check again each object that the one-way check finds missing, changed, or
+        unread. On December 29 four Pods of `s3-bucket-mirror-east-seed-4` failed, because each
+        check found 5 to 335 objects that West wrote during the run. `9981d9a75` adds the
+        catch-up, pipeline 101051 published `ihv-s3-mirror@sha256:ec6c419a…`, and `63dbc0e9a`
+        pins it. A check Pod showed the committed script in the image.
+        [Seed](tmp/tasks/storage/bucket-mirror-seed-1229/README.md)
+  - [WAIT] Apply the CronJob from `63dbc0e9a`. The apply also moves it to failure runtime
+    `2783c09b`, so it waits with the runtime rollout to objects that write data. If seed-4
+    fails, start a new seed Job from the CronJob after the apply. Wait: our approval.
 
 - [x] Stop the stream time-outs of the WAL-G receivers. Since 05:11 UTC on December 22 the Map
       PostGIS West receiver restarted 14 times, and the ThingsBoard native receiver 3 times,
