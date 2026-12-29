@@ -943,7 +943,7 @@ done.
         the build of `7134df871` since 19:01 UTC on December 22.
         [Qualification](tmp/tasks/dev/node-classes-1222/odm-west-qualify/README.md)
 
-- [/] Review each required `us-west` rule against our December 22 rule: a work Pod prefers
+- [WAIT] Review each required `us-west` rule against our December 22 rule: a work Pod prefers
   `us-west`, and requires it only when its work needs West. 47 Pod templates require it. 26
   have West data: 18 do bulk I/O on a West CephFS claim, and 8 mount a West RBD claim. 9 are
   services next to their West data. 12 are work Pods with no West data, such as the build Jobs,
@@ -956,9 +956,11 @@ done.
   65 objects. ZooKeeper, Valkey, TimescaleDB and the JupyterHub hub mount West RBD claims, so
   on December 28 we chose class B for them: they require `us-west`.
   [Placement](tmp/tasks/dev/decisions-1228/README.md#placement-decision-11) They rolled from
-  04:22 to 04:59 UTC on December 28. Left: the Dagster webserver and daemon when no run is in
-  flight, the `k8s-haosu-11` line of `label-studio` at its next restart, and the CI runner in
-  its upgrade. [Rolls](tmp/tasks/dev/decisions-1228/README.md#class-b-rolls)
+  04:22 to 04:59 UTC on December 28.
+  [Rolls](tmp/tasks/dev/decisions-1228/README.md#class-b-rolls) At 22:52 UTC on December 29 the
+  Dagster webserver and daemon preferred `us-west` and required a North America region, and the
+  live `label-studio` list held `k8s-haosu-11`. Only the CI runner is left. Wait: the runner
+  upgrade of the check image item.
 
 - [x] Give TimescaleDB West a node exclusion list. Its cluster resource has only the region
       rule, so the restart of December 28 put its Pod on
