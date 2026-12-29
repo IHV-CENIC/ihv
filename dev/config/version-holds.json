@@ -118,6 +118,13 @@
     },
     {
       "kind": "pypi",
+      "name": "python-dateutil",
+      "version": "==2.9.0.post0",
+      "reason": "The splat compositor image takes botocore 1.43.91 from Alpine 3.25, and that botocore requires python-dateutil below 3. pip replaces only the newer Alpine python-dateutil 4.0.0. We move with the Alpine py3-botocore package.",
+      "review": "2027-03-29"
+    },
+    {
+      "kind": "pypi",
       "name": "opencv-python",
       "reason": "Nerfstudio 1.1.5, the newest release, requires opencv-python-headless 4.10.0.84, and the splat trainer keeps opencv-python on the same version with NumPy 1.26. We move with a Nerfstudio release that allows OpenCV 5.",
       "review": "2027-03-22"

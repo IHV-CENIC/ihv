@@ -3,7 +3,17 @@
 # module find splat/tools/compose_splats.mjs.
 FROM node:26.15.1-alpine3.25@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33
 
-RUN apk add --no-cache python3=3.14.11-r0 py3-numpy=2.4.6-r0 py3-boto3=1.43.6-r0
+RUN apk add --no-cache python3=3.14.11-r0 py3-numpy=2.5.5-r0 py3-boto3=1.43.91-r0 py3-six=1.17.0-r1
+# Alpine boto3 needs a newer s3transfer and an older dateutil than Alpine ships. pip replaces
+# them by hash, and pip check stops the build on any other broken requirement.
+COPY splat/images/splat-compositor/compositor-requirements.txt /tmp/compositor-requirements.txt
+RUN apk add --no-cache --virtual .pip-replace py3-pip=26.2.1-r1 \
+    && python3 -m pip install --no-cache-dir --no-deps --require-hashes \
+        --break-system-packages --disable-pip-version-check --root-user-action=ignore \
+        -r /tmp/compositor-requirements.txt \
+    && python3 -m pip check \
+    && apk del .pip-replace \
+    && rm /tmp/compositor-requirements.txt
 
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PYTHONPATH=/opt/ihv
 WORKDIR /opt/ihv

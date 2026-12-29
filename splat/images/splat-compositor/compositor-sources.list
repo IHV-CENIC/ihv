@@ -5,6 +5,7 @@ ingestion/workflows/splat_cohort_composition.py
 ingestion/workflows/splat_composition.py
 ingestion/workflows/splat_execution_budget.py
 ingestion/workflows/splat_ply.py
+splat/images/splat-compositor/compositor-requirements.txt
 splat/tools/compose_splats.mjs
 splat/tools/package-lock.json
 splat/tools/package.json
