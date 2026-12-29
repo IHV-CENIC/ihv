@@ -492,14 +492,6 @@ redis:
       topology.kubernetes.io/region: us-west
     affinity:
       nodeAffinity:
-        preferredDuringSchedulingIgnoredDuringExecution:
-          - preference:
-              matchExpressions:
-                - key: kubernetes.io/hostname
-                  operator: In
-                  values:
-                    - rci-tide-cpu-05.sdsu.edu
-            weight: 100
         requiredDuringSchedulingIgnoredDuringExecution:
           nodeSelectorTerms:
             - matchExpressions:

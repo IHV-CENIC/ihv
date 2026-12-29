@@ -60,6 +60,11 @@
   running, the first matches its own term. `influxdb-backup-south-east` takes either Georgia
   Tech host outside that list, in place of `rich-gw-40g-ps.gatech.edu`. The three Central
   runtime manifests become registry targets.
+- The InfluxDB primary and CVAT Redis lose their host preferences, with our approval of their
+  restarts on December 29. The primary resource patch deletes the preference for three SDSC
+  hosts that a `kubectl edit` on July 30 and a patch on November 27 added, and its required
+  `ucsd-nrp` zone rule stays. The CVAT values drop the Redis master preference for
+  `rci-tide-cpu-05.sdsu.edu`; Redis keeps its `us-west` selector and `cvat-redis` list.
 - The registry record of `k8s-chase-ci-07.calit2.optiputer.net` holds `sam3-gpu`, as we decided
   on December 28. On December 22 the node reported `GPUFailed` and GPU 0 fell off the bus with
   Xid 79 during a session of our SAM3 shim, and six prompts failed. The host joins the lists of

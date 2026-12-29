@@ -1,6 +1,11 @@
 spec:
   template:
     spec:
+      # A kubectl edit on July 30 and a patch on November 27 added a preference for three SDSC
+      # hosts that no chart value holds. Null deletes it; the required zone rule stays.
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution: null
       containers:
         - name: influxdb2
           env:
