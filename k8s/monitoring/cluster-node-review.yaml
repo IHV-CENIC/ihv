@@ -21,6 +21,7 @@ rules:
   - apiGroups: [apps]
     resources: [deployments]
     resourceNames: # node-consumers: nrp-thingsboard Deployment
+      - ihv-influx-public-api
       - thingsboard-native-postgres-walg-receiver
       - thingsboard-native-rule-engine
       - thingsboard-timescaledb-walg-receiver
@@ -45,6 +46,10 @@ rules:
       - influxdb-metadata-snapshot
       - influxdb-restore-drill
       - influxdb-snapshot-check-west
+      - influxdb-standby-reconcile
+      - influxdb-watchdog
+      - thingsboard-mirror-refresh
+      - thingsboard-native-postgres-backup
       - thingsboard-native-postgres-walg-backup
       - thingsboard-native-postgres-walg-check
       - thingsboard-native-postgres-walg-retention
@@ -93,9 +98,16 @@ rules:
     resourceNames: # node-consumers: ihv-cenic Deployment
       - cvat-backend-server
       - cvat-postgres-walg-receiver
+      - cvat-sam3-shim
+      - cvat-semantic-launcher
+      - cvat-serverless-gateway
+      - cvat-yolo26-seg-shim
+      - cvat-yolo26-sem-shim
       - hub
       - ihv-alert-audit
       - ihv-alert-audit-postgres-walg-receiver
+      - ihv-cephfs-webdav
+      - ihv-dagster-webdav
       - ihv-purpleair-sync
       - label-studio
       - label-studio-postgres-walg-receiver
@@ -104,9 +116,14 @@ rules:
       - map-dagster-daemon
       - map-dagster-webserver
       - map-field-capture-api
+      - map-field-capture-media-worker
+      - map-field-capture-stt
       - map-frontend
       - map-postgis-west-walg-receiver
       - map-sensor-ingestion
+      - map-stac-api
+      - map-titiler
+      - nodeodm
       - proxy
       - splat-review
     verbs: [get]
@@ -120,6 +137,7 @@ rules:
   - apiGroups: [batch]
     resources: [cronjobs]
     resourceNames: # node-consumers: ihv-cenic CronJob
+      - cephfs-webdav-restart
       - chirpstack-archive-backup-east
       - cvat-backend-backup-central
       - cvat-backend-backup-east
@@ -130,6 +148,10 @@ rules:
       - cvat-postgres-walg-backup
       - cvat-postgres-walg-check
       - cvat-postgres-walg-retention
+      - dagster-webdav-restart
+      - direct-odm-state-backup-east
+      - direct-odm-state-backup-pacific
+      - direct-odm-state-backup-s3
       - ihv-admin-change-watch
       - ihv-alert-audit-backup-central
       - ihv-alert-audit-backup-east
@@ -142,18 +164,24 @@ rules:
       - ihv-data-mirror-pacific
       - ihv-failed-job-archive
       - ihv-image-parity
+      - ihv-purpleair-sync-restart
       - ihv-s3-to-cephfs-nightly
       - ihv-weather-gov-observation-sync
+      - jhub-hub-restart
+      - jhub-proxy-restart
       - label-studio-postgres-walg-backup
       - label-studio-postgres-walg-check
       - label-studio-postgres-walg-retention
       - map-dagster-artifacts-east
+      - map-dagster-restart
       - map-dagster-run-pod-health
       - map-direct-odm-big-sets-20261027-r2
       - map-postgis-tls-health
       - map-postgis-west-walg-backup
       - map-postgis-west-walg-check
       - map-postgis-west-walg-retention
+      - map-stac-api-restart
+      - qdrant-snapshot-east
       - regional-s3-artifacts-central
       - regional-s3-artifacts-east
       - s3-bucket-mirror-east
@@ -211,11 +239,11 @@ spec:
       backoffLimit: 0
       # Each drift read can wait 20 s for the API. The deadline deletes the Pod and its logs,
       # so it must let every read time out first. A test checks this against the index.
-      activeDeadlineSeconds: 2400
+      activeDeadlineSeconds: 3600
       template:
         spec:
           # The kubelet ends a stalled Pod 60 s before the Job deadline, so the archive keeps its log.
-          activeDeadlineSeconds: 2340
+          activeDeadlineSeconds: 3540
           restartPolicy: Never
           serviceAccountName: ihv-cluster-node-review
           # Only the drift container gets an API token, from the api-token volume.

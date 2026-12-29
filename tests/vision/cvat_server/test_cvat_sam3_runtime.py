@@ -223,13 +223,33 @@ def test_cvat_sam3_shim_exposes_both_cephfs_data_sets_read_only() -> None:
 
 
 def test_cvat_sam3_shim_requires_a_pytorch_compatible_gpu() -> None:
-    """Do not schedule SAM3 onto legacy GPUs unsupported by the bundled PyTorch."""
+    """Do not schedule SAM3 onto legacy GPUs unsupported by the bundled PyTorch.
+
+    Each term also excludes the sam3-gpu hosts of the node registry, because the terms are
+    alternatives: a term without the list would let the shim onto a host with a failed GPU.
+    """
     deployment = _resources()[("Deployment", "cvat-sam3-shim")]
     affinity = pod_spec_of(deployment)["affinity"]
     terms = affinity["nodeAffinity"]["requiredDuringSchedulingIgnoredDuringExecution"]
     terms = terms["nodeSelectorTerms"]
+    excluded = [
+        [e for e in term["matchExpressions"] if e["key"] == "kubernetes.io/hostname"]
+        for term in terms
+    ]
+    gpu_terms = [
+        {
+            "matchExpressions": [
+                e for e in term["matchExpressions"] if e["key"] != "kubernetes.io/hostname"
+            ]
+        }
+        for term in terms
+    ]
 
-    assert terms == [
+    assert [[e["operator"] for e in term] for term in excluded] == [["NotIn"], ["NotIn"]]
+    assert excluded[0] == excluded[1]
+    manifest = (REPO_ROOT / "vision" / "k8s" / "cvat-sam3-shim.yaml").read_text()
+    assert manifest.count("values: # node-exclusions: sam3-gpu") == 2
+    assert gpu_terms == [
         {
             "matchExpressions": [
                 {

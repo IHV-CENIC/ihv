@@ -6,6 +6,15 @@
   Since 03:30 UTC on December 28 it ran on `nautilus-it-gpu06.fullerton.edu`, where the TLS
   handshake to `s3-west.nrp-nautilus.io` hung, so each splat file returned 504 and no splat
   loaded. Before, the viewer had only the region rule.
+- 26 more manifests take a registry host list: the map, STAC, WebDAV, CVAT launcher and
+  gateway, and InfluxDB public API Deployments, the parked GPU shims, speech, media worker, and
+  NodeODM Deployments, the restart, backup, and watchdog CronJobs, and the two Splat build Job
+  templates. A survey after the viewer fault found about 60 Pod owners without a list, and 23
+  Pods on hosts that most profiles exclude. The CI build Job of each image that uses the Splat
+  templates had no list, although `b98a1c30b` gave one to the support image template. The node
+  review deadline grows to 3,600 s for 120 consumers. The workloads that write data, the
+  databases, and the CI runner wait for our approval.
+  [Survey](tmp/tasks/dev/decisions-1228b/README.md#placement-survey-december-29)
 - The node review of December 29 kept all 22 due records. Nine nodes that pass the time rule
   carry an NRP `NoSchedule` taint that blocks a probe, NRP no longer lists `tusk-ps.sox.net`,
   and `k8s-chase-ci-01` still has 0 allocatable GPUs. Eleven nodes fail the time rule, five of

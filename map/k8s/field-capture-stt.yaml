@@ -45,6 +45,45 @@ spec:
         fsGroupChangePolicy: OnRootMismatch
         seccompProfile:
           type: RuntimeDefault
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: NotIn
+                    values: # node-exclusions: sam3-gpu
+                      - bw6600-01.ts.fresnostate.edu
+                      - cph-blade12.humboldt.edu
+                      - cph-blade16.humboldt.edu
+                      - dtn-sp.testbeds.rnp.br
+                      - gpu-01.csusb.edu
+                      - hcc-chase-shor-c4705.unl.edu
+                      - k8s-a100-01.suncorridor.org
+                      - k8s-chase-ci-01.calit2.optiputer.net
+                      - k8s-chase-ci-02.calit2.optiputer.net
+                      - k8s-chase-ci-05.calit2.optiputer.net
+                      - k8s-haosu-06.sdsc.optiputer.net
+                      - k8s-haosu-15.sdsc.optiputer.net
+                      - k8s-haosu-17.sdsc.optiputer.net
+                      - k8s-haosu-18.sdsc.optiputer.net
+                      - k8s-haosu-21.sdsc.optiputer.net
+                      - k8s-haosu-22.sdsc.optiputer.net
+                      - nautilus-ext-gpu01.fullerton.edu
+                      - nautilus-it-gpu05.fullerton.edu
+                      - nautilus-it-gpu06.fullerton.edu
+                      - nautilus02.hsrn.nyu.edu
+                      - node-1-1.sdsc.optiputer.net
+                      - nrp-01.laccd.edu
+                      - ren-gp-argo-01.madren.org
+                      - ry-gpu-15.sdsc.optiputer.net
+                      - ry-gpu-16.sdsc.optiputer.net
+                      - service-01.nrp.mghpcc.org
+                      - tusk-ps.sox.net
+                      - ucsd-nrp.cern.ch
+                      - k8s-haosu-07.sdsc.optiputer.net
+                      - k8s-haosu-05.sdsc.optiputer.net
+                      - nrp-c17.nysernet.org
       containers:
         - name: stt
           image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-field-capture-stt@sha256:9796c55fd9bdacdd93176dfc8c0742505bbacb7eaeaf11f1f3dc5e5820319379
@@ -169,6 +208,53 @@ spec:
       securityContext:
         seccompProfile:
           type: RuntimeDefault
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: NotIn
+                    values: # node-exclusions: core-services
+                      - ucm-fiona01.ucmerced.edu
+                      - ry-gpu-08.sdsc.optiputer.net
+                      - prp-gpu-2.t2.ucsd.edu
+                      - k8s-chase-ci-07.calit2.optiputer.net
+                      - k8s-haosu-09.sdsc.optiputer.net
+                      - suncave-14
+                      - k8s-haosu-06.sdsc.optiputer.net
+                      - ry-gpu-06.sdsc.optiputer.net
+                      - service-01.nrp.mghpcc.org
+                      - nautilus-it-gpu05.fullerton.edu
+                      - nautilus-it-gpu06.fullerton.edu
+                      - bw6600-01.ts.fresnostate.edu
+                      - cph-blade12.humboldt.edu
+                      - cph-blade16.humboldt.edu
+                      - dtn-sp.testbeds.rnp.br
+                      - gpu-01.csusb.edu
+                      - hcc-chase-shor-c4705.unl.edu
+                      - hcc-chase-shor-c4709.unl.edu
+                      - hcc-nrp-sec-c1109.unl.edu
+                      - k8s-chase-ci-02.calit2.optiputer.net
+                      - k8s-chase-ci-05.calit2.optiputer.net
+                      - k8s-haosu-03.sdsc.optiputer.net
+                      - k8s-haosu-12.sdsc.optiputer.net
+                      - k8s-haosu-15.sdsc.optiputer.net
+                      - k8s-haosu-17.sdsc.optiputer.net
+                      - k8s-haosu-18.sdsc.optiputer.net
+                      - k8s-haosu-21.sdsc.optiputer.net
+                      - k8s-haosu-22.sdsc.optiputer.net
+                      - nautilus-ext-gpu01.fullerton.edu
+                      - nautilus02.hsrn.nyu.edu
+                      - nrp-01.laccd.edu
+                      - ry-gpu-15.sdsc.optiputer.net
+                      - ry-gpu-16.sdsc.optiputer.net
+                      - tusk-ps.sox.net
+                      - ucsd-nrp.cern.ch
+                      - k8s-haosu-07.sdsc.optiputer.net
+                      - k8s-haosu-11.sdsc.optiputer.net
+                      - k8s-haosu-05.sdsc.optiputer.net
+                      - nrp-c17.nysernet.org
       containers:
         - name: worker
           image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-field-capture@sha256:d9dc9ad2568d53885ce12631d8592a60eb95787607c991ea015e2cd304a70605

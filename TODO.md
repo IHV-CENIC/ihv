@@ -903,6 +903,28 @@ done.
     December 22 we chose the alert and the restart CronJobs instead. The gate stays a later
     option, and operator-built database Pods cannot carry it.
 
+- [/] Give each Pod owner in our namespaces a registry host list. On December 28 the splat
+  viewer had only a region rule, ran on `nautilus-it-gpu06.fullerton.edu`, where its S3 reads
+  hung, and loaded no splat for 21 hours. A survey of the live objects on December 29 found
+  about 60 owners without a list, and 23 Pods on hosts that most profiles exclude, among them
+  `thingsboard-native-coap` on the same Fullerton node.
+  [Survey](tmp/tasks/dev/decisions-1228b/README.md#placement-survey-december-29)
+  - [x] The viewer `splat-review` takes the `core-services` list since 00:20 UTC on
+        December 29.
+  - [/] 26 manifests whose objects write no data or take a list only at their next Job: the
+    map, STAC, WebDAV, CVAT launcher and gateway, and InfluxDB public API Deployments, the
+    parked GPU shims, speech, media worker and NodeODM Deployments, the restart CronJobs, the
+    backup and watchdog CronJobs, and the two Splat build Job templates.
+  - [WAIT] Workloads that write data: the six ThingsBoard native Deployments without a list
+    (core, js, http, mqtt, coap, web UI, gateway), `influxdb-timescaledb-bridge`,
+    `splat-review-comments`, the CVAT Helm workers, frontend, Nuclio, and OPA, and the
+    `ihv-sort-unsorted-nightly` installer. Wait: our approval of their restarts.
+  - [WAIT] Databases and the CI runner: `cvat-postgresql`, `coder-postgres`,
+    `nrp-thingsboard-influxdb-influxdb2`, `thingsboard-timescaledb-pacific`, and
+    `ihv-image-runner-gitlab-runner`, and the `ihv-mcp` Deployment of `mcp`. Wait: our
+    approval.
+  - [ ] Give the Jobs of `verify_dagster_image_in_k8s.sh` the registry list.
+
 - [x] Keep CVAT kvrocks off the `core-services` hosts. On December 21 it restarted 6 times on
       `ucm-fiona01.ucmerced.edu`, which that profile excludes, because its Helm values had only
       the West region rule. It now has a marked list and a `node-consumer` line, and a live
