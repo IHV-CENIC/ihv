@@ -53,10 +53,6 @@ spec:
                   - key: nvidia.com/gpu.compute.minor
                     operator: In
                     values: ["5"]
-                matchFields:
-                  - key: metadata.name
-                    operator: NotIn
-                    values: ["k8s-haosu-18.sdsc.optiputer.net"]
                   - key: kubernetes.io/hostname
                     operator: NotIn
                     values: # node-exclusions: sam3-gpu
@@ -91,6 +87,10 @@ spec:
                       - k8s-haosu-07.sdsc.optiputer.net
                       - k8s-haosu-05.sdsc.optiputer.net
                       - nrp-c17.nysernet.org
+                matchFields:
+                  - key: metadata.name
+                    operator: NotIn
+                    values: ["k8s-haosu-18.sdsc.optiputer.net"]
               - matchExpressions:
                   - key: topology.kubernetes.io/region
                     operator: In
@@ -102,10 +102,6 @@ spec:
                   - key: nvidia.com/gpu.compute.major
                     operator: In
                     values: ["8", "9", "10", "12"]
-                matchFields:
-                  - key: metadata.name
-                    operator: NotIn
-                    values: ["k8s-haosu-18.sdsc.optiputer.net"]
                   - key: kubernetes.io/hostname
                     operator: NotIn
                     values: # node-exclusions: sam3-gpu
@@ -140,6 +136,10 @@ spec:
                       - k8s-haosu-07.sdsc.optiputer.net
                       - k8s-haosu-05.sdsc.optiputer.net
                       - nrp-c17.nysernet.org
+                matchFields:
+                  - key: metadata.name
+                    operator: NotIn
+                    values: ["k8s-haosu-18.sdsc.optiputer.net"]
           preferredDuringSchedulingIgnoredDuringExecution:
             - weight: 100
               preference:
@@ -302,10 +302,6 @@ spec:
                   - key: nvidia.com/gpu.compute.minor
                     operator: In
                     values: ["5"]
-                matchFields:
-                  - key: metadata.name
-                    operator: NotIn
-                    values: ["k8s-haosu-18.sdsc.optiputer.net"]
                   - key: kubernetes.io/hostname
                     operator: NotIn
                     values: # node-exclusions: sam3-gpu
@@ -340,6 +336,10 @@ spec:
                       - k8s-haosu-07.sdsc.optiputer.net
                       - k8s-haosu-05.sdsc.optiputer.net
                       - nrp-c17.nysernet.org
+                matchFields:
+                  - key: metadata.name
+                    operator: NotIn
+                    values: ["k8s-haosu-18.sdsc.optiputer.net"]
               - matchExpressions:
                   - key: topology.kubernetes.io/region
                     operator: In
@@ -351,10 +351,6 @@ spec:
                   - key: nvidia.com/gpu.compute.major
                     operator: In
                     values: ["8", "9", "10", "12"]
-                matchFields:
-                  - key: metadata.name
-                    operator: NotIn
-                    values: ["k8s-haosu-18.sdsc.optiputer.net"]
                   - key: kubernetes.io/hostname
                     operator: NotIn
                     values: # node-exclusions: sam3-gpu
@@ -389,6 +385,10 @@ spec:
                       - k8s-haosu-07.sdsc.optiputer.net
                       - k8s-haosu-05.sdsc.optiputer.net
                       - nrp-c17.nysernet.org
+                matchFields:
+                  - key: metadata.name
+                    operator: NotIn
+                    values: ["k8s-haosu-18.sdsc.optiputer.net"]
           preferredDuringSchedulingIgnoredDuringExecution:
             - weight: 100
               preference:
