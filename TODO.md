@@ -749,6 +749,26 @@ done.
       - [WAIT] TiTiler 2.5.1 in the map Deployment and the `titiler-cases` job. The runner
         allows only the listed digest of that job image. Wait: the runner upgrade of the check
         image item.
+    - [WAIT] Data services: one plan for each upgrade, with its backup, stages, check, and way
+      back. [Plans](tmp/tasks/k8s/data-services-1229/README.md) Each item waits for our go.
+      - [WAIT] ThingsBoard: CE 4.3.1.9 now. 4.4 has no CE edition: it needs a license key and a
+        one-way migration, so it needs our decision first. Wait: our go and the 4.4 decision.
+      - [WAIT] ZooKeeper 3.10.0, one member at a time. Our probes use `ruok`, so the
+        AdminServer change does not touch them. Wait: our go.
+      - [WAIT] Valkey 8.1 on the official image, because `bitnamilegacy/valkey` stopped at
+        8.1.3. Wait: our go.
+      - [WAIT] ThingsBoard PostgreSQL 16.16, with the reindex list of 16.10 to 16.16, and the
+        clients and the WAL-G base with it. Pacific waits with its Ceph SKIP. Wait: our go.
+      - [WAIT] InfluxDB 2.10.3: port our engine patch and qualify it again, keep the old WAL
+        delay and cache defaults, then the standby before the primary. Wait: our go.
+      - [WAIT] TimescaleDB Spilo 4.0-p3. Hold the one-way `ALTER EXTENSION timescaledb UPDATE`
+        as a separate go. Wait: our go.
+      - [WAIT] mcp Qdrant 1.20.4, then 1.21.0, with a snapshot before each step and new drill
+        snapshots after. Wait: our go.
+      - [WAIT] STAC API 7.4.3 in a copy Deployment, then live. Wait: our go.
+      - [WAIT] PostGIS 3.7.1: check `\dx` for the removed tiger geocoder first, and hold the
+        one-way extension upgrade as a separate go. Wait: a 3.7.1 image and our go.
+      - [WAIT] CVAT 2.87.0, the server and then the workers. Wait: our go.
 
 - [/] Add a watch for admin changes to our workloads. NRP admins can stop or change Pods that
   run vulnerable code, as one did to two nginx Deployments on November 20. A CronJob runs every
