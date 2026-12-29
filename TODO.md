@@ -987,10 +987,13 @@ done.
           manifests. [Record](tmp/tasks/dev/mcp-restart-lists-1229/)
       - [WAIT] Check that the first runs pass on a host outside the list. Wait: the runs at
         02:00 UTC on December 31.
-    - [ ] Render `ihv-reference-ingest-coordinator` again from the mcp writer CronJob, so that
-          it takes the `reference-ingest` list of the writer. The live copy keeps a list of 4
-          hosts from an older render. The render also writes a suspended CronJob and a new
-          Role, but the live CronJob runs, so keep it unsuspended.
+    - [x] Render `ihv-reference-ingest-coordinator` again from the mcp writer CronJob, so that
+          it takes the `reference-ingest` list of the writer. The live copy kept a list of 4
+          hosts from an older render. The render from mcp `3b0e0e0`, kept unsuspended, went
+          live at 17:50 UTC on December 29. Its Role now names the writer Jobs until February
+          1, 2028. [Record](tmp/tasks/dev/mcp-restart-lists-1229/)
+      - [WAIT] Check its first run with the new list. Wait: the run at 12:00 UTC on
+        December 30.
   - [x] Remove the host pins outside the registry that need no restart of a data workload. A
         survey of the live objects and the three repos on December 29 found pins that a
         `kubectl patch` or `edit` added and each later apply kept. `aaf11248e` gives

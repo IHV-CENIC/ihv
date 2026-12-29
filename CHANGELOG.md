@@ -4,8 +4,9 @@
 
 - The mcp CronJobs `ihv-mcp-restart` and `qdrant-restart` take the `core-services` list since
   mcp `3b0e0e0`, live at 17:48 UTC. The coverage alert keeps their exception with the reason
-  that mcp keeps its own marked list. `ihv-reference-ingest-coordinator` waits for a new
-  render.
+  that mcp keeps its own marked list. A new render of `ihv-reference-ingest-coordinator` from
+  the writer gives it the `reference-ingest` list since 17:50 UTC, still unsuspended, and
+  renews its Role until February 1, 2028.
 - The alert `IHVOwnerWithoutNodeList` fires when a Deployment, StatefulSet, DaemonSet, or
   CronJob in our namespaces exists for 1 hour without a registry hostname list.
   `k8s/nodes/coverage_rule.py` writes it in `make cluster-nodes-sync` from the consumer index

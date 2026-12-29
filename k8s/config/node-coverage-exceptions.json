@@ -67,7 +67,7 @@
       "kind": "CronJob",
       "namespace": "ihv-cenic",
       "names": ["ihv-reference-ingest-coordinator"],
-      "reason": "mcp renders it from the writer CronJob, and the live copy keeps an old list. The TODO item of registry host lists has a subtask to render it again."
+      "reason": "mcp renders it from the writer CronJob, whose marked list it copies, outside the IHV consumer index."
     }
   ]
 }
