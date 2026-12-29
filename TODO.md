@@ -274,17 +274,17 @@ done.
         Deployments. `hub`, `proxy`, and `ihv-purpleair-sync` take the lists at their restart
         CronJobs; `ihv-alert-audit`, `label-studio`, and `label-studio-s3-gateway` wait for the
         pull cancels to end; the stateful objects take them at their next coordinated restart.
-  - [/] Give each completion-marker read of the failed-Job sweeper 30 s. Commit a6a36a7d0, in
-    runtime `305f68e3…`, pinned by da7b81efc and mcp commit cb0c349. Its check passed, and 18
-    objects that write no data run it since 08:01 UTC, the sweeper included.
-    - [/] Roll runtime `305f68e3…` to the 16 objects that write data, approved on December 28.
-      Stage 3 at 16:14 UTC: `ihv-purpleair-sync` rolled out, and its first cycle passed; the
-      first run of `ihv-weather-gov-observation-sync` passed at 16:17. Stage 4 at 16:18 UTC:
-      the other 14 CronJobs, from commit cbebf5e8e. Their diffs held only the runtime and
-      hostname lists in another order. Their first runs end by 06:30 UTC on December 29, and
-      `s3-bucket-mirror-east` stays suspended. Until a node keeps the new runtime, each run
-      there pulls it once more, so the alert-audit backups can fail on pull time more often for
-      a day. [Stages](tmp/tasks/dev/alert-audit-1228/README.md#objects-that-write-data)
+  - [x] Give each completion-marker read of the failed-Job sweeper 30 s. Commit a6a36a7d0, in
+        runtime `305f68e3…`, pinned by da7b81efc and mcp commit cb0c349. Its check passed, and
+        18 objects that write no data run it since 08:01 UTC, the sweeper included.
+    - [x] Roll runtime `305f68e3…` to the 16 objects that write data, approved on December 28.
+          Stage 3 at 16:14 UTC: `ihv-purpleair-sync` rolled out, and its first cycle passed;
+          the first run of `ihv-weather-gov-observation-sync` passed at 16:17. Stage 4 at 16:18
+          UTC: the other 14 CronJobs, from commit cbebf5e8e. Their diffs held only the runtime
+          and hostname lists in another order. Each of the 15 CronJobs that run passed its
+          first run, the last the CVAT East backup at 06:27 UTC on December 29;
+          `s3-bucket-mirror-east` stays suspended.
+          [Stages](tmp/tasks/dev/alert-audit-1228/README.md#objects-that-write-data)
   - [x] Review again the maps Big-2 July 27 and Big-3 August 4, whose reviews ended in error
         after a broken S3 read on `ren-gp-argo-01.madren.org`. Dagster image `a3e517a4…`
         (55fa924b9) went live at 07:50 UTC with `retry_errors`, but its pass met the failed
@@ -973,13 +973,32 @@ done.
         the `rclone` reader template and the shared media reconcile Job, the host of the SAM3
         i360 segment 0 stream 0 Job, the skopeo debug Job, and the mount retry diagnostic.
         [Survey](tmp/tasks/dev/node-pins-1229/README.md)
-  - [WAIT] Replace the host pins of the data workloads: the live preference of the InfluxDB
-    StatefulSet for three SDSC hosts, the `cvat-redis-master` preference for
-    `rci-tide-cpu-05.sdsu.edu`, the four Central InfluxDB CronJobs on `nrp-c16.nysernet.org` (a
-    temporary pin of September 9, shared ReadWriteOnce claim), `influxdb-backup-south-east` on
-    `rich-gw-40g-ps.gatech.edu`, and the five Pacific databases on `fiona.its.hawaii.edu`.
-    Wait: our choice of each replacement rule and our approval of the restarts.
+  - [/] Replace the host pins of the data workloads, as we decided on December 29.
     [Survey](tmp/tasks/dev/node-pins-1229/README.md#findings-and-actions)
+    - [x] The four Central InfluxDB CronJobs left `nrp-c16.nysernet.org` for a shared claim
+          label with Pod affinity on any us-east host outside the `core-services` list, and
+          `influxdb-backup-south-east` left `rich-gw-40g-ps.gatech.edu` for zone `gatech`, all
+          without a toleration of reserved hosts. Commits ec0dbe0a0 and b306abfbd, replaced
+          live at 07:55 UTC; the three Central runs from 08:00 to 08:15 passed.
+          [Record](tmp/tasks/dev/node-pins-1229/README.md#backups-december-29)
+    - [x] Commit a80c03d33 deletes the preference of `cvat-redis-master` for
+          `rci-tide-cpu-05.sdsu.edu`, live at 07:57 UTC, and the live preference of the
+          InfluxDB primary for three SDSC hosts, live at 08:16 UTC. Each Pod was ready within a
+          minute. [Redis](tmp/tasks/dev/node-pins-1229/README.md#cvat-redis-december-29)
+          [InfluxDB](tmp/tasks/dev/node-pins-1229/README.md#influxdb-primary-december-29)
+    - [WAIT] Read the first runs of `influxdb-backup-central` and `influxdb-backup-south-east`
+      on December 30 and of `influxdb-restore-drill-central` on January 3. Wait: their
+      schedules.
+    - [WAIT] Delete the toleration of any `nautilus.io/reservation` from the InfluxDB primary
+      and the six West InfluxDB CronJobs. The patch of November 27 added it to the primary with
+      the preference, and no file holds it; without the preference the Pod went to
+      `node-1-5.sdsc.optiputer.net`, reserved for `osdf`. Wait: our approval of a second
+      restart of the primary.
+      [Record](tmp/tasks/dev/node-pins-1229/README.md#influxdb-primary-december-29)
+    - [WAIT] Keep the five Pacific databases on `fiona.its.hawaii.edu`. The other Hawaii hosts
+      are reserved for `osdf`, so a zone rule places them as the pin does. Wait: our choice to
+      keep the pin as the rule of record.
+      [Record](tmp/tasks/dev/node-pins-1229/README.md#pacific-databases-december-29)
 
 - [x] Keep CVAT kvrocks off the `core-services` hosts. On December 21 it restarted 6 times on
       `ucm-fiona01.ucmerced.edu`, which that profile excludes, because its Helm values had only

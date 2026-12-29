@@ -69,7 +69,11 @@
   restarts on December 29. The primary resource patch deletes the preference for three SDSC
   hosts that a `kubectl edit` on July 30 and a patch on November 27 added, and its required
   `ucsd-nrp` zone rule stays. The CVAT values drop the Redis master preference for
-  `rci-tide-cpu-05.sdsu.edu`; Redis keeps its `us-west` selector and `cvat-redis` list.
+  `rci-tide-cpu-05.sdsu.edu`; Redis keeps its `us-west` selector and `cvat-redis` list. Both
+  went live, at 07:57 and 08:16 UTC, and each Pod was ready within a minute. The primary moved
+  to `node-1-5.sdsc.optiputer.net`, which `osdf` reserves: the patch of November 27 also lets
+  it tolerate any reservation, and no file holds that toleration. Its deletion waits for our
+  approval of another restart.
 - The registry record of `k8s-chase-ci-07.calit2.optiputer.net` holds `sam3-gpu`, as we decided
   on December 28. On December 22 the node reported `GPUFailed` and GPU 0 fell off the bus with
   Xid 79 during a session of our SAM3 shim, and six prompts failed. The host joins the lists of
