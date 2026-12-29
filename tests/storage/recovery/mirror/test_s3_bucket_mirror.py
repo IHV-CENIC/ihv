@@ -22,11 +22,20 @@ EAST = "https://s3-east.nrp-nautilus.io"
 FAKE_RCLONE = """#!/bin/sh
 echo "rclone $*" >> "$CALLS"
 if [ "$1" = check ]; then
+  files=""
+  for arg in "$@"; do
+    [ "$previous" = --files-from-raw ] && files="$arg"
+    previous="$arg"
+  done
   while [ "$#" -gt 0 ]; do
+    if [ "$1" = --combined ] && [ -n "$files" ]; then
+      sed 's/^/= /' "$files" > "$2"
+      exit "$RECHECK_STATUS"
+    fi
     if [ "$1" = --combined ]; then
       i=0
       while [ "$i" -lt "$MATCHING" ]; do echo "= key-$i"; i=$((i + 1)); done > "$2"
-      echo "+ only-in-west" >> "$2"
+      printf '%b' "$LATE" >> "$2"
     fi
     shift
   done
@@ -55,7 +64,9 @@ def run_mirror(tmp_path, **overrides):
         "MIRROR_BUCKET": "ihv-cenic-mirror",
         "MIN_SOURCE_OBJECTS": "3",
         "MATCHING": "3",
+        "LATE": "",
         "CHECK_STATUS": "0",
+        "RECHECK_STATUS": "0",
         "VERSIONING_STATUS": "0",
         **overrides,
     }
@@ -107,6 +118,54 @@ def test_the_run_fails_unless_every_west_object_matches(tmp_path, matching, chec
     result, _ = run_mirror(tmp_path, MATCHING=matching, CHECK_STATUS=check_status)
 
     assert result.returncode != 0
+
+
+LATE_LINES = "+ _backups/late.dump.age\\n* replaced.json\\n! unread.err\\n"
+
+
+def test_objects_that_change_during_the_run_are_copied_and_checked_again(tmp_path):
+    """West writes during the check, so the run copies and checks those objects alone."""
+    result, calls = run_mirror(tmp_path, LATE=LATE_LINES, CHECK_STATUS="1")
+
+    assert result.returncode == 0, result.stderr
+    assert [call.split()[:2] for call in calls] == [
+        ["versioning"],
+        ["rclone", "copy"],
+        ["rclone", "check"],
+        ["rclone", "copy"],
+        ["rclone", "check"],
+    ]
+    late = tmp_path / "mirror-late.txt"
+    assert late.read_text().splitlines() == [
+        "_backups/late.dump.age",
+        "replaced.json",
+        "unread.err",
+    ]
+    copy, check = calls[3].split(), calls[4].split()
+    assert copy[2:4] == ["west:ihv-cenic", "mirror:ihv-cenic-mirror"]
+    assert copy[copy.index("--files-from-raw") + 1] == str(late)
+    assert not [arg for arg in copy if arg.startswith("--delete") or arg == "--max-delete"]
+    assert "--checksum" in copy
+    assert "--one-way" in check
+    assert check[check.index("--files-from-raw") + 1] == str(late)
+    assert "ihv-cenic-mirror: 6 West objects copied and compared" in result.stdout
+
+
+def test_an_object_that_still_differs_after_its_second_copy_fails_the_run(tmp_path):
+    """Only the second check of the late objects can pass them."""
+    result, calls = run_mirror(tmp_path, LATE=LATE_LINES, CHECK_STATUS="1", RECHECK_STATUS="1")
+
+    assert result.returncode != 0
+    assert len(calls) == 5
+
+
+def test_a_failed_check_that_names_no_object_fails_without_a_second_copy(tmp_path):
+    """A check that fails for another reason gives no list to copy again."""
+    result, calls = run_mirror(tmp_path, CHECK_STATUS="7")
+
+    assert result.returncode == 7
+    assert [call.split()[:2] for call in calls][-1] == ["rclone", "check"]
+    assert len(calls) == 3
 
 
 @pytest.mark.parametrize(

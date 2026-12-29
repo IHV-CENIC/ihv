@@ -93,8 +93,12 @@ The CronJob in [s3-bucket-mirror-east.yaml](k8s/s3-bucket-mirror-east.yaml) runs
    the objects that West deletes. Versioning keeps the older copy of each object that West
    replaces. The copy compares sizes and MD5 ETags. A multipart object has no MD5 ETag, so the
    copy compares only its size.
-3. `rclone check --one-way` compares every West object with the mirror. The run fails on any
-   difference, or when fewer than `MIN_SOURCE_OBJECTS` objects match.
+3. `rclone check --one-way` compares every West object with the mirror. The check lists West
+   again after the copy, and West takes new backups and logs in between. So each object that
+   the check finds missing, changed, or unread is copied once more, and a second check reads
+   only those objects. The run fails on a difference in that second check, or when fewer than
+   `MIN_SOURCE_OBJECTS` objects match. On December 29 four Pods of the seed Job failed in a row
+   for this reason: each check found 5 to 335 objects that West wrote during the run.
 
 The mirror holds current objects only, not the older versions in West. It writes over HTTPS,
 because the traffic crosses regions. To restore, copy the needed keys from `ihv-cenic-mirror`

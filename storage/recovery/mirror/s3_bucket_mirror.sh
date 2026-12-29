@@ -62,9 +62,29 @@ rclone copy "west:${source_bucket}" "mirror:${MIRROR_BUCKET}" \
 # Every West object must now be in the mirror with the same size, and the same hash where both
 # sides have one. Objects that only the mirror holds do not count.
 report=/tmp/mirror-check.txt
+status=0
 rclone check "west:${source_bucket}" "mirror:${MIRROR_BUCKET}" \
-  --one-way --fast-list --checkers 32 --combined "${report}"
+  --one-way --fast-list --checkers 32 --combined "${report}" || status=$?
 matching="$(grep -c '^= ' "${report}" || true)"
+# The check lists West again after the copy ends, and West takes new backups and logs in
+# between. So each object that the check finds missing, changed, or unread is copied again and
+# checked alone. A listed object that West deleted in between is skipped.
+if [ "${status}" -ne 0 ]; then
+  late=/tmp/mirror-late.txt
+  grep -e '^+ ' -e '^\* ' -e '^! ' "${report}" | cut -c3- > "${late}" || true
+  [ -s "${late}" ] || {
+    echo "The check failed with status ${status} and named no object." >&2
+    exit "${status}"
+  }
+  echo "Copying $(wc -l < "${late}") objects again that the check did not match."
+  rclone copy "west:${source_bucket}" "mirror:${MIRROR_BUCKET}" \
+    --files-from-raw "${late}" --no-traverse --checksum --metadata \
+    --transfers 16 --retries 3 --low-level-retries 10
+  recheck=/tmp/mirror-recheck.txt
+  rclone check "west:${source_bucket}" "mirror:${MIRROR_BUCKET}" \
+    --one-way --files-from-raw "${late}" --checkers 32 --combined "${recheck}"
+  matching=$((matching + $(grep -c '^= ' "${recheck}" || true)))
+fi
 [ "${matching}" -ge "${MIN_SOURCE_OBJECTS}" ] || {
   echo "Only ${matching} West objects matched the mirror, fewer than ${MIN_SOURCE_OBJECTS}." >&2
   exit 1
