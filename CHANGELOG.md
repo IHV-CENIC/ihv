@@ -2,6 +2,13 @@
 
 ## 2026-12-30
 
+- The Mac Studio duplicate removal is done. The daily Nextcloud sync of December 30 moved the
+  10 server copies of items 9 and 10 into `IHV-PUSH-HOLD`, and found no server-only file and no
+  error. Each kept twin is still on the archive, on Nextcloud, and in S3. The nightly reconcile
+  removed the empty folders of items 9 and 10 on the archive, as it does after each run. The
+  NVMe has 5.5 TiB free and the archive 8.0 TiB.
+  [Set 2](tmp/tasks/storage/mac-disk-dedup-1225/README.md#item-11-hold-and-the-plans-of-items-7-9-and-10-december-29)
+
 - The upload resume test of the direct-ODM job sets the rclone `--retries-sleep` to 0 s. It
   still checks the 6 failed and 7 total PUTs of the retried file, and it now takes 7 s instead
   of 22 s. The other 6 s are the rclone wait of about 1 s after each failed PUT.

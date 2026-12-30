@@ -112,41 +112,44 @@ done.
         that S3 alone held, each matching S3.
         [Runs](tmp/tasks/storage/mac-disk-dedup-1225/README.md#first-guarded-runs-december-25)
 
-- [WAIT] Remove duplicate copies from the Mac Studio drives. Set 1 holds 1,550 GiB of extra
-  copies on the NVMe and the internal drive, most of it the NVMe `IHV/SORTED` from before
-  September 21. Set 2 holds 137 GiB of twins inside the archive drive. Each delete needs the
-  same SHA-256 as the archive copy and an S3 copy. The two `IHV-UPLOAD` folders stay a two-way
-  mirror by design, so they are not a candidate. Item 8 is done: 320 repeated reports became
-  hard links. [Candidates](tmp/tasks/storage/mac-disk-dedup-1225/README.md) The guards above
-  are in place. Step 1: each NVMe-only folder is on the archive and in S3 under
-  `IHV/BACKUPS/mac-studio-nvme/`, and the archive holds all 360 files that only S3 held. Items
-  2 and 4 are done: with our approval, the tool removed 26 NVMe hold copies (187.3 GiB), and
-  the next bisync held and restored nothing. Item 1 is done. We approved all 10 plans by their
-  sums. On December 27 and 28 the tool removed 97,696 NVMe `IHV/SORTED` copies (1,293.1 GiB).
-  Each copy had the same SHA-256 as its archive twin and an S3 copy.
-  [Plans](tmp/tasks/storage/mac-disk-dedup-1225/README.md#plans-of-item-1-december-25) As we
-  chose on December 28, plans 08 to 10 waited for the checksum audit of the archive drive.
-  Every file of that audit matched S3. Each check passed, and each next bisync held and
-  restored nothing. The 16 `.DS_Store` files and 186 empty folders are gone. The 2 chunk parts
-  of plan 10 stay. The NVMe has 5.4 TiB free.
-  [Removals](tmp/tasks/storage/mac-disk-dedup-1225/README.md#removals-of-item-1-december-27-and-28)
-  On December 28 we kept items 5 and 6. The tool removed item 3, 12,635 NVMe `IHV/EXPERIMENTS`
-  copies (65.1 GiB), and item 11, 3 i360 previews in the archive `IHV-UPLOAD/_quarantine/I360/`
-  (4.6 GiB). Before set 2 we traced each sync that reads those trees. None can delete a kept
-  copy, because each one copies or moves into a hold. Item 11 tested this. The next bisync held
-  the 3 NVMe copies for the ledger and restored nothing. Each kept twin is unchanged on the
-  archive, in S3, and on Nextcloud. The NVMe has 5.5 TiB free.
-  [Items 3 and 11](tmp/tasks/storage/mac-disk-dedup-1225/README.md#items-3-and-11-the-sync-trace-and-the-nextcloud-client-december-28)
-  On December 29 the daily Nextcloud sync moved the 3 server copies of item 11 into
-  `IHV-PUSH-HOLD`, and the reconcile named none of them. We approved each plan of the last set
-  by its SHA-256. The tool removed the item 11 NVMe hold (4.6 GiB), item 10 (4 files, 5.5 GiB),
-  item 9 on both drives (12 files, 44.9 GiB), and item 7, 8,839 quarantine copies with a twin
-  in `IHV/SORTED` or `IHV/PUBLISHED` (65.7 GiB). Each next bisync held and restored nothing.
-  The 2,718 quarantine files without a twin of the same bytes stay.
-  [Set 2](tmp/tasks/storage/mac-disk-dedup-1225/README.md#item-11-hold-and-the-plans-of-items-7-9-and-10-december-29)
-  Next: the daily sync must move the 10 server copies of items 9 and 10 into `IHV-PUSH-HOLD`.
-  The empty folders left behind stay until we approve their removal. Wait: the daily Nextcloud
-  sync of December 30, about 19:20 UTC.
+- [x] Remove duplicate copies from the Mac Studio drives. Set 1 holds 1,550 GiB of extra copies
+      on the NVMe and the internal drive, most of it the NVMe `IHV/SORTED` from before
+      September 21. Set 2 holds 137 GiB of twins inside the archive drive. Each delete needs
+      the same SHA-256 as the archive copy and an S3 copy. The two `IHV-UPLOAD` folders stay a
+      two-way mirror by design, so they are not a candidate. Item 8 is done: 320 repeated
+      reports became hard links. [Candidates](tmp/tasks/storage/mac-disk-dedup-1225/README.md)
+      The guards above are in place. Step 1: each NVMe-only folder is on the archive and in S3
+      under `IHV/BACKUPS/mac-studio-nvme/`, and the archive holds all 360 files that only S3
+      held. Items 2 and 4 are done: with our approval, the tool removed 26 NVMe hold copies
+      (187.3 GiB), and the next bisync held and restored nothing. Item 1 is done. We approved
+      all 10 plans by their sums. On December 27 and 28 the tool removed 97,696 NVMe
+      `IHV/SORTED` copies (1,293.1 GiB). Each copy had the same SHA-256 as its archive twin and
+      an S3 copy.
+      [Plans](tmp/tasks/storage/mac-disk-dedup-1225/README.md#plans-of-item-1-december-25) As
+      we chose on December 28, plans 08 to 10 waited for the checksum audit of the archive
+      drive. Every file of that audit matched S3. Each check passed, and each next bisync held
+      and restored nothing. The 16 `.DS_Store` files and 186 empty folders are gone. The 2
+      chunk parts of plan 10 stay. The NVMe has 5.4 TiB free.
+      [Removals](tmp/tasks/storage/mac-disk-dedup-1225/README.md#removals-of-item-1-december-27-and-28)
+      On December 28 we kept items 5 and 6. The tool removed item 3, 12,635 NVMe
+      `IHV/EXPERIMENTS` copies (65.1 GiB), and item 11, 3 i360 previews in the archive
+      `IHV-UPLOAD/_quarantine/I360/` (4.6 GiB). Before set 2 we traced each sync that reads
+      those trees. None can delete a kept copy, because each one copies or moves into a hold.
+      Item 11 tested this. The next bisync held the 3 NVMe copies for the ledger and restored
+      nothing. Each kept twin is unchanged on the archive, in S3, and on Nextcloud. The NVMe
+      has 5.5 TiB free.
+      [Items 3 and 11](tmp/tasks/storage/mac-disk-dedup-1225/README.md#items-3-and-11-the-sync-trace-and-the-nextcloud-client-december-28)
+      On December 29 the daily Nextcloud sync moved the 3 server copies of item 11 into
+      `IHV-PUSH-HOLD`, and the reconcile named none of them. We approved each plan of the last
+      set by its SHA-256. The tool removed the item 11 NVMe hold (4.6 GiB), item 10 (4 files,
+      5.5 GiB), item 9 on both drives (12 files, 44.9 GiB), and item 7, 8,839 quarantine copies
+      with a twin in `IHV/SORTED` or `IHV/PUBLISHED` (65.7 GiB). Each next bisync held and
+      restored nothing. The 2,718 quarantine files without a twin of the same bytes stay.
+      [Set 2](tmp/tasks/storage/mac-disk-dedup-1225/README.md#item-11-hold-and-the-plans-of-items-7-9-and-10-december-29)
+      Done: the daily sync of December 30 moved the 10 server copies of items 9 and 10 into
+      `IHV-PUSH-HOLD`. Each kept twin is still on Nextcloud and in S3. The nightly reconcile
+      removed the empty folders on the archive. The empty folders on the NVMe and on Nextcloud
+      stay until we approve their removal.
 
 - [WAIT] Remove the two paused Nextcloud folder connections in the `johngraham` account on the
   Mac Studio. The paused client there most likely still lists the archive `IHV` and the NVMe
