@@ -1969,6 +1969,13 @@ done.
       UTC on December 29. The run of 02:15 UTC did not name a test reader that we stopped at
       02:05:51 UTC. [Rollout](tmp/tasks/dev/reader-stop-event-1229/README.md)
 
+- [/] Alerts: let the admin change watch tell a node drain from an outside kill. On December 30
+  the reboot drains of four nodes failed eight watch runs. `410b3dff5` lists a kill on a node
+  that was cordoned near the time of the kill as `drained`. It reads
+  `kube_node_spec_unschedulable` from the NRP Prometheus API. Next: publish `ihv-operations`,
+  pin it, check it, and apply it to both watch CronJobs.
+  [Record](tmp/tasks/dev/watch-drain-1230/README.md)
+
 ### Maintenance
 
 - [x] Review [REORG.md](REORG.md) and recommend changes to the migration plan.
