@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from collections import namedtuple
 from collections.abc import Sequence
 import json
@@ -210,27 +212,99 @@ def test_backup_failure_has_its_own_heartbeat(
     assert all(item.ok for item in result)
 
 
-def test_backup_heartbeat_transport_failure_fails_aggregate(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Report a backup heartbeat publish failure through the aggregate heartbeat."""
+def _failing_posts(
+    monkeypatch: pytest.MonkeyPatch, failed: set[int]
+) -> tuple[list[Request], list[float]]:
+    """Make the posts with the given numbers (from 1) time out, and record each pause."""
 
     requests: list[Request] = []
+    pauses: list[float] = []
 
     def open_request(request: Request, *, timeout: int) -> FakeHTTPResponse:
         requests.append(request)
-        if len(requests) == 1:
-            raise TimeoutError("backup heartbeat timeout")
+        if len(requests) in failed:
+            raise TimeoutError("heartbeat timeout")
         return FakeHTTPResponse(status=204)
 
     monkeypatch.setattr(watchdog.urllib.request, "urlopen", open_request)
+    monkeypatch.setattr(watchdog.time, "sleep", pauses.append)
+    return requests, pauses
+
+
+def test_a_heartbeat_post_that_times_out_once_is_sent_again(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """One timeout of the backup post is sent again, so the aggregate stays healthy."""
+
+    requests, pauses = _failing_posts(monkeypatch, {1})
     backup, aggregate = watchdog._publish_heartbeats(
         watchdog_config(tmp_path),
         [monitor_checks.CheckResult("archive-backup", True, "fresh", {})],
     )
+    assert backup.ok and backup.details["attempts"] == 2
+    assert aggregate.ok and aggregate.details["attempts"] == 1
+    assert pauses == [watchdog._HEARTBEAT_RETRY_SECONDS]
+    assert len(requests) == 3
+    assert requests[0].data == requests[1].data
+    assert json.loads(requests[2].data)["failedChecks"] == []
+
+
+def test_a_failed_heartbeat_post_is_reported_on_its_second_sample_in_a_row(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A backup post that fails both tries passes once, then fails the aggregate next time."""
+
+    config = watchdog_config(tmp_path)
+    checks = [
+        monitor_checks.CheckResult(name, True, "fresh", {})
+        for name in ("archive-backup", "core-backup", "service-state-backup")
+    ]
+    requests, _ = _failing_posts(monkeypatch, {1, 2, 4, 5})
+    first, first_aggregate = watchdog._publish_heartbeats(config, checks)
+    assert first.ok and first.details["failed_samples_in_a_row"] == 1
+    assert "reported if the next sample also fails" in first.summary
+    assert first_aggregate.ok
+    assert json.loads(requests[2].data)["failedChecks"] == []
+
+    second, second_aggregate = watchdog._publish_heartbeats(config, checks)
+    assert not second.ok and second.details["failed_samples_in_a_row"] == 2
+    assert second_aggregate.ok
+    assert json.loads(requests[5].data)["failedChecks"] == ["archive-backup-heartbeat"]
+    assert json.loads(config.heartbeat_state_file.read_text()) == {
+        "archive-backup-heartbeat": 2,
+        "external-heartbeat": 0,
+    }
+
+
+def test_an_accepted_heartbeat_post_clears_its_failed_samples(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An accepted post sets its count back to 0, so the next failure passes once again."""
+
+    config = watchdog_config(tmp_path)
+    config.heartbeat_state_file.write_text('{"archive-backup-heartbeat": 1}')
+    _failing_posts(monkeypatch, set())
+    backup, _ = watchdog._publish_heartbeats(
+        config, [monitor_checks.CheckResult("archive-backup", True, "fresh", {})]
+    )
+    assert backup.ok
+    assert json.loads(config.heartbeat_state_file.read_text())["archive-backup-heartbeat"] == 0
+
+
+def test_a_heartbeat_failure_is_reported_at_once_when_its_state_cannot_be_written(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A state fault cannot hide a failed post: the first failed sample then fails."""
+
+    config = replace(
+        watchdog_config(tmp_path), heartbeat_state_file=tmp_path / "gone" / "h.json"
+    )
+    _failing_posts(monkeypatch, {1, 2})
+    backup, _ = watchdog._publish_heartbeats(
+        config, [monitor_checks.CheckResult("archive-backup", True, "fresh", {})]
+    )
     assert not backup.ok
-    assert aggregate.ok
-    assert json.loads(requests[1].data)["failedChecks"] == ["archive-backup-heartbeat"]
+    assert "state_error" in backup.details
 
 
 def test_launchagent_and_deployer_contract() -> None:

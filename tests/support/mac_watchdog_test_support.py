@@ -71,6 +71,7 @@ def watchdog_config(tmp_path: Path) -> watchdog_contracts.WatchdogConfig:
         heartbeat_url="https://heartbeat.example.test/watchdog",
         heartbeat_token="heartbeat-secret",
         heartbeat_timeout_seconds=15,
+        heartbeat_state_file=tmp_path / "heartbeats.json",
     )
 
 

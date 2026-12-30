@@ -5,10 +5,12 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict
+from dataclasses import asdict, replace
 import json
+import os
 from pathlib import Path
 import subprocess
+import time
 from typing import Any, Sequence
 import urllib.request
 
@@ -31,6 +33,11 @@ from common.values.time_helpers import utc_now_iso, utc_now_iso_offset
 
 _ALERT_RESOURCE_TYPE = "chirpstack-archive-watchdog"
 _ALERT_NAMESPACE = "ihv-mac-studio"
+# A failed heartbeat post is sent once more after this pause. On December 29 and 30 single
+# timeouts of one post failed the cluster dead-man three times.
+_HEARTBEAT_RETRY_SECONDS = 2
+# A heartbeat post counts as failed only after this many failed samples in a row.
+_HEARTBEAT_FAILURES_TO_REPORT = 2
 
 
 class CommandRunner:
@@ -93,6 +100,7 @@ def _post_heartbeat(
     The heartbeat is what proves the watchdog itself is alive, so it reports the run
     even when checks failed. ``failures`` keeps the summary (at most 300 characters) and
     the integer exit code of each failed check, so the cluster keeps the reason.
+    A failed post is sent once more after ``_HEARTBEAT_RETRY_SECONDS``.
 
     Args:
         config: Watchdog endpoint and credential settings.
@@ -125,26 +133,79 @@ def _post_heartbeat(
             "User-Agent": "ihv-chirpstack-archive-watchdog/1",
         },
     )
-    try:
+
+    def send() -> None:
         with urllib.request.urlopen(
             request, timeout=config.heartbeat_timeout_seconds
         ) as response:
             status_code = response.status
         if status_code != 204:
             raise RuntimeError(f"heartbeat endpoint returned HTTP {status_code}")
-        return _CheckResult(
-            result_name,
-            True,
-            "cluster heartbeat accepted with HTTP 204",
-            {"observed_at": observed_at, "status_code": status_code},
-        )
-    except Exception as exc:
-        return _CheckResult(
-            result_name,
-            False,
-            f"cluster heartbeat failed: {type(exc).__name__}: {exc}",
-            {"observed_at": observed_at, "error_type": type(exc).__name__},
-        )
+
+    attempts = 1
+    try:
+        send()
+    except Exception:
+        time.sleep(_HEARTBEAT_RETRY_SECONDS)
+        attempts = 2
+        try:
+            send()
+        except Exception as exc:
+            return _CheckResult(
+                result_name,
+                False,
+                f"cluster heartbeat failed twice: {type(exc).__name__}: {exc}",
+                {"observed_at": observed_at, "error_type": type(exc).__name__},
+            )
+    return _CheckResult(
+        result_name,
+        True,
+        "cluster heartbeat accepted with HTTP 204",
+        {"observed_at": observed_at, "status_code": 204, "attempts": attempts},
+    )
+
+
+def _settle_heartbeat(config: WatchdogConfig, result: _CheckResult) -> _CheckResult:
+    """Report a failed heartbeat post only on its second failed sample in a row.
+
+    The state file keeps the failed samples in a row of each post. If the file cannot be
+    written, the failure is reported at once, so a state fault cannot hide an outage.
+
+    Args:
+        config: Watchdog settings with the heartbeat state file.
+        result: The result of one heartbeat post from :func:`_post_heartbeat`.
+
+    Returns:
+        The result, or a passed result that keeps the failure detail for the first failed
+        sample.
+    """
+
+    path = config.heartbeat_state_file
+    try:
+        counts = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        counts = {}
+    if not isinstance(counts, dict):
+        counts = {}
+    previous = counts.get(result.name)
+    failures = 0 if result.ok else (previous if type(previous) is int else 0) + 1
+    counts[result.name] = failures
+    try:
+        partial = path.with_name(f".{path.name}.partial")
+        partial.write_text(json.dumps(counts, sort_keys=True), encoding="utf-8")
+        os.replace(partial, path)
+    except OSError as error:
+        if result.ok:
+            return result
+        return replace(result, details={**result.details, "state_error": str(error)})
+    if result.ok:
+        return result
+    details = {**result.details, "failed_samples_in_a_row": failures}
+    if failures >= _HEARTBEAT_FAILURES_TO_REPORT:
+        return replace(result, details=details)
+    return _CheckResult(
+        result.name, True, f"{result.summary}; reported if the next sample also fails", details
+    )
 
 
 def _failure(check: _CheckResult) -> dict[str, Any]:
@@ -174,11 +235,17 @@ def _publish_heartbeats(
         )
         for name in ("archive-backup", "core-backup", "service-state-backup")
     )
-    backup_publish = _post_heartbeat(
-        config, "chirpstack-archive-backup", "archive-backup-heartbeat", backup_checks
+    backup_publish = _settle_heartbeat(
+        config,
+        _post_heartbeat(
+            config, "chirpstack-archive-backup", "archive-backup-heartbeat", backup_checks
+        ),
     )
-    aggregate_publish = _post_heartbeat(
-        config, "chirpstack-archive", "external-heartbeat", (*checks, backup_publish)
+    aggregate_publish = _settle_heartbeat(
+        config,
+        _post_heartbeat(
+            config, "chirpstack-archive", "external-heartbeat", (*checks, backup_publish)
+        ),
     )
     return backup_publish, aggregate_publish
 

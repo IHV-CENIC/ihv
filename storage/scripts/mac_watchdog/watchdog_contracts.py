@@ -97,6 +97,7 @@ class WatchdogConfig:
         heartbeat_url: Authenticated external dead-man endpoint.
         heartbeat_token: Bearer token for the external heartbeat.
         heartbeat_timeout_seconds: External heartbeat request deadline.
+        heartbeat_state_file: The failed samples in a row of each heartbeat post.
     """
 
     compose_directory: Path
@@ -146,6 +147,7 @@ class WatchdogConfig:
     heartbeat_url: str
     heartbeat_token: str
     heartbeat_timeout_seconds: int
+    heartbeat_state_file: Path
 
     @classmethod
     def from_environment(cls) -> WatchdogConfig:
@@ -293,6 +295,7 @@ class WatchdogConfig:
             heartbeat_timeout_seconds=_positive_int_env(
                 "IHV_ARCHIVE_HEARTBEAT_TIMEOUT_SECONDS", 15
             ),
+            heartbeat_state_file=state_directory / "chirpstack-watchdog-heartbeats.json",
         )
 
 

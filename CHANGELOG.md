@@ -2,6 +2,13 @@
 
 ## 2026-12-30
 
+- The Mac watchdog sends a failed heartbeat post once more after 2 seconds, and it reports a
+  failed post only on the second failed sample in a row, as we decided on December 30. Single
+  timeouts of the backup post failed the ChirpStack archive dead-man three times on December 29
+  and 30. A state file on the Mac counts the failed samples in a row. If the watchdog cannot
+  write that file, it reports the failure at once.
+  [Record](tmp/tasks/storage/mac-heartbeat-retry-1230/README.md)
+
 - The admin change watch lists a Pod kill as `drained` when the node of its `Killing` event was
   cordoned from 2 minutes before to 3 minutes after the kill. NRP drains a node for a kured
   reboot or a repair, and the drain leaves no cause event in our namespaces. On December 30 the
