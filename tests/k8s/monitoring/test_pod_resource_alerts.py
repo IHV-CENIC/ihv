@@ -4,6 +4,7 @@ from pathlib import Path
 import shutil
 import subprocess
 
+import pytest
 import yaml
 
 from tests.support.k8s_manifest_support import manifest_resource
@@ -332,19 +333,9 @@ def _memory_replacement_case() -> dict:
     return case
 
 
-def test_resource_rules_with_prometheus(tmp_path: Path) -> None:
-    """Check timing, equality boundaries, cache, completion, and metric coverage."""
-    promtool = shutil.which("promtool")
-    assert promtool is not None, "promtool is required for resource alert replay"
-    resource = yaml.safe_load(MANIFEST.read_text())
-    legacy = manifest_resource(
-        ROOT / "k8s/monitoring/thingsboard-influxdb-alerts.yaml", "PrometheusRule"
-    )
-    rules = tmp_path / "rules.yaml"
-    rules.write_text(
-        yaml.safe_dump({"groups": resource["spec"]["groups"] + legacy["spec"]["groups"]})
-    )
-    cases = [
+def _replay_cases() -> list[dict]:
+    """Return each Prometheus test group: timing, boundaries, cache, completion, coverage."""
+    return [
         _case(
             "Running init sidecar contributes metrics and allocations",
             cpu=0.1,
@@ -681,10 +672,40 @@ def test_resource_rules_with_prometheus(tmp_path: Path) -> None:
             expected_firing=0,
         ),
     ]
+
+
+REPLAY_CASES = _replay_cases()
+
+
+@pytest.fixture(scope="module")
+def rules_file(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """Write the resource rules with the ThingsBoard groups that share their evaluation."""
+    resource = yaml.safe_load(MANIFEST.read_text())
+    legacy = manifest_resource(
+        ROOT / "k8s/monitoring/thingsboard-influxdb-alerts.yaml", "PrometheusRule"
+    )
+    rules = tmp_path_factory.mktemp("rules") / "rules.yaml"
+    rules.write_text(
+        yaml.safe_dump({"groups": resource["spec"]["groups"] + legacy["spec"]["groups"]})
+    )
+    return rules
+
+
+def test_replay_case_names_are_unique() -> None:
+    """Keep one pytest item for each Prometheus test group."""
+    names = [case["name"] for case in REPLAY_CASES]
+    assert len(names) == len(set(names))
+
+
+@pytest.mark.parametrize("case", REPLAY_CASES, ids=[case["name"] for case in REPLAY_CASES])
+def test_resource_rules_with_prometheus(case: dict, rules_file: Path, tmp_path: Path) -> None:
+    """Replay one test group, so that pytest-xdist runs the groups in parallel."""
+    promtool = shutil.which("promtool")
+    assert promtool is not None, "promtool is required for resource alert replay"
     replay = tmp_path / "replay.yaml"
     replay.write_text(
         yaml.safe_dump(
-            {"rule_files": [str(rules)], "evaluation_interval": "30s", "tests": cases}
+            {"rule_files": [str(rules_file)], "evaluation_interval": "30s", "tests": [case]}
         )
     )
     result = subprocess.run(

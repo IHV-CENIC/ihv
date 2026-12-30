@@ -386,6 +386,13 @@ done.
 
 ### Priority
 
+<!-- working-on: Simplify and speed up our workflows -->
+
+- [/] Simplify and speed up our workflows, as we asked on December 30: up to 25 slices, one
+  commit for each. Make the checks faster, remove duplicate code, add checks for past failures,
+  and question rules with old premises. [Record](tmp/tasks/dev/simplify-goal-1230/README.md)
+  - [x] Run each test group of the Prometheus resource replay as its own test.
+
 - [x] Write the live hostname lists in the order of their manifests, so an image rollout after
       a live sync does not hold each synced object. In the WAL-G rollout of December 29, all 18
       CronJobs held the same 39 hosts in another order, and each needed an `--allow` pattern of

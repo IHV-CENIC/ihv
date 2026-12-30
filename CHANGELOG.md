@@ -2,6 +2,12 @@
 
 ## 2026-12-30
 
+- Each of the 41 test groups of the Prometheus resource replay is now its own test, so the
+  pytest workers share them. Before, one `promtool` process ran all groups in 83 s, about half
+  of the 171 s wall time of the main suite with 10 workers. The file now takes 12.3 s, and each
+  test 3.4 s or less.
+  [Record](tmp/tasks/dev/simplify-goal-1230/README.md#slice-1-prometheus-replay-per-case)
+
 - A failed or stalled backup tries again within its own deadline, as we decided on December 30.
   The ThingsBoard dump, the InfluxDB, CVAT, and direct-ODM state backups, and the six WAL-G
   backups split their Job deadline into one equal slot for each try. Each Pod deadline ends 60
