@@ -12,8 +12,8 @@
 
 - The ConfigMap archive `k8s/archive/configmaps/2026-12-09/` is gone from the tree, as we
   decided on December 30: 192 files, with 27,686 lines of text and 9 binary files. Commit
-  `c177dddf6` holds its last copy,
-  [here](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/tree/c177dddf656aec1481366cdd07711ddad85e1540/k8s/archive/configmaps/2026-12-09).
+  `c177dddf6` holds
+  [its last copy](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/tree/c177dddf656aec1481366cdd07711ddad85e1540/k8s/archive/configmaps/2026-12-09).
   No workload or tool read it. Its lint exclusion in `.gitattributes`, the regenerated Ruff,
   Prettier, and markdownlint ignore lists, and the `k8s/archive/` skips in `image_pins`,
   `move_paths`, `image_parity`, `health_snapshot`, and three tests are gone too.
