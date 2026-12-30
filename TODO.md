@@ -8,10 +8,6 @@ done.
 
 ### Urgent
 
-- [x] Update the node registry and NRP job checks. Preserve live exclusion updates, report
-      policy RSS separately, adapt watches to the caller and the Job, and validate approved
-      submissions. [Checks and rollout](tmp/tasks/dev/tenant-rollout/README.md)
-
 - [WAIT] Update the dependencies with known advisories in our images, and rebuild and roll out
   each image. [Advisories](tmp/tasks/k8s/version-audit-1222/README.md#first-run) On December 28
   we approved the auth rollout below. Wait: the map auth subtask.
