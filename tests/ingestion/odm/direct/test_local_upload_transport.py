@@ -117,6 +117,9 @@ def test_upload_resumes_after_http_failures_without_resending_verified_raster(tm
                 command = _upload_result_script(str(work), destination, "unused-checkpoint")
                 script = _local_upload_script(command, str(tmp_path / "diagnostics"))
                 script = script.replace("/config/rclone", str(tmp_path / "config"))
+                # The retry count is under test, not the 15 s wait between retries.
+                assert script.count("--retries-sleep 15s") == 2
+                script = script.replace("--retries-sleep 15s", "--retries-sleep 0s")
                 result = subprocess.run(
                     ["/bin/sh", "-c", script],
                     capture_output=True,

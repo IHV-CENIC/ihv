@@ -2,6 +2,11 @@
 
 ## 2026-12-30
 
+- The upload resume test of the direct-ODM job sets the rclone `--retries-sleep` to 0 s. It
+  still checks the 6 failed and 7 total PUTs of the retried file, and it now takes 7 s instead
+  of 22 s. The other 6 s are the rclone wait of about 1 s after each failed PUT.
+  [Record](tmp/tasks/dev/simplify-goal-1230/README.md#slice-3-upload-resume-test)
+
 - The pre-commit hook stops a staged new file whose bytes an earlier commit removed. On
   December 30 `42546f5ef` added `vision/cvat/cvat_shim_support.py` and
   `tests/vision/cvat/test_cvat_shim_http.py` again, as `58fb5739b` did on December 20. Both are
