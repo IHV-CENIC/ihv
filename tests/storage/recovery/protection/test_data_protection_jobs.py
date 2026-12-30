@@ -34,11 +34,12 @@ def _job(
     suspend: bool = False,
     failed_pods: int = 0,
     completed: datetime | None = None,
+    parent: str = "parent",
 ) -> dict[str, Any]:
     """Return a Job with the given controller, terminal conditions, Pod counts, and timing."""
     metadata: dict[str, Any] = {"name": name, "uid": f"{name}-uid"}
     if owner is not None:
-        metadata["ownerReferences"] = [{"kind": owner, "name": "parent", "controller": True}]
+        metadata["ownerReferences"] = [{"kind": owner, "name": parent, "controller": True}]
     status: dict[str, Any] = {
         "conditions": [
             {
@@ -140,6 +141,53 @@ def test_cronjob_owned_failure_names_its_owner() -> None:
     )
     (finding,) = check.findings([job], now=NOW, near_deadline=0.8)
     assert finding["owner"] == "CronJob" and finding["state"] == "failed"
+
+
+def test_a_later_completed_run_of_the_same_cronjob_marks_a_failure_recovered() -> None:
+    """Name the first later run that completed, and only for a run of the same CronJob."""
+    failed_at = datetime(2026, 12, 2, 1, 41, 9, tzinfo=UTC)
+    jobs = [
+        _job("backup-1", owner="CronJob", parent="backup", conditions=(("Failed", "X"),)),
+        _job(
+            "backup-3",
+            owner="CronJob",
+            parent="backup",
+            conditions=(("Complete", ""),),
+            completed=failed_at + timedelta(hours=2),
+        ),
+        _job(
+            "backup-2",
+            owner="CronJob",
+            parent="backup",
+            conditions=(("Complete", ""),),
+            completed=failed_at + timedelta(hours=1),
+        ),
+        _job(
+            "backup-0",
+            owner="CronJob",
+            parent="backup",
+            conditions=(("Complete", ""),),
+            completed=failed_at - timedelta(hours=1),
+        ),
+        _job("copy-1", owner="CronJob", parent="copy", conditions=(("Failed", "X"),)),
+        _job(
+            "other-1",
+            owner="CronJob",
+            parent="other",
+            conditions=(("Complete", ""),),
+            completed=failed_at + timedelta(hours=1),
+        ),
+        _job("standalone", conditions=(("Failed", "X"),)),
+    ]
+
+    found = {row["name"]: row for row in check.findings(jobs, now=NOW, near_deadline=0.8)}
+
+    assert found["backup-1"]["recoveredBy"] == {
+        "name": "backup-2",
+        "at": (failed_at + timedelta(hours=1)).isoformat(),
+    }
+    assert "recoveredBy" not in found["copy-1"]
+    assert "recoveredBy" not in found["standalone"]
 
 
 def test_check_writes_the_report_saves_logs_and_exits_one(tmp_path, monkeypatch) -> None:

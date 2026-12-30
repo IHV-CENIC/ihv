@@ -261,6 +261,10 @@ the Pod or log reads. This evidence remains available if Kubernetes removes the 
 check. NRP removes finished Pods within hours, so run the check at least daily. The command
 exits with status 1 when it finds a Job to review.
 
+A failed Job of a CronJob gets `recoveredBy` in the report, and `recovered_by=NAME` in its
+line, when a later Job of the same CronJob completed after the failure. The last line counts
+these Jobs. A failure without a later pass needs the closest review.
+
 ### One-time cluster setup
 
 ```bash

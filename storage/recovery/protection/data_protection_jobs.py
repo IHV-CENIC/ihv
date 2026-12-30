@@ -7,6 +7,11 @@ Job that used most of its deadline, from a CronJob or a standalone run. With ``-
 check also saves the last log lines and status of the remaining Pods. It records errors from
 the Pod and log reads, because NRP removes finished Pods within hours. It exits with status 1
 when it finds a Job to review.
+
+A failed Job of a CronJob gets ``recoveredBy`` when a later Job of the same CronJob completed
+after the failure. Most failures of December 2026, such as lost cluster DNS, image pull
+time-outs, and planned database restarts, passed on the next run, and the daily review checked
+that by hand.
 """
 
 from __future__ import annotations
@@ -86,12 +91,61 @@ def classify(
     return None
 
 
+def _cronjob(job: dict[str, Any]) -> str | None:
+    """Return the name of the CronJob that controls a Job, or None."""
+    return next(
+        (
+            ref["name"]
+            for ref in job["metadata"].get("ownerReferences", [])
+            if ref.get("controller") and ref.get("kind") == "CronJob"
+        ),
+        None,
+    )
+
+
+def _completed(job: dict[str, Any]) -> datetime | None:
+    """Return the completion time of a Job that completed, or None."""
+    status = job.get("status", {})
+    done = any(
+        row["type"] == "Complete" and row["status"] == "True"
+        for row in status.get("conditions", [])
+    )
+    when = status.get("completionTime")
+    return parse_aware_rfc3339_utc(when) if done and when else None
+
+
+def recovery(
+    job: dict[str, Any], jobs: Sequence[dict[str, Any]], at: str
+) -> dict[str, str] | None:
+    """Return the first later Job of the same CronJob that completed after ``at``, or None."""
+    parent = _cronjob(job)
+    if parent is None or not at:
+        return None
+    failed_at = parse_aware_rfc3339_utc(at)
+    later = []
+    for other in jobs:
+        when = _completed(other) if _cronjob(other) == parent else None
+        if when is not None and when > failed_at:
+            later.append((when, other["metadata"]["name"]))
+    if not later:
+        return None
+    when, name = min(later)
+    return {"name": name, "at": when.isoformat()}
+
+
 def findings(
     jobs: Sequence[dict[str, Any]], *, now: datetime, near_deadline: float
 ) -> list[dict[str, Any]]:
     """Return the findings for the given Jobs, sorted by Job name."""
-    results = (classify(job, now=now, near_deadline=near_deadline) for job in jobs)
-    return sorted((result for result in results if result), key=lambda result: result["name"])
+    results = []
+    for job in jobs:
+        result = classify(job, now=now, near_deadline=near_deadline)
+        if result is None:
+            continue
+        if result["state"] == "failed" and (later := recovery(job, jobs, result["at"])):
+            result["recoveredBy"] = later
+        results.append(result)
+    return sorted(results, key=lambda result: result["name"])
 
 
 def _save_pod_evidence(
@@ -173,10 +227,16 @@ def main(argv: Sequence[str] | None = None) -> int:
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     for finding in results:
+        recovered = finding.get("recoveredBy")
         print(
             f"{finding['state']} {finding['name']} owner={finding['owner']} at={finding['at']}"
+            + (f" recovered_by={recovered['name']}" if recovered else "")
         )
-    print(f"Checked {len(jobs)} data-protection Jobs: {len(results)} to review.")
+    recovered_count = sum("recoveredBy" in finding for finding in results)
+    print(
+        f"Checked {len(jobs)} data-protection Jobs: {len(results)} to review, "
+        f"{recovered_count} of them failed and passed on a later run."
+    )
     return 1 if results else 0
 
 

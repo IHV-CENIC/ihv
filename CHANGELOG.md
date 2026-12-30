@@ -2,6 +2,13 @@
 
 ## 2026-12-30
 
+- The data-protection Job check marks a failed Job of a CronJob with `recoveredBy` when a later
+  Job of the same CronJob completed after the failure. Most failures of December, such as lost
+  cluster DNS, image pull time-outs, and planned database restarts, passed on the next run, and
+  each daily check read that by hand. A read-only run at 20:30 UTC on December 30 found 9 Jobs
+  to review, and marked 5 of them recovered. The other 4 are the three Pacific mirror runs and
+  the bucket mirror seed run `s3-bucket-mirror-east-seed-4`.
+
 - TESTING.md no longer says that only two React components have component tests. Since the work
   of December 21, each of the 26 components in `map/frontend/src` outside `components/ui/` has
   one.
