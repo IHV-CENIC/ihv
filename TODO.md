@@ -545,9 +545,10 @@ done.
   second Pod had moved 13.539 TiB of the 13.647 TiB that it had listed, and 5 objects had
   failed with HTTP 502. Its failure wrapper kept the log under the resource name
   `s3-bucket-mirror-east`. [Seed](tmp/tasks/storage/bucket-mirror-seed-1227/README.md) A new
-  seed Job from the CronJob skips each object that matches, so it copies only the rest. Since
-  22:35 UTC on December 29, Pod `f2rcc` of `s3-bucket-mirror-east-seed-4` runs the sixth try on
-  the old image. Wait: the end of that Pod, and the subtask below.
+  seed Job from the CronJob skips each object that matches, so it copies only the rest. At
+  00:13 UTC on December 30 `s3-bucket-mirror-east-seed-4` failed with `BackoffLimitExceeded`
+  after 7 tries on the old image. Its last check matched 2,566,391 objects and found 4 Dagster
+  logs that West wrote during the run. Wait: the subtask below.
   - [x] Copy and check again each object that the one-way check finds missing, changed, or
         unread. On December 29 four Pods of `s3-bucket-mirror-east-seed-4` failed, because each
         check found 5 to 335 objects that West wrote during the run. `9981d9a75` adds the
@@ -555,8 +556,9 @@ done.
         pins it. A check Pod showed the committed script in the image.
         [Seed](tmp/tasks/storage/bucket-mirror-seed-1229/README.md)
   - [WAIT] Apply the CronJob from `63dbc0e9a`. The apply also moves it to failure runtime
-    `2783c09b`, so it waits with the runtime rollout to objects that write data. If seed-4
-    fails, start a new seed Job from the CronJob after the apply. Wait: our approval.
+    `2783c09b`, so it waits with the runtime rollout to objects that write data. Then start a
+    new seed Job from the CronJob, and enable the daily schedule after it passes. Wait: our
+    approval.
 
 - [x] Stop the stream time-outs of the WAL-G receivers. Since 05:11 UTC on December 22 the Map
       PostGIS West receiver restarted 14 times, and the ThingsBoard native receiver 3 times,
