@@ -21,11 +21,8 @@ PLIST = Path(__file__).parents[3] / "storage/macos/com.ihv.ihv-upload-bisync.pli
 MIRROR = Path(__file__).parents[3] / "storage/macos/mirror_backup_volume.sh"
 GUARDS = Path(__file__).parents[3] / "storage/macos/volume_guards.sh"
 REPO = Path(__file__).parents[3]
-HOLD_GUARD_MODULES = (
-    "storage/scripts/__init__.py",
-    "storage/scripts/removals/bisync_hold_guard.py",
-    "storage/scripts/removals/removal_ledger.py",
-)
+# The files that the installer stages for the agent, so the guard runs as it does on the Mac.
+HOLD_GUARD_MODULES = (REPO / "storage/macos/payloads/upload-bisync.list").read_text().split()
 INSTALLER = Path(__file__).parents[3] / "storage/macos/install_macos_support.sh"
 
 
@@ -56,9 +53,6 @@ def _stage_wrapper(root: Path, fake_bin: Path | None = None) -> Path:
         text = text.replace('export PATH="', f'export PATH="{fake_bin}:', 1)
     wrapper.write_text(text, encoding="utf-8")
     shutil.copyfile(GUARDS, scripts / GUARDS.name)
-    lock = scripts / "storage/scripts/locks/local_operation_lock.py"
-    lock.parent.mkdir(parents=True)
-    lock.touch()
     for module in HOLD_GUARD_MODULES:
         (scripts / module).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(REPO / module, scripts / module)

@@ -54,7 +54,6 @@ from __future__ import annotations
 import argparse
 import copy
 import datetime
-import hashlib
 import json
 import math
 import os
@@ -69,6 +68,8 @@ import rasterio  # type: ignore[import-untyped]
 from rasterio.enums import ColorInterp  # type: ignore[import-untyped]
 from rasterio.shutil import copy as copy_raster  # type: ignore[import-untyped]
 
+from common.io.file_hashes import sha256_file
+from common.s3.client import is_missing_object_error
 from common.s3.uri import parse_s3_uri
 from ingestion.odm.direct import reflectance_table
 from ingestion.odm.image import panel_factors
@@ -683,16 +684,6 @@ def _now() -> str:
     return datetime.datetime.now(datetime.UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def _sha256(path: Path) -> str:
-    """Return the SHA-256 of a file."""
-
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(8 * 1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
-
-
 class LiveRuntime:
     """The S3 client and the catalog store of the Dagster image."""
 
@@ -716,7 +707,7 @@ class LiveRuntime:
         try:
             self.s3.head_object(Bucket=bucket, Key=key)
         except ClientError as error:
-            if error.response.get("Error", {}).get("Code") in {"404", "NoSuchKey", "NotFound"}:
+            if is_missing_object_error(error):
                 return False
             raise
         return True
@@ -781,7 +772,7 @@ def run_scale(runtime: Any, dataset_id: str, workdir: Path) -> dict[str, Any]:
     source = workdir / "source.cog.tif"
     output = workdir / SCALED_NAME
     runtime.s3.download_file(bucket, plan["source_key"], str(source))
-    source_sha256 = _sha256(source)
+    source_sha256 = sha256_file(source)
     result = scale_cog(
         source,
         output,
@@ -789,7 +780,7 @@ def run_scale(runtime: Any, dataset_id: str, workdir: Path) -> dict[str, Any]:
         source_uri=plan["unscaled_storage_uri"],
         remove_source=True,
     )
-    digest = _sha256(output)
+    digest = sha256_file(output)
     # Another Job can take the name slot while this one scales.
     _refuse_existing(runtime, plan)
     runtime.s3.upload_file(

@@ -2,6 +2,18 @@
 
 ## 2026-12-30
 
+- Six duplicate groups of the Analysis report now share one copy, as we approved on
+  December 30. `write_private_json` of `common/io/private_files.py` writes the state files of
+  the archive parity check and the bisync hold guard. `regular_stat` of
+  `storage/scripts/preupload/local_files.py` replaces two `_regular` copies.
+  `common.io.file_hashes.sha256_file` replaces the `_sha256` copies of `reflectance_scale` and
+  the report history. `job_evidence.read_object` replaces `reader_pod.read_pod`.
+  `common.io.json_helpers.read_approved_plan` and one `PlanRefused` class hold the `--approve`
+  check of three plan readers. `common.s3.client.is_missing_object_error` gives the missing-key
+  test to `reflectance_scale` and `cut_tiles`. The Mac payload lists stage the new imports, and
+  the bisync test stages the files of `upload-bisync.list`. The duplicate report went from 46
+  groups to 42. The new shared code reaches the Dagster image at its next build.
+
 - The Analysis index counts the helpers of `map/frontend/test/support/` as test code. A
   `test_dirs` entry of `dev/analysis/analysis.toml` now also matches a folder path, and the
   entry `map/frontend/test` joins `tests`. Before, the orphan report gave 8 false test-only

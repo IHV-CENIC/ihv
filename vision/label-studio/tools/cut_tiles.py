@@ -36,6 +36,7 @@ from typing import Any, Protocol
 from botocore.exceptions import ClientError
 from PIL import Image, ImageOps, JpegImagePlugin
 
+from common.s3.client import is_missing_object_error
 from vision.label_studio import tiles
 
 DEFAULT_BUCKET = "ihv-cenic"
@@ -43,7 +44,6 @@ DEFAULT_SOURCE_PREFIX = "IHV/SORTED/"
 # Gateway bucket "tiles" shows this prefix, and the nightly sync copies it for the SAM3 shim.
 DEFAULT_DEST_PREFIX = "IHV_UPLOAD/_dagster_artifacts/label-studio/tiles/"
 DEFAULT_URI_PREFIX = "s3://tiles/"
-MISSING_CODES = frozenset({"404", "NoSuchKey", "NotFound"})
 
 Region = tuple[int, int, int, int]
 
@@ -90,7 +90,7 @@ def key_exists(store: ObjectStore, bucket: str, key: str) -> bool:
     try:
         store.head_object(Bucket=bucket, Key=key)
     except ClientError as error:
-        if error.response.get("Error", {}).get("Code") in MISSING_CODES:
+        if is_missing_object_error(error):
             return False
         raise
     return True

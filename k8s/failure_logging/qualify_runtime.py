@@ -79,7 +79,7 @@ from common.io.cluster_access import AccessRequest, operator_access
 from common.io.kubectl import KubectlError
 from common.io.redaction import redact
 from k8s.failure_logging import read_bundles
-from k8s.jobs import derived_job, reader_pod
+from k8s.jobs import derived_job, job_evidence, reader_pod
 from k8s.jobs.derived_job import QUIET_ENV
 from k8s.jobs.follow_job import EXIT_STATUS, uid_of
 from k8s.jobs.job_evidence import (
@@ -526,7 +526,7 @@ class Kubectl:
 
         deadline = time.monotonic() + WAIT_SECONDS
         while time.monotonic() < deadline:
-            pod = reader_pod.read_pod(namespace, name)
+            pod = job_evidence.read_object(namespace, "pod", name)
             phase = ((pod or {}).get("status") or {}).get("phase")
             if pod is not None and phase == "Running":
                 return pod
@@ -619,7 +619,7 @@ class Kubectl:
     def save(self, namespace: str, name: str, uid: str, folder: Path) -> None:
         """Save the state of the Pod and the log of each container, without secrets."""
 
-        pod = reader_pod.read_pod(namespace, name)
+        pod = job_evidence.read_object(namespace, "pod", name)
         if uid_of(pod) != uid:
             return
         (folder / "state.json").write_text(json.dumps(scrub(pod), indent=1) + "\n")

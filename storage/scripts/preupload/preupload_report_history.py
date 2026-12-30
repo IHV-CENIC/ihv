@@ -23,11 +23,12 @@ import json
 import os
 from pathlib import Path
 import re
-import stat
 import sys
 
+from common.io.file_hashes import sha256_file
+from common.io.json_helpers import PlanRefused, read_approved_plan
 from common.values.time_helpers import utc_now_iso
-from storage.scripts.preupload.local_files import same_file_contents
+from storage.scripts.preupload.local_files import regular_stat, same_file_contents
 
 FETCHED_REPORTS = (
     "sorting-copy-report.json",
@@ -122,14 +123,6 @@ class Entry:
     kept_inode: int
 
 
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(8 << 20), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
-
-
 def plan_entries(reports_root: Path) -> list[Entry]:
     """List each later copy of a fetched report with the bytes of an earlier copy.
 
@@ -147,10 +140,10 @@ def plan_entries(reports_root: Path) -> list[Entry]:
     for run in runs:
         for name in FETCHED_REPORTS:
             path = run / name
-            info = _regular(path)
+            info = regular_stat(path)
             if info is None:
                 continue
-            key = (name, info.st_size, _sha256(path))
+            key = (name, info.st_size, sha256_file(path))
             relative = f"{run.name}/{name}"
             if key not in kept:
                 kept[key] = (relative, info.st_ino)
@@ -190,10 +183,6 @@ def write_plan(reports_root: Path, out: Path) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-class PlanRefused(Exception):
-    """A plan file that apply refuses: not approved, not a plan, or of another folder."""
-
-
 def read_plan(reports_root: Path, plan_file: Path, approve: str) -> list[Entry]:
     """Return the entries of an approved plan of ``reports_root``.
 
@@ -202,13 +191,7 @@ def read_plan(reports_root: Path, plan_file: Path, approve: str) -> list[Entry]:
             another reports folder.
     """
 
-    data = plan_file.read_bytes()
-    if hashlib.sha256(data).hexdigest() != approve:
-        raise PlanRefused(
-            f"--approve is not the SHA-256 sum of {plan_file}. Read the plan, get our "
-            "approval, and pass the sum that the plan step printed."
-        )
-    plan = json.loads(data)
+    plan, _ = read_approved_plan(plan_file, approve)
     if not isinstance(plan, dict) or plan.get("kind") != PLAN_KIND:
         raise PlanRefused(f"{plan_file} is not a plan of this command.")
     if Path(plan["reports_root"]) != reports_root:
@@ -227,14 +210,6 @@ def _report_path(reports_root: Path, relative: str) -> Path | None:
     return reports_root / parts[0] / parts[1]
 
 
-def _regular(path: Path) -> os.stat_result | None:
-    try:
-        info = path.lstat()
-    except OSError:
-        return None
-    return info if stat.S_ISREG(info.st_mode) else None
-
-
 def check_entry(reports_root: Path, entry: Entry) -> str | None:
     """Check one entry again just before its link.
 
@@ -247,14 +222,14 @@ def check_entry(reports_root: Path, entry: Entry) -> str | None:
     kept = _report_path(reports_root, entry.kept)
     if path is None or kept is None or path == kept:
         return "not a report path of this folder"
-    info = _regular(path)
+    info = regular_stat(path)
     if info is None or (info.st_size, info.st_mtime_ns, info.st_ino) != (
         entry.size,
         entry.mtime_ns,
         entry.inode,
     ):
         return "the copy changed after the plan"
-    kept_info = _regular(kept)
+    kept_info = regular_stat(kept)
     if kept_info is None or (kept_info.st_size, kept_info.st_ino) != (
         entry.size,
         entry.kept_inode,
@@ -262,7 +237,7 @@ def check_entry(reports_root: Path, entry: Entry) -> str | None:
         return "the kept copy changed after the plan"
     if not same_file_contents(path, kept):
         return "the bytes differ from the kept copy"
-    last = _regular(path)
+    last = regular_stat(path)
     if last is None or (last.st_size, last.st_mtime_ns, last.st_ino) != (
         entry.size,
         entry.mtime_ns,

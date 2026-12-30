@@ -39,10 +39,10 @@ import json
 import os
 from pathlib import Path
 import subprocess
-import tempfile
 from typing import Any
 import unicodedata
 
+from common.io.private_files import write_private_json
 from storage.scripts.removals import removal_ledger
 
 REPORT_NAME = "preupload-reconcile-report.json"
@@ -263,19 +263,6 @@ def decide(
     return decided
 
 
-def write_state(path: Path, state: dict[str, Any]) -> None:
-    """Replace the state file in one step, readable only by our user."""
-
-    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-    with tempfile.NamedTemporaryFile(
-        "w", dir=path.parent, prefix=f".{path.name}.", delete=False, encoding="utf-8"
-    ) as handle:
-        json.dump(state, handle, indent=2, sort_keys=True)
-        handle.write("\n")
-    os.chmod(handle.name, 0o600)
-    os.replace(handle.name, path)
-
-
 def _previous(path: Path) -> dict[str, Any]:
     try:
         value = json.loads(path.read_text(encoding="utf-8"))
@@ -327,7 +314,7 @@ def run(args: argparse.Namespace, rclone: Rclone) -> int:
 
     previous = _previous(args.state_file)
     finished = datetime.now(timezone.utc).isoformat(timespec="seconds")
-    write_state(
+    write_private_json(
         args.state_file,
         {
             "version": STATE_VERSION,

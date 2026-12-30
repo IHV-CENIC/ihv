@@ -2,12 +2,32 @@
 
 The helpers here deliberately exclude move orchestration, dry-run behavior, and audit-row
 construction. Pre-upload reconciliation retains those workflow policies while sharing
-fail-closed file comparison, conflict-path allocation, and directory pruning.
+fail-closed file comparison, conflict-path allocation, and directory pruning. The report
+history and the duplicate removal read file state through ``regular_stat``.
 """
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
+import stat
+
+
+def regular_stat(path: Path) -> os.stat_result | None:
+    """Return the ``lstat`` of a regular file, or ``None`` for a link, a folder, or no file.
+
+    Args:
+        path: File to inspect. A symbolic link is not followed.
+
+    Returns:
+        The status of the file, or ``None`` when it is not a regular file or cannot be read.
+    """
+
+    try:
+        info = path.lstat()
+    except OSError:
+        return None
+    return info if stat.S_ISREG(info.st_mode) else None
 
 
 def same_file_contents(left: Path, right: Path) -> bool:

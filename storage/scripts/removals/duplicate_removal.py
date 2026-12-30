@@ -32,14 +32,15 @@ import hashlib
 import json
 import os
 from pathlib import Path
-import stat
 import subprocess
 import sys
 import tempfile
 from typing import Any
 
+from common.io.json_helpers import PlanRefused, read_approved_plan
 from common.values.time_helpers import utc_now_iso
 from storage.scripts.locks.local_operation_lock import DEFAULT_LOCK_FILE, hold_lock
+from storage.scripts.preupload.local_files import regular_stat
 from storage.scripts.removals import removal_ledger
 
 PLAN_KIND = "mac-duplicate-removal-plan"
@@ -140,14 +141,6 @@ def hashes(path: Path) -> tuple[str, str]:
     return sha256.hexdigest(), md5.hexdigest()
 
 
-def _regular(path: Path) -> os.stat_result | None:
-    try:
-        info = path.lstat()
-    except OSError:
-        return None
-    return info if stat.S_ISREG(info.st_mode) else None
-
-
 def list_s3(rclone: str, remote: str, keys: Iterable[str]) -> dict[str, tuple[int, str]]:
     """Ask S3 for each key by name. Return each key it holds with its size and MD5 (or empty).
 
@@ -243,7 +236,7 @@ def check_pair(
     path, kept = Path(pair.path), Path(pair.kept)
     if not path.is_absolute() or not kept.is_absolute():
         return "both paths must be absolute"
-    info, kept_info = _regular(path), _regular(kept)
+    info, kept_info = regular_stat(path), regular_stat(kept)
     if info is None:
         return "the copy is not a regular file"
     if kept_info is None:
@@ -327,10 +320,6 @@ def make_plan(
     }
 
 
-class PlanRefused(Exception):
-    """A plan file that apply refuses: not approved, or not a plan of this command."""
-
-
 def read_plan(plan_file: Path, approve: str) -> tuple[list[Entry], str]:
     """Return the entries of an approved plan and the sum of the plan file.
 
@@ -338,14 +327,7 @@ def read_plan(plan_file: Path, approve: str) -> tuple[list[Entry], str]:
         PlanRefused: The sum is not ``approve`` or the file is not a plan of this command.
     """
 
-    data = plan_file.read_bytes()
-    digest = hashlib.sha256(data).hexdigest()
-    if digest != approve:
-        raise PlanRefused(
-            f"--approve is not the SHA-256 sum of {plan_file}. Read the plan, get our "
-            "approval, and pass the sum that the plan step printed."
-        )
-    plan = json.loads(data)
+    plan, digest = read_approved_plan(plan_file, approve)
     if not isinstance(plan, dict) or plan.get("kind") != PLAN_KIND:
         raise PlanRefused(f"{plan_file} is not a plan of this command.")
     return [Entry(**row) for row in plan["entries"]], digest
@@ -355,11 +337,11 @@ def check_entry(entry: Entry, listing: S3Listing) -> str | None:
     """Check one entry again just before its removal. Return the failed check, or ``None``."""
 
     path, kept = Path(entry.path), Path(entry.kept)
-    info = _regular(path)
+    info = regular_stat(path)
     planned = (entry.size, entry.mtime_ns, entry.inode)
     if info is None or (info.st_size, info.st_mtime_ns, info.st_ino) != planned:
         return "the copy changed after the plan"
-    kept_info = _regular(kept)
+    kept_info = regular_stat(kept)
     if kept_info is None or kept_info.st_size != entry.size:
         return "the kept copy changed after the plan"
     if hashes(path)[0] != entry.sha256 or hashes(kept)[0] != entry.sha256:
@@ -367,7 +349,7 @@ def check_entry(entry: Entry, listing: S3Listing) -> str | None:
     failure = _s3_failure(listing, entry.s3_key, entry.size, entry.md5)
     if failure:
         return failure
-    last = _regular(path)
+    last = regular_stat(path)
     if last is None or (last.st_size, last.st_mtime_ns, last.st_ino) != planned:
         return "the copy changed during the check"
     return None

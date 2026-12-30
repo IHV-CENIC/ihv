@@ -25,14 +25,13 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
-import hashlib
-import json
 from pathlib import Path, PurePosixPath
 import posixpath
 import shutil
 import time
 from typing import Any, Literal
 
+from common.io.json_helpers import PlanRefused, read_approved_plan
 from dev.tools.tmp_audit.gitcheck import (
     drop_records,
     git,
@@ -85,10 +84,6 @@ class Outcome:
         return self.status == "deleted"
 
 
-class PlanRefused(Exception):
-    """A plan file that apply refuses: not approved, not a plan, or of another checkout."""
-
-
 def read_plan(root: Path, plan_file: Path, approve: str | None) -> dict[str, Any]:
     """Return the saved plan, after the checks of its approval, its form, and its checkout.
 
@@ -97,13 +92,7 @@ def read_plan(root: Path, plan_file: Path, approve: str | None) -> dict[str, Any
             ``root``.
     """
 
-    data = plan_file.read_bytes()
-    if approve != hashlib.sha256(data).hexdigest():
-        raise PlanRefused(
-            f"--approve is not the SHA-256 sum of {plan_file}. Read the plan, get our "
-            "approval, and pass the sum that the plan step printed."
-        )
-    saved = json.loads(data)
+    saved, _ = read_approved_plan(plan_file, approve)
     if (
         not isinstance(saved, dict)
         or saved.get("tmp_audit") != "plan"

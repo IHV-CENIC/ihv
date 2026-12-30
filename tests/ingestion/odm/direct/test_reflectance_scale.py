@@ -12,6 +12,7 @@ import rasterio
 from affine import Affine
 from rasterio.enums import ColorInterp
 
+from common.io.file_hashes import sha256_file
 from ingestion.odm.direct import reflectance_scale as scale
 from ingestion.odm.image import panel_factors
 
@@ -140,7 +141,7 @@ def test_a_scale_receipt_names_the_downloaded_source_after_its_removal(tmp_path:
     runtime = _ScaleRuntime(cog)
     workdir = tmp_path / "work"
     receipt = scale.run_scale(runtime, "a", workdir)
-    assert receipt["source_sha256"] == scale._sha256(cog)
+    assert receipt["source_sha256"] == sha256_file(cog)
     assert sorted(path.name for path in workdir.iterdir()) == [scale.SCALED_NAME]
     assert (
         json.loads(runtime.s3.puts[f"maps/a/{scale.RECEIPT_NAME}"])["scaled_bytes"]

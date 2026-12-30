@@ -83,6 +83,7 @@ from k8s.jobs.job_evidence import (
     REQUEST_SECONDS,
     dns_label,
     new_folder,
+    read_object,
     scrub,
 )
 from k8s.nodes.cluster_node_exclusions import constrain_job_nodes
@@ -301,23 +302,6 @@ def render_pod(request: Request) -> dict[str, Any]:
     return pod
 
 
-def read_pod(namespace: str, name: str) -> dict[str, Any] | None:
-    """Return the Pod, or ``None`` when it does not exist."""
-
-    found = kubectl.run_json(
-        "get",
-        "pod",
-        name,
-        "--ignore-not-found",
-        "-o",
-        "json",
-        namespace=namespace,
-        request_timeout=REQUEST_SECONDS,
-        timeout=PROCESS_SECONDS,
-    )
-    return found if isinstance(found, dict) else None
-
-
 class PodMissing(LookupError):
     """The reader Pod does not exist."""
 
@@ -343,7 +327,7 @@ def owned_pod(namespace: str, name: str, out: Path) -> dict[str, Any]:
     if not context or context != kubectl.context_id():
         raise LookupError(f"{target}: use the original context recorded in {out}.")
 
-    pod = read_pod(namespace, name)
+    pod = read_object(namespace, "pod", name)
     if pod is None:
         raise PodMissing(f"{target} does not exist.")
     live = pod.get("metadata") or {}
@@ -414,7 +398,7 @@ def start(
     uid = created["metadata"]["uid"]
     deadline = clock() + wait_seconds
     while True:
-        pod = read_pod(request.namespace, request.name)
+        pod = read_object(request.namespace, "pod", request.name)
         if pod is None or pod["metadata"]["uid"] != uid:
             print(f"{target}: the Pod is gone, or it has a new UID.", file=sys.stderr)
             return 1

@@ -39,12 +39,10 @@ import argparse
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
-import json
 import os
 from pathlib import Path
 import shutil
 import subprocess
-import tempfile
 from typing import Any
 import unicodedata
 
@@ -54,6 +52,7 @@ from ingestion.contracts.metadata_file_contracts import (
     RASTER_EXTENSIONS,
     VIDEO_EXTENSIONS,
 )
+from common.io.private_files import write_private_json
 from storage.scripts.locks.local_operation_lock import DEFAULT_LOCK_FILE, hold_lock
 from storage.scripts.removals import removal_ledger
 
@@ -450,19 +449,6 @@ def reconciled_since(reports_root: Path, stamp: str) -> bool:
     return any(len(name) == len(stamp) and name >= stamp for name in names)
 
 
-def write_state(path: Path, state: dict[str, Any]) -> None:
-    """Replace the state file in one step, readable only by our user."""
-
-    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-    with tempfile.NamedTemporaryFile(
-        "w", dir=path.parent, prefix=f".{path.name}.", delete=False, encoding="utf-8"
-    ) as handle:
-        json.dump(state, handle, indent=2, sort_keys=True)
-        handle.write("\n")
-    os.chmod(handle.name, 0o600)
-    os.replace(handle.name, path)
-
-
 def _paths(items: Iterable[Missing], limit: int | None = LISTED_PATHS) -> list[str]:
     return [f"{item.pair.prefix}/{item.path}" for item in items][:limit]
 
@@ -544,7 +530,7 @@ def run(args: argparse.Namespace, command: Runner = run_command) -> int:
         state["error"] = str(exc)
         print(f"ERROR: archive parity: {exc}", flush=True)
     state["finished_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
-    write_state(args.state_file, state)
+    write_private_json(args.state_file, state)
     print(
         "archive parity: "
         + ", ".join(

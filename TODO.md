@@ -137,10 +137,11 @@ done.
 
 ### Priority
 
-- [x] Simplify and speed up our workflows, as we asked on December 30: up to 25 slices, one
-      commit for each. Make the checks faster, remove duplicate code, add checks for past
-      failures, and question rules with old premises.
-      [Record](tmp/tasks/dev/simplify-goal-1230/README.md)
+<!-- working-on: Simplify and speed up our workflows -->
+
+- [/] Simplify and speed up our workflows, as we asked on December 30: up to 25 slices, one
+  commit for each. Make the checks faster, remove duplicate code, add checks for past failures,
+  and question rules with old premises. [Record](tmp/tasks/dev/simplify-goal-1230/README.md)
   - [x] Run each test group of the Prometheus resource replay as its own test.
   - [x] Remove the stale CVAT shim copies that `42546f5ef` restored, and stop such a restore in
         the pre-commit hook.
@@ -166,6 +167,10 @@ done.
   - [x] Share one Mypy cache across the worktrees of `check_commit`.
   - [x] Refresh the run times in `TESTING.md` after the full check of `3d1b7bd29`.
   - [x] Count the helpers of `map/frontend/test/support/` as test code in the Analysis index.
+  - [x] Merge the duplicate state writer, file check, SHA-256, Pod read, plan approval, and S3
+        missing-key code that we approved on December 30.
+  - [/] Share the code of the other duplicate groups that we approved on December 30, and
+    record our keep decisions for the rest.
 
 - [WAIT] Mirror the whole `ihv-cenic` bucket outside the West Ceph cluster, in the private,
   versioned East bucket `ihv-cenic-mirror`. The CronJob `s3-bucket-mirror-east` copies without

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import sys
 from collections.abc import Callable, Mapping
@@ -349,3 +350,37 @@ def write_json_object_atomically(
         temporary.replace(path)
     finally:
         temporary.unlink(missing_ok=True)
+
+
+class PlanRefused(Exception):
+    """A plan file that an apply step refuses: not approved, or not a plan of its command."""
+
+
+def read_approved_plan(plan_file: Path, approve: str | None) -> tuple[Any, str]:
+    """Return the JSON value of a plan file and its SHA-256 sum, after our approval check.
+
+    A plan step prints the sum of the plan that it writes, and we approve that sum. An apply
+    step gives it as ``--approve``, so a plan that changed after our review is refused. The
+    caller then checks the form of the plan.
+
+    Args:
+        plan_file: The saved plan.
+        approve: The sum that we approved, or ``None`` when no sum was given.
+
+    Returns:
+        The JSON value of the file and its lowercase SHA-256 sum.
+
+    Raises:
+        OSError: If the file cannot be read.
+        PlanRefused: If the sum of the file is not ``approve``.
+        ValueError: If the file is not JSON.
+    """
+
+    data = plan_file.read_bytes()
+    digest = hashlib.sha256(data).hexdigest()
+    if digest != approve:
+        raise PlanRefused(
+            f"--approve is not the SHA-256 sum of {plan_file}. Read the plan, get our "
+            "approval, and pass the sum that the plan step printed."
+        )
+    return json.loads(data), digest

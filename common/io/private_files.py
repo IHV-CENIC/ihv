@@ -2,17 +2,20 @@
 
 The InfluxDB credentials file, the PurpleAir collector environment, and the ChirpStack local
 archive environment hold secrets in clear text. Their writers use this module, so each file
-is owner-only from its first byte and a reader never sees a partial file. The module needs
-only the standard library, so the local archive image and the Mac bundle stage it as one file.
+is owner-only from its first byte and a reader never sees a partial file. The state files of
+the archive parity check and the bisync hold guard on the Mac use it too. The module needs
+only the standard library, so the local archive image and the Mac payloads stage it as one
+file.
 """
 
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
 import tempfile
 
-__all__ = ["require_owner_only", "write_private_text"]
+__all__ = ["require_owner_only", "write_private_json", "write_private_text"]
 
 
 def require_owner_only(path: Path, label: str) -> None:
@@ -57,3 +60,22 @@ def write_private_text(path: Path, text: str) -> None:
         temporary.replace(path)
     finally:
         temporary.unlink(missing_ok=True)
+
+
+def write_private_json(path: Path, value: object) -> None:
+    """Replace one owner-only JSON file, with sorted keys and an indent of 2.
+
+    A new parent folder is owner-only too. The file is written as ``write_private_text``
+    writes it.
+
+    Args:
+        path: File to create or replace.
+        value: JSON value of the file.
+
+    Raises:
+        OSError: If the folder, the temporary file, or the rename fails.
+        TypeError: If ``value`` holds a value that JSON cannot write.
+    """
+
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    write_private_text(path, json.dumps(value, indent=2, sort_keys=True) + "\n")
