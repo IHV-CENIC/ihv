@@ -18,11 +18,8 @@
 # Dry run:
 #   DRY_RUN=1 ./mirror.sh ~/Documents/project ~/Backup/project
 #
-# Optional exact mirror mode:
-#   DELETE=1 ./mirror.sh ~/Documents/project ~/Backup/project
-#
-# This helper is intentionally conservative by default: it preserves overwritten files under
-# ~/.rsync-backups and avoids deletions unless DELETE=1 is set explicitly.
+# The helper never deletes a file in DEST, so one copy of a capture cannot remove another. It
+# keeps each overwritten file under ~/.rsync-backups.
 
 set -euo pipefail
 
@@ -43,7 +40,7 @@ DEST="$(eval echo "$DEST")"
 SOURCE="${SOURCE%/}/"
 DEST="${DEST%/}/"
 
-# Backup location for overwritten/deleted files
+# Backup location for overwritten files
 BACKUP_DIR="$HOME/.rsync-backups"
 
 mkdir -p "$BACKUP_DIR"
@@ -58,14 +55,6 @@ RSYNC_FLAGS=(
   --stats
   --itemize-changes
 )
-
-# Optional exact mirror mode
-if [[ "${DELETE:-0}" == "1" ]]; then
-	# delete-delay removes files only after the transfer succeeds, which is safer than deleting at
-	# the start of the run when this helper is used for manual storage maintenance.
-  RSYNC_FLAGS+=(--delete-delay)
-  echo "[DELETE MODE ENABLED]"
-fi
 
 # Optional dry-run mode
 if [[ "${DRY_RUN:-0}" == "1" ]]; then

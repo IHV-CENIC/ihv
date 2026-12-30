@@ -995,7 +995,7 @@ table equal to the files in the folder.
 | `prune-chirpstack-local-backups.py`                 | Keeps seven UTC days of encrypted Mac backups after a complete daily set                                                                        |
 | `prune-chirpstack-west-s3.py`                       | Keeps 90 UTC days of ChirpStack ciphertext and every S3 object version in West                                                                  |
 | `mirror_backup_volume.sh`                           | Copies new NVMe content onto the archive drive and never deletes                                                                                |
-| `mirror.sh`                                         | Copies one folder into another with rsync. It deletes nothing by default                                                                        |
+| `mirror.sh`                                         | Copies one folder into another with rsync. It never deletes, and keeps each overwritten file in `~/.rsync-backups`                              |
 | `volume_guards.sh`                                  | Shared `diskutil` identity check both destructive volume workflows source before touching a disk                                                |
 | `payloads/<agent>.list`                             | Repository files that one agent payload imports from its installed copy. The installer copies each list                                         |
 

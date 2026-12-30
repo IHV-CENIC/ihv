@@ -2,6 +2,12 @@
 
 ## 2026-12-30
 
+- `storage/macos/mirror.sh` never deletes, as we decided on December 30. Its `DELETE=1` mode
+  removed each destination file that the source lacked. So one copy of a capture could remove
+  another. Under GNU rsync in Alpine, the old script removed a file only in the destination,
+  and the new one keeps it. macOS openrsync ignored `--delete-delay`, so the mode deleted
+  nothing on our Mac. A new test runs the script with `DELETE=1` set.
+
 - Three unused shell helpers are gone, as we decided on December 30. `load_yaml_env_if_present`
   lost its last caller on October 19, when `bb7ad485b` made a missing scene file fail.
   `build_node_avoidance_affinity_block` gave way to `constrain_scene_job_nodes`, so the GPU
