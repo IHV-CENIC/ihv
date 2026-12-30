@@ -82,23 +82,26 @@ done.
   [Client](tmp/tasks/storage/mac-disk-dedup-1225/README.md#items-3-and-11-the-sync-trace-and-the-nextcloud-client-december-28)
   Wait: someone signed in to that account.
 
-- [WAIT] Decide how CI Pods avoid `gpn-cisco2-nautilus.greatplains.net`. Three `test` jobs on
-  December 26 ran on this Intel Xeon E5-2680 v3 node, and each failed: one at the 30-minute
-  limit, two with 27 and 40 setups that timed out at 30 s, mostly test PostgreSQL starts. Each
-  run on another node passed. Option 1: a new exclusion record with the hold `ci-runner-jobs`.
-  Option 2: a rule in `k8s/ci/runner-values.yaml` that avoids the label
-  `feature.node.kubernetes.io/cpu-model.id=63` on all 34 Haswell nodes. The retry of 10:15
-  passed on another Haswell node, so the fault follows the host and option 1 fits better. On
-  December 28 we chose option 1: a `workload` record that holds `ci-runner-jobs`, with a review
-  within 14 days. One runner upgrade carries it, with the release of `patternlab`, the
-  `us-west` preference of the runner and its job Pods, and both digests of the check image. The
-  live runner list also still holds `patternlab.calit2.optiputer.net`, which the December 26
-  node review released, so the next runner upgrade carries that change too.
-  [Record](tmp/tasks/dev/ci-test-timeout-1226/README.md#third-slow-run-pipeline-100194) Commit
-  8f7067355 adds the record, with review on January 11, and we published the registry on
-  December 28. Left: the runner upgrade.
-  [Records](tmp/tasks/dev/decisions-1228/README.md#node-records-decisions-9-and-10) Wait: our
-  review of decision 14, the bundled runner upgrade, which we keep for later.
+- [x] Decide how CI Pods avoid `gpn-cisco2-nautilus.greatplains.net`. Three `test` jobs on
+      December 26 ran on this Intel Xeon E5-2680 v3 node, and each failed: one at the 30-minute
+      limit, two with 27 and 40 setups that timed out at 30 s, mostly test PostgreSQL starts.
+      Each run on another node passed. Option 1: a new exclusion record with the hold
+      `ci-runner-jobs`. Option 2: a rule in `k8s/ci/runner-values.yaml` that avoids the label
+      `feature.node.kubernetes.io/cpu-model.id=63` on all 34 Haswell nodes. The retry of 10:15
+      passed on another Haswell node, so the fault follows the host and option 1 fits better.
+      On December 28 we chose option 1: a `workload` record that holds `ci-runner-jobs`, with a
+      review within 14 days. One runner upgrade carries it, with the release of `patternlab`,
+      the `us-west` preference of the runner and its job Pods, and both digests of the check
+      image. The live runner list also still holds `patternlab.calit2.optiputer.net`, which the
+      December 26 node review released, so the next runner upgrade carries that change too.
+      [Record](tmp/tasks/dev/ci-test-timeout-1226/README.md#third-slow-run-pipeline-100194)
+      Commit 8f7067355 adds the record, with review on January 11, and we published the
+      registry on December 28.
+      [Records](tmp/tasks/dev/decisions-1228/README.md#node-records-decisions-9-and-10) Done:
+      we approved the runner upgrade on December 30, after a fourth slow run there. Revision 12
+      of the runner release went live at 23:01 UTC. The job Pods avoid `gpn-cisco2` and 11 more
+      hosts, and `patternlab` left the list. A retried `test` job passed on another node.
+      [Upgrade](tmp/tasks/dev/decisions-1228/README.md#runner-upgrade-decision-14)
 
 - [WAIT] Replace the Pacific ThingsBoard copy `thingsboard-postgres-pacific`. It needs WAL
   segment `0000000B00000090000000CD`, which the primary removed, and it has no archive since

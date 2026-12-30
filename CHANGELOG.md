@@ -2,6 +2,13 @@
 
 ## 2026-12-30
 
+- CI job Pods avoid `gpn-cisco2-nautilus.greatplains.net`, where four `test` jobs timed out in
+  their database setups. Revision 12 of the runner release applies the committed
+  `ci-runner-jobs` list: 12 more hosts, and `patternlab.calit2.optiputer.net` released. The
+  runner manager now prefers `us-west` and can run in any US region. A retried `test` job
+  passed with the new settings.
+  [Upgrade](tmp/tasks/dev/decisions-1228/README.md#runner-upgrade-decision-14)
+
 - Seven more duplicate groups share code, as we approved on December 30. `qualify_runtime`
   checks its sender and consumer lists with one `_name_list`. The alert digest builds the
   critical alert text of the email and the Slack post with one `_critical_counts`.
