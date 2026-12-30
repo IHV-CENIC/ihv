@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-30
+
+- The admin change watch lists a Pod kill as `drained` when the node of its `Killing` event was
+  cordoned from 2 minutes before to 3 minutes after the kill. NRP drains a node for a kured
+  reboot or a repair, and the drain leaves no cause event in our namespaces. On December 30 the
+  drains of four nodes failed eight watch runs. The watch reads `kube_node_spec_unschedulable`
+  from the NRP Prometheus API in one range query per run, because its service account cannot
+  list nodes. A kill under 3 minutes old with no cordon waits for the next run. If the read
+  fails, each kill stays open and the run fails. The `ihv-operations` image adds
+  `common/io/prometheus.py`. [Record](tmp/tasks/dev/watch-drain-1230/README.md)
+
 ## 2026-12-29
 
 - The whole-bucket mirror `s3-bucket-mirror-east` copies again and checks again each object

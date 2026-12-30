@@ -18,7 +18,9 @@ namespaces every 15 minutes and reports three kinds of findings:
   judges a kill only while its first event is under 45 minutes old. A run every 15 minutes
   still sees each one three times. A database operator that
   replaces a Pod leaves no cause event, so a pattern names the mirror Pods that the refresh
-  hibernates, and a planned restart of a database cluster gets an acknowledgement first.
+  hibernates, and a planned restart of a database cluster gets an acknowledgement first. A
+  drain of the node for a reboot or a repair also leaves no cause event, so the watch reads
+  the node cordons from Prometheus and lists a kill on a cordoned node as ``drained``.
 - ``workload``: a maintained workload that is gone, that has fewer replicas than its manifest,
   or whose ``suspend`` differs from its manifest. The ``workloads`` command writes the expected
   state of each Deployment, StatefulSet, and CronJob in the registry targets of ``k8s/nodes``,
@@ -32,8 +34,9 @@ acknowledgement expired, or a read failed, so the CronJob failure alert fires.
 from __future__ import annotations
 
 import argparse
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from datetime import UTC, date, datetime, timedelta
+import http.client
 import json
 from pathlib import Path
 import re
@@ -82,8 +85,16 @@ PAGE_SIZE = "250"
 # The writer check reads only the metadata of the kinds that it alone reads.
 METADATA_ONLY = frozenset({"DaemonSet", "Job"})
 METADATA_ACCEPT = "application/json;as=PartialObjectMetadataList;g=meta.k8s.io;v=v1"
+# The Prometheus API of NRP, where kube-state-metrics publishes the cordon of each node.
+PROMETHEUS_QUERY_RANGE_URL = "https://prometheus.nrp-nautilus.io/api/v1/query_range"
+USER_AGENT = "ihv-admin-change-watch"
+# A cordon sample within this range of a kill marks a drain. See split_drains.
+DRAIN_BEFORE = timedelta(minutes=2)
+DRAIN_AFTER = timedelta(minutes=3)
+CORDON_STEP_SECONDS = 30
 
 Lister = Callable[[str, str], list[dict[str, Any]]]
+CordonReader = Callable[[Sequence[str], datetime, datetime], dict[str, list[datetime]]]
 
 
 def object_label(kind: str, namespace: str, name: str) -> str:
@@ -139,7 +150,9 @@ def kill_findings(
         now: Time of the run. A kill with a first event older than ``KILL_MAX_AGE`` is skipped.
 
     Returns:
-        One ``kill`` finding for each such Pod, with the event message as its detail.
+        One ``kill`` finding for each such Pod, with the event message as its detail. A finding
+        also holds the ``node`` that the event names and the ``first`` time of the event, when
+        the event has them, for :func:`split_drains`.
     """
     events = list(events)
     explained: set[str] = set()
@@ -169,15 +182,138 @@ def kill_findings(
             or any(pattern.search(pod) for pattern in compiled)
         ):
             continue
-        found.setdefault(
-            pod,
-            {
-                "check": "kill",
-                "object": object_label("Pod", namespace, pod),
-                "detail": message,
-            },
-        )
+        if pod in found:
+            continue
+        finding = {
+            "check": "kill",
+            "object": object_label("Pod", namespace, pod),
+            "detail": message,
+        }
+        node = (event.get("source") or {}).get("host") or event.get("reportingInstance")
+        if node:
+            finding["node"] = node
+        if first is not None:
+            finding["first"] = first.isoformat()
+        found[pod] = finding
     return list(found.values())
+
+
+def _kill_time(finding: Mapping[str, str]) -> datetime | None:
+    """Return the first time of a kill finding that names its node, or None otherwise."""
+    if finding["check"] == "kill" and finding.get("node") and finding.get("first"):
+        return datetime.fromisoformat(finding["first"])
+    return None
+
+
+def split_drains(
+    findings: Iterable[dict[str, str]], read_cordons: CordonReader, now: datetime
+) -> tuple[list[dict[str, str]], list[dict[str, str]], list[dict[str, str]]]:
+    """Take out the kill findings that a drain of their node explains.
+
+    A drain cordons a node, then stops each Pod on it. NRP drains nodes for planned reboots
+    and repairs. The drain leaves only the ``Killing`` event of the kubelet in our namespaces,
+    and the service account of the watch cannot read nodes. So the watch reads the cordon of
+    each node from Prometheus. On December 30 four reboot drains failed eight watch runs. In
+    each one the node was cordoned at the first sample from 10 to 40 s after the kill.
+
+    Args:
+        findings: Findings of one run. Only a kill with a ``node`` and a ``first`` time can
+            have a drain.
+        read_cordons: Returns the sample times at which each node was cordoned, for a list of
+            nodes and a time range.
+        now: Time of the run.
+
+    Returns:
+        The findings that stay, the kills of a drained node, and the kills under
+        ``DRAIN_AFTER`` old with no cordon yet. The next run judges those.
+
+    Raises:
+        OSError, http.client.HTTPException, ValueError: If ``read_cordons`` cannot read the
+            cordons. The caller then keeps each kill open.
+    """
+    timed = [(finding, _kill_time(finding)) for finding in findings]
+    times = [at for _, at in timed if at is not None]
+    if not times:
+        return [finding for finding, _ in timed], [], []
+    cordons = read_cordons(
+        sorted({finding["node"] for finding, at in timed if at is not None}),
+        min(times) - DRAIN_BEFORE,
+        min(max(times) + DRAIN_AFTER, now),
+    )
+    kept, drained, deferred = [], [], []
+    for finding, at in timed:
+        if at is None:
+            kept.append(finding)
+        elif any(
+            at - DRAIN_BEFORE <= sample <= at + DRAIN_AFTER
+            for sample in cordons.get(finding["node"], [])
+        ):
+            drained.append(finding)
+        elif now - at < DRAIN_AFTER:
+            deferred.append(finding)
+        else:
+            kept.append(finding)
+    return kept, drained, deferred
+
+
+def prometheus_cordons(
+    url: str = PROMETHEUS_QUERY_RANGE_URL, timeout_seconds: float = 30
+) -> CordonReader:
+    """Return a reader of the node cordons that kube-state-metrics publishes to Prometheus.
+
+    Args:
+        url: The ``query_range`` endpoint of the Prometheus API.
+        timeout_seconds: The request timeout.
+
+    Returns:
+        A reader that sends one range query of ``kube_node_spec_unschedulable`` for all nodes,
+        and returns the sample times at which each node was cordoned.
+    """
+    from common.io import prometheus
+
+    def read(
+        nodes: Sequence[str], start: datetime, end: datetime
+    ) -> dict[str, list[datetime]]:
+        # PromQL strings take a backslash as an escape, so each regex backslash is doubled.
+        pattern = "|".join(re.escape(node) for node in nodes).replace("\\", "\\\\")
+        answer = prometheus.complete_answer(
+            prometheus.get_answer(
+                url,
+                [
+                    (
+                        "query",
+                        f'max by (node) (kube_node_spec_unschedulable{{node=~"{pattern}"}})',
+                    ),
+                    ("start", f"{start.timestamp():.3f}"),
+                    ("end", f"{end.timestamp():.3f}"),
+                    ("step", str(CORDON_STEP_SECONDS)),
+                ],
+                user_agent=USER_AGENT,
+                timeout_seconds=timeout_seconds,
+            )
+        )
+        data = answer.get("data")
+        if (
+            not isinstance(data, dict)
+            or data.get("resultType") != "matrix"
+            or not isinstance(data.get("result"), list)
+        ):
+            raise ValueError("Prometheus API did not return a matrix")
+        cordons: dict[str, list[datetime]] = {}
+        for series in data["result"]:
+            try:
+                node = series["metric"]["node"]
+                samples = [
+                    datetime.fromtimestamp(float(stamp), UTC)
+                    for stamp, value in series["values"]
+                    if float(value) > 0
+                ]
+            except (KeyError, TypeError, ValueError) as error:
+                raise ValueError(f"Prometheus API returned a bad series: {error}") from error
+            cordons[node] = samples
+        return cordons
+
+    return read
 
 
 def workload_findings(
@@ -250,6 +386,7 @@ def check(
     workloads: Iterable[Mapping[str, Any]],
     list_items: Lister,
     now: datetime,
+    read_cordons: CordonReader | None = None,
 ) -> dict[str, Any]:
     """Read both namespaces and return the findings of all three checks.
 
@@ -259,10 +396,13 @@ def check(
         list_items: Returns the listed objects of one kind in one namespace. It raises
             ``OSError``, ``RuntimeError``, or ``ValueError`` when the read fails.
         now: Time of the run, in UTC. Its date decides which acknowledgements expired.
+        read_cordons: Reader of the node cordons for :func:`split_drains`. Without it, no
+            kill counts as a drain.
 
     Returns:
-        The ``open``, ``acknowledged``, and ``expired`` findings, the read ``errors``, and the
-        number of objects and events that each check read.
+        The ``open``, ``acknowledged``, and ``expired`` findings, the kills of ``drained``
+        nodes, the ``deferred`` kills, the read ``errors``, and the number of objects and
+        events that each check read.
     """
     workloads = list(workloads)
     findings: list[dict[str, str]] = []
@@ -294,8 +434,20 @@ def check(
         entry for entry in workloads if (entry["kind"], entry["namespace"]) not in unread
     ]
     findings += workload_findings(readable, live)
+    drained: list[dict[str, str]] = []
+    deferred: list[dict[str, str]] = []
+    if read_cordons is not None:
+        try:
+            findings, drained, deferred = split_drains(findings, read_cordons, now)
+        except (OSError, http.client.HTTPException, ValueError) as error:
+            errors.append(f"node cordons: {type(error).__name__}: {error}")
     result = settle(findings, config.get("acknowledged", []), now.date())
-    return result | {"errors": errors, "checked": checked}
+    return result | {
+        "drained": drained,
+        "deferred": deferred,
+        "errors": errors,
+        "checked": checked,
+    }
 
 
 def expected_workloads(root: Path = ROOT) -> list[dict[str, Any]]:
@@ -396,7 +548,11 @@ def api_lister(client: Any) -> Lister:
     return list_items
 
 
-def main(argv: list[str] | None = None, list_items: Lister | None = None) -> int:
+def main(
+    argv: list[str] | None = None,
+    list_items: Lister | None = None,
+    read_cordons: CordonReader | None = None,
+) -> int:
     """Run the watch, or write or check the expected workloads in the watch manifest."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     commands = parser.add_subparsers(dest="command", required=True)
@@ -420,7 +576,9 @@ def main(argv: list[str] | None = None, list_items: Lister | None = None) -> int
         from k8s.runtime.k8s_service_account import KubernetesServiceAccountClient
 
         list_items = api_lister(KubernetesServiceAccountClient.from_environment())
-    result = check(config, expected, list_items, datetime.now(UTC))
+    if read_cordons is None:
+        read_cordons = prometheus_cordons()
+    result = check(config, expected, list_items, datetime.now(UTC), read_cordons)
     print(json.dumps(result, indent=2))
     return int(bool(result["open"] or result["expired"] or result["errors"]))
 

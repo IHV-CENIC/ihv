@@ -1,4 +1,5 @@
 common/config/__init__.py
+common/io/prometheus.py
 common/protocols/redis_protocol.py
 ingestion/dagster/health/application_health.py
 ingestion/dagster/health/check_run_pods.sh

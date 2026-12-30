@@ -1,8 +1,10 @@
 # The admin change watch reads both of our namespaces every 15 minutes. It fails on a workload
 # that a human account other than ours wrote last, a Pod kill with no cause, or a maintained
-# workload that is gone, smaller, or suspended otherwise. k8s/monitoring/admin_change_watch.py
-# explains each check. `python3 -m k8s.monitoring.admin_change_watch workloads` writes the
-# workloads.json block from the node registry targets.
+# workload that is gone, smaller, or suspended otherwise. A kill on a node that NRP cordoned for
+# a drain is listed as drained, from the node cordons in the NRP Prometheus API.
+# k8s/monitoring/admin_change_watch.py explains each check.
+# `python3 -m k8s.monitoring.admin_change_watch workloads` writes the workloads.json block from
+# the node registry targets.
 # Once a week, the parity report of k8s/monitoring/image_parity.py compares the live images
 # with the YAML files of this repo and the mcp repo.
 apiVersion: v1

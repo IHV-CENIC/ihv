@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import UTC, date, datetime
 import json
 from pathlib import Path
@@ -10,6 +11,7 @@ from typing import Any
 import pytest
 import yaml
 
+from common.io import prometheus
 from k8s.failure_logging import qualify_runtime
 from k8s.jobs import reader_pod
 from k8s.monitoring import admin_change_watch as watch
@@ -141,6 +143,194 @@ def test_a_kill_is_judged_only_while_its_cause_is_still_listed() -> None:
         "Pod nrp-thingsboard/coap-578-bkkkc",
         "Pod nrp-thingsboard/proxy-7d9-zzzzz",
     ]
+
+
+DRAIN_NOW = datetime(2026, 12, 30, 6, 0, 20, tzinfo=UTC)
+
+
+def _kill(pod: str, node: str, first: str, field: str = "source") -> dict[str, Any]:
+    event = _event("Killing", "Pod", pod, "Stopping container main", first=first)
+    event.update({"source": {"host": node}} if field == "source" else {field: node})
+    return event
+
+
+def _finding(pod: str, node: str | None = None, first: str | None = None) -> dict[str, str]:
+    finding = {"check": "kill", "object": f"Pod ihv-cenic/{pod}", "detail": "x"}
+    finding.update({"node": node} if node else {})
+    finding.update({"first": first} if first else {})
+    return finding
+
+
+def test_a_kill_finding_keeps_the_node_and_time_of_its_event() -> None:
+    """Keep the node and the first time of a kill when its event has them, for the drain check.
+
+    The kubelet names its node in ``source.host``, and newer events also in
+    ``reportingInstance``.
+    """
+    events = [
+        _kill("webhooks-56h67", "igrok-la.cenic.net", "2026-12-30T05:42:20Z"),
+        _kill(
+            "runner-57xnp", "igrok-la.cenic.net", "2026-12-30T05:42:19Z", "reportingInstance"
+        ),
+        _event("Killing", "Pod", "web-1", "Stopping container main"),
+    ]
+    assert watch.kill_findings("ihv-cenic", events, [], DRAIN_NOW) == [
+        {
+            "check": "kill",
+            "object": "Pod ihv-cenic/webhooks-56h67",
+            "detail": "Stopping container main",
+            "node": "igrok-la.cenic.net",
+            "first": "2026-12-30T05:42:20+00:00",
+        },
+        {
+            "check": "kill",
+            "object": "Pod ihv-cenic/runner-57xnp",
+            "detail": "Stopping container main",
+            "node": "igrok-la.cenic.net",
+            "first": "2026-12-30T05:42:19+00:00",
+        },
+        {
+            "check": "kill",
+            "object": "Pod ihv-cenic/web-1",
+            "detail": "Stopping container main",
+        },
+    ]
+
+
+def test_a_kill_on_a_node_cordoned_near_its_time_is_a_drain() -> None:
+    """Take out a kill whose node was cordoned near its time, and defer a new kill.
+
+    On December 30 the reboot drain of igrok-la.cenic.net stopped two of our Pods at 05:42:19
+    UTC, and the first sample that showed the cordon was at 05:42:30 UTC. A cordon 10 minutes
+    before a kill is no drain of it, and a kill under 3 minutes old can still get its cordon.
+    """
+    calls: list[tuple[list[str], datetime, datetime]] = []
+
+    def read_cordons(
+        nodes: Sequence[str], start: datetime, end: datetime
+    ) -> dict[str, list[datetime]]:
+        calls.append((list(nodes), start, end))
+        return {
+            "igrok-la.cenic.net": [datetime(2026, 12, 30, 5, 42, 30, tzinfo=UTC)],
+            "busy.example.edu": [datetime(2026, 12, 30, 5, 30, tzinfo=UTC)],
+        }
+
+    writer = {"check": "writer", "object": "Deployment ihv-cenic/proxy", "detail": ADMIN}
+    drained = _finding("webhooks-56h67", "igrok-la.cenic.net", "2026-12-30T05:42:19+00:00")
+    early = _finding("cache-0", "busy.example.edu", "2026-12-30T05:40:00+00:00")
+    new = _finding("api-1", "quiet.example.edu", "2026-12-30T05:59:00+00:00")
+    unknown = _finding("web-1")
+    kept, out, deferred = watch.split_drains(
+        [writer, drained, early, new, unknown], read_cordons, DRAIN_NOW
+    )
+    assert (kept, out, deferred) == ([writer, early, unknown], [drained], [new])
+    assert calls == [
+        (
+            ["busy.example.edu", "igrok-la.cenic.net", "quiet.example.edu"],
+            datetime(2026, 12, 30, 5, 38, tzinfo=UTC),
+            DRAIN_NOW,
+        )
+    ]
+
+
+def test_split_drains_reads_no_cordons_without_a_timed_kill() -> None:
+    """Send no Prometheus query when no kill names its node and time."""
+
+    def read_cordons(
+        nodes: Sequence[str], start: datetime, end: datetime
+    ) -> dict[str, list[datetime]]:
+        raise AssertionError("no read expected")
+
+    findings = [
+        _finding("web-1"),
+        {"check": "workload", "object": "CronJob a/b", "detail": "gone"},
+    ]
+    assert watch.split_drains(findings, read_cordons, DRAIN_NOW) == (findings, [], [])
+
+
+def test_a_run_lists_drained_kills_and_keeps_kills_open_when_cordons_fail() -> None:
+    """A drained kill leaves the open findings, and a failed cordon read keeps it open."""
+
+    def list_items(kind: str, namespace: str) -> list[dict[str, Any]]:
+        if (kind, namespace) == ("Event", "ihv-cenic"):
+            return [_kill("webhooks-56h67", "igrok-la.cenic.net", "2026-12-30T05:42:19Z")]
+        return []
+
+    def cordoned(
+        nodes: Sequence[str], start: datetime, end: datetime
+    ) -> dict[str, list[datetime]]:
+        return {"igrok-la.cenic.net": [datetime(2026, 12, 30, 5, 42, 30, tzinfo=UTC)]}
+
+    def failing(
+        nodes: Sequence[str], start: datetime, end: datetime
+    ) -> dict[str, list[datetime]]:
+        raise OSError("timed out")
+
+    config = {"allowed_writers": [OURS], "pod_patterns": [], "acknowledged": []}
+    result = watch.check(config, [], list_items, DRAIN_NOW, cordoned)
+    assert result["open"] == [] and result["errors"] == [] and result["deferred"] == []
+    assert [finding["object"] for finding in result["drained"]] == [
+        "Pod ihv-cenic/webhooks-56h67"
+    ]
+    result = watch.check(config, [], list_items, DRAIN_NOW, failing)
+    assert [finding["object"] for finding in result["open"]] == [
+        "Pod ihv-cenic/webhooks-56h67"
+    ]
+    assert result["errors"] == ["node cordons: OSError: timed out"]
+    assert result["drained"] == []
+
+
+def test_the_cordon_reader_sends_one_escaped_range_query_and_keeps_cordoned_samples(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Escape each hostname for PromQL, read the matrix, and keep only samples above 0."""
+    sent: list[tuple[str, list[tuple[str, str]]]] = []
+    start = datetime(2026, 12, 30, 5, 40, tzinfo=UTC)
+    end = datetime(2026, 12, 30, 5, 45, tzinfo=UTC)
+    cordon = datetime(2026, 12, 30, 5, 43, tzinfo=UTC)
+
+    def get_answer(url: str, parameters: list[tuple[str, str]], **_: Any) -> object:
+        sent.append((url, list(parameters)))
+        return {
+            "status": "success",
+            "data": {
+                "resultType": "matrix",
+                "result": [
+                    {
+                        "metric": {"node": "igrok-la.cenic.net"},
+                        "values": [[start.timestamp(), "0"], [cordon.timestamp(), "1"]],
+                    }
+                ],
+            },
+        }
+
+    monkeypatch.setattr(prometheus, "get_answer", get_answer)
+    read = watch.prometheus_cordons()
+    assert read(["igrok-la.cenic.net", "k8s-gen4-05"], start, end) == {
+        "igrok-la.cenic.net": [cordon]
+    }
+    assert sent == [
+        (
+            watch.PROMETHEUS_QUERY_RANGE_URL,
+            [
+                (
+                    "query",
+                    r"max by (node) (kube_node_spec_unschedulable"
+                    r'{node=~"igrok\\-la\\.cenic\\.net|k8s\\-gen4\\-05"})',
+                ),
+                ("start", f"{start.timestamp():.3f}"),
+                ("end", f"{end.timestamp():.3f}"),
+                ("step", "30"),
+            ],
+        )
+    ]
+    monkeypatch.setattr(
+        prometheus,
+        "get_answer",
+        lambda *_, **__: {"status": "success", "data": {"resultType": "vector", "result": []}},
+    )
+    with pytest.raises(ValueError, match="matrix"):
+        read(["igrok-la.cenic.net"], start, end)
 
 
 def test_a_maintained_workload_that_is_gone_smaller_or_suspended_is_a_finding() -> None:
