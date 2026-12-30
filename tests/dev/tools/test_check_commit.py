@@ -19,6 +19,7 @@ MAKEFILE = (
     "envs:\n\ttest -L .venv && test -L web/node_modules && echo linked\n"
     'status:\n\ttest -z "$$GIT_INDEX_FILE" && echo clean\n'
     'tools:\n\t@echo "$(PRETTIER)|$(MARKDOWNLINT)|$(PYTHON)|$$IHV_DIR"\n'
+    'mypycache:\n\t@echo "$$MYPY_CACHE_DIR"\n'
 )
 
 
@@ -230,3 +231,21 @@ def test_ihv_itself_gets_no_tool_variables(
 
     assert status == 0
     assert lines[0].endswith(" |||")
+
+
+def test_the_checks_of_a_checkout_share_its_mypy_cache(
+    repo: Path, base: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Each worktree reads one warm Mypy cache of the main checkout, unless we name another."""
+
+    monkeypatch.delenv("MYPY_CACHE_DIR", raising=False)
+    status, lines = run(repo, base, tmp_path, "mypycache")
+
+    assert status == 0
+    assert lines[0].endswith(f" {repo.resolve()}/.mypy_cache/check-commit")
+
+    monkeypatch.setenv("MYPY_CACHE_DIR", str(tmp_path / "ours"))
+    status, lines = run(repo, base, tmp_path, "mypycache")
+
+    assert status == 0
+    assert lines[0].endswith(f" {tmp_path / 'ours'}")

@@ -9,7 +9,11 @@ The environment folders are each ``.venv`` and ``node_modules`` folder of the ma
 that sits in a folder with tracked files, such as ``map/.venv`` for ``make test-dagster``. The
 worktree path stays short, because tests start PostgreSQL with a Unix socket below the
 worktree's ``tmp/``, and macOS limits a socket path to 103 bytes. Git variables of a private
-index, such as ``GIT_INDEX_FILE``, do not reach the targets.
+index, such as ``GIT_INDEX_FILE``, do not reach the targets. The checks of one checkout share
+the Mypy cache ``.mypy_cache/check-commit`` of its main checkout, unless ``MYPY_CACHE_DIR`` is
+set. A new worktree has no cache, and a cold run of the IHV Mypy gate takes about 29 s instead
+of 1 s. Mypy replaces each cache file whole and checks the hash of a source at a new path, so a
+shared cache can miss but cannot pass a changed file.
 
 Run it from the repository root::
 
@@ -43,6 +47,7 @@ import time
 SOCKET_LIMIT = 103
 SOCKET_TAIL = "/tmp/ihv-pg-xxxxxxxx/.s.PGSQL.5432"
 ENVIRONMENT_NAMES = (".venv", "node_modules")
+MYPY_CACHE = ".mypy_cache/check-commit"
 IHV_ROOT = Path(__file__).resolve().parents[2]
 # The IHV tool of each make variable, below the IHV checkout.
 IHV_TOOLS = {
@@ -187,6 +192,7 @@ def check(
     """
 
     env = clean_environment()
+    env.setdefault("MYPY_CACHE_DIR", str(root.resolve() / MYPY_CACHE))
     variables = tool_variables(root, ihv)
     if root.resolve() != ihv.resolve():
         env["IHV_DIR"] = str(ihv)

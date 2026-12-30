@@ -164,6 +164,7 @@ done.
   - [x] Record our five keep decisions of December 30 in the Analysis decisions log.
   - [x] Correct which workers package the Splat feature and validation helpers in
         `splat/BASELINE.md`.
+  - [x] Share one Mypy cache across the worktrees of `check_commit`.
 
 - [WAIT] Mirror the whole `ihv-cenic` bucket outside the West Ceph cluster, in the private,
   versioned East bucket `ihv-cenic-mirror`. The CronJob `s3-bucket-mirror-east` copies without

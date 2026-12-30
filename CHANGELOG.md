@@ -2,6 +2,13 @@
 
 ## 2026-12-30
 
+- `python3 -m dev.tools.check_commit` sets `MYPY_CACHE_DIR` to `.mypy_cache/check-commit` of
+  the main checkout, unless the caller set it. Each check makes a new worktree, so Mypy started
+  cold each time: 29 s for our gate, against 1.1 s warm. With the shared cache, the `lint`
+  check of `3d1b7bd29` took 26 s instead of 45 s. Mypy replaces each cache file whole and
+  checks the hash of a source at a new path. So a shared cache can miss, but it cannot pass a
+  changed file.
+
 - `splat/BASELINE.md` no longer says that current workers package the feature checker
   `splat_feature_binding` and the validation receipts `splat_validation_cache`. The November BA
   audit and corrected-input ConfigMaps carried both until the November 19 cleanup. Since then

@@ -135,7 +135,8 @@ scratchpads, and to plan and apply its deletion.
 [dev/TEMPORARY_FILES.md](TEMPORARY_FILES.md#cleanup) gives the steps.
 
 Use `python3 -m dev.tools.check_commit lint test` to run make targets on a clean worktree of a
-commit. [GIT.md](../GIT.md#before-a-push) shows when.
+commit. [GIT.md](../GIT.md#before-a-push) shows when. The checks share the Mypy cache
+`.mypy_cache/check-commit`, so `lint` after the first check takes about 26 s instead of 45 s.
 
 Use `python3 -m dev.tools.pipeline wait --commit REV` to wait for the pipeline of a push on
 `main`. A later push cancels the checks, and the wait then follows the newer pipeline. When a
