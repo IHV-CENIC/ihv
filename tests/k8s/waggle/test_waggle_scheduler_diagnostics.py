@@ -504,9 +504,12 @@ class SlowResponse:
  def read(self,*args):time.sleep(60)
 urllib.request.urlopen=lambda *args,**kwargs:SlowResponse()
 """
+    # The worker's 12 s alarm is not under test. A 1 s alarm stops the same blocked read.
+    assert QUERY_CODE.count("signal.alarm(12)\n") == 1
+    code = QUERY_CODE.replace("signal.alarm(12)\n", "signal.alarm(1)\n")
     start = time.monotonic()
     result = subprocess.run(
-        [sys.executable, "-c", prelude + QUERY_CODE],
+        [sys.executable, "-c", prelude + code],
         capture_output=True,
         timeout=15,
         env={

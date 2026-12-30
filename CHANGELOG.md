@@ -2,6 +2,10 @@
 
 ## 2026-12-30
 
+- The test of the waggle query worker deadline replaces the worker's `signal.alarm(12)` with a
+  1 s alarm. It checks that the code holds the 12 s alarm once, and that the alarm stops a
+  blocked response body without printing the token. It takes 1.1 s instead of 12.1 s.
+
 - `make lint` and `make format` run Prettier, ShellCheck, and `node --check` in 4 parallel
   jobs, which `LINT_JOBS` sets. On our Mac, `make lint` takes 18 s instead of about 42 s.
   Prettier uses its parallel CLI without a cache: 3.5 s instead of 14.9 s for the 4,220 tracked
