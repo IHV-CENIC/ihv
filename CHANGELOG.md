@@ -2,6 +2,15 @@
 
 ## 2026-12-30
 
+- A failed or stalled backup tries again within its own deadline, as we decided on December 30.
+  The ThingsBoard dump, the InfluxDB, CVAT, and direct-ODM state backups, and the six WAL-G
+  backups split their Job deadline into one equal slot for each try. Each Pod deadline ends 60
+  s before the end of its slot. Before, a Pod that never started held the Job until its
+  deadline, and the backup waited for its next schedule: on December 30 a stalled pull cost the
+  ThingsBoard dump its daily run. The ThingsBoard dump and the WAL-G backups now retry twice.
+  Each slot is at least 20 minutes and three times the slowest run of 30 days.
+  [Record](tmp/tasks/storage/backup-retry-slots-1230/README.md)
+
 - The Mac watchdog sends a failed heartbeat post once more after 2 seconds, and it reports a
   failed post only on the second failed sample in a row, as we decided on December 30. Single
   timeouts of the backup post failed the ChirpStack archive dead-man three times on December 29

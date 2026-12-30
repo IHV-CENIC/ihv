@@ -24,15 +24,23 @@ spec:
   jobTemplate:
     spec:
       backoffLimit: 1
-      activeDeadlineSeconds: 600
+      # Node remediation evicts the Pod from a failed node. That Pod is not a failure.
+      podFailurePolicy:
+        rules:
+          - action: Ignore
+            onPodConditions:
+              - type: DisruptionTarget
+                status: "True"
+      activeDeadlineSeconds: 3000
       template:
         metadata:
           labels:
             app: direct-odm-state-backup
             destination: s3
         spec:
-          # The kubelet ends a stalled Pod 60 s before the Job deadline, so the archive keeps its log.
-          activeDeadlineSeconds: 540
+          # Each try gets an equal slot of the Job deadline. The kubelet ends a stalled Pod 60 s
+          # before the end of its slot, so the archive keeps its log and the Job tries again.
+          activeDeadlineSeconds: 1440
           restartPolicy: Never
           automountServiceAccountToken: false
           nodeSelector:
@@ -322,15 +330,23 @@ spec:
   jobTemplate:
     spec:
       backoffLimit: 1
-      activeDeadlineSeconds: 600
+      # Node remediation evicts the Pod from a failed node. That Pod is not a failure.
+      podFailurePolicy:
+        rules:
+          - action: Ignore
+            onPodConditions:
+              - type: DisruptionTarget
+                status: "True"
+      activeDeadlineSeconds: 3000
       template:
         metadata:
           labels:
             app: direct-odm-state-backup
             destination: east
         spec:
-          # The kubelet ends a stalled Pod 60 s before the Job deadline, so the archive keeps its log.
-          activeDeadlineSeconds: 540
+          # Each try gets an equal slot of the Job deadline. The kubelet ends a stalled Pod 60 s
+          # before the end of its slot, so the archive keeps its log and the Job tries again.
+          activeDeadlineSeconds: 1440
           restartPolicy: Never
           automountServiceAccountToken: false
           nodeSelector:

@@ -196,11 +196,14 @@ def test_the_check_allows_one_backup_period_and_two_hours(name: str) -> None:
 
 @pytest.mark.parametrize("name", sorted(MANIFESTS))
 def test_an_evicted_pod_does_not_fail_a_backup_check_or_retention(name: str) -> None:
-    """Ignore a Pod that node remediation evicts, and fail on any other Pod failure."""
+    """Ignore a Pod that node remediation evicts. Only the backup tries a failed Pod again.
+
+    ``tests/storage/test_backup_retries.py`` gives the slot of each try of the backup.
+    """
     for kind in ("backup", "check", "retention"):
         job = _workloads(name)[f"{name}-{kind}"]["spec"]["jobTemplate"]["spec"]
 
-        assert job["backoffLimit"] == 0
+        assert job["backoffLimit"] == (2 if kind == "backup" else 0)
         assert job["podFailurePolicy"]["rules"] == [
             {
                 "action": "Ignore",

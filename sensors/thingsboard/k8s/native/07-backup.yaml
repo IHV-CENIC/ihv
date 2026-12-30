@@ -27,16 +27,25 @@ spec:
   failedJobsHistoryLimit: 3
   jobTemplate:
     spec:
-      backoffLimit: 1
-      activeDeadlineSeconds: 7200
+      # A retry writes one more dump and deletes the same old dumps, so the Job tries twice more.
+      backoffLimit: 2
+      # Node remediation evicts the Pod from a failed node. That Pod is not a failure.
+      podFailurePolicy:
+        rules:
+          - action: Ignore
+            onPodConditions:
+              - type: DisruptionTarget
+                status: "True"
+      activeDeadlineSeconds: 10800
       template:
         metadata:
           labels:
             app: thingsboard-native-postgres-backup
             app.kubernetes.io/part-of: thingsboard-native
         spec:
-          # The kubelet ends a stalled Pod 60 s before the Job deadline, so the archive keeps its log.
-          activeDeadlineSeconds: 7140
+          # Each try gets an equal slot of the Job deadline. The kubelet ends a stalled Pod 60 s
+          # before the end of its slot, so the archive keeps its log and the Job tries again.
+          activeDeadlineSeconds: 3540
           restartPolicy: Never
           affinity:
             nodeAffinity:

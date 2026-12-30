@@ -7,6 +7,11 @@ no Pod log. A shorter Pod deadline lets the kubelet end a stalled Pod first. The
 The kubelet sends SIGTERM at the Pod deadline and SIGKILL after the grace period. On December
 27 the Pacific mirror had a grace period of 60 s and a Pod deadline 60 s below its Job
 deadline, so the Job controller deleted the Pod before the hard kill, and its log was lost.
+
+A backup that retries a stalled Pod splits its Job deadline into one equal slot for each try,
+and its Pod deadline ends before the end of the first slot. On December 30 a stalled pull held
+the ThingsBoard dump Pod until its Job deadline, so the Job could not try again.
+``tests/storage/test_backup_retries.py`` gives the slot of each backup.
 """
 
 from __future__ import annotations
@@ -65,27 +70,43 @@ def _deadline_cronjobs() -> dict[str, tuple[str, dict[str, Any]]]:
     return found
 
 
+def _margin(job: dict[str, Any]) -> int:
+    """Return the gap that lets the hard kill end the Pod before its deadline ends."""
+
+    grace = job["template"]["spec"].get("terminationGracePeriodSeconds", 30)
+    return max(POD_DEADLINE_MARGIN_SECONDS, grace + KILL_TO_JOB_DEADLINE_SECONDS)
+
+
 def _pod_deadline(job: dict[str, Any]) -> int:
     """Return the Pod deadline that lets the hard kill end the Pod before the Job deadline."""
 
-    grace = job["template"]["spec"].get("terminationGracePeriodSeconds", 30)
-    margin = max(POD_DEADLINE_MARGIN_SECONDS, grace + KILL_TO_JOB_DEADLINE_SECONDS)
-    return job["activeDeadlineSeconds"] - margin
+    return job["activeDeadlineSeconds"] - _margin(job)
+
+
+def _pod_deadlines(job: dict[str, Any]) -> set[int]:
+    """Return the allowed Pod deadlines: one try, or one slot for each try of the Job."""
+
+    tries = job.get("backoffLimit", 6) + 1
+    allowed = {_pod_deadline(job)}
+    if tries > 1 and job["activeDeadlineSeconds"] % tries == 0:
+        allowed.add(job["activeDeadlineSeconds"] // tries - _margin(job))
+    return allowed
 
 
 def test_cronjob_pods_end_before_their_job_deadline() -> None:
     """Give each CronJob with a Job deadline a Pod deadline that ends before it.
 
-    The gap is 60 s, or the grace period and 30 s when that is longer.
+    The gap is 60 s, or the grace period and 30 s when that is longer. It comes before the Job
+    deadline, or before the end of the first slot when each try has a slot.
     """
 
     wrong = {
         f"{name} in {file}": (
             job["template"]["spec"].get("activeDeadlineSeconds"),
-            _pod_deadline(job),
+            sorted(_pod_deadlines(job)),
         )
         for name, (file, job) in _deadline_cronjobs().items()
-        if job["template"]["spec"].get("activeDeadlineSeconds") != _pod_deadline(job)
+        if job["template"]["spec"].get("activeDeadlineSeconds") not in _pod_deadlines(job)
     }
 
     assert wrong == {}

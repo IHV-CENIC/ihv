@@ -17,8 +17,9 @@ items:
           template:
             metadata: {}
             spec:
-              # The kubelet ends a stalled Pod 60 s before the Job deadline, so the archive keeps its log.
-              activeDeadlineSeconds: 17940
+              # Each try gets an equal slot of the Job deadline. The kubelet ends a stalled Pod 60 s
+              # before the end of its slot, so the archive keeps its log and the Job tries again.
+              activeDeadlineSeconds: 5940
               containers:
                 - args: &full-backup-command
                     - |
@@ -177,8 +178,9 @@ items:
               labels:
                 ihv-claim: influx-backup-central
             spec:
-              # The kubelet ends a stalled Pod 60 s before the Job deadline, so the archive keeps its log.
-              activeDeadlineSeconds: 17940
+              # Each try gets an equal slot of the Job deadline. The kubelet ends a stalled Pod 60 s
+              # before the end of its slot, so the archive keeps its log and the Job tries again.
+              activeDeadlineSeconds: 5940
               containers:
                 - &regional-backup-container
                   args: *full-backup-command
@@ -313,8 +315,9 @@ items:
           backoffLimit: 2
           template:
             spec:
-              # The kubelet ends a stalled Pod 60 s before the Job deadline, so the archive keeps its log.
-              activeDeadlineSeconds: 17940
+              # Each try gets an equal slot of the Job deadline. The kubelet ends a stalled Pod 60 s
+              # before the end of its slot, so the archive keeps its log and the Job tries again.
+              activeDeadlineSeconds: 5940
               automountServiceAccountToken: false
               containers:
                 - <<: *regional-backup-container

@@ -27,7 +27,7 @@ spec:
             onPodConditions:
               - type: DisruptionTarget
                 status: "True"
-      activeDeadlineSeconds: 900
+      activeDeadlineSeconds: 2400
       ttlSecondsAfterFinished: 86400
       template:
         metadata:
@@ -36,8 +36,9 @@ spec:
             app.kubernetes.io/part-of: ihv-data-protection
             ihv_backup_region: west
         spec:
-          # The kubelet ends a stalled Pod 60 s before the Job deadline, so the archive keeps its log.
-          activeDeadlineSeconds: 840
+          # Each try gets an equal slot of the Job deadline. The kubelet ends a stalled Pod 60 s
+          # before the end of its slot, so the archive keeps its log and the Job tries again.
+          activeDeadlineSeconds: 1140
           restartPolicy: Never
           automountServiceAccountToken: false
           nodeSelector:
@@ -367,7 +368,7 @@ spec:
             onPodConditions:
               - type: DisruptionTarget
                 status: "True"
-      activeDeadlineSeconds: 900
+      activeDeadlineSeconds: 2400
       ttlSecondsAfterFinished: 86400
       template:
         metadata:
@@ -376,8 +377,9 @@ spec:
             app.kubernetes.io/part-of: ihv-data-protection
             ihv_backup_region: central
         spec:
-          # The kubelet ends a stalled Pod 60 s before the Job deadline, so the archive keeps its log.
-          activeDeadlineSeconds: 840
+          # Each try gets an equal slot of the Job deadline. The kubelet ends a stalled Pod 60 s
+          # before the end of its slot, so the archive keeps its log and the Job tries again.
+          activeDeadlineSeconds: 1140
           restartPolicy: Never
           automountServiceAccountToken: false
           nodeSelector:
@@ -707,7 +709,7 @@ spec:
             onPodConditions:
               - type: DisruptionTarget
                 status: "True"
-      activeDeadlineSeconds: 900
+      activeDeadlineSeconds: 2400
       ttlSecondsAfterFinished: 86400
       template:
         metadata:
@@ -716,8 +718,9 @@ spec:
             app.kubernetes.io/part-of: ihv-data-protection
             ihv_backup_region: east
         spec:
-          # The kubelet ends a stalled Pod 60 s before the Job deadline, so the archive keeps its log.
-          activeDeadlineSeconds: 840
+          # Each try gets an equal slot of the Job deadline. The kubelet ends a stalled Pod 60 s
+          # before the end of its slot, so the archive keeps its log and the Job tries again.
+          activeDeadlineSeconds: 1140
           restartPolicy: Never
           automountServiceAccountToken: false
           nodeSelector:
