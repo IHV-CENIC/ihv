@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Prevent staged Kubernetes manifests from introducing request/limit ratio violations.
+# Stop a staged file that restores removed bytes, and a staged Kubernetes manifest with a
+# request/limit ratio violation.
 set -euo pipefail
 
 repo_root="$(git rev-parse --show-toplevel)"
@@ -9,6 +10,8 @@ python="python3"
 if [[ -x .venv/bin/python ]]; then
     python="./.venv/bin/python"
 fi
+
+"${python}" -m dev.checks.check_restored_files
 
 staged_root="$(mktemp -d)"
 trap 'rm -rf "${staged_root}"' EXIT

@@ -2,6 +2,16 @@
 
 ## 2026-12-30
 
+- The pre-commit hook stops a staged new file whose bytes an earlier commit removed. On
+  December 30 `42546f5ef` added `vision/cvat/cvat_shim_support.py` and
+  `tests/vision/cvat/test_cvat_shim_http.py` again, as `58fb5739b` did on December 20. Both are
+  the untracked copies of the files that `615f6e2d6` folded into `vision/cvat/cvat_shim.py` on
+  December 18. They import removed modules, so the main suite could not collect the test file.
+  We removed them again. `dev.checks.check_restored_files` reads the deleted blobs of the
+  `HEAD` history in about 0.3 s. It skips files under 512 bytes, and
+  `IHV_ALLOW_RESTORED_FILES=1` allows a restore that we want.
+  [Record](tmp/tasks/dev/simplify-goal-1230/README.md#slice-2-stale-cvat-copies)
+
 - Each of the 41 test groups of the Prometheus resource replay is now its own test, so the
   pytest workers share them. Before, one `promtool` process ran all groups in 83 s, about half
   of the 171 s wall time of the main suite with 10 workers. The file now takes 12.3 s, and each

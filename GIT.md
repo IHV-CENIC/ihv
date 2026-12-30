@@ -153,9 +153,15 @@ folders into the worktree, writes each log below `tmp/check-commit/`, and remove
 ## Hooks
 
 `make install-git-hooks` sets `core.hooksPath` to `.githooks` for the clone. The `pre-commit`
-hook reads the staged `*.yaml` and `*.yml` files. It runs `k8s.dev.check_k8s_resource_ratio` on
-them and stops the commit when a staged manifest has a request/limit ratio violation. Do not
-skip the hook with `--no-verify`. Fix the manifest.
+hook runs two checks on the staged files:
 
-A commit from a private index with `git commit-tree` does not run the hook. `make lint` and the
-CI `lint` job run the same check on each maintained manifest, so a violation fails there.
+- `dev.checks.check_restored_files` stops a staged new file whose bytes an earlier commit
+  removed. On December 20 and 30 a bulk commit added two untracked CVAT files that a refactor
+  had removed, and both broke the checks. Remove the stale copy. To commit a restore that we
+  want, set `IHV_ALLOW_RESTORED_FILES=1`.
+- `k8s.dev.check_k8s_resource_ratio` reads the staged `*.yaml` and `*.yml` files and stops a
+  manifest with a request/limit ratio violation. Fix the manifest.
+
+Do not skip the hook with `--no-verify`. `dev.tools.shared_commit` runs the hook on its private
+index. A plain `git commit-tree` does not run it, so `make lint` and the CI `lint` job also run
+the ratio check on each maintained manifest.
