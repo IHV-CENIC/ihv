@@ -2,6 +2,11 @@
 
 ## 2026-12-30
 
+- The Analysis decisions log holds our approved `keep` decisions of December 30 for five
+  orphans: `replay_promql`, the `nrp_preflight` functions `check_manifest` and
+  `manifest_warnings`, `dev/scripts/gitlab_push_https.sh`, and `storage/macos/mirror.sh`. A
+  later orphan review skips them until their code changes.
+
 - The skill `land` says to read the whole `shared_commit` dry-run report and names the hunk
   guard. It also says that a check before the commit can fail on a deleted file that the shared
   index still lists. A test run with `GIT_INDEX_FILE` set to a private index lets the tests

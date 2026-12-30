@@ -161,6 +161,7 @@ done.
   - [x] Keep only the latest result in the daily data-protection check item.
   - [x] Poll the restored server each 0.2 s in the WAL-G restore check tests.
   - [x] Add the hunk guard and the index gotchas to the skill `land`.
+  - [x] Record our five keep decisions of December 30 in the Analysis decisions log.
 
 - [WAIT] Mirror the whole `ihv-cenic` bucket outside the West Ceph cluster, in the private,
   versioned East bucket `ihv-cenic-mirror`. The CronJob `s3-bucket-mirror-east` copies without
