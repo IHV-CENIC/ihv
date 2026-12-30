@@ -68,6 +68,10 @@ done.
         `ceph_mdsc_wait_request` with 104 B written, and Pacific Ceph still had 5 incomplete
         placement groups.
         [Run of December 29](tmp/tasks/dev/mirror-pacific-1229/README.md#run-of-december-29)
+        The run of December 30 printed `0 B / 0 B` each minute after its inventory. At 15:51
+        UTC its 8 checkers waited in `ceph_mdsc_wait_request`, and Pacific Ceph still had 5
+        incomplete placement groups.
+        [Run of December 30](tmp/tasks/dev/mirror-stats-rollout-1229/README.md#first-runs-of-december-30)
         [Deadline](tmp/tasks/dev/pacific-mirror-stall-1223/README.md#deadline-on-december-25)
   - The previous retry expired on December 2. Pacific Ceph reported slow metadata I/O and five
     incomplete placement groups on December 3. The December 22 probes tested client access.
@@ -75,12 +79,15 @@ done.
     [client trace](tmp/tasks/dev/pacific-client-trace-0354-20261130-CxjiJWFQ/README.md), and
     [lock and admission checks](tmp/tasks/dev/pacific-cross-node-lock-20261130-DTwlnlP4/README.md).
 
-- [/] Roll out the `ihv-s3-mirror` build that prints the rclone stats to the CronJobs
-  `ihv-data-mirror-east` and `ihv-data-mirror-pacific`. The Pacific run of December 28 copied
-  for 19.5 hours and its log held no stats line, so it could not show whether the copy moved
-  data. [Record](tmp/tasks/dev/mirror-pacific-1229/README.md) We approved it on December 29,
-  and we applied it at 19:00 UTC that day. Next: read the stats lines of the first runs at
-  10:13 UTC on December 30. [Rollout](tmp/tasks/dev/mirror-stats-rollout-1229/README.md)
+- [x] Roll out the `ihv-s3-mirror` build that prints the rclone stats to the CronJobs
+      `ihv-data-mirror-east` and `ihv-data-mirror-pacific`. The Pacific run of December 28
+      copied for 19.5 hours and its log held no stats line, so it could not show whether the
+      copy moved data. [Record](tmp/tasks/dev/mirror-pacific-1229/README.md) We approved it on
+      December 29, and we applied it at 19:00 UTC that day. Done: on December 30 the East run
+      printed a stats line each minute and wrote its receipt at 11:51 UTC. The Pacific run
+      printed `0 B / 0 B` each minute after its inventory, which shows the stall of the Pacific
+      item.
+      [Rollout](tmp/tasks/dev/mirror-stats-rollout-1229/README.md#first-runs-of-december-30)
 
 - [x] Guard each automation that acts on a file missing on the Mac. A missing file alone must
       never hide or remove another copy.
