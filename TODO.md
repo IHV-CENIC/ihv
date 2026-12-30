@@ -134,10 +134,16 @@ done.
   the 3 NVMe copies for the ledger and restored nothing. Each kept twin is unchanged on the
   archive, in S3, and on Nextcloud. The NVMe has 5.5 TiB free.
   [Items 3 and 11](tmp/tasks/storage/mac-disk-dedup-1225/README.md#items-3-and-11-the-sync-trace-and-the-nextcloud-client-december-28)
-  Next: the reconcile and the daily Nextcloud sync of December 29 must act as the trace says.
-  The sync must move the 3 server copies of item 11 into `IHV-PUSH-HOLD`. Then plans for items
-  7, 9, and 10, and the removal of the item 11 NVMe hold, each for our approval. Wait: the
-  daily Nextcloud sync of December 29, about 20:10 UTC.
+  On December 29 the daily Nextcloud sync moved the 3 server copies of item 11 into
+  `IHV-PUSH-HOLD`, and the reconcile named none of them. We approved each plan of the last set
+  by its SHA-256. The tool removed the item 11 NVMe hold (4.6 GiB), item 10 (4 files, 5.5 GiB),
+  item 9 on both drives (12 files, 44.9 GiB), and item 7, 8,839 quarantine copies with a twin
+  in `IHV/SORTED` or `IHV/PUBLISHED` (65.7 GiB). Each next bisync held and restored nothing.
+  The 2,718 quarantine files without a twin of the same bytes stay.
+  [Set 2](tmp/tasks/storage/mac-disk-dedup-1225/README.md#item-11-hold-and-the-plans-of-items-7-9-and-10-december-29)
+  Next: the daily sync must move the 10 server copies of items 9 and 10 into `IHV-PUSH-HOLD`.
+  The empty folders left behind stay until we approve their removal. Wait: the daily Nextcloud
+  sync of December 30, about 19:20 UTC.
 
 - [WAIT] Remove the two paused Nextcloud folder connections in the `johngraham` account on the
   Mac Studio. The paused client there most likely still lists the archive `IHV` and the NVMe

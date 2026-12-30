@@ -13,6 +13,15 @@
 
 ## 2026-12-29
 
+- The Mac Studio duplicate removal took the last of set 2. We approved each plan by its
+  SHA-256, after each copy proved to have a twin of the same bytes on the archive and in S3.
+  The tool removed the item 11 NVMe hold (3 files, 4.6 GiB), item 10 (4 files, 5.5 GiB), item 9
+  on both drives under one media-tree lock (12 files, 44.9 GiB), and item 7 (8,839 quarantine
+  copies, 65.7 GiB). The item 7 plan refused 764 ODM files whose twin by name and size has
+  other bytes. Each next bisync held and restored nothing. The daily Nextcloud sync moved the 3
+  server copies of item 11 into `IHV-PUSH-HOLD`.
+  [Set 2](tmp/tasks/storage/mac-disk-dedup-1225/README.md#item-11-hold-and-the-plans-of-items-7-9-and-10-december-29)
+
 - The whole-bucket mirror `s3-bucket-mirror-east` copies again and checks again each object
   that its one-way check finds missing, changed, or unread. The check lists West again after
   the copy, and West writes new Dagster compute logs and backups in between. On December 29
