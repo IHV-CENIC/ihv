@@ -2,6 +2,15 @@
 
 ## 2026-12-30
 
+- Five Dagster modules import Dagster directly. `dagster_defs`, `review.actions`, and
+  `sorted.mismatch_corrections` set their assets to `None` when Dagster was missing, "so local
+  tests can import" them. `sorted.metadata_parallel` and `unsorted.intake_parallel` used the
+  multiprocess executor when `dagster_k8s` was missing. That premise is gone: the Dagster tests
+  run in `map/.venv`, which fails when it is missing, and the main suite imports none of these
+  modules. A missing `dagster_k8s` in the image now fails at import, instead of running each
+  step in the webserver Pod. `load_definitions` no longer names `requirements.txt`, which does
+  not hold Dagster.
+
 - The data-protection Job check marks a failed Job of a CronJob with `recoveredBy` when a later
   Job of the same CronJob completed after the failure. Most failures of December, such as lost
   cluster DNS, image pull time-outs, and planned database restarts, passed on the next run, and

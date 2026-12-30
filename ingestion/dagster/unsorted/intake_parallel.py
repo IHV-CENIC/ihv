@@ -83,16 +83,12 @@ from dagster import (  # type: ignore[import-not-found]
     Out,
     Output,
     job,
-    multiprocess_executor,
     op,
 )
 
-try:
-    from ingestion.dagster.jobs.k8s_executor import (
-        k8s_job_executor as _k8s_job_executor,
-    )
-except ImportError:  # pragma: no cover - local Dagster-only installs are optional.
-    _k8s_job_executor = multiprocess_executor
+from ingestion.dagster.jobs.k8s_executor import (
+    k8s_job_executor as _k8s_job_executor,
+)
 
 _unsorted_review_config = partial(
     _runtime_config_from_defaults,

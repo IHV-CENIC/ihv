@@ -404,6 +404,7 @@ done.
   - [x] Make 8 the default of `TEST_WORKERS`.
   - [x] Correct the TESTING.md risk about React component tests.
   - [x] Mark each failed data-protection Job that a later run of its CronJob recovered.
+  - [x] Remove the fallbacks for a missing Dagster from five Dagster modules.
 
 - [x] Write the live hostname lists in the order of their manifests, so an image rollout after
       a live sync does not hold each synced object. In the WAL-G rollout of December 29, all 18
