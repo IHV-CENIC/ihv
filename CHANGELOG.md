@@ -8,7 +8,8 @@
   s before the end of its slot. Before, a Pod that never started held the Job until its
   deadline, and the backup waited for its next schedule: on December 30 a stalled pull cost the
   ThingsBoard dump its daily run. The ThingsBoard dump and the WAL-G backups now retry twice.
-  Each slot is at least 20 minutes and three times the slowest run of 30 days.
+  Each slot is at least 20 minutes and three times the slowest run of 30 days. The 16 live
+  CronJobs have the new retry fields since 15:39 UTC.
   [Record](tmp/tasks/storage/backup-retry-slots-1230/README.md)
 
 - The Mac watchdog sends a failed heartbeat post once more after 2 seconds, and it reports a
