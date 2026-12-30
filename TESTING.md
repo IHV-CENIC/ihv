@@ -167,7 +167,8 @@ shorten the job.
   then 30 minutes, at 96% of the main suite on an Intel Xeon E5-2680 v3. Its retry took 22
   minutes on an AMD EPYC 7402P, which took 16 to 18 minutes the day before. So the job has 45
   minutes. A slower node or a larger suite can still reach the limit.
-- Only `DatasetSelectionList` and `FieldCaptureAccountCard` have component tests. The other
-  React components have only source-text checks in `tests/map/frontend`.
+- Each of the 26 React components in `map/frontend/src` outside `components/ui/` has a
+  component test. The primitives in `components/ui/` have none of their own. A component test
+  reaches one only through the component that uses it.
 - The `ci-check` image holds the requirements of the commit that built it. A newer requirement
   installs at the start of each job until we publish the image again.

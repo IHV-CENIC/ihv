@@ -2,6 +2,10 @@
 
 ## 2026-12-30
 
+- TESTING.md no longer says that only two React components have component tests. Since the work
+  of December 21, each of the 26 components in `map/frontend/src` outside `components/ui/` has
+  one.
+
 - `make test`, `make test-main`, and `make test-dagster` run 8 pytest workers by default,
   instead of 2. No record gave a reason for 2, and sessions often set 8 by hand. On December 19
   8 workers ran the main suite in 129 s instead of 317 s. On December 30, 8 and 12 workers each
