@@ -165,17 +165,30 @@ def _processed_file_count(entry: Mapping[str, Any]) -> int | None:
 
 
 @dataclass(frozen=True)
-class _StageFit:
-    """The fitted peak-memory envelope and the CPU of one processor stage.
-
-    The envelope is ``intercept + slope * files / 1000`` in GiB, held at ``plateau`` when the
-    measured peaks of the stage stop growing. The request adds 20% to it, rounds up to 4 GiB,
-    and stays between ``floor`` and ``cap``. The cap also bounds a retry after an OOM kill.
-    """
+class _Line:
+    """A memory line in GiB: ``intercept + slope * files / 1000``."""
 
     intercept: float
     slope: float
-    plateau: float | None
+
+    def at(self, files: int) -> float:
+        """Return the memory of the line at a processed file count, in GiB."""
+
+        return self.intercept + self.slope * files / 1000
+
+
+@dataclass(frozen=True)
+class _StageFit:
+    """The fitted peak-memory envelope and the CPU of one processor stage.
+
+    The envelope is ``line``, held under ``tail`` when the measured peaks of the stage grow
+    more slowly at large file counts. A flat tail is a plateau. The request adds 20% to the
+    envelope, rounds up to 4 GiB, and stays between ``floor`` and ``cap``. The cap also bounds
+    a retry after an OOM kill.
+    """
+
+    line: _Line
+    tail: _Line | None
     floor: int
     cap: int
     small_cpu: str
@@ -183,15 +196,18 @@ class _StageFit:
 
 
 # Each stage Job of a staged multispectral processor reserves memory as a continuous function
-# of its processed band-file count. Each envelope is the line, held at the plateau where one
-# is set, that lies over every peak RSS of the stage with the least area from 288 to 7,812
-# files.
+# of its processed band-file count. Each envelope is the line, held under the tail where one
+# is set, that lies over every peak RSS of the stage with the least area from 288 files to the
+# largest measured count.
 # NRP Prometheus measured the peaks on the December 23 reruns. A limit cannot reclaim RSS, but
 # it can reclaim the page cache that the working set adds. Points (files, peak RSS in GiB):
 #   sparse     (288, 6.6) (1,492, 13.7) (1,640, 14.9) (6,604, 14.5), 16 runs
 #   depthmaps  (288, 2.5) (2,012, 7.1) (5,148, 10.5) (7,812, 9.4), 17 runs
 #   dense      (288, 2.5) (1,524, 27.7) (5,148, 96.8) (5,536, 97.3) (7,812, 137.8), 17 runs
 #   products   (288, 10.9) (1,468, 79.2) (1,880, 53.5) (6,604, 72.6), 14 runs
+# Later runs added two products points: (1,040, 21.0), and (8,252, 126.0) from the Cd group
+# that was OOM killed at 96 GiB in odm_orthophoto on December 30. The products tail runs from
+# the 1,468 point to the 8,252 point, in place of the plateau at 79.2.
 # The dense peaks are the peaks of the fusion, which the depthmaps stage leaves to dense.
 # The reruns ran the sparse pass with triangulation. The production sparse pass is incremental
 # first, which these runs did not measure. An OOM retry raises a stage up to its cap.
@@ -199,10 +215,16 @@ _HEADROOM = 1.2
 _ROUND_GIB = 4
 _SMALL_SET_FILES = 512
 _STAGE_FITS = {
-    "sparse": _StageFit(4.83, 6.139, 14.9, floor=8, cap=64, small_cpu="4", cpu="8"),
-    "depthmaps": _StageFit(4.92, 1.085, 10.5, floor=8, cap=64, small_cpu="8", cpu="16"),
-    "dense": _StageFit(-1.36, 19.067, None, floor=8, cap=256, small_cpu="4", cpu="8"),
-    "products": _StageFit(-5.77, 57.881, 79.2, floor=16, cap=192, small_cpu="4", cpu="8"),
+    "sparse": _StageFit(
+        _Line(4.83, 6.139), _Line(14.9, 0), floor=8, cap=64, small_cpu="4", cpu="8"
+    ),
+    "depthmaps": _StageFit(
+        _Line(4.92, 1.085), _Line(10.5, 0), floor=8, cap=64, small_cpu="8", cpu="16"
+    ),
+    "dense": _StageFit(_Line(-1.36, 19.067), None, floor=8, cap=256, small_cpu="4", cpu="8"),
+    "products": _StageFit(
+        _Line(-5.77, 57.881), _Line(69.073, 6.899), floor=16, cap=192, small_cpu="4", cpu="8"
+    ),
 }
 
 
@@ -234,9 +256,9 @@ def direct_odm_stage_profile(entry: Mapping[str, Any], stage: str) -> DirectOdmR
     file_count = _processed_file_count(entry)
     memory_gib = fit.cap
     if file_count is not None:
-        envelope = fit.intercept + fit.slope * file_count / 1000
-        if fit.plateau is not None:
-            envelope = min(envelope, fit.plateau)
+        envelope = fit.line.at(file_count)
+        if fit.tail is not None:
+            envelope = min(envelope, fit.tail.at(file_count))
         rounded = math.ceil(envelope * _HEADROOM / _ROUND_GIB) * _ROUND_GIB
         memory_gib = min(fit.cap, max(fit.floor, rounded))
     override = dict(entry.get("odm_stage_memory_gib") or {}).get(stage)

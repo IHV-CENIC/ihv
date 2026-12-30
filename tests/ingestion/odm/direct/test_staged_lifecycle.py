@@ -120,7 +120,7 @@ def test_a_staged_entry_runs_its_stage_jobs_in_order_then_uploads(
         pod_spec_of(job)["containers"][0]["resources"]["requests"]["memory"]
         for job in _processor_jobs(api)
     ]
-    assert memory == ["20Gi", "16Gi", "128Gi", "96Gi"]
+    assert memory == ["20Gi", "16Gi", "128Gi", "132Gi"]
     assert any(job["metadata"]["name"].startswith("map-upload-") for job in api.created)
     assert api.deleted == []
 

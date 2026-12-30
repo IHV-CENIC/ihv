@@ -18,6 +18,14 @@
   to review, and marked 5 of them recovered. The other 4 are the three Pacific mirror runs and
   the bucket mirror seed run `s3-bucket-mirror-east-seed-4`.
 
+- The `products` stage Job of a staged multispectral processor gets more memory above 1,468
+  processed files. Its fit in `ingestion/odm/direct/batch_profiles.py` held the envelope at a
+  plateau of 79.2 GiB, so a group of 8,252 files got 96 GiB. On December 30 the Cd 2025-12-17
+  group was OOM killed in `odm_orthophoto`, and its retry at 144 GiB peaked at 126.0 GiB RSS. A
+  flatter second line through (1,468, 79.2) and (8,252, 126.0) now replaces the plateau. A
+  group of 8,252 files gets 152 GiB, and one of 5,536 files gets 132 GiB. The `sparse` and
+  `depthmaps` plateaus do not change.
+
 - TESTING.md no longer says that only two React components have component tests. Since the work
   of December 21, each of the 26 components in `map/frontend/src` outside `components/ui/` has
   one.

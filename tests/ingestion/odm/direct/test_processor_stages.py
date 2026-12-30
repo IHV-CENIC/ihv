@@ -148,7 +148,9 @@ class _Workspace:
         return log.read_text().splitlines() if log.exists() else []
 
 
-# Peak RSS in GiB that NRP Prometheus measured for each stage of the December 23 reruns.
+# Peak RSS in GiB that NRP Prometheus measured for each stage of the December 23 reruns. The
+# products points at 1,040 and 8,252 files are from later runs, the 8,252 from the Cd group
+# that OOM-killed at 96 GiB on December 30.
 MEASURED_PEAKS = {
     "sparse": [
         (288, 6.6),
@@ -175,7 +177,15 @@ MEASURED_PEAKS = {
         (5148, 96.8),
         (7812, 137.8),
     ],
-    "products": [(288, 10.9), (1468, 79.2), (1492, 75.1), (1880, 53.5), (6604, 72.6)],
+    "products": [
+        (288, 10.9),
+        (1040, 21.0),
+        (1468, 79.2),
+        (1492, 75.1),
+        (1880, 53.5),
+        (6604, 72.6),
+        (8252, 126.0),
+    ],
 }
 
 
@@ -193,12 +203,14 @@ MEASURED_PEAKS = {
         (2012, "depthmaps", "16", "12Gi"),
         (5148, "depthmaps", "16", "16Gi"),
         (5536, "dense", "8", "128Gi"),
-        (5536, "products", "8", "96Gi"),
+        (5536, "products", "8", "132Gi"),
         (6604, "sparse", "8", "20Gi"),
         (6604, "dense", "8", "152Gi"),
         (7812, "dense", "8", "180Gi"),
+        (8252, "products", "8", "152Gi"),
         (20000, "depthmaps", "16", "16Gi"),
         (20000, "dense", "8", "256Gi"),
+        (20000, "products", "8", "192Gi"),
     ],
 )
 def test_each_stage_reserves_its_fitted_memory_for_the_file_count(
@@ -320,7 +332,7 @@ def test_the_stage_order_ends_after_products() -> None:
         (
             "products",
             "8",
-            "96Gi",
+            "132Gi",
             ["triangulation) ODM_SFM=", "--rerun-from odm_meshing\n", "--check --quiet"],
             [
                 "pose_gate.py",

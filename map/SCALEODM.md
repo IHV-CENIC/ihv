@@ -81,17 +81,17 @@ their fusion is the `IHV_OPENMVS_PHASE` edit of the `ihv-odm` image
 ([edits](../ingestion/odm/image/README.md#edits)). The `depthmaps` and `dense` Jobs stop at
 once on an image without it. Each Job reserves only the CPU and memory of its own stage. The
 memory is a continuous function of the processed file count: a line over the measured peaks of
-that stage, held at a plateau for `sparse` and `products`, plus 20%, rounded up to 4 GiB, and
-kept between a floor and a cap (`direct_odm_stage_profile` in
-`ingestion/odm/direct/batch_profiles.py`). The batch tick submits the next stage when a stage
-Job succeeds. `execution.odm_stage` names the current stage. A failed stage keeps the
-workspace, and the targeted retry below runs that stage again. A stage Job that ends with an
-OOM kill keeps exit code 137 in its Failed condition, through a Pod failure policy, and its
-retry asks for half more memory, up to the cap of the stage. The sparse Job writes the
-reflectance factor file before ODM undistorts the photos and checks its stamp after ODM. Each
-later Job reads the undistorted images, so it checks the factor file and the stamp before ODM
-and stops with exit 93 when they do not match. The measurements and the design are in
-`tmp/tasks/map/odm-stage-split-1223/README.md`.
+that stage, held at a plateau for `sparse` and `depthmaps` and under a flatter second line for
+`products`, plus 20%, rounded up to 4 GiB, and kept between a floor and a cap
+(`direct_odm_stage_profile` in `ingestion/odm/direct/batch_profiles.py`). The batch tick
+submits the next stage when a stage Job succeeds. `execution.odm_stage` names the current
+stage. A failed stage keeps the workspace, and the targeted retry below runs that stage again.
+A stage Job that ends with an OOM kill keeps exit code 137 in its Failed condition, through a
+Pod failure policy, and its retry asks for half more memory, up to the cap of the stage. The
+sparse Job writes the reflectance factor file before ODM undistorts the photos and checks its
+stamp after ODM. Each later Job reads the undistorted images, so it checks the factor file and
+the stamp before ODM and stops with exit 93 when they do not match. The measurements and the
+design are in `tmp/tasks/map/odm-stage-split-1223/README.md`.
 
 With the pose recipe, the sparse Job runs every pass and the pose gate, both triangulation
 passes of an oblique set included, and then writes `odm_sfm_algorithm`. The later Jobs read

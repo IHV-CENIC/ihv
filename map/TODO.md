@@ -939,9 +939,10 @@ done.
     offsets of pass A. The Dagster image `a258dbff` holds it since 18:10 UTC, and the sparse
     retry started at 18:17 UTC. Pass B passed the gate at 23:27 UTC with 96.9% of band images
     kept. On December 30 the products Job was OOM killed at 96 GiB in `odm_orthophoto`, and its
-    retry at 144 GiB started at 14:47 UTC. Next: the products stage, then our review of the new
-    Cd map.
-    [Record](../tmp/tasks/map/group-rerun-1228/README.md#pass-b-the-gate-and-the-products-oom-december-29-and-30-utc)
+    retry at 144 GiB passed at 20:21 UTC with a peak of 126 GiB. The products fit now gives 152
+    GiB to a group of this size. Next: the upload, the COGs, and the registration, then our
+    review of the new Cd map.
+    [Record](../tmp/tasks/map/group-rerun-1228/README.md#products-retry-upload-and-the-products-fit-december-30-utc)
   - [WAIT] Use the medians of 14 panel shots. On December 26 a search of every M3M capture for
     marker 63 found 7 more shots from 3 m to 15 m, and we measured them. The medians move to G
     5.41, R 5.24, RE 4.79, and NIR 4.15, each by at most 0.9 standard errors, and NDVI rises by
