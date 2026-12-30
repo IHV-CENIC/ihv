@@ -166,6 +166,7 @@ done.
         `splat/BASELINE.md`.
   - [x] Share one Mypy cache across the worktrees of `check_commit`.
   - [x] Refresh the run times in `TESTING.md` after the full check of `3d1b7bd29`.
+  - [x] Count the helpers of `map/frontend/test/support/` as test code in the Analysis index.
 
 - [WAIT] Mirror the whole `ihv-cenic` bucket outside the West Ceph cluster, in the private,
   versioned East bucket `ihv-cenic-mirror`. The CronJob `s3-bucket-mirror-east` copies without

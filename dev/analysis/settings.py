@@ -45,7 +45,8 @@ class AnalysisConfig:
 
     Attributes:
         output_dir: Folder for the generated files, relative to the repository root.
-        test_dirs: A file is a test file when a folder of its path has one of these names.
+        test_dirs: A file is a test file when a folder of its path has one of these names,
+            or when one of its folders is one of these repository-relative paths.
         test_files: A file is a test file when its name matches one of these patterns.
             A test runner collects these files, so they are the entrypoints of the test suite.
         languages: The languages that the index reads, from ``LANGUAGES``. The default is
@@ -108,10 +109,11 @@ class AnalysisConfig:
     def is_test(self, path: str) -> bool:
         """Return whether a repository-relative path belongs to the test suite."""
 
-        pure = PurePosixPath(path)
-        return any(part in self.test_dirs for part in pure.parts[:-1]) or self.is_test_entry(
-            path
-        )
+        folders = PurePosixPath(path).parents
+        return any(
+            folder.name in self.test_dirs or str(folder) in self.test_dirs
+            for folder in folders
+        ) or self.is_test_entry(path)
 
     def is_test_entry(self, path: str) -> bool:
         """Return whether a test runner collects a repository-relative path."""

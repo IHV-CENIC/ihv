@@ -2,6 +2,12 @@
 
 ## 2026-12-30
 
+- The Analysis index counts the helpers of `map/frontend/test/support/` as test code. A
+  `test_dirs` entry of `dev/analysis/analysis.toml` now also matches a folder path, and the
+  entry `map/frontend/test` joins `tests`. Before, the orphan report gave 8 false test-only
+  findings for these helpers: 59 findings, now 51. The folder name `test` alone does not count,
+  because `splat/scripts/test/` holds cluster smoke scripts.
+
 - The run times in `TESTING.md` come from the full check of `3d1b7bd29` on December 30:
   `make lint` 18 s, the main suite 167 s for 11,587 tests, the Dagster suite 24 s for 337
   tests, and the 7 TiTiler cases 1 s. The NRP column keeps pipeline 99117 of December 20. The

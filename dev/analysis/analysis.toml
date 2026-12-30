@@ -12,11 +12,13 @@ dir = "tmp/analysis"
 # "typescript" adds the projects of [typescript]. "shell" adds the tracked shell scripts.
 languages = ["python", "typescript", "shell"]
 
-# A file is a test file when a folder in its path has one of these names, or when its name
-# matches test_files. Pytest collects the Python files that match test_files. Vitest collects
-# the TypeScript files that match them under map/frontend/test. `make test` runs the shell
-# scripts that match them under tests.
-test_dirs = ["tests"]
+# A file is a test file when a folder in its path has one of these names or paths, or when its
+# name matches test_files. Pytest collects the Python files that match test_files. Vitest
+# collects the TypeScript files that match them under map/frontend/test, and the tests there
+# import helpers from map/frontend/test/support. `make test` runs the shell scripts that match
+# them under tests. The folder splat/scripts/test holds cluster smoke scripts, so the name
+# "test" alone is not a test folder.
+test_dirs = ["tests", "map/frontend/test"]
 test_files = ["test_*.py", "*_test.py", "conftest.py", "*.test.ts", "*.test.tsx", "test_*.sh"]
 
 # Tracked files other than Python whose module names, Python and shell paths, `module:name`

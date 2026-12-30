@@ -54,6 +54,22 @@ def test_symbol_records_name_their_kind_place_signature_and_docstring(
     assert symbols["pkg.impl:exported"]["test"] is False
 
 
+@pytest.mark.parametrize(
+    ("path", "test"),
+    [
+        ("tests/support/fixtures.py", True),
+        ("map/frontend/test/support/dialog.ts", True),
+        ("map/frontend/src/test/dialog.ts", False),
+        ("splat/scripts/test/submit_gpu_smoke.sh", False),
+        ("pkg/impl.py", False),
+    ],
+)
+def test_a_test_folder_is_a_folder_name_or_a_folder_path(path: str, test: bool) -> None:
+    """Count the helpers of a test folder as tests, by its name or its path from the root."""
+
+    assert load_config().is_test(path) is test
+
+
 def test_references_resolve_imports_reexports_and_methods_through_bases(
     analysis_repo: Path,
 ) -> None:
