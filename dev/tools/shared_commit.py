@@ -11,7 +11,11 @@ of that procedure, so no session writes its own copy of it:
 4. For each ``--hunks FILE=TEXT``, take only the hunks of ``git diff -U0 OLD -- FILE`` whose
    changed lines contain ``TEXT``, and apply them to the ``OLD`` version of the file. Other
    sessions' edits in the same file stay out of the commit. The text matches across line
-   breaks, so a reflowed paragraph still matches.
+   breaks, so a reflowed paragraph still matches. A hunk can join our change to the adjacent
+   change of another session, as on December 30, when our one added TODO line took 154 lines
+   of done items that another session removed. So a selected hunk is refused when the side
+   that holds no ``TEXT`` holds more whole paragraphs, with a blank line before and after
+   them, than the side that holds it. Name a text of those lines when they are ours too.
 5. Refuse a shared record (``TODO.md`` or ``CHANGELOG.md``) as a whole path, bytecode, and
    paths under ``tmp/``. Run the pre-commit hook on the private index, because
    ``git commit-tree`` skips hooks.
@@ -84,7 +88,20 @@ class Hunk:
     def text(self) -> str:
         """Return the changed lines as one string with each run of whitespace as one space."""
 
-        return _SPACE.sub(" ", " ".join((*self.removed, *self.added))).strip()
+        return _joined((*self.removed, *self.added))
+
+
+def _joined(lines: Iterable[str]) -> str:
+    """Return lines as one string with each run of whitespace as one space."""
+
+    return _SPACE.sub(" ", " ".join(lines)).strip()
+
+
+def _whole_paragraphs(lines: Sequence[str]) -> int:
+    """Return the number of runs of text lines with a blank line before and after them."""
+
+    shape = "".join("t" if line.strip() else "b" for line in lines)
+    return len(re.findall(r"(?<=b)t+(?=b)", shape))
 
 
 @dataclass(frozen=True)
@@ -244,7 +261,9 @@ def select_hunks(hunks: Sequence[Hunk], texts: Iterable[str]) -> tuple[list[Hunk
         The selected hunks and the hunks left behind.
 
     Raises:
-        RequestError: When a text matches no hunk.
+        RequestError: When a text matches no hunk, or a selected hunk also changes another
+            paragraph: the side of the hunk without a text holds more whole paragraphs than
+            the side with it.
     """
 
     wanted = [_SPACE.sub(" ", text).strip() for text in texts]
@@ -252,6 +271,19 @@ def select_hunks(hunks: Sequence[Hunk], texts: Iterable[str]) -> tuple[list[Hunk
     for text in wanted:
         if not any(text in hunk.text() for hunk in hunks):
             raise RequestError(f"no changed line contains {text!r}")
+    for hunk in selected:
+        removed, added = _joined(hunk.removed), _joined(hunk.added)
+        in_removed = any(text in removed for text in wanted)
+        in_added = any(text in added for text in wanted)
+        if in_removed == in_added:
+            continue
+        ours, other = (hunk.removed, hunk.added) if in_removed else (hunk.added, hunk.removed)
+        if _whole_paragraphs(other) > _whole_paragraphs(ours):
+            raise RequestError(
+                f"the hunk at line {hunk.old_start} also changes {len(other)} lines of"
+                f" another paragraph, from {_joined(other)[:80]!r}: name a text of them if"
+                " they are ours"
+            )
     left = [hunk for hunk in hunks if hunk not in selected]
     return selected, left
 

@@ -154,6 +154,7 @@ done.
   - [x] Mark each failed data-protection Job that a later run of its CronJob recovered.
   - [x] Remove the fallbacks for a missing Dagster from five Dagster modules.
   - [x] Remove the ConfigMap archive of December 9 and its lint and scan exclusions.
+  - [x] Refuse a `shared_commit` hunk that joins our lines to a paragraph of another session.
 
 - [WAIT] Mirror the whole `ihv-cenic` bucket outside the West Ceph cluster, in the private,
   versioned East bucket `ihv-cenic-mirror`. The CronJob `s3-bucket-mirror-east` copies without

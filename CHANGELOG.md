@@ -2,6 +2,14 @@
 
 ## 2026-12-30
 
+- `python3 -m dev.tools.shared_commit` refuses a `--hunks` hunk when its side without the text
+  holds more whole paragraphs than its side with it. In `c559dc7bc` our one added TODO subitem
+  sat next to the done items that another session removed. The zero-context diff gave one hunk,
+  so our commit took 154 of their removed lines. The message names the first line of the other
+  paragraphs. A text of them selects them when they are ours. The check counts only paragraphs
+  with a blank line on both sides, so the removed `working-on` marker of a closed item passes.
+  Of the 788 record hunks since December 15, it refuses only the hunk of `c559dc7bc`.
+
 - The ConfigMap archive `k8s/archive/configmaps/2026-12-09/` is gone from the tree, as we
   decided on December 30: 192 files, with 27,686 lines of text and 9 binary files. Commit
   `c177dddf6` holds its last copy,

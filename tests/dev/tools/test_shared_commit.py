@@ -366,3 +366,47 @@ def test_apply_hunks_checks_the_removed_lines() -> None:
 
     with pytest.raises(shared_commit.RequestError):
         shared_commit.apply_hunks("z\n", [hunk])
+
+
+def test_refuses_a_hunk_that_joins_another_paragraph() -> None:
+    """Our added line beside a removed paragraph of another session stops the commit.
+
+    On December 30 one added TODO line took 154 removed lines of done items into our commit.
+    """
+
+    hunk = shared_commit.Hunk(
+        old_start=2,
+        old_count=4,
+        removed=("\n", "- [x] Their done item.\n", "\n", "- [x] Another done item.\n"),
+        added=("  - [x] Our subitem.\n",),
+    )
+
+    with pytest.raises(shared_commit.RequestError, match="another paragraph"):
+        shared_commit.select_hunks([hunk], ["Our subitem."])
+    assert shared_commit.select_hunks([hunk], ["Our subitem.", "Their done item."])[0] == [
+        hunk
+    ]
+
+
+@pytest.mark.parametrize(
+    ("removed", "added"),
+    [
+        (
+            ("- Old wording of our item.\n",),
+            ("- A new wording of our item,\n", "  in two lines.\n"),
+        ),
+        (("- One.\n", "\n", "- Two.\n"), ("- One, new.\n", "\n", "- Two, new.\n")),
+        ((), ("- Our new entry.\n", "\n")),
+        (("<!-- working-on: X -->\n", "\n", "- [/] Our item.\n"), ("- [x] Our new item.\n",)),
+    ],
+)
+def test_takes_a_rewrite_of_our_own_paragraphs(
+    removed: tuple[str, ...], added: tuple[str, ...]
+) -> None:
+    """A rewrite, an insertion, or a closed item with its marker is ours as a whole."""
+
+    hunk = shared_commit.Hunk(
+        old_start=1, old_count=len(removed), removed=removed, added=added
+    )
+
+    assert shared_commit.select_hunks([hunk], ["new"])[0] == [hunk]

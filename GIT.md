@@ -73,8 +73,11 @@ while we work. Keep their work safe:
   ```
 
   `--hunks FILE=TEXT` takes each hunk whose changed lines contain the text, also across line
-  breaks. Add `--dry-run` to see the hunks that it takes and the hunks that it leaves. When it
-  stops because another session moved `main`, run it again.
+  breaks. A hunk can join our lines to an adjacent change of another session. So it refuses a
+  hunk when the side without the text holds more whole paragraphs than the side with it. Name a
+  text of those lines when they are ours too. Add `--dry-run` to see the hunks that it takes
+  and the hunks that it leaves. When it stops because another session moved `main`, run it
+  again.
 
 - Do not use `git stash`. It also takes the changes of other sessions.
 - Do not reset, restore, or check out files that we did not change.
