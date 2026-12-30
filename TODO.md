@@ -165,6 +165,7 @@ done.
   - [x] Correct which workers package the Splat feature and validation helpers in
         `splat/BASELINE.md`.
   - [x] Share one Mypy cache across the worktrees of `check_commit`.
+  - [x] Refresh the run times in `TESTING.md` after the full check of `3d1b7bd29`.
 
 - [WAIT] Mirror the whole `ihv-cenic` bucket outside the West Ceph cluster, in the private,
   versioned East bucket `ihv-cenic-mirror`. The CronJob `s3-bucket-mirror-east` copies without

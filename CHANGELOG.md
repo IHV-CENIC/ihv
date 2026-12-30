@@ -2,6 +2,11 @@
 
 ## 2026-12-30
 
+- The run times in `TESTING.md` come from the full check of `3d1b7bd29` on December 30:
+  `make lint` 18 s, the main suite 167 s for 11,587 tests, the Dagster suite 24 s for 337
+  tests, and the 7 TiTiler cases 1 s. The NRP column keeps pipeline 99117 of December 20. The
+  slowest test is no longer the promtool replay, which took 67 s on our Mac on December 20.
+
 - `python3 -m dev.tools.check_commit` sets `MYPY_CACHE_DIR` to `.mypy_cache/check-commit` of
   the main checkout, unless the caller set it. Each check makes a new worktree, so Mypy started
   cold each time: 29 s for our gate, against 1.1 s warm. With the shared cache, the `lint`
