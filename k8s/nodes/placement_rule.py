@@ -19,6 +19,8 @@ that runs on such a node anyway, for example after a live patch added a tolerati
 from __future__ import annotations
 
 import argparse
+from collections.abc import Callable
+from pathlib import Path
 import re
 import sys
 from typing import Any
@@ -191,19 +193,43 @@ spec:
     )
 
 
-def main(argv: list[str] | None = None) -> int:
-    """Write the placement rule, or with ``--check`` exit 1 when the file differs."""
-    parser = argparse.ArgumentParser(description=__doc__)
+def rule_command(
+    argv: list[str] | None, *, doc: str | None, rule_file: Path, render: Callable[[], str]
+) -> int:
+    """Write a generated rule file, or with ``--check`` exit 1 when the file differs.
+
+    The placement rule and the coverage rule use this command. It prints the path of a rule
+    file that differs from the new text.
+
+    Args:
+        argv: The arguments of the command line, or ``None`` for those of the process.
+        doc: The description of the command.
+        rule_file: The rule file in the repository.
+        render: Returns the new text of the rule file.
+
+    Returns:
+        1 with ``--check`` when the file differs, else 0.
+    """
+    parser = argparse.ArgumentParser(description=doc)
     parser.add_argument("--check", action="store_true", help="Exit 1 if the rule differs")
     args = parser.parse_args(argv)
-    data = load_manifest(MANIFEST)
-    text = render_rule(data, consumer_index(data, ROOT)["consumers"])
-    current = RULE_FILE.read_text(encoding="utf-8") if RULE_FILE.exists() else ""
+    text = render()
+    current = rule_file.read_text(encoding="utf-8") if rule_file.exists() else ""
     if text != current:
-        print(RULE_FILE.relative_to(ROOT))
+        print(rule_file.relative_to(ROOT))
         if not args.check:
-            RULE_FILE.write_text(text, encoding="utf-8")
+            rule_file.write_text(text, encoding="utf-8")
     return int(text != current and args.check)
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Write the placement rule, or with ``--check`` exit 1 when the file differs."""
+
+    def render() -> str:
+        data = load_manifest(MANIFEST)
+        return render_rule(data, consumer_index(data, ROOT)["consumers"])
+
+    return rule_command(argv, doc=__doc__, rule_file=RULE_FILE, render=render)
 
 
 if __name__ == "__main__":

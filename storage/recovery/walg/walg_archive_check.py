@@ -27,6 +27,8 @@ import os
 import subprocess
 import sys
 
+from storage.recovery.walg import walg_command
+
 # Answer one command: its arguments and its standard input give its standard output.
 Runner = Callable[[Sequence[str], str | None], str]
 
@@ -38,7 +40,6 @@ SLOT_QUERY = (
 DEFAULT_MAX_BACKUP_AGE_HOURS = 26.0
 # The Job deadline must leave room for all three commands.
 COMMAND_TIMEOUT_SECONDS = 240
-_STDERR_TAIL = 400
 
 
 class CheckError(RuntimeError):
@@ -65,23 +66,14 @@ class Result:
 
 
 def run_command(command: Sequence[str], stdin: str | None) -> str:
-    """Run ``command`` and return its standard output.
+    """Run ``command`` with the time limit of the check and return its standard output.
 
     Raises:
         CheckError: The command exited nonzero. The message ends with its standard error.
     """
-    completed = subprocess.run(
-        list(command),
-        input=stdin,
-        capture_output=True,
-        text=True,
-        timeout=COMMAND_TIMEOUT_SECONDS,
-        check=False,
+    return walg_command.run(
+        command, timeout=COMMAND_TIMEOUT_SECONDS, error=CheckError, stdin=stdin
     )
-    if completed.returncode != 0:
-        stderr = completed.stderr.strip()[-_STDERR_TAIL:]
-        raise CheckError(f"{command[0]} {command[1]} exited {completed.returncode}: {stderr}")
-    return completed.stdout
 
 
 def check_slot(slot: str, run: Runner) -> Result:

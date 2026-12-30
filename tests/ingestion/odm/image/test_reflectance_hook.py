@@ -14,7 +14,8 @@ import numpy as np
 import pytest
 
 from ingestion.odm.image import ihv_reflectance
-from ingestion.odm.image.patch_reflectance import ANCHOR, MARKER, TEXT, apply
+from ingestion.odm.image.patch_odm import apply
+from ingestion.odm.image.patch_reflectance import ANCHOR, EDIT, MARKER, TEXT
 
 # The ODM 3.6.2 dn_to_reflectance, with radiance and irradiance as arguments.
 STOCK = (
@@ -56,7 +57,7 @@ def _patched(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setitem(sys.modules, "opendm", opendm)
     monkeypatch.setitem(sys.modules, "opendm.ihv_reflectance", ihv_reflectance)
     namespace: dict[str, object] = {}
-    exec(apply(STOCK), namespace)  # noqa: S102
+    exec(apply(STOCK, EDIT), namespace)  # noqa: S102
     return namespace["dn_to_reflectance"]
 
 
@@ -164,11 +165,11 @@ def test_a_bad_factor_file_is_refused(tmp_path: Path, change) -> None:
 def test_the_anchor_must_occur_once(count: int) -> None:
     """A moved or repeated anchor means the source is not the ODM that we checked."""
     with pytest.raises(ValueError, match=f"found {count} times"):
-        apply("x = 1\n" + ANCHOR * count)
+        apply("x = 1\n" + ANCHOR * count, EDIT)
 
 
 def test_a_second_run_is_refused() -> None:
     """The edit applies once."""
     with pytest.raises(ValueError, match="already holds"):
-        apply(apply(STOCK))
+        apply(apply(STOCK, EDIT), EDIT)
     assert MARKER in TEXT

@@ -14,14 +14,13 @@ Applying it restarts nothing.
 
 from __future__ import annotations
 
-import argparse
 import json
 import sys
 from typing import Any
 
 from k8s.nodes.cluster_node_exclusions import MANIFEST, ROOT, load_manifest
 from k8s.nodes.live_drift import consumer_index
-from k8s.nodes.placement_rule import DNS_NAME
+from k8s.nodes.placement_rule import DNS_NAME, rule_command
 
 RULE_FILE = ROOT / "k8s/monitoring/cluster-node-coverage-alerts.yaml"
 EXCEPTIONS_FILE = ROOT / "k8s/config/node-coverage-exceptions.json"
@@ -154,18 +153,13 @@ spec:
 
 def main(argv: list[str] | None = None) -> int:
     """Write the coverage rule, or with ``--check`` exit 1 when the file differs."""
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check", action="store_true", help="Exit 1 if the rule differs")
-    args = parser.parse_args(argv)
-    consumers = consumer_index(load_manifest(MANIFEST), ROOT)["consumers"]
-    exceptions = json.loads(EXCEPTIONS_FILE.read_text(encoding="utf-8"))
-    text = render_rule(consumers, exceptions)
-    current = RULE_FILE.read_text(encoding="utf-8") if RULE_FILE.exists() else ""
-    if text != current:
-        print(RULE_FILE.relative_to(ROOT))
-        if not args.check:
-            RULE_FILE.write_text(text, encoding="utf-8")
-    return int(text != current and args.check)
+
+    def render() -> str:
+        consumers = consumer_index(load_manifest(MANIFEST), ROOT)["consumers"]
+        exceptions = json.loads(EXCEPTIONS_FILE.read_text(encoding="utf-8"))
+        return render_rule(consumers, exceptions)
+
+    return rule_command(argv, doc=__doc__, rule_file=RULE_FILE, render=render)
 
 
 if __name__ == "__main__":

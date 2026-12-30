@@ -227,7 +227,10 @@ def test_a_second_run_stops_the_build() -> None:
 
 
 def test_the_build_context_holds_each_file_that_the_dockerfile_copies() -> None:
-    """The sources list names exactly the files that the Dockerfile copies, and they exist."""
+    """The sources list names each file that the Dockerfile copies once, and they exist.
+
+    The build copies ``patch_odm.py`` twice, because ``patch_reflectance.py`` imports it too.
+    """
     listed = SOURCES.read_text(encoding="utf-8").split()
     copied = [
         source
@@ -235,6 +238,6 @@ def test_the_build_context_holds_each_file_that_the_dockerfile_copies() -> None:
         if line.startswith("COPY ")
         for source in line.split()[1:-1]
     ]
-    assert sorted(listed) == sorted(copied)
+    assert sorted(listed) == sorted(set(copied))
     assert all((ROOT / path).is_file() for path in listed)
     assert re.search(r"^FROM \S+@sha256:[0-9a-f]{64}$", DOCKERFILE.read_text(), re.MULTILINE)

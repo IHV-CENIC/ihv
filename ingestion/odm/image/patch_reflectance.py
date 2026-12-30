@@ -6,8 +6,10 @@ flight from ``opendm/ihv_reflectance.py``, before ODM clips the result to 0 to 1
 factor file the factor is 1, so ODM runs as before.
 
 The edit keeps to its own file so that it merges apart from the edits of ``patch_odm.py``. It
-follows the same rule: the anchor line must occur once, and a file that already holds the edit
-stops the build.
+uses the ``Edit`` and ``apply_edits`` of ``patch_odm.py``, so the same rule holds: the anchor
+line must occur once, and a file that already holds the edit stops the build. The build copies
+``patch_odm.py`` to ``ingestion/odm/image/`` under the folder of this script, where its import
+finds it.
 
 Usage: python3 patch_reflectance.py [ROOT]
 """
@@ -17,7 +19,8 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-MARKER = "IHV layer image"
+from ingestion.odm.image.patch_odm import MARKER, Edit, apply_edits
+
 PATH = "code/opendm/multispectral.py"
 ANCHOR = "    reflectance = radiance * math.pi / irradiance\n"
 TEXT = (
@@ -25,29 +28,8 @@ TEXT = (
     "    from opendm.ihv_reflectance import photo_factor as _ihv_photo_factor\n"
     "    reflectance *= _ihv_photo_factor(photo)\n"
 )
-
-
-def apply(source: str) -> str:
-    """Return the source with the edit after its anchor, or raise on an unexpected source."""
-
-    if TEXT.strip() in source:
-        raise ValueError(f"{PATH} already holds this IHV edit")
-    lines = source.splitlines(keepends=True)
-    hits = [index for index, line in enumerate(lines) if line == ANCHOR]
-    if len(hits) != 1:
-        raise ValueError(f"{PATH}: anchor found {len(hits)} times, expected once")
-    lines.insert(hits[0] + 1, TEXT)
-    return "".join(lines)
-
-
-def main(root: Path) -> int:
-    """Apply the edit under root and print one line."""
-
-    path = root / PATH
-    path.write_text(apply(path.read_text(encoding="utf-8")), encoding="utf-8")
-    print(f"patched {path} after {ANCHOR.strip()}")
-    return 0
+EDIT = Edit(PATH, ANCHOR, TEXT)
 
 
 if __name__ == "__main__":
-    sys.exit(main(Path(sys.argv[1] if len(sys.argv) > 1 else "/")))
+    sys.exit(apply_edits(Path(sys.argv[1] if len(sys.argv) > 1 else "/"), (EDIT,)))

@@ -251,15 +251,24 @@ def _local(moment: datetime) -> str:
     return moment.astimezone(_zone()).strftime("%Y-%m-%d %H:%M %Z")
 
 
+def _critical_counts(critical_now: Mapping[str, int]) -> tuple[int, str]:
+    """Return the count of critical alerts that fire, and each name with its count.
+
+    The email and the Slack post use this text, so both name the same alerts.
+    """
+
+    names = ", ".join(f"{name} {count}" for name, count in sorted(critical_now.items()))
+    return sum(critical_now.values()), names
+
+
 def _critical_line(critical_now: Mapping[str, int] | None) -> str:
     """Return the line that counts critical alerts that fire at run time."""
 
     if critical_now is None:
         return "Critical alerts firing now: unknown. The query failed."
-    total = sum(critical_now.values())
+    total, names = _critical_counts(critical_now)
     if not total:
         return "Critical alerts firing now: 0."
-    names = ", ".join(f"{name} {count}" for name, count in sorted(critical_now.items()))
     return f"Critical alerts firing now: {total} ({names})."
 
 
@@ -353,10 +362,9 @@ def _slack_critical(critical_now: Mapping[str, int] | None) -> str:
 
     if critical_now is None:
         return "Critical now: unknown, the query failed"
-    total = sum(critical_now.values())
+    total, names = _critical_counts(critical_now)
     if not total:
         return "Critical now: 0"
-    names = ", ".join(f"{name} {count}" for name, count in sorted(critical_now.items()))
     return f":rotating_light: Critical now: *{total}* ({escape(names)})"
 
 

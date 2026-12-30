@@ -2,4 +2,5 @@ storage/recovery/walg/install_walg.py
 storage/recovery/walg/restore_check.sh
 storage/recovery/walg/walg_archive_check.py
 storage/recovery/walg/walg_catchup.py
+storage/recovery/walg/walg_command.py
 storage/recovery/walg/walg_retention.py

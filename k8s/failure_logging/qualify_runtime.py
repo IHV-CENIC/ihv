@@ -61,7 +61,7 @@ fails, and 2 for a usage error or when the server refuses a probe, a consumer, o
 from __future__ import annotations
 
 import argparse
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Collection, Sequence
 import contextlib
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -734,6 +734,19 @@ def hold_seconds(text: str) -> float:
     return seconds
 
 
+def _name_list(text: str, known: Collection[str], error: str) -> list[str]:
+    """Return the names of a comma list, each a known name and each once.
+
+    Raises:
+        argparse.ArgumentTypeError: With ``error``, if a name is unknown or appears twice.
+    """
+
+    names = text.split(",")
+    if any(name not in known for name in names) or len(set(names)) != len(names):
+        raise argparse.ArgumentTypeError(error)
+    return names
+
+
 def sender_list(text: str) -> list[str]:
     """Return the senders of a comma list, such as ``python,rclone``.
 
@@ -741,13 +754,7 @@ def sender_list(text: str) -> list[str]:
         argparse.ArgumentTypeError: If a sender is unknown or appears twice.
     """
 
-    names = text.split(",")
-    unknown = [name for name in names if name not in SENDERS]
-    if unknown or len(set(names)) != len(names):
-        raise argparse.ArgumentTypeError(
-            f"Senders are a list of {', '.join(SENDERS)}, once each."
-        )
-    return names
+    return _name_list(text, SENDERS, f"Senders are a list of {', '.join(SENDERS)}, once each.")
 
 
 def consumer_list(text: str) -> list[str]:
@@ -759,13 +766,9 @@ def consumer_list(text: str) -> list[str]:
 
     if text == "none":
         return []
-    names = text.split(",")
-    unknown = [name for name in names if name not in CONSUMERS]
-    if unknown or len(set(names)) != len(names):
-        raise argparse.ArgumentTypeError(
-            f"Consumers are none, or a list of {', '.join(CONSUMERS)}, once each."
-        )
-    return names
+    return _name_list(
+        text, CONSUMERS, f"Consumers are none, or a list of {', '.join(CONSUMERS)}, once each."
+    )
 
 
 def parse_args(argv: Sequence[str]) -> argparse.Namespace:

@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import math
 import sys
+from typing import Any
 
 import numpy as np
 from opensfm import config as opensfm_config
@@ -122,25 +123,27 @@ def block(start_turn: float, seed: int = 7) -> tuple[types.Reconstruction, dict[
     return rec, truth
 
 
-def run(rec: types.Reconstruction, sd_degrees: float | None) -> None:
-    """Bundle the block through opensfm.reconstruction.bundle with or without the prior."""
+def bundle_inputs(
+    rec: types.Reconstruction,
+) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
+    """Return the config of both bundles and the camera and rig priors of the block."""
     config = opensfm_config.default_config()
     config["align_method"] = "naive"
     config["optimize_camera_parameters"] = False
+    return config, {c.id: c for c in rec.cameras.values()}, dict(rec.rig_cameras.items())
+
+
+def run(rec: types.Reconstruction, sd_degrees: float | None) -> None:
+    """Bundle the block through opensfm.reconstruction.bundle with or without the prior."""
+    config, priors, rig_priors = bundle_inputs(rec)
     if sd_degrees is not None:
         config[prior.CONFIG_KEY] = sd_degrees
-    priors = {c.id: c for c in rec.cameras.values()}
-    rig_priors = dict(rec.rig_cameras.items())
     reconstruction.bundle(rec, priors, rig_priors, None, config)
 
 
 def native(rec: types.Reconstruction) -> None:
     """Bundle the block with the native C++ bundle and the same config."""
-    config = opensfm_config.default_config()
-    config["align_method"] = "naive"
-    config["optimize_camera_parameters"] = False
-    priors = {c.id: c for c in rec.cameras.values()}
-    rig_priors = dict(rec.rig_cameras.items())
+    config, priors, rig_priors = bundle_inputs(rec)
     pysfm.BAHelpers.bundle(rec.map, priors, rig_priors, [], config)
 
 

@@ -22,6 +22,8 @@ RUN python3 /tmp/ihv-odm/patch_odm.py / \
 # processor writes the factor file with /opt/ihv-odm/panel_factors.py before ODM runs.
 COPY ingestion/odm/image/ihv_reflectance.py /code/opendm/ihv_reflectance.py
 COPY ingestion/odm/image/panel_factors.py /opt/ihv-odm/
+# patch_reflectance.py imports the Edit and apply_edits of patch_odm.py from its own folder.
+COPY ingestion/odm/image/patch_odm.py /tmp/ihv-reflectance/ingestion/odm/image/
 COPY ingestion/odm/image/patch_reflectance.py ingestion/odm/image/reflectance_selftest.py /tmp/ihv-reflectance/
 
 RUN python3 /tmp/ihv-reflectance/patch_reflectance.py / \

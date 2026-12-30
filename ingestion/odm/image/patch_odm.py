@@ -32,6 +32,7 @@ Usage: python3 patch_odm.py [ROOT]
 from __future__ import annotations
 
 import sys
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -141,9 +142,12 @@ def apply(source: str, edit: Edit) -> str:
     return "".join(lines)
 
 
-def main(root: Path) -> int:
-    """Apply every edit under root in order and print one line for each."""
-    for edit in EDITS:
+def apply_edits(root: Path, edits: Sequence[Edit] = EDITS) -> int:
+    """Apply each edit under root in order and print one line for each.
+
+    ``patch_reflectance.py`` applies its own edit with this function too.
+    """
+    for edit in edits:
         path = root / edit.path
         path.write_text(apply(path.read_text(encoding="utf-8"), edit), encoding="utf-8")
         print(f"patched {path} after {edit.anchor.strip() if edit.anchor else 'the end'}")
@@ -151,4 +155,4 @@ def main(root: Path) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main(Path(sys.argv[1] if len(sys.argv) > 1 else "/")))
+    sys.exit(apply_edits(Path(sys.argv[1] if len(sys.argv) > 1 else "/")))

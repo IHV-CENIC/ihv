@@ -34,6 +34,8 @@ import shutil
 import subprocess
 import sys
 
+from storage.recovery.walg import walg_command
+
 # Answer one command: its arguments give its standard output.
 Runner = Callable[[Sequence[str]], str]
 
@@ -43,7 +45,6 @@ DEFAULT_MIN_BACKUPS = 4
 LIST_TIMEOUT_SECONDS = 300
 DELETE_TIMEOUT_SECONDS = 3600
 RESTORE_SCRIPT = Path(__file__).with_name("restore_check.sh")
-_STDERR_TAIL = 400
 
 
 class RetentionError(RuntimeError):
@@ -95,15 +96,7 @@ def run_command(command: Sequence[str], timeout: int = LIST_TIMEOUT_SECONDS) -> 
     Raises:
         RetentionError: The command exited nonzero. The message ends with its standard error.
     """
-    completed = subprocess.run(
-        list(command), capture_output=True, text=True, timeout=timeout, check=False
-    )
-    if completed.returncode != 0:
-        stderr = completed.stderr.strip()[-_STDERR_TAIL:]
-        raise RetentionError(
-            f"{command[0]} {command[1]} exited {completed.returncode}: {stderr}"
-        )
-    return completed.stdout
+    return walg_command.run(command, timeout=timeout, error=RetentionError)
 
 
 def parse_backups(listing: str) -> list[Backup]:

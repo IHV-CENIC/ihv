@@ -2,6 +2,18 @@
 
 ## 2026-12-30
 
+- Seven more duplicate groups share code, as we approved on December 30. `qualify_runtime`
+  checks its sender and consumer lists with one `_name_list`. The alert digest builds the
+  critical alert text of the email and the Slack post with one `_critical_counts`.
+  `layer_selftest` gives both bundles one `bundle_inputs`. `placement_rule.rule_command` writes
+  or checks the placement and coverage rules. `patch_reflectance.py` applies its edit with the
+  `Edit` and `apply_edits` of `patch_odm.py`, and `Dockerfile.odm-layer` copies `patch_odm.py`
+  into the reflectance stage. The archive check and the retention step of the wal-g image run
+  commands through the new `storage/recovery/walg/walg_command.py`. The ODM layer and wal-g
+  images take these changes at their next build. We approved keep for the other 8 groups, such
+  as the one-file `claim_archive` image and the ODM selftest scripts. The duplicate report went
+  from 42 groups to 36, and 1 member waits for a decision, down from 45.
+
 - Six duplicate groups of the Analysis report now share one copy, as we approved on
   December 30. `write_private_json` of `common/io/private_files.py` writes the state files of
   the archive parity check and the bisync hold guard. `regular_stat` of
