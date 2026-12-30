@@ -2,6 +2,13 @@
 
 ## 2026-12-30
 
+- `dev.tools.image_pins` runs its digest pattern only on a file that holds `@sha256:`, 246 of
+  2,550 scanned files. The pattern tried each word start of each file. The repository scan
+  takes 0.3 s instead of 5.4 s and finds the same 404 digest references. The `report` command,
+  the weekly dependency audit, and `test_each_third_party_tag_has_one_digest` read this scan.
+  The test takes 0.9 s instead of 8.8 s.
+  [Record](tmp/tasks/dev/simplify-goal-1230/README.md#slice-4-image-pin-scan)
+
 - The Mac Studio duplicate removal is done. The daily Nextcloud sync of December 30 moved the
   10 server copies of items 9 and 10 into `IHV-PUSH-HOLD`, and found no server-only file and no
   error. Each kept twin is still on the archive, on Nextcloud, and in S3. The nightly reconcile

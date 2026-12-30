@@ -398,6 +398,7 @@ done.
   - [x] Remove the stale CVAT shim copies that `42546f5ef` restored, and stop such a restore in
         the pre-commit hook.
   - [x] Skip the 15 s rclone retry wait in the upload resume test.
+  - [x] Scan for image digests only in files that hold `@sha256:`.
 
 - [x] Write the live hostname lists in the order of their manifests, so an image rollout after
       a live sync does not hold each synced object. In the WAL-G rollout of December 29, all 18
