@@ -158,6 +158,7 @@ done.
   - [x] Remove three unused shell helpers that we approved on December 30.
   - [x] Remove the `DELETE=1` mode of `storage/macos/mirror.sh`.
   - [x] Remove the September 6 probes of the backup lock and the legacy sort.
+  - [x] Keep only the latest result in the daily data-protection check item.
 
 - [WAIT] Mirror the whole `ihv-cenic` bucket outside the West Ceph cluster, in the private,
   versioned East bucket `ihv-cenic-mirror`. The CronJob `s3-bucket-mirror-east` copies without
@@ -1242,69 +1243,18 @@ done.
   [Replication](storage/map-postgis-regional-replication.md#wal-archive)
 
 - [WAIT] Daily: run the data-protection Job check with `--log-dir`. Record each new failed or
-  late Job in its task, with the saved logs. The check sends no message. Earlier checks:
-  [December 10](tmp/tasks/dev/data-protection-check-1210/README.md),
-  [December 10 afternoon](tmp/tasks/dev/failed-jobs-1210-pm/README.md),
-  [December 11](tmp/tasks/dev/data-protection-check-1211/README.md),
-  [December 12](tmp/tasks/dev/data-protection-check-1212/README.md),
-  [December 13](tmp/tasks/dev/data-protection-check-1213/README.md) and
-  [December 14](tmp/tasks/dev/data-protection-check-1214/README.md). The December 15 check at
-  11:30 UTC found 7 failed Jobs and no late Job. One East alert-audit backup lost DNS, and two
-  WAL receipt runs stopped at their limits. Later runs of both passed. The Qdrant snapshot
-  failed because the Qdrant restart retried seven times while `ihv-mcp` could not mount West
-  CephFS. The December 16 snapshot item owns that follow-up.
-  [Check](tmp/tasks/dev/data-protection-check-1215/README.md) The December 16 check at 16:50
-  UTC found only the known manual East mirror failure. No data-protection Job failed after
-  December 15. The CVAT TLS check and the failed-Job archive reached their deadlines on
-  `k8s-haosu-03` and `k8s-haosu-07` during container start, so the TLS check now avoids both.
-  [Check](tmp/tasks/dev/data-protection-check-1216/README.md) The December 17 check at 09:30
-  UTC found 3 Jobs to review. Image pulls timed out for one West alert-audit backup, and later
-  runs passed. Node remediation deleted the first nightly S3 to CephFS sync Pod, and its retry
-  passed. [Check](tmp/tasks/dev/data-protection-check-1217/README.md) The December 18 check at
-  09:25 UTC found one failed Job. Its node failed during a recovery check of the retained map
-  claims. A repeat by the peer session passed.
-  [Check](tmp/tasks/dev/data-protection-check-1218/README.md) The December 19 check at 11:01
-  UTC found no Job to review. [Check](tmp/tasks/dev/data-protection-check-1219/README.md) The
-  December 20 check at 14:12 UTC found no Job to review.
-  [Check](tmp/tasks/dev/data-protection-check-1220/README.md) The December 21 check at 09:42
-  UTC found one failed Job. The East Dagster artifact copy stopped at its 20 GiB free-space
-  guard, because the copy of the 74 GiB West claim had outgrown its 100 GiB claim. We expanded
-  the East claim to 200 GiB. A manual copy then passed at 10:28 UTC with 157,871 verified
-  files. [Check](tmp/tasks/dev/data-protection-check-1221/README.md) The December 22 check at
-  09:25 UTC found 3 Jobs to review, and each passed on its next run. A planned database restart
-  failed one alert-audit backup. Fullerton GPU 06 cannot complete TLS to NRP S3, so the WAL
-  receipt check and the first central S3 copy failed there.
-  [Check](tmp/tasks/dev/data-protection-check-1222/README.md) The December 23 check at 18:32
-  UTC found 2 failed Jobs. A West S3 version list timed out for one West alert-audit backup,
-  and a planned database restart failed one Label Studio WAL-G check. Later runs of both
-  passed. The failed-Job archive kept a full bundle of each, after their Pods were gone.
-  [Check](tmp/tasks/dev/data-protection-check-1223/README.md) The December 24 check at 17:25
-  UTC found 1 failed Job. One central alert-audit backup lost cluster DNS on
-  `starlightdtn108.scidmz.northwestern.edu`, and its next two runs passed.
-  [Check](tmp/tasks/dev/data-protection-check-1224/README.md) The December 25 check at 17:54
-  UTC found 4 Jobs to review. Cluster DNS failed again for the central alert-audit backup on
-  `starlightdtn108.scidmz.northwestern.edu`, which makes the node a candidate for an exclusion
-  record. One alert-audit WAL-G check got a refused connection, and two Dagster reports changed
-  during one East artifact check. Later runs of each passed. The Pacific mirror Job ended at
-  its deadline. [Check](tmp/tasks/dev/data-protection-check-1225/README.md) The December 26
-  check at 18:05 UTC found 4 Jobs to review, and each CronJob passed later. The East ChirpStack
-  copy stopped at its deadline on a us-central node, because each run hashes about 2.3 GB on
-  the East claim. It now requires us-east. A West S3 read timed out in the first Pod of the
-  East CVAT copy, and its failure record lost the cause. One East alert-audit backup started
-  its container only at its deadline.
-  [Check](tmp/tasks/dev/data-protection-check-1226/README.md) The December 27 check at 08:55
-  UTC found 4 Jobs to review, each with a known cause. The new one is the Pacific mirror run of
-  December 26, which stalled on Pacific Ceph. The bucket mirror seed was near its deadline.
-  [Check](tmp/tasks/dev/data-protection-check-1227/README.md) The December 28 check at 07:47
-  UTC found 8 Jobs to review, each with a known cause. The two new ones are a West alert-audit
-  backup that lost its image pulls on `pas.port.net.internet2.edu`, as East runs did on two
-  other nodes, and the Pacific mirror run of December 27, which stalled on Pacific Ceph and
-  lost its log at the old Pod deadline. The Pacific run of 10:13 UTC on December 28 is the
-  first with the new Pod deadline. [Check](tmp/tasks/dev/data-protection-check-1228/README.md)
-  The December 29 check at 01:40 UTC found 12 Jobs to review, and 11 had a record. The new one
-  is an East ChirpStack backup whose pull of the failure runtime stalled on
-  `gpu-05.nrp.mghpcc.org`, and later runs passed.
+  late Job in its task, with the saved logs. The check marks a failed Job with `recoveredBy`
+  when a later run of its CronJob passed, and it sends no message. Each check has a record in
+  `tmp/tasks/dev/data-protection-check-MMDD/README.md`. This item at `6619c3a7b` holds the
+  results of December 10 to 29. The December 29 check at 01:40 UTC found 12 Jobs to review, and
+  11 had a record. The new one is an East ChirpStack backup whose pull of the failure runtime
+  stalled on `gpu-05.nrp.mghpcc.org`, and later runs passed.
   [Check](tmp/tasks/dev/data-protection-check-1229/README.md) Wait: the December 30 run.
+  - [WAIT] Decide whether the check reads the seven daily backups without the label
+    `app.kubernetes.io/part-of: ihv-data-protection`: `direct-odm-state-backup-east`, `-s3`,
+    and `-pacific`, `influxdb-backup`, `-central`, and `-south-east`, and
+    `thingsboard-native-postgres-backup`, whose run failed on December 30. The check lists Jobs
+    by that label only. Wait: our approval to change the live backup CronJobs.
 
 - [WAIT] Weekly: run
   `python3 -m dev.tools.tmp_audit --include-scratchpads --plan tmp/cleanup-plan.json`. Move the

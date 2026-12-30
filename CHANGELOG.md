@@ -2,6 +2,12 @@
 
 ## 2026-12-30
 
+- The daily data-protection check item in `TODO.md` keeps its rule and the latest result, 13
+  lines instead of 64. Each day of December 10 to 29 has its own record, and commit `6619c3a7b`
+  holds the old text. A new subitem waits on our decision about seven daily backup CronJobs
+  without the `ihv-data-protection` label, which the check does not read. One of them,
+  `thingsboard-native-postgres-backup`, failed on December 30.
+
 - The September 6 probes in `storage/diagnostics/backup_lock/` and
   `ingestion/diagnostics/legacy_sorting/` are gone, as we decided on December 30: 10 files and
   236 lines. Each one read a fixed key, report, or path of that day. Generic tools cover the
