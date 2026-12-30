@@ -9,7 +9,8 @@ S3_MOUNT_POINT ?= $(shell S3_BUCKET='$(S3_BUCKET)' ./storage/scripts/s3_mount/s3
 PYTHON ?= $(if $(wildcard .venv/bin/python),./.venv/bin/python,python3)
 RUFF = $(PYTHON) -m ruff
 PYTEST = $(PYTHON) -m pytest
-TEST_WORKERS ?= 2
+# 8 workers ran the main suite 2.5 times as fast as 2 on our 12-core Mac. CI sets its own.
+TEST_WORKERS ?= 8
 # Parallel jobs of Prettier, ShellCheck, and node --check. A CI Pod sees the host CPUs, not
 # its quota, so the default stays fixed.
 LINT_JOBS ?= 4

@@ -115,9 +115,10 @@ pipeline that we start from the Run pipeline form.
 
 - `-W error` makes each warning fail the run.
 - A run reports every failure. To stop at the first failure while we find a cause, add `-x`.
-- `TEST_WORKERS` sets the pytest-xdist workers. The default is 2. On December 19, on our
-  12-core Mac, `TEST_WORKERS=8 make test` ran the main suite in 129 s instead of 317 s, with
-  the same results.
+- `TEST_WORKERS` sets the pytest-xdist workers. The default is 8. On December 19, on our
+  12-core Mac, `TEST_WORKERS=8 make test` ran the main suite in 129 s instead of 317 s with 2
+  workers, with the same results. On December 30, 8 and 12 workers each took 162 to 172 s for
+  11,579 tests, so more workers do not help. The CI `test` job sets 4 for its 4 CPUs.
 - `--durations=25` lists the 25 slowest tests of each suite.
 - `LINT_JOBS` sets the parallel jobs of Prettier, ShellCheck, and `node --check` in `make lint`
   and `make format`. The default is 4, because a CI Pod sees the CPUs of its host, not its

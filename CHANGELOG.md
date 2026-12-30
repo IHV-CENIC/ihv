@@ -2,6 +2,12 @@
 
 ## 2026-12-30
 
+- `make test`, `make test-main`, and `make test-dagster` run 8 pytest workers by default,
+  instead of 2. No record gave a reason for 2, and sessions often set 8 by hand. On December 19
+  8 workers ran the main suite in 129 s instead of 317 s. On December 30, 8 and 12 workers each
+  took 162 to 172 s for 11,579 tests. `python3 -m dev.tools.check_commit` uses the default too.
+  The CI `test` job keeps its 4 workers.
+
 - The test of the waggle query worker deadline replaces the worker's `signal.alarm(12)` with a
   1 s alarm. It checks that the code holds the 12 s alarm once, and that the alarm stops a
   blocked response body without printing the token. It takes 1.1 s instead of 12.1 s.
