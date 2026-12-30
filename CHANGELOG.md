@@ -2,6 +2,12 @@
 
 ## 2026-12-30
 
+- The WAL-G restore check tests run a copy of `restore_check.sh` that polls the restored server
+  each 0.2 s instead of each 10 s. Each test first checks that the script holds the 10 s wait
+  once. The replay of the test archive takes under a second, so each of three tests waited
+  about 10 s. Run alone, the file takes 13.8 s instead of 43.7 s. The first two tests now use
+  the shared helpers of the other two, 41 lines fewer.
+
 - The daily data-protection check item in `TODO.md` keeps its rule and the latest result, 13
   lines instead of 64. Each day of December 10 to 29 has its own record, and commit `6619c3a7b`
   holds the old text. A new subitem waits on our decision about seven daily backup CronJobs

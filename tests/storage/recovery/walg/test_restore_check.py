@@ -57,8 +57,15 @@ def _run(*command: str | Path, **kwargs) -> str:
 
 
 def _restore_env(archive: dict[str, object], backup: str) -> tuple[dict[str, str], Path, Path]:
-    """Return the script environment and the work and scratch directories of one run."""
+    """Return the script environment and the work and scratch directories of one run.
+
+    The run uses a copy of the script that polls the restored server each 0.2 s instead of
+    each 10 s, so a replay of under a second does not wait 10 s.
+    """
     root = Path(str(archive["root"]))
+    script = retention.RESTORE_SCRIPT.read_text()
+    assert script.count("\tsleep 10\n") == 1
+    (root / "restore_check.sh").write_text(script.replace("\tsleep 10\n", "\tsleep 0.2\n"))
     walg = root / "wal-g"
     walg.write_text(FAKE_WALG)
     walg.chmod(0o755)
@@ -81,7 +88,7 @@ def _restore_env(archive: dict[str, object], backup: str) -> tuple[dict[str, str
 
 def _restore(env: dict[str, str], timeout: int = 180) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        ["sh", str(retention.RESTORE_SCRIPT)],
+        ["sh", str(Path(env["RESTORE_WORK"]).parent / "restore_check.sh")],
         env=env,
         capture_output=True,
         text=True,
@@ -199,34 +206,10 @@ def archive(request: pytest.FixtureRequest) -> Iterator[dict[str, object]]:
 
 def test_restore_check_replays_the_archive_and_reports_the_restored_server(archive) -> None:
     """Replay past the backup, report the server, and leave the archive unchanged."""
-    root = archive["root"]
-    walg = root / "wal-g"
-    walg.write_text(FAKE_WALG)
-    walg.chmod(0o755)
-    work, scratch = root / "work", root / "scratch"
-    work.mkdir()
-    scratch.mkdir()
-    (work / "check-backup").write_text("base_000000010000000000000002\n")
+    env, work, scratch = _restore_env(archive, "base_000000010000000000000002")
     archived = sorted(path.name for path in archive["wal"].iterdir())
-    env = {
-        **os.environ,
-        "RESTORE_WORK": str(work),
-        "RESTORE_SCRATCH": str(scratch),
-        "RESTORE_PG_BIN": str(archive["bindir"]),
-        "RESTORE_WALG": str(walg),
-        "FAKE_BACKUP_NAME": "base_000000010000000000000002",
-        "FAKE_BACKUP_DIR": str(archive["backup"]),
-        "FAKE_ARCHIVE": str(archive["wal"]),
-    }
 
-    completed = subprocess.run(
-        ["sh", str(retention.RESTORE_SCRIPT)],
-        env=env,
-        capture_output=True,
-        text=True,
-        timeout=180,
-        check=False,
-    )
+    completed = _restore(env)
 
     assert completed.returncode == 0, completed.stdout + completed.stderr
     result = retention.read_restore((work / "restore.txt").read_text())
@@ -244,33 +227,9 @@ def test_restore_check_replays_the_archive_and_reports_the_restored_server(archi
 
 def test_restore_check_fails_when_the_backup_cannot_be_fetched(archive) -> None:
     """Fail without a result file when the backup cannot be fetched."""
-    root = archive["root"]
-    walg = root / "wal-g"
-    walg.write_text(FAKE_WALG)
-    walg.chmod(0o755)
-    work, scratch = root / "work", root / "scratch"
-    work.mkdir()
-    scratch.mkdir()
-    (work / "check-backup").write_text("base_missing\n")
-    env = {
-        **os.environ,
-        "RESTORE_WORK": str(work),
-        "RESTORE_SCRATCH": str(scratch),
-        "RESTORE_PG_BIN": str(archive["bindir"]),
-        "RESTORE_WALG": str(walg),
-        "FAKE_BACKUP_NAME": "base_000000010000000000000002",
-        "FAKE_BACKUP_DIR": str(archive["backup"]),
-        "FAKE_ARCHIVE": str(archive["wal"]),
-    }
+    env, work, _ = _restore_env(archive, "base_missing")
 
-    completed = subprocess.run(
-        ["sh", str(retention.RESTORE_SCRIPT)],
-        env=env,
-        capture_output=True,
-        text=True,
-        timeout=60,
-        check=False,
-    )
+    completed = _restore(env, timeout=60)
 
     assert completed.returncode != 0
     assert not (work / "restore.txt").exists()

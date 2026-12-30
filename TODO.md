@@ -159,6 +159,7 @@ done.
   - [x] Remove the `DELETE=1` mode of `storage/macos/mirror.sh`.
   - [x] Remove the September 6 probes of the backup lock and the legacy sort.
   - [x] Keep only the latest result in the daily data-protection check item.
+  - [x] Poll the restored server each 0.2 s in the WAL-G restore check tests.
 
 - [WAIT] Mirror the whole `ihv-cenic` bucket outside the West Ceph cluster, in the private,
   versioned East bucket `ihv-cenic-mirror`. The CronJob `s3-bucket-mirror-east` copies without
