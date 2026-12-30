@@ -119,6 +119,9 @@ pipeline that we start from the Run pipeline form.
   12-core Mac, `TEST_WORKERS=8 make test` ran the main suite in 129 s instead of 317 s, with
   the same results.
 - `--durations=25` lists the 25 slowest tests of each suite.
+- `LINT_JOBS` sets the parallel jobs of Prettier, ShellCheck, and `node --check` in `make lint`
+  and `make format`. The default is 4, because a CI Pod sees the CPUs of its host, not its
+  quota. Prettier runs its parallel CLI, `--experimental-cli`, without a cache.
 - The `dev.checks.pytest_timeout_policy` plugin records a test that ends in a timeout as
   `inconclusive`, with a `TIMEOUT` status. The run continues to the later tests. At the end,
   the run fails when any test timed out. The `Inconclusive timeouts` section of the output

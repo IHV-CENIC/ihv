@@ -10,11 +10,17 @@ PYTHON ?= $(if $(wildcard .venv/bin/python),./.venv/bin/python,python3)
 RUFF = $(PYTHON) -m ruff
 PYTEST = $(PYTHON) -m pytest
 TEST_WORKERS ?= 2
+# Parallel jobs of Prettier, ShellCheck, and node --check. A CI Pod sees the host CPUs, not
+# its quota, so the default stays fixed.
+LINT_JOBS ?= 4
 DAGSTER_PYTHON ?= ./map/.venv/bin/python
 DAGSTER_PYTEST = $(DAGSTER_PYTHON) -m pytest
 DAGSTER_TEST_PATHS = tests/ingestion/dagster
 MARKDOWNLINT = ./node_modules/.bin/markdownlint-cli2
 PRETTIER = ./node_modules/.bin/prettier
+# The parallel CLI of Prettier 3.6 and later. Without its cache, concurrent check worktrees
+# that share node_modules do not share a cache file.
+PRETTIER_PARALLEL = --experimental-cli --no-cache --parallel-workers $(LINT_JOBS)
 LINT_PATH_EXCLUSIONS = ':(exclude,attr:ihv-lint-exclude)**'
 TRACKED_LINT_FILES = git ls-files -z -- $(LINT_PATH_EXCLUSIONS)
 MARKDOWN_PATHS = '*.md' '*.md.bak'
@@ -97,7 +103,8 @@ all:
 
 format:
 	$(PYTHON) -m dev.tools.lint_scope write
-	$(TRACKED_LINT_FILES) | xargs -0 $(PRETTIER) --write --ignore-unknown --ignore-path .prettierignore
+	$(TRACKED_LINT_FILES) | \
+		xargs -0 $(PRETTIER) $(PRETTIER_PARALLEL) --write --ignore-unknown --ignore-path .prettierignore
 	$(TRACKED_LINT_FILES) $(MARKDOWN_ARCHIVE_PATHS) | \
 		xargs -0 $(PRETTIER) --write --parser markdown
 	$(TRACKED_LINT_FILES) $(MARKDOWN_PATHS) | xargs -0 $(MARKDOWNLINT) --fix
@@ -109,7 +116,8 @@ lint:
 	$(PYTHON) -m k8s.nodes.cluster_node_exclusions check
 	$(PYTHON) -m dev.tools.lint_scope check
 	$(K8S_RESOURCE_RATIO_CHECK)
-	$(TRACKED_LINT_FILES) | xargs -0 $(PRETTIER) --check --ignore-unknown --ignore-path .prettierignore
+	$(TRACKED_LINT_FILES) | \
+		xargs -0 $(PRETTIER) $(PRETTIER_PARALLEL) --check --ignore-unknown --ignore-path .prettierignore
 	@set --; \
 		for workflow_file in $$(git ls-files -- $(LINT_PATH_EXCLUSIONS) '.github/workflows/*.yml' '.github/workflows/*.yaml'); do \
 			[ ! -e "$$workflow_file" ] || set -- "$$@" "$$workflow_file"; \
@@ -124,7 +132,7 @@ lint:
 	$(TRACKED_LINT_FILES) $(PYTHON_PATHS) | xargs -0 $(RUFF) format --check
 	$(TRACKED_LINT_FILES) $(PYTHON_PATHS) | xargs -0 $(RUFF) check
 	$(TRACKED_LINT_FILES) $(MARKDOWN_PATHS) | xargs -0 $(MARKDOWNLINT)
-	$(TRACKED_LINT_FILES) $(JAVASCRIPT_PATHS) | xargs -0 -n1 node --check
+	$(TRACKED_LINT_FILES) $(JAVASCRIPT_PATHS) | xargs -0 -n1 -P $(LINT_JOBS) node --check
 	$(TRACKED_LINT_FILES) $(DOCKERFILE_PATHS) | xargs -0 hadolint
 	$(TRACKED_LINT_FILES) $(POWERSHELL_PATHS) | \
 		xargs -0 pwsh -NoProfile -NonInteractive -File dev/checks/check_powershell.ps1
@@ -133,7 +141,8 @@ lint:
 	$(PYTHON) -m dev.checks.check_ini_files mypy.ini setup.cfg
 	$(PYTHON) -m dev.checks.check_nginx_config map/frontend/nginx.conf
 	$(TRACKED_LINT_FILES) $(SHELLCHECK_PATHS) | \
-		xargs -0 sh -c 'for path; do [ ! -e "$$path" ] || shellcheck -x -P SCRIPTDIR --severity=warning "$$path" || exit; done' sh
+		xargs -0 sh -c 'for path; do [ ! -e "$$path" ] || printf "%s\0" "$$path"; done' sh | \
+		xargs -0 -n 8 -P $(LINT_JOBS) shellcheck -x -P SCRIPTDIR --severity=warning
 	git diff --check
 	$(MAKE) --no-print-directory mypy
 

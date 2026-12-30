@@ -55,7 +55,8 @@ def test_validation_targets_use_repository_owned_scopes() -> None:
 
     assert format_run.returncode == 0, format_run.stderr
     assert (
-        "prettier --write --ignore-unknown --ignore-path .prettierignore" in format_run.stdout
+        "--parallel-workers 4 --write --ignore-unknown --ignore-path .prettierignore"
+        in format_run.stdout
     )
     assert (
         "git ls-files -z -- ':(exclude,attr:ihv-lint-exclude)**' '*.md' '*.md.bak'"
@@ -69,7 +70,10 @@ def test_validation_targets_use_repository_owned_scopes() -> None:
     assert "'*.py' '*.pyi' '*.ipynb' | xargs -0" in format_run.stdout
     assert "-m ruff format\n" in format_run.stdout
     assert lint_run.returncode == 0, lint_run.stderr
-    assert "prettier --check --ignore-unknown --ignore-path .prettierignore" in lint_run.stdout
+    assert (
+        "prettier --experimental-cli --no-cache --parallel-workers 4 --check --ignore-unknown"
+        in lint_run.stdout
+    )
     assert "actionlint" in lint_run.stdout
     assert (
         "git ls-files -- ':(exclude,attr:ihv-lint-exclude)**' '.github/workflows/*.yml'"
@@ -97,14 +101,16 @@ def test_validation_targets_use_repository_owned_scopes() -> None:
     assert "':(exclude,glob)**/*.dockerignore'" in lint_run.stdout
     assert "git ls-files -z -- ':(exclude,attr:ihv-lint-exclude)**' '*.sh'" in lint_run.stdout
     # Node modules and the pre-commit hook have their own names, so lint lists them by name.
-    assert "'*.js' '*.mjs' '*.cjs' | xargs -0 -n1 node --check" in lint_run.stdout
+    assert "'*.js' '*.mjs' '*.cjs' | xargs -0 -n1 -P 4 node --check" in lint_run.stdout
     assert "':(glob)**/.envrc' '.githooks/pre-commit' |" in lint_run.stdout
-    assert "shellcheck -x -P SCRIPTDIR --severity=warning" in lint_run.stdout
+    assert (
+        "xargs -0 -n 8 -P 4 shellcheck -x -P SCRIPTDIR --severity=warning" in lint_run.stdout
+    )
     assert "git diff --check" in lint_run.stdout
     assert all_run.returncode == 0, all_run.stderr
     ordered_commands = (
-        "prettier --write --ignore-unknown",
-        "prettier --check --ignore-unknown",
+        "--parallel-workers 4 --write --ignore-unknown",
+        "--parallel-workers 4 --check --ignore-unknown",
         "npm run map:typecheck",
         "npm run map:build",
         "xargs -0 -n1 bash",

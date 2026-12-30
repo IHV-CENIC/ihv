@@ -2,6 +2,13 @@
 
 ## 2026-12-30
 
+- `make lint` and `make format` run Prettier, ShellCheck, and `node --check` in 4 parallel
+  jobs, which `LINT_JOBS` sets. On our Mac, `make lint` takes 18 s instead of about 42 s.
+  Prettier uses its parallel CLI without a cache: 3.5 s instead of 14.9 s for the 4,220 tracked
+  files. ShellCheck checks 8 files in each call: 3 s instead of 15.6 s for 191 files. A bad
+  script still fails the step, and a tracked file that is missing from the disk is still
+  skipped. [Record](tmp/tasks/dev/simplify-goal-1230/README.md#slice-5-parallel-lint)
+
 - `dev.tools.image_pins` runs its digest pattern only on a file that holds `@sha256:`, 246 of
   2,550 scanned files. The pattern tried each word start of each file. The repository scan
   takes 0.3 s instead of 5.4 s and finds the same 404 digest references. The `report` command,
