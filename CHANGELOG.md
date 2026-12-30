@@ -2,6 +2,12 @@
 
 ## 2026-12-30
 
+- `splat/BASELINE.md` no longer says that current workers package the feature checker
+  `splat_feature_binding` and the validation receipts `splat_validation_cache`. The November BA
+  audit and corrected-input ConfigMaps carried both until the November 19 cleanup. Since then
+  the Dagster image holds them in `ingestion/workflows/` without a caller. The COLMAP runner
+  image packages the geometry audit and checks it at build time.
+
 - The Analysis decisions log holds our approved `keep` decisions of December 30 for five
   orphans: `replay_promql`, the `nrp_preflight` functions `check_manifest` and
   `manifest_warnings`, `dev/scripts/gitlab_push_https.sh`, and `storage/macos/mirror.sh`. A

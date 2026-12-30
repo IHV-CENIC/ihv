@@ -73,10 +73,11 @@ execution orchestration. Reuse these owners when integrating qualified experimen
 
 Experiment scripts under `tmp/` qualify behavior. They are not a second production pipeline.
 The [maintained feature checker](../ingestion/workflows/splat_feature_binding.py) owns exact
-raw pixel binding. Existing recovery workers package this helper through their current
-launcher. Dagster worker activation remains unqualified. Promote a proven change into its
-existing owner and update that owner's callers and tests. Do not add another scheduler, Job
-factory, node list or recovery controller for Splat. The
+raw pixel binding. No worker launcher packages it now: the November BA audit and
+corrected-input ConfigMaps carried it until the November 19 cleanup, and the Dagster image
+holds it without a caller. Dagster worker activation remains unqualified. Promote a proven
+change into its existing owner and update that owner's callers and tests. Do not add another
+scheduler, Job factory, node list or recovery controller for Splat. The
 [Dagster workflow guide](DAGSTER_VIDEO_WORKFLOW.md) describes the current planning scaffold. It
 does not yet launch qualified video workers automatically.
 
@@ -84,8 +85,9 @@ does not yet launch qualified video workers automatically.
 
 The [geometry audit](../ingestion/workflows/splat_geometry.py) and
 [validation receipts](../ingestion/workflows/splat_validation_cache.py) now have maintained
-ingestion owners. Existing registration and raw restoration workers package these helpers.
-Automatic Dagster worker activation remains unqualified.
+ingestion owners. The COLMAP runner image packages the geometry audit and checks it at build
+time. No worker packages the validation receipts now. Automatic Dagster worker activation
+remains unqualified.
 
 Validation receipts bind complete native model files, validator sources, runtime identity and
 policy. Feature receipts also bind the normalized database. Geometry never reads that database.
