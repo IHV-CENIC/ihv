@@ -2,6 +2,11 @@
 
 ## 2026-12-30
 
+- The skill `land` says to read the whole `shared_commit` dry-run report and names the hunk
+  guard. It also says that a check before the commit can fail on a deleted file that the shared
+  index still lists. A test run with `GIT_INDEX_FILE` set to a private index lets the tests
+  that create Git repositories write to that index.
+
 - The WAL-G restore check tests run a copy of `restore_check.sh` that polls the restored server
   each 0.2 s instead of each 10 s. Each test first checks that the script holds the 10 s wait
   once. The replay of the test archive takes under a second, so each of three tests waited

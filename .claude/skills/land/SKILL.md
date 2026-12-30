@@ -87,7 +87,12 @@ condition:
 - Prettier ignores `tmp/` and each path below `/private/tmp/`, also when the command names the
   file. Format a draft with `./node_modules/.bin/prettier --stdin-filepath TODO.md < DRAFT`.
 - The contract tests and Mypy read tracked files only. A check before the commit can pass a
-  file that it never read, so step 4 checks the commit.
+  file that it never read, so step 4 checks the commit. It can also fail on a file that we
+  deleted but that the shared index still lists. Do not run the tests with `GIT_INDEX_FILE` set
+  to a private index: the tests that create Git repositories then write to that index.
+- Read the whole dry-run report, without `tail` or `grep`. A hunk can join our lines to the
+  adjacent change of another session. `shared_commit` refuses such a hunk when its other side
+  holds more whole paragraphs. Name a text of those lines only when they are ours.
 - `git rev-parse --short A B` fails with "Needed a single revision". Give one revision to each
   call.
 - The shared index can hold the staged entries of another session. `shared_commit` commits from
