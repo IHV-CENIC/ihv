@@ -8,8 +8,8 @@
   multiprocess executor when `dagster_k8s` was missing. That premise is gone: the Dagster tests
   run in `map/.venv`, which fails when it is missing, and the main suite imports none of these
   modules. A missing `dagster_k8s` in the image now fails at import, instead of running each
-  step in the webserver Pod. `load_definitions` no longer names `requirements.txt`, which does
-  not hold Dagster.
+  step in the run Pod of the `K8sRunLauncher`, without its own step Job. `load_definitions` no
+  longer names `requirements.txt`, which does not hold Dagster.
 
 - The data-protection Job check marks a failed Job of a CronJob with `recoveredBy` when a later
   Job of the same CronJob completed after the failure. Most failures of December, such as lost
