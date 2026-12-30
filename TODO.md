@@ -1389,11 +1389,11 @@ done.
     `perfsonar.csusb.edu`, all with a review on January 5. The live lists were current by 18:57
     UTC, except 14 held databases and brokers and the CI runner settings. Later that day we
     made `gpu-05.nrp.mghpcc.org` Unusable and moved `ren-gp-argo-01.madren.org` to Unstable
-    after three of our workloads failed in Pod setup or teardown on it. Next: set the live
-    lists after the order fix of a peer session.
-    [Decisions](tmp/tasks/dev/node-exclusions-1229/README.md) The December 25 review kept
-    `hcc-chase-shor-c4709`, `hcc-nrp-sec-c1109`, and `nrp-01.laccd.edu`. The December 26 review
-    kept `prp-gpu-2`, which was not Ready from 19:21 to 19:40 UTC that day.
+    after three of our workloads failed in Pod setup or teardown on it. The live lists were
+    current again by 23:39 UTC, except the same 17 held databases and brokers and the CI runner
+    settings. [Decisions](tmp/tasks/dev/node-exclusions-1229/README.md) The December 25 review
+    kept `hcc-chase-shor-c4709`, `hcc-nrp-sec-c1109`, and `nrp-01.laccd.edu`. The December 26
+    review kept `prp-gpu-2`, which was not Ready from 19:21 to 19:40 UTC that day.
     [Dates](tmp/tasks/dev/node-review-1223/README.md#time-rule)
     [December 26 review](tmp/tasks/dev/node-review-1226/README.md#review-at-2205-utc) Wait:
     their review dates.

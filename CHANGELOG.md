@@ -226,7 +226,8 @@
   `ren-gp-argo-01.madren.org` is Unstable: three of our workloads failed in Pod setup or
   teardown on it, and it was not Ready from 20:15 to 20:32 UTC. A fault of the node harms each
   workload that lands on it, so we give the node a class, not a hold for each failed workload.
-  We published the registry and set the live lists by 18:57 UTC: 65 objects patched and 38
+  That change was live by 23:39 UTC: 72 CronJobs patched and 43 Deployments rolled out. We
+  published the registry and set the live lists by 18:57 UTC: 65 objects patched and 38
   Deployments rolled out, and a later dry run found 119 current. The Kafka broker on
   `pas.port`, the East TimescaleDB on `gpu-11`, and the 12 other held databases and brokers
   take the lists at their next coordinated restart. The CI runner settings wait for our
