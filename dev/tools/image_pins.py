@@ -15,7 +15,7 @@ keeps those digests and the third-party pins in step:
   each reference that it replaces, and exits 1 when no reference matches.
 
 The scan reads tracked files. It leaves out records of the past and test files: CHANGELOG
-files, ``tmp/``, ``k8s/archive/``, the SAM3 trial Jobs in ``vision/k8s/sam3-i360-p-*``,
+files, ``tmp/``, the SAM3 trial Jobs in ``vision/k8s/sam3-i360-p-*``,
 Markdown, and ``tests/``. A digest reference counts in any
 scanned file. A tag-only reference counts only where a file sets an image, as
 ``image_fields`` lists, so a ``name:tag`` text there is an image for sure. Helm values that
@@ -36,7 +36,7 @@ import subprocess
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 OUR_REGISTRY = "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/"
-SKIPPED = re.compile(r"^(?:CHANGELOG|tmp/|k8s/archive/|tests/|vision/k8s/sam3-i360-p-)|\.md$")
+SKIPPED = re.compile(r"^(?:CHANGELOG|tmp/|tests/|vision/k8s/sam3-i360-p-)|\.md$")
 
 _COMPONENT = r"[a-z0-9]+(?:(?:\.|_|__|-+)[a-z0-9]+)*"
 _NAME = rf"(?:{_COMPONENT}(?::[0-9]+)?/)?{_COMPONENT}(?:/{_COMPONENT})*"

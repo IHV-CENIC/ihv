@@ -2,6 +2,14 @@
 
 ## 2026-12-30
 
+- The ConfigMap archive `k8s/archive/configmaps/2026-12-09/` is gone from the tree, as we
+  decided on December 30: 192 files, with 27,686 lines of text and 9 binary files. Commit
+  `c177dddf6` holds its last copy,
+  [here](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/tree/c177dddf656aec1481366cdd07711ddad85e1540/k8s/archive/configmaps/2026-12-09).
+  No workload or tool read it. Its lint exclusion in `.gitattributes`, the regenerated Ruff,
+  Prettier, and markdownlint ignore lists, and the `k8s/archive/` skips in `image_pins`,
+  `move_paths`, `image_parity`, `health_snapshot`, and three tests are gone too.
+
 - Five Dagster modules import Dagster directly. `dagster_defs`, `review.actions`, and
   `sorted.mismatch_corrections` set their assets to `None` when Dagster was missing, "so local
   tests can import" them. `sorted.metadata_parallel` and `unsorted.intake_parallel` used the
@@ -6052,14 +6060,14 @@
   live keys matched the archive, so the three ConfigMaps were deleted at 18:02 PST. Redis and
   ClickHouse stayed ready.
 - Archived the 55 live code ConfigMaps from the December 9 survey in
-  [k8s/archive/configmaps/2026-12-09/](k8s/archive/configmaps/2026-12-09/README.md). Each
-  ConfigMap has a record of its metadata and the checksum and Git blob ID of each key. The
-  archive keeps exact copies of the 38 scripts and the parameter files that Git did not hold.
-  At 17:57 PST the 50 ConfigMaps outside Helm lost their code keys. 26 of them now hold only
-  parameters, and 24 that held only code are gone. Each live key matched the archive before the
-  change. The suspended CronJob `map-direct-odm-big-sets-20261027` never ran, and the r2
-  CronJob replaced it, so it is gone too. The five Helm ConfigMaps and the four repo sources
-  that still create code ConfigMaps remain open in `TODO.md`.
+  [k8s/archive/configmaps/2026-12-09/](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/tree/c177dddf656aec1481366cdd07711ddad85e1540/k8s/archive/configmaps/2026-12-09)
+  at `c177dddf6`. Each ConfigMap has a record of its metadata and the checksum and Git blob ID
+  of each key. The archive keeps exact copies of the 38 scripts and the parameter files that
+  Git did not hold. At 17:57 PST the 50 ConfigMaps outside Helm lost their code keys. 26 of
+  them now hold only parameters, and 24 that held only code are gone. Each live key matched the
+  archive before the change. The suspended CronJob `map-direct-odm-big-sets-20261027` never
+  ran, and the r2 CronJob replaced it, so it is gone too. The five Helm ConfigMaps and the four
+  repo sources that still create code ConfigMaps remain open in `TODO.md`.
 - Removed code from the live `ihv-cenic` ConfigMaps of the semantic launcher and the July 24
   SAM3 trials at 17:38 PST. Nine ConfigMaps that held worker, refine, pilot, or derive code are
   gone. The saved run profile `semantic-profile-333b4e505dd61d3881f4` now holds only its

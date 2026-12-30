@@ -67,5 +67,5 @@ def test_rclone_commands_that_ask_for_stats_show_them() -> None:
 
     scanned = {name for name, _ in commands}
     assert "storage/k8s/dagster-artifacts-east.yaml" in scanned
-    assert not any(name.startswith("k8s/archive/") for name in scanned)
+    assert "storage/scripts/regional_reports/copy_regional_s3_reports.sh" not in scanned
     assert hidden == []

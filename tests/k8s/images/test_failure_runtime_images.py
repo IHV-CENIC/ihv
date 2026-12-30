@@ -24,7 +24,7 @@ def _runtime_manifests() -> list[Path]:
     return [
         ROOT / name
         for name in listed
-        if not name.startswith(("tmp/", "tests/", "k8s/archive/"))
+        if not name.startswith(("tmp/", "tests/"))
         and IMAGE_REPOSITORY in (ROOT / name).read_text()
     ]
 

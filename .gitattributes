@@ -12,7 +12,6 @@
 /vision/trials/** ihv-lint-exclude
 # The resume Job pins the SHA-256 of this October 9 script, so its bytes stay frozen.
 /storage/scripts/regional_reports/copy_regional_s3_reports.sh ihv-lint-exclude
-/k8s/archive/configmaps/*/*/** ihv-lint-exclude
 
 # Context lines in patches have a leading space before the original content.
 *.patch -whitespace

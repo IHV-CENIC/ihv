@@ -115,4 +115,3 @@ STUDIO.md
 /vision/label_studio
 /vision/trials/**
 /storage/scripts/regional_reports/copy_regional_s3_reports.sh
-/k8s/archive/configmaps/*/*/**

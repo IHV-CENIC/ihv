@@ -416,7 +416,7 @@ def watchdog_findings(rows: Iterable[Mapping[str, Any]], expected: Sequence[str]
 
 
 def ingress_hosts(run: Callable[..., Any], repo: str, commit: str) -> list[str]:
-    """Return the hosts of each Ingress in the commit, outside ``tmp/`` and ``k8s/archive/``.
+    """Return the hosts of each Ingress in the commit, outside ``tmp/``.
 
     Raises:
         SystemExit: If Git cannot read a file of the commit.
@@ -440,7 +440,7 @@ def ingress_hosts(run: Callable[..., Any], repo: str, commit: str) -> list[str]:
     hosts = set()
     for line in listed.stdout.splitlines():
         path = line.removeprefix(f"{commit}:")
-        if path.startswith(("tmp/", "k8s/archive/")):
+        if path.startswith("tmp/"):
             continue
         for document in committed_documents(run, repo, commit, path):
             if isinstance(document, dict) and document.get("kind") == "Ingress":

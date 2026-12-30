@@ -51,9 +51,8 @@ from k8s.monitoring.admin_change_watch import (
 )
 
 ROOT = Path(__file__).resolve().parents[2]
-# Tracked paths that hold records, test data, or archived copies, not applied manifests.
+# Tracked paths that hold records or test data, not applied manifests.
 SKIPPED_PREFIXES = ("tmp/", "tests/")
-SKIPPED_PART = "archive"
 PLACEHOLDER = re.compile(r"^__[A-Z0-9_]+__$")
 PARITY_SOURCE = re.compile(
     r"^# parity-source: (?P<kind>\w+) (?P<namespace>[a-z0-9-]+)/(?P<name>[a-z0-9.-]+)\s*$",
@@ -194,8 +193,6 @@ def _manifest_paths(root: Path) -> list[str]:
     paths = []
     for path in listed.split("\0"):
         if not path or path.startswith(SKIPPED_PREFIXES):
-            continue
-        if SKIPPED_PART in PurePosixPath(path).parts:
             continue
         paths.append(path)
     return paths

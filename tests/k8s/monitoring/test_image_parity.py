@@ -154,7 +154,6 @@ def test_the_index_reads_the_tracked_manifests_of_each_checkout(tmp_path: Path) 
         "k8s/app.yaml": manifest,
         "tmp/tasks/record.yaml": other,
         "tests/fixture.yaml": other,
-        "k8s/archive/old.yaml": other,
         "chart/templates/web.yaml": "kind: {{ .Values.kind }}\n",
     }
     for name, text in files.items():

@@ -2,7 +2,7 @@
 # `review_batches`, and `decisions`.
 # Path patterns use fnmatch on repository-relative paths, so `*` also matches `/`.
 # The commands read tracked first-party files only: Git leaves out tmp/ and the files that
-# .gitattributes marks with ihv-lint-exclude, such as k8s/archive/.
+# .gitattributes marks with ihv-lint-exclude, such as vision/trials/.
 
 [output]
 dir = "tmp/analysis"

@@ -480,7 +480,6 @@ def test_ingress_hosts_read_committed_ingress_objects_outside_tmp_and_archive() 
         calls.append(list(args))
         if "grep" in args:
             listed = ["k8s/map/ingress.yaml", "k8s/cvat/ingress.yml", "tmp/x.yaml"]
-            listed.append("k8s/archive/old.yaml")
             out = "".join(f"HEAD:{path}\n" for path in listed)
             return subprocess.CompletedProcess(args, 0, out, "")
         path = args[-1].split(":", 1)[1]
@@ -492,7 +491,7 @@ def test_ingress_hosts_read_committed_ingress_objects_outside_tmp_and_archive() 
         "tiles.example",
     ]
     shown = [call[-1] for call in calls if "show" in call]
-    assert all("tmp/" not in item and "archive" not in item for item in shown)
+    assert all("tmp/" not in item for item in shown)
 
 
 def test_run_section_turns_a_failed_read_into_a_redacted_finding(
