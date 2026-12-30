@@ -65,36 +65,6 @@ build_node_selector_block() {
 	printf '%s' "$rendered"
 }
 
-# build_node_avoidance_affinity_block renders node affinity that excludes one hostname.
-#
-# Args:
-#   $1: Hostname to avoid.
-#
-# Outputs:
-#   An indented required nodeAffinity YAML fragment, or no output for an empty hostname.
-#
-# Returns:
-#   0: The fragment was rendered successfully.
-build_node_avoidance_affinity_block() {
-	local hostname="${1:-}"
-
-	if [[ -z "$hostname" ]]; then
-		return 0
-	fi
-
-	cat <<EOF
-      affinity:
-        nodeAffinity:
-          requiredDuringSchedulingIgnoredDuringExecution:
-            nodeSelectorTerms:
-              - matchExpressions:
-                  - key: kubernetes.io/hostname
-                    operator: NotIn
-                    values:
-                      - ${hostname}
-EOF
-}
-
 # build_gpu_preflight_manifest renders the ad-hoc GPU validation Job.
 #
 # Args:
@@ -102,14 +72,15 @@ EOF
 #   $2: Container image.
 #   $3: GPU count.
 #   $4: Rendered nodeSelector block.
-#   $5: Rendered avoid-node affinity block.
-#   $6: Stage name used in diagnostics.
-#   $7: Optional rendered imagePullSecrets block.
-#   $8: 1 to run the GPU solver probe that COLMAP GPU mapping requires, else 0 (default).
-#   $9: Run deadline in seconds (default: 900). With $10 it bounds the Pod from its start on a
-#       node, so it covers the image pull and the checks. Without $10 it is the Job deadline and
+#   $5: Stage name used in diagnostics.
+#   $6: Optional rendered imagePullSecrets block.
+#   $7: 1 to run the GPU solver probe that COLMAP GPU mapping requires, else 0 (default).
+#   $8: Run deadline in seconds (default: 900). With $9 it bounds the Pod from its start on a
+#       node, so it covers the image pull and the checks. Without $9 it is the Job deadline and
 #       also covers the scheduling wait.
-#   $10: Optional scheduling wait in seconds. The Job deadline is the run deadline plus this wait.
+#   $9: Optional scheduling wait in seconds. The Job deadline is the run deadline plus this wait.
+#
+# The caller pipes the Job through constrain_scene_job_nodes, which adds the node placement.
 #
 # Outputs:
 #   Complete Kubernetes Job YAML on stdout.
@@ -121,12 +92,11 @@ build_gpu_preflight_manifest() {
 	local image="$2"
 	local gpu_count="$3"
 	local node_selector_block="$4"
-	local avoid_node_block="$5"
-	local stage_name="$6"
-	local image_pull_secrets_block="${7:-}"
-	local require_gpu_solver="${8:-0}"
-	local deadline_seconds="${9:-900}"
-	local scheduling_wait_seconds="${10:-}"
+	local stage_name="$5"
+	local image_pull_secrets_block="${6:-}"
+	local require_gpu_solver="${7:-0}"
+	local deadline_seconds="${8:-900}"
+	local scheduling_wait_seconds="${9:-}"
 	local job_deadline_seconds="$deadline_seconds" pod_deadline_line=""
 	local pod_spec_blocks="" block solver_check=""
 
@@ -148,8 +118,8 @@ build_gpu_preflight_manifest() {
 	fi
 
 	# Command substitution strips trailing newlines from rendered fragments. Restore exactly one
-	# separator between each non-empty block so multiple selectors and retry affinity stay valid.
-	for block in "$image_pull_secrets_block" "$node_selector_block" "$avoid_node_block"; do
+	# separator between each non-empty block so multiple selectors and pull secrets stay valid.
+	for block in "$image_pull_secrets_block" "$node_selector_block"; do
 		if [[ -z "$block" ]]; then
 			continue
 		fi

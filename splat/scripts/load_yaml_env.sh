@@ -98,23 +98,3 @@ PY
         eval "${exports}"
     fi
 }
-
-# load_yaml_env_if_present loads one YAML config when it exists, otherwise emits a warning.
-# Args:
-#   $1: YAML config path
-#   $2: Optional override flag; set to 1 to let YAML replace existing shell exports.
-#   $3: Optional config label used in the warning message.
-load_yaml_env_if_present() {
-    local config_path="$1"
-    local override="${2:-0}"
-    local config_label="${3:-config}"
-
-    if [[ -z "${config_path}" ]]; then
-        return 0
-    fi
-    if [[ -f "${config_path}" ]]; then
-        load_yaml_env "${config_path}" "${override}"
-    else
-        echo "WARN: ${config_label} config not found at ${config_path}" >&2
-    fi
-}

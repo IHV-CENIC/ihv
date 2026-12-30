@@ -67,29 +67,6 @@ resolve_failure_log_target() {
     printf '%s\t%s\n' "${resource_type}" "${resource_name}"
 }
 
-# persist_current_k8s_failure_logs_if_enabled resolves the active workload target first.
-# Args:
-#   $1: namespace
-#   $2: reason string
-#   $3: default resource type (optional, default: pod)
-#   $4: default resource name (optional, default: POD_NAME or hostname)
-persist_current_k8s_failure_logs_if_enabled() {
-    local namespace="$1"
-    local reason="$2"
-    local default_type="${3:-pod}"
-    local default_name="${4:-${POD_NAME:-$(hostname)}}"
-    local target resource_type resource_name
-
-    target="$(resolve_failure_log_target "${namespace}" "${default_type}" "${default_name}")"
-    resource_type="${target%%$'\t'*}"
-    resource_name="${target#*$'\t'}"
-    persist_k8s_failure_logs_if_enabled \
-        "${resource_type}" \
-        "${resource_name}" \
-        "${namespace}" \
-        "${reason}"
-}
-
 # print_k8s_job_failure_diagnostics prints the selected triage commands for one Job.
 # Args:
 #   $1: job name

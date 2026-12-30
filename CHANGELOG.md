@@ -2,6 +2,14 @@
 
 ## 2026-12-30
 
+- Three unused shell helpers are gone, as we decided on December 30. `load_yaml_env_if_present`
+  lost its last caller on October 19, when `bb7ad485b` made a missing scene file fail.
+  `build_node_avoidance_affinity_block` gave way to `constrain_scene_job_nodes`, so the GPU
+  preflight always passed an empty affinity block. `build_gpu_preflight_manifest` now has no
+  argument for it. `persist_current_k8s_failure_logs_if_enabled` had no caller. We kept the
+  test helper `replay_promql` and the `nrp_preflight` functions `check_manifest` and
+  `manifest_warnings`, which only tests call.
+
 - `python3 -m dev.tools.shared_commit` refuses a `--hunks` hunk when its side without the text
   holds more whole paragraphs than its side with it. In `c559dc7bc` our one added TODO subitem
   sat next to the done items that another session removed. The zero-context diff gave one hunk,

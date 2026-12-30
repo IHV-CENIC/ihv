@@ -45,20 +45,3 @@ def test_load_yaml_env_serializes_structured_values_and_preserves_exports(
         'DATA={"answer": 42}',
         'ITEMS=["one", "two"]',
     ]
-
-
-def test_load_yaml_env_if_present_warns_without_failing_for_missing_files(
-    tmp_path: Path,
-) -> None:
-    """Warn when an optional config file is absent but keep the caller running."""
-    missing_path = tmp_path / "missing.yaml"
-
-    proc = run_shell(
-        f"load_yaml_env_if_present '{missing_path}' 0 scene\nprintf 'after=ok\n'\n",
-        os.environ.copy(),
-        sources=[LOAD_YAML_ENV_SH],
-    )
-
-    assert proc.returncode == 0, proc.stderr
-    assert proc.stdout == "after=ok\n"
-    assert f"WARN: scene config not found at {missing_path}" in proc.stderr

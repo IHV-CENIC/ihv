@@ -33,7 +33,6 @@ def test_gpu_preflight_owners_are_direct_and_disjoint() -> None:
     owners = {
         GPU_PREFLIGHT_MANIFEST_SH: {
             "build_node_selector_block",
-            "build_node_avoidance_affinity_block",
             "build_gpu_preflight_manifest",
         },
         GPU_PREFLIGHT_EXECUTION_SH: {
@@ -57,16 +56,15 @@ def test_gpu_preflight_owners_are_direct_and_disjoint() -> None:
 
 
 def test_gpu_preflight_manifest_keeps_combined_placement_blocks_valid() -> None:
-    """Separate multiple selectors, pull secrets, and failed-node affinity as valid YAML."""
+    """Separate multiple selectors and pull secrets as valid YAML."""
     script = (
         "set -euo pipefail\n"
         f"source '{GPU_PREFLIGHT_MANIFEST_SH}'\n"
         "pull_secret=$'      imagePullSecrets:\\n        - name: registry-key\\n'\n"
         'selector="$(build_node_selector_block '
         "'gpu.vendor/model=A100,topology.kubernetes.io/zone:zone-a')\"\n"
-        "avoid=\"$(build_node_avoidance_affinity_block 'bad-node')\"\n"
         "build_gpu_preflight_manifest demo-job demo/image:tag 2 "
-        '"$selector" "$avoid" colmap "$pull_secret" | expand -t 2\n'
+        '"$selector" colmap "$pull_secret" | expand -t 2\n'
     )
 
     proc = run_shell(script)
@@ -79,9 +77,6 @@ def test_gpu_preflight_manifest_keeps_combined_placement_blocks_valid() -> None:
         "gpu.vendor/model": "A100",
         "topology.kubernetes.io/zone": "zone-a",
     }
-    assert pod_spec["affinity"]["nodeAffinity"][
-        "requiredDuringSchedulingIgnoredDuringExecution"
-    ]["nodeSelectorTerms"][0]["matchExpressions"][0]["values"] == ["bad-node"]
     assert "cudaGetDeviceCount" in pod_spec["containers"][0]["args"][0]
 
 
@@ -90,7 +85,7 @@ def _preflight_check(tmp_path: Path, require_solver: str) -> str:
     script = (
         "set -euo pipefail\n"
         f"source '{GPU_PREFLIGHT_MANIFEST_SH}'\n"
-        "build_gpu_preflight_manifest demo-job demo/image:tag 1 '' '' colmap ''"
+        "build_gpu_preflight_manifest demo-job demo/image:tag 1 '' colmap ''"
         f" {require_solver} | expand -t 2\n"
     )
     proc = run_shell(script)
@@ -199,7 +194,7 @@ def test_gpu_preflight_manifest_keeps_one_deadline_without_a_wait() -> None:
     script = (
         "set -euo pipefail\n"
         f"source '{GPU_PREFLIGHT_MANIFEST_SH}'\n"
-        "build_gpu_preflight_manifest demo-job demo/image:tag 1 '' '' train '' 0 700"
+        "build_gpu_preflight_manifest demo-job demo/image:tag 1 '' train '' 0 700"
         " | expand -t 2\n"
     )
 

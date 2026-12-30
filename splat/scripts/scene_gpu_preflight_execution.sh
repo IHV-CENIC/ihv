@@ -158,11 +158,10 @@ run_gpu_driver_preflight() {
 	fi
 
 	while [[ "$attempt" -le "$max_attempts" ]]; do
-		local job_name manifest_path node_selector_block avoid_node_block node passed
+		local job_name manifest_path node_selector_block node passed
 		job_name="$(make_k8s_job_name "gpu-preflight" "${SCENE_ID}-${stage_name}" "${RUN_ID}-${stage_name}-${attempt}")"
 		manifest_path="${tmpdir}/gpu-preflight-${stage_name}-${attempt}.yaml"
 		node_selector_block="$(build_node_selector_block "$selector")"
-		avoid_node_block=""
 
 		# Expand tabs before apply so heredoc YAML remains valid while shell control flow uses tabs.
 		build_gpu_preflight_manifest \
@@ -170,7 +169,6 @@ run_gpu_driver_preflight() {
 			"$image" \
 			"$gpu_count" \
 			"$node_selector_block" \
-			"$avoid_node_block" \
 			"$stage_name" \
 			"${image_pull_secrets_block:-}" \
 			"$require_gpu_solver" \
