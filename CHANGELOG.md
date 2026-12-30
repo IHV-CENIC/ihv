@@ -2,6 +2,17 @@
 
 ## 2026-12-30
 
+- The September 6 probes in `storage/diagnostics/backup_lock/` and
+  `ingestion/diagnostics/legacy_sorting/` are gone, as we decided on December 30: 10 files and
+  236 lines. Each one read a fixed key, report, or path of that day. Generic tools cover the
+  lock probes: `storage/diagnostics/nightly_upload/observe.py` reads the upload state and the
+  watchdog verdicts. `python3 -m storage.scripts.locks.s3_operation_lock acquire` and `release`
+  take `--key` and `--token`. The skill `s3-read` lists and reads the lock objects. Commit
+  `21571046d` holds the last copy of
+  [backup_lock](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/tree/21571046d9e5aa91970dce1c1a6a63b6f1ce8665/storage/diagnostics/backup_lock)
+  and of
+  [legacy_sorting](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/tree/21571046d9e5aa91970dce1c1a6a63b6f1ce8665/ingestion/diagnostics/legacy_sorting).
+
 - `storage/macos/mirror.sh` never deletes, as we decided on December 30. Its `DELETE=1` mode
   removed each destination file that the source lacked. So one copy of a capture could remove
   another. Under GNU rsync in Alpine, the old script removed a file only in the destination,

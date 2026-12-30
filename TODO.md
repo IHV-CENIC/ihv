@@ -157,6 +157,7 @@ done.
   - [x] Refuse a `shared_commit` hunk that joins our lines to a paragraph of another session.
   - [x] Remove three unused shell helpers that we approved on December 30.
   - [x] Remove the `DELETE=1` mode of `storage/macos/mirror.sh`.
+  - [x] Remove the September 6 probes of the backup lock and the legacy sort.
 
 - [WAIT] Mirror the whole `ihv-cenic` bucket outside the West Ceph cluster, in the private,
   versioned East bucket `ihv-cenic-mirror`. The CronJob `s3-bucket-mirror-east` copies without
