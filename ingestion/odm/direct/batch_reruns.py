@@ -32,6 +32,7 @@ from common.io.json_helpers import (
 )
 from common.values.time_helpers import utc_now_iso as _utc_now_iso
 from ingestion.odm.direct import retry_policy
+from ingestion.odm.direct.batch_profiles import checked_stage_memory_gib
 from ingestion.odm.direct.entry_outputs import entry_output_prefix
 from ingestion.odm.direct.pose_recipe import pose_recipe_mode
 from ingestion.odm.direct.processor_stages import STAGED_WORKSPACE_MODE
@@ -57,7 +58,7 @@ _OVERRIDE_TYPES: dict[str, tuple[type, ...]] = {
     "auto_promote": (bool,),
     "heading_offset": (int, float),
     "keep_workspace": (bool,),
-    "odm_stage_memory_gib": (int,),
+    "odm_stage_memory_gib": (dict,),
     "pose_recipe": (str,),
     "workspace_mode": (str,),
 }
@@ -368,7 +369,8 @@ def _checked_overrides(overrides: Mapping[str, Any]) -> dict[str, Any]:
     """Return the rerun overrides after a type check of each value.
 
     Raises:
-        ValueError: If a name is not an override, or a value has the wrong type.
+        ValueError: If a name is not an override, a value has the wrong type, or a stage
+            memory override names an unknown stage or is not a positive integer.
     """
 
     checked: dict[str, Any] = {}
@@ -376,12 +378,14 @@ def _checked_overrides(overrides: Mapping[str, Any]) -> dict[str, Any]:
         expected = _OVERRIDE_TYPES.get(name)
         if expected is None:
             raise ValueError(f"unsupported rerun override: {name}")
-        if type(value) not in expected or (name == "odm_stage_memory_gib" and value <= 0):
+        if type(value) not in expected:
             kind = " or ".join(item.__name__ for item in expected)
             raise ValueError(f"rerun override {name} must be a {kind}: {value!r}")
         if name == "workspace_mode" and value not in _RERUN_WORKSPACE_MODES:
             modes = " or ".join(_RERUN_WORKSPACE_MODES)
             raise ValueError(f"rerun override workspace_mode must be {modes}: {value!r}")
+        if name == "odm_stage_memory_gib":
+            value = checked_stage_memory_gib(value)
         checked[name] = value
     return checked
 

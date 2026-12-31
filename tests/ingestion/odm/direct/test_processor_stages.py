@@ -259,15 +259,23 @@ def test_the_processed_count_wins_and_a_missing_count_takes_the_cap() -> None:
 
 
 def test_a_stage_memory_override_can_only_raise_that_stage() -> None:
-    """An integer at or above the fitted memory replaces it for that stage only."""
+    """The larger of the override and the fitted memory sizes that stage only."""
     entry = _staged_entry(file_count=1524, odm_stage_memory_gib={"dense": 80})
     assert direct_odm_stage_profile(entry, "dense").memory == "80Gi"
     assert direct_odm_stage_profile(entry, "products").memory == "96Gi"
-    for bad in (32, "80", 80.0):
-        with pytest.raises(ValueError, match="at least as large as its fit"):
+    lower = _staged_entry(file_count=1524, odm_stage_memory_gib={"dense": 32})
+    assert direct_odm_stage_profile(lower, "dense").memory == "36Gi"
+    for bad in (0, "80", 80.0, True):
+        with pytest.raises(ValueError, match="positive integer"):
             direct_odm_stage_profile(
                 _staged_entry(file_count=1524, odm_stage_memory_gib={"dense": bad}), "dense"
             )
+
+
+def test_an_override_from_an_older_fit_keeps_the_newer_fit() -> None:
+    """An OOM retry stored 144 GiB before the products fit rose to 152 GiB for 8,252 files."""
+    entry = _staged_entry(file_count=8252, odm_stage_memory_gib={"products": 144})
+    assert direct_odm_stage_profile(entry, "products").memory == "152Gi"
 
 
 def test_stage_sizes_refuse_other_asset_classes_and_stages() -> None:

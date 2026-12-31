@@ -75,7 +75,13 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     add.add_argument("--approved-by", required=True, help="Who approves the rerun.")
     add.add_argument("--pose-recipe", choices=POSE_RECIPE_MODES, help="Pose recipe mode.")
     add.add_argument("--keep-workspace", action="store_true", help="Keep the ODM workspace.")
-    add.add_argument("--odm-stage-memory-gib", type=int, help="Memory of the ODM stage.")
+    add.add_argument(
+        "--odm-stage-memory-gib",
+        type=_stage_memory,
+        action="append",
+        metavar="STAGE=GIB",
+        help="Memory of one ODM stage, such as dense=96. Give it once for each stage.",
+    )
     add.add_argument(
         "--allow-oblique",
         action="store_true",
@@ -168,6 +174,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     return ACTIVE_RUN_EXIT if result.get("active_runs_after_write") else 0
 
 
+def _stage_memory(text: str) -> tuple[str, int]:
+    """Return the stage and the GiB of one ``STAGE=GIB`` argument."""
+
+    stage, separator, gib = text.partition("=")
+    if not separator or not gib.isdigit():
+        raise argparse.ArgumentTypeError(f"expected STAGE=GIB, such as dense=96: {text!r}")
+    return stage, int(gib)
+
+
 def _overrides(args: argparse.Namespace) -> dict[str, Any]:
     """Return the entry overrides that the command line sets."""
 
@@ -177,7 +192,7 @@ def _overrides(args: argparse.Namespace) -> dict[str, Any]:
     if args.keep_workspace:
         overrides["keep_workspace"] = True
     if args.odm_stage_memory_gib is not None:
-        overrides["odm_stage_memory_gib"] = args.odm_stage_memory_gib
+        overrides["odm_stage_memory_gib"] = dict(args.odm_stage_memory_gib)
     if args.allow_oblique:
         overrides["allow_oblique"] = True
     if args.heading_offset is not None:

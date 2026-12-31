@@ -113,7 +113,10 @@ def test_add_refuses_a_duplicate_rerun_and_a_rerun_of_a_rerun(tmp_path: Path) ->
         ({"prefix_is_empty": lambda _prefix: False}, "already holds objects"),
         ({"run_token": "checkpoints"}, "short lowercase slug"),
         ({"run_token": "Has Space"}, "short lowercase slug"),
-        ({"overrides": {"odm_stage_memory_gib": "64"}}, "must be a int"),
+        ({"overrides": {"odm_stage_memory_gib": 64}}, "must be a dict"),
+        ({"overrides": {"odm_stage_memory_gib": {"fusion": 64}}}, "unknown direct ODM"),
+        ({"overrides": {"odm_stage_memory_gib": {"dense": 0}}}, "positive integer"),
+        ({"overrides": {"odm_stage_memory_gib": {"dense": "64"}}}, "positive integer"),
         ({"overrides": {"workspace_mode": "cephfs"}}, "node_local or cephfs_staged"),
         ({"overrides": {"allow_oblique": "yes"}}, "must be a bool"),
         ({"overrides": {"heading_offset": "4"}}, "must be a int or float"),
@@ -287,11 +290,21 @@ def test_the_command_line_reports_a_run_that_started_during_add(
     monkeypatch.setattr(batch_reruns, "s3_prefix_is_empty", lambda _prefix: True)
     arguments = cli_arguments(tmp_path, manifest)
     code = rerun_batch.main(
-        ["add", *arguments, "--reason", "rerun", "--odm-stage-memory-gib", "96"]
+        [
+            "add",
+            *arguments,
+            "--reason",
+            "rerun",
+            "--odm-stage-memory-gib",
+            "dense=96",
+            "--odm-stage-memory-gib",
+            "products=160",
+        ]
     )
     assert code == rerun_batch.ACTIVE_RUN_EXIT
     assert json.loads(capsys.readouterr().out)["active_runs_after_write"] == ["run-3"]
-    assert manifest_entries(manifest)[RERUN_ID]["odm_stage_memory_gib"] == 96
+    memory = manifest_entries(manifest)[RERUN_ID]["odm_stage_memory_gib"]
+    assert memory == {"dense": 96, "products": 160}
 
 
 def test_the_command_line_sets_the_oblique_fields_of_a_rerun(

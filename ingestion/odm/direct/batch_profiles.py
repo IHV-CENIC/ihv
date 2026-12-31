@@ -228,14 +228,36 @@ _STAGE_FITS = {
 }
 
 
+def checked_stage_memory_gib(overrides: Mapping[str, Any]) -> dict[str, int]:
+    """Return the stage memory overrides of an entry after a check of each stage and value.
+
+    Args:
+        overrides: The ``odm_stage_memory_gib`` of an entry, from stage name to GiB.
+
+    Returns:
+        The same overrides as a new dict.
+
+    Raises:
+        ValueError: If a name is not a processor stage, or a value is not a positive integer.
+    """
+
+    checked: dict[str, int] = {}
+    for stage, gib in overrides.items():
+        if type(gib) is not int or gib <= 0:
+            raise ValueError(f"stage memory must be a positive integer: {stage}={gib!r}")
+        checked[checked_stage(stage)] = gib
+    return checked
+
+
 def direct_odm_stage_profile(entry: Mapping[str, Any], stage: str) -> DirectOdmResourceProfile:
     """Choose the reservation of one stage Job of a staged multispectral processor.
 
     The memory is a continuous function of ``processing_file_count``, else ``file_count``:
     the fitted envelope of the stage plus 20%, rounded up to 4 GiB, between the floor and the
     cap of the stage. An entry without a count gets the cap. The CPU steps once, for sets of up
-    to 512 files. An optional ``odm_stage_memory_gib`` mapping from stage name to an integer
-    raises the memory of that stage, for example after an OOM kill.
+    to 512 files. An optional ``odm_stage_memory_gib`` mapping from stage name to a positive
+    integer can raise the memory of that stage, for example after an OOM kill. The stage takes
+    the larger of the two, so an override from an older, lower fit never lowers a newer fit.
 
     Args:
         entry: Approved direct-ODM entry of a ``drone_multispectral`` set.
@@ -246,8 +268,8 @@ def direct_odm_stage_profile(entry: Mapping[str, Any], stage: str) -> DirectOdmR
         The CPU, memory, scratch, and GDAL-cache reservation of that stage Job.
 
     Raises:
-        ValueError: If the entry is not multispectral, the stage is unknown, or a memory
-            override is not an integer at least as large as the fitted memory.
+        ValueError: If the entry is not multispectral, the stage is unknown, or the memory
+            overrides are not valid for :func:`checked_stage_memory_gib`.
     """
 
     if entry.get("asset_class") != "drone_multispectral":
@@ -261,11 +283,9 @@ def direct_odm_stage_profile(entry: Mapping[str, Any], stage: str) -> DirectOdmR
             envelope = min(envelope, fit.tail.at(file_count))
         rounded = math.ceil(envelope * _HEADROOM / _ROUND_GIB) * _ROUND_GIB
         memory_gib = min(fit.cap, max(fit.floor, rounded))
-    override = dict(entry.get("odm_stage_memory_gib") or {}).get(stage)
+    override = checked_stage_memory_gib(entry.get("odm_stage_memory_gib") or {}).get(stage)
     if override is not None:
-        if type(override) is not int or override < memory_gib:
-            raise ValueError("stage memory must be an integer at least as large as its fit")
-        memory_gib = override
+        memory_gib = max(memory_gib, override)
     small = file_count is not None and file_count <= _SMALL_SET_FILES
     cpu = fit.small_cpu if small else fit.cpu
     few = cpu == "4"

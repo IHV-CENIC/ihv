@@ -2,6 +2,12 @@
 
 ## 2026-12-30
 
+- A stage memory override no longer stops a stage Job when the newer fit is larger. The Job
+  takes the larger of the two. An OOM retry gave the Cd 2025-12-17 entry 144 GiB for products.
+  Then the products fit rose to 152 GiB in `43283f437`, and the profile refused that entry.
+  `rerun_batch add --odm-stage-memory-gib` now takes `STAGE=GIB`, once for each stage. Before,
+  it stored a plain number that a stage Job could not read.
+
 - Rolled out Dagster image `7b38bc77`, built from `09cffc845` (pipeline 101374), on December 30
   at 17:02 PT with no run in flight (commit `11abf020a`). The instance ConfigMap took the new
   `job_image` and `MAP_ORTHOPHOTO_REVIEW_IMAGE`, and the webserver and daemon ran on the image

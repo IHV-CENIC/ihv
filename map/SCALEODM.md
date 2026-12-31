@@ -352,10 +352,12 @@ ops:
 `python -m ingestion.odm.direct.rerun_batch` does the same steps without Dagster, for a
 recovery. Run it where the report claim, the S3 keys, Dagster, and the catalog settings are,
 such as a copy of the Dagster run Pod. `add` takes the request fields as flags, such as
-`--allow-oblique`, `--heading-offset DEG`, `--workspace-mode`, and `--auto-promote`. It needs
-`--metadata-report`, and both commands take `--store-kind` and `--store-root` of the catalog.
-It refuses while a tagged manifest run is queued or active. It checks again after its atomic
-write and exits 3 when a run started meanwhile. Then we check the entry after that run ends.
+`--allow-oblique`, `--heading-offset DEG`, `--workspace-mode`, and `--auto-promote`.
+`--odm-stage-memory-gib STAGE=GIB`, once for each stage, raises the memory of a stage Job. It
+needs `--metadata-report`, and both commands take `--store-kind` and `--store-root` of the
+catalog. It refuses while a tagged manifest run is queued or active. It checks again after its
+atomic write and exits 3 when a run started meanwhile. Then we check the entry after that run
+ends.
 
 ```bash
 python -m ingestion.odm.direct.rerun_batch add \
