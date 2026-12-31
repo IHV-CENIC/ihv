@@ -127,7 +127,9 @@ def test_each_check_job_installs_the_npm_packages_that_it_uses() -> None:
     assert default, "prepare_check_checkout.sh needs a default package list"
 
     def packages(name: str) -> tuple[str, ...]:
-        return tuple(check_job(name)["variables"].get("CHECK_NPM_PACKAGES", default[1]).split())
+        return tuple(
+            check_job(name)["variables"].get("CHECK_NPM_PACKAGES", default[1]).split()
+        )
 
     assert tuple(default[1].split()) == ALL_NPM_PACKAGES
     assert packages("lint-build") == (".", "map/frontend")
