@@ -204,6 +204,13 @@ done.
     one checked launcher. The last two change what the scanner sees.
     [Record](tmp/tasks/dev/simplify-goal-1230-pass2/README.md#endpoint-scan-of-new-test-doubles)
     Wait: our choice.
+  - [WAIT] Choose the proof of the regional S3 artifact copies. Each night each copy downloads
+    every compute log on both sides: 129,654 on December 31, up from 86,660 on November 29,
+    about 1,400 new logs a day. Central took 99 min and East 73 min. The East Dagster artifact
+    copy reads only the changed files each day and every file on each seventh run. Options:
+    keep the nightly full read, or use that pattern.
+    [Record](tmp/tasks/dev/simplify-goal-1230-pass2/README.md#regional-s3-artifact-copies)
+    Wait: our choice, and our approval of the change, because the copies write data.
 
 - [x] Simplify and speed up our workflows, as we asked on December 30: up to 25 slices, one
       commit for each. Make the checks faster, remove duplicate code, add checks for past
