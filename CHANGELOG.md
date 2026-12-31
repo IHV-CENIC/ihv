@@ -2,6 +2,11 @@
 
 ## 2026-12-30
 
+- `tests/dev/test_shell_tests.py` runs each tracked `tests/**/test_*.sh` script with `bash` as
+  one pytest test, so pytest-xdist runs the scripts beside the Python tests. `make test-main`
+  ran them one after another before pytest started: about 12 s on our Mac and 10 s in the CI
+  `test` job, which waited for them.
+
 - `tests/dev/test_markdown_links.py` checks that each relative link in a tracked Markdown file
   reaches a tracked file, and with an anchor, a heading of it. It skips links into `tmp/` and
   to files that Git ignores, such as `STUDIO.md`. It found 57 broken links. `CHANGELOG.md` had

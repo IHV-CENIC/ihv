@@ -37,7 +37,6 @@ PLIST_TEMPLATE_PATHS = '*.plist.tpl'
 SHELLCHECK_PATHS = '*.sh' \
 	':(glob)**/.envrc' \
 	'.githooks/pre-commit'
-SHELL_TEST_PATHS = ':(glob)tests/**/test_*.sh'
 K8S_RESOURCE_RATIO_CHECK = $(PYTHON) -m k8s.dev.check_k8s_resource_ratio
 THINGSBOARD_TARGET_VERSION ?= 4.3.1.3
 THINGSBOARD_BACKUP_DIR ?=
@@ -163,7 +162,6 @@ test:
 	$(MAKE) --no-print-directory test-titiler
 
 test-main:
-	$(TRACKED_LINT_FILES) $(SHELL_TEST_PATHS) | xargs -0 -n1 bash
 	$(PYTEST) -W error -n $(TEST_WORKERS) --durations=25 --ignore=tests/ingestion/dagster
 
 test-dagster:

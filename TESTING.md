@@ -107,9 +107,10 @@ pipeline that we start from the Run pipeline form.
   are in `test/catalog/mapCatalogRecords.test.ts`. A component test is a `*.test.tsx` file
   whose first comment names `@vitest-environment jsdom`. It renders the component with Testing
   Library and acts on it with `user-event`.
-- **Shell**: `make test-main` runs every tracked `tests/**/test_*.sh` file with `bash`. A
-  failure in any script fails the target. The scripts in `splat/scripts/test/` submit GPU Jobs
-  to the cluster. They are live checks, not part of `make test`. ShellCheck reads them.
+- **Shell**: `tests/dev/test_shell_tests.py` runs every tracked `tests/**/test_*.sh` file with
+  `bash`, as one test each, so pytest-xdist runs them beside the Python tests. The scripts in
+  `splat/scripts/test/` submit GPU Jobs to the cluster. They are live checks, not part of
+  `make test`. ShellCheck reads them.
 - **Lint and format** read the files that Git tracks, less the files that `.gitattributes`
   marks `ihv-lint-exclude`. See [common commands](README.md#common-commands).
 - **Mypy** reads the tracked first-party Python sources. It skips tests, marked files, and the
