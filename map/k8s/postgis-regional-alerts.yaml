@@ -158,38 +158,3 @@ spec:
             summary: Map database volume has less than twenty percent free space
             description: Preserve primary writes. Check disk use and reseed a stale replica
               if required history expired.
-        - alert: IHVMapPostgresWALArchiveFailing
-          # The newest archive attempt on the primary failed, and the primary archived no
-          # segment after it. Or a segment waits for upload, and the primary archived nothing
-          # for 30 minutes, as a hung archive command does. A standby keeps the statistics from
-          # its time as primary, so the rule ignores each standby.
-          expr: |
-            max by (namespace, service) (
-              (
-                (
-                  cnpg_pg_stat_archiver_last_failed_time{namespace="ihv-cenic",service="map-postgis-west-metrics"}
-                  > cnpg_pg_stat_archiver_last_archived_time{namespace="ihv-cenic",service="map-postgis-west-metrics"}
-                )
-                or
-                (
-                  (time() - cnpg_pg_stat_archiver_last_archived_time{namespace="ihv-cenic",service="map-postgis-west-metrics"} > 1800)
-                  and on (pod)
-                  (cnpg_collector_pg_wal_archive_status{namespace="ihv-cenic",service="map-postgis-west-metrics",value="ready"} > 0)
-                )
-              )
-              and on (pod)
-              (cnpg_pg_replication_in_recovery{namespace="ihv-cenic",service="map-postgis-west-metrics"} == 0)
-            )
-          for: 10m
-          labels:
-            team: ihv
-            severity: critical
-            runbook: ihv-monitoring
-          annotations:
-            summary: Map PostGIS WAL archiving is failing
-            description: >-
-              The West map writer failed to archive WAL for ten minutes, or its archive command
-              stopped. A stopped command leaves a segment that waits for upload while the writer
-              archives nothing for 30 minutes. Check the S3 endpoint, the s3-credentials secret,
-              and the archive path. While archiving fails, WAL stays on its 10 GiB volume and can
-              fill it in about 38 hours. Preserve the claims and the archived objects.

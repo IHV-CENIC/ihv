@@ -191,9 +191,10 @@ that it replayed. A barman recovery target must be after that time. An earlier t
 base backup that ended before it, so the recovery stops.
 
 With no barman store, the archive command of CloudNativePG succeeds and stores nothing. So
-`pg_stat_archiver` keeps moving, and `IHVThingsBoardWALArchiveFailing` cannot see an archive
-gap. The WAL-G check is the archive proof now. It makes sure that a receiver holds the slot,
-and it runs `wal-g wal-verify`. A failed check pages through `IHVCronJobRunFailed`.
+`pg_stat_archiver` keeps moving and is no proof of the archive. On December 30 we removed the
+alert that read it. The WAL-G check is the archive proof now. It makes sure that a receiver
+holds the slot, and it runs `wal-g wal-verify`. A failed check pages through
+`IHVCronJobRunFailed`.
 
 While the receiver is down, the slot keeps WAL on the 20 GiB WAL volume up to
 `max_slot_wal_keep_size`, and `wal_keep_size` keeps 8GB in any case. Past the larger limit the

@@ -144,9 +144,10 @@ skipped Dagster sensor ticks, which West deleted at their age limit of 7 days af
 recovery point.
 
 With no barman store, the archive command of CloudNativePG succeeds and stores nothing. So
-`pg_stat_archiver` keeps moving, and `IHVMapPostgresWALArchiveFailing` cannot see an archive
-gap. The WAL-G check is the archive proof now. It makes sure that a receiver holds the slot,
-and it runs `wal-g wal-verify`. A failed check pages through `IHVCronJobRunFailed`.
+`pg_stat_archiver` keeps moving and is no proof of the archive. On December 30 we removed the
+alert that read it. The WAL-G check is the archive proof now. It makes sure that a receiver
+holds the slot, and it runs `wal-g wal-verify`. A failed check pages through
+`IHVCronJobRunFailed`.
 
 ### WAL archive after a promotion
 

@@ -4,29 +4,20 @@ from base64 import b64encode
 import json
 import os
 from pathlib import Path
-import re
 import subprocess
 from typing import Any
 
 import pytest
 import yaml
 
-from tests.support.k8s_manifest_support import manifest_documents, manifest_resource
-from tests.support.prometheus_alert_test_support import promtool_series, replay_alert_rule
+from tests.support.k8s_manifest_support import manifest_documents
 from tests.support.shell_script_test_support import write_executable
 
 ROOT = Path(__file__).parents[3]
 NATIVE = ROOT / "sensors/thingsboard/k8s/native"
 REGIONAL = ROOT / "sensors/thingsboard/k8s/regional"
 ARCHIVE_SECRET = "thingsboard-wal-archive-s3"
-METRICS_SERVICE = {
-    "namespace": "nrp-thingsboard",
-    "service": "thingsboard-native-postgres-metrics",
-}
 SECRET_VALUES = {"AWS_ACCESS_KEY_ID": "id-7f3a", "AWS_SECRET_ACCESS_KEY": "key-91c2"}
-# Segments that wait for upload: none, or one more each minute from minute 11.
-NO_READY = "0+0x60"
-HUNG_READY = "0+0x10 1+1x50"
 
 
 def _source_secret(values: dict[str, str]) -> dict[str, Any]:
@@ -92,116 +83,6 @@ def test_regional_replicas_have_no_backup_section():
     replicas = manifest_documents(REGIONAL / "postgres-replicas.yaml")
     assert len(replicas) == 3
     assert [replica["spec"].get("backup") for replica in replicas] == [None, None, None]
-
-
-@pytest.mark.parametrize(
-    ("in_recovery", "failed_at", "archived_at", "ready", "eval_time", "fires"),
-    [
-        pytest.param("0+0x60", "0+0x60", "300+60x60", NO_READY, "30m", False, id="archiving"),
-        # A three-minute S3 outage that recovers must not page.
-        pytest.param(
-            "0+0x60",
-            "0+0x5 360 420 480+0x52",
-            "300+0x8 540+60x51",
-            NO_READY,
-            "20m",
-            False,
-            id="burst-then-recovery",
-        ),
-        pytest.param(
-            "0+0x60",
-            "0+0x5 360+60x54",
-            "300+0x60",
-            NO_READY,
-            "30m",
-            True,
-            id="primary-failing",
-        ),
-        # A standby keeps the archiver statistics from its time as primary.
-        pytest.param(
-            "1+0x60",
-            "0+0x5 360+0x54",
-            "300+0x60",
-            NO_READY,
-            "30m",
-            False,
-            id="standby-keeps-an-old-failure",
-        ),
-        # A hung archive command fails nothing, so only the waiting segments show it.
-        pytest.param(
-            "0+0x60", "0+0x60", "300+0x60", HUNG_READY, "50m", True, id="hung-archive-command"
-        ),
-        # A quiet database archives nothing for hours and has no segment that waits.
-        pytest.param(
-            "0+0x60", "0+0x60", "300+0x60", NO_READY, "50m", False, id="quiet-database"
-        ),
-        pytest.param(
-            "0+0x60",
-            "0+0x60",
-            "300+60x60",
-            "0+0x10 3+0x50",
-            "50m",
-            False,
-            id="backlog-while-archiving",
-        ),
-        pytest.param(
-            "1+0x60", "0+0x60", "300+0x60", HUNG_READY, "50m", False, id="standby-ready-files"
-        ),
-    ],
-)
-def test_primary_wal_archive_failure_alerts_before_the_wal_volume_fills(
-    tmp_path, in_recovery, failed_at, archived_at, ready, eval_time, fires
-):
-    """Page while the primary cannot archive WAL, because WAL then stays on its volume.
-
-    The monitor keeps each metric that the rule reads. It also keeps the count of WAL files
-    that wait for upload, which the README names for the responder.
-    """
-    series = {
-        "cnpg_pg_replication_in_recovery": (in_recovery, "0+0x60"),
-        "cnpg_pg_stat_archiver_last_failed_time": (failed_at, "360+60x60"),
-        "cnpg_pg_stat_archiver_last_archived_time": (archived_at, "300+0x60"),
-    }
-    documents = manifest_documents(REGIONAL / "postgres-monitoring.yaml")
-    monitor = manifest_resource(documents, "ServiceMonitor")
-    keep = monitor["spec"]["endpoints"][0]["metricRelabelings"][0]["regex"]
-    for name in (*series, "cnpg_collector_pg_wal_archive_status"):
-        assert re.fullmatch(keep, name), name
-    document = yaml.safe_load((REGIONAL / "postgres-alerts.yaml").read_text())
-    rule = next(
-        item
-        for group in document["spec"]["groups"]
-        for item in group["rules"]
-        if item.get("alert") == "IHVThingsBoardWALArchiveFailing"
-    )
-    assert rule["labels"]["severity"] == "critical"
-    pod_labels = {**METRICS_SERVICE, "pod": "thingsboard-native-postgres-5"}
-    # A failing primary in another namespace must not page.
-    other_namespace = {**pod_labels, "namespace": "other"}
-    inputs = [
-        {"series": promtool_series(name, labels), "values": values}
-        for name, (own, foreign) in series.items()
-        for labels, values in ((pod_labels, own), (other_namespace, foreign))
-    ] + [
-        {
-            "series": promtool_series(
-                "cnpg_collector_pg_wal_archive_status", {**labels, "value": "ready"}
-            ),
-            "values": values,
-        }
-        for labels, values in ((pod_labels, ready), (other_namespace, HUNG_READY))
-    ]
-    expected = (
-        [
-            {
-                "exp_labels": {**rule["labels"], **METRICS_SERVICE},
-                "exp_annotations": rule["annotations"],
-            }
-        ]
-        if fires
-        else []
-    )
-    replay_alert_rule(tmp_path, rule, inputs, expected, eval_time)
 
 
 def test_archive_secret_copy_writes_only_the_two_keys_and_prints_no_value(tmp_path):

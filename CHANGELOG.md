@@ -2,6 +2,13 @@
 
 ## 2026-12-30
 
+- Removed the WAL archive alerts `IHVThingsBoardWALArchiveFailing`,
+  `IHVMapPostgresWALArchiveFailing`, and `IHVAlertAuditWALArchiveFailing`, their tests, and the
+  archiver series that only they read. Since the move to WAL-G on December 22, the archive
+  command of CloudNativePG stores nothing and always succeeds, so `pg_stat_archiver` cannot
+  show a gap. The WAL-G checks prove the archive and page through `IHVCronJobRunFailed`. The
+  live rules change at the apply that the `TODO.md` item names.
+
 - Each test process runs `initdb` once for each superuser, and each test PostgreSQL server
   starts from a copy of that data folder. On December 26 and 30, CI `test` jobs on slow nodes
   failed with 27 to 67 setups whose `initdb` passed its 30 s limit. Each process also checks a

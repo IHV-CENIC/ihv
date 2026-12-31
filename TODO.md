@@ -158,6 +158,13 @@ done.
   - [x] Correct the stale rules in the docs and skills: the Mac Studio fast-forward, the image
         list of the skill `rollout`, a Dagster rebuild that no longer happens, and an old path.
   - [x] Run `initdb` and the PostgreSQL tool check once in each test process.
+  - [WAIT] Apply the removal of the three WAL archive alerts that cannot fire, and of the
+    archiver series that only they read. Since December 22 the archive command of CloudNativePG
+    stores nothing and always succeeds, and the WAL-G checks prove the archive. Apply
+    `sensors/thingsboard/k8s/regional/postgres-{alerts,monitoring}.yaml`,
+    `map/k8s/postgis-regional-{alerts,monitoring}.yaml`, and
+    `k8s/monitoring/alert-audit-monitoring.yaml` from `HEAD` with
+    `python3 -m k8s.dev.apply_committed apply PATH`. Wait: our approval of the apply.
 
 - [x] Simplify and speed up our workflows, as we asked on December 30: up to 25 slices, one
       commit for each. Make the checks faster, remove duplicate code, add checks for past
