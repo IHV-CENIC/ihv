@@ -26,6 +26,13 @@ Each role reads and writes the `.ihv-mirror` control folder with the names, path
 JSON-line record format in
 [`shared_media_records.py`](recovery/mirror/shared_media_records.py).
 
+Before a copy starts, [`ceph_preflight.py`](recovery/mirror/ceph_preflight.py) asks the public
+NRP Prometheus whether a Ceph cluster in `IHV_CEPH_PREFLIGHT` reports `PG_AVAILABILITY`. The
+variable names the Ceph namespaces of the source and destination claims: `rook,rook-east` for
+East and `rook,rook-pacific` for Pacific. A flagged cluster stops the copy with status 3. From
+December 22 to 30, each Pacific run stalled with 5 incomplete placement groups and held its Pod
+until the 20-hour deadline. When Prometheus gives no usable answer, the copy starts.
+
 The worker rejects links, special files and paths that its checksum format cannot represent. It
 requires the `IHV` and `IHV_UPLOAD` directories. The production source must contain at least
 seven TiB of regular files. An incomplete or unreadable inventory fails the run before

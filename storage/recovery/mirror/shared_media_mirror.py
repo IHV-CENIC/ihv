@@ -20,6 +20,7 @@ import tempfile
 from typing import Any
 
 
+from storage.recovery.mirror import ceph_preflight
 from storage.recovery.mirror import shared_media_destination as dest
 from storage.recovery.mirror import shared_media_verification as verification
 from storage.recovery.mirror.shared_media_records import (
@@ -257,6 +258,12 @@ def main() -> None:
                 if args.verification_cronjob is not None
                 else None,
             )
+        blocked = ceph_preflight.blocked_message(
+            os.environ.get(ceph_preflight.ENVIRONMENT, "")
+        )
+        if blocked:
+            print(blocked, file=sys.stderr)
+            raise SystemExit(ceph_preflight.BLOCKED_EXIT)
         writer.copy_media(
             args.source,
             args.destination,

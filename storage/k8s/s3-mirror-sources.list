@@ -1,4 +1,6 @@
+common/io/prometheus.py
 storage/recovery/central_s3_redirects.py
+storage/recovery/mirror/ceph_preflight.py
 storage/recovery/mirror/regional_s3_artifact_copy.sh
 storage/recovery/mirror/regional_s3_artifact_readback.sh
 storage/recovery/mirror/regional_s3_artifact_repair.py

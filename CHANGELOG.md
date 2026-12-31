@@ -2,6 +2,14 @@
 
 ## 2026-12-30
 
+- The shared-media mirror copy checks Ceph first. `IHV_CEPH_PREFLIGHT` names the Ceph
+  namespaces of the source and destination claims, and the copy stops with status 3 when one
+  reports `PG_AVAILABILITY`. From December 22 to 30, each daily Pacific run stalled after its
+  inventory and held its Pod until the 20-hour deadline, while `rook-pacific` reported 5
+  incomplete placement groups. In the 14 days to December 30 the flag was set on `rook-pacific`
+  all the time and on each other Ceph cluster less than 0.1% of the time. The `s3-mirror` image
+  now also carries `common/io/prometheus.py`.
+
 - A new pytest plugin, `dev.checks.pytest_network_guard`, fails each test that looks up or
   connects to a host outside this machine, also when the test catches the error. On December
   30, three rerun tests in `test_batch_reruns.py` sent a HEAD request to public S3, waited 30

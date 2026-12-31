@@ -145,6 +145,10 @@ spec:
                   value: /tmp
                 - name: PYTHONDONTWRITEBYTECODE
                   value: "1"
+                # The Ceph namespaces of the source and destination claims. The copy stops before
+                # it starts when one reports unavailable placement groups.
+                - name: IHV_CEPH_PREFLIGHT
+                  value: rook,rook-east
                 - name: AWS_ACCESS_KEY_ID
                   valueFrom:
                     secretKeyRef:

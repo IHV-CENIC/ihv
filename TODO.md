@@ -168,6 +168,9 @@ done.
   - [x] Copy files with a shell `cp` wrapper in the Finder metadata test of the build contexts.
   - [x] Fail each test that reaches a host outside this machine, and give the five tests that
         did a test double or stand-in keys.
+  - [/] Stop a mirror copy before it starts when Ceph reports unavailable placement groups in
+    the cluster of its source or destination claim. Next: publish the `s3-mirror` image and
+    roll it out to the East and Pacific mirror CronJobs.
 
 - [x] Simplify and speed up our workflows, as we asked on December 30: up to 25 slices, one
       commit for each. Make the checks faster, remove duplicate code, add checks for past
