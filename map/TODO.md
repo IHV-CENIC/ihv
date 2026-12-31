@@ -940,9 +940,12 @@ done.
     retry started at 18:17 UTC. Pass B passed the gate at 23:27 UTC with 96.9% of band images
     kept. On December 30 the products Job was OOM killed at 96 GiB in `odm_orthophoto`, and its
     retry at 144 GiB passed at 20:21 UTC with a peak of 126 GiB. The products fit now gives 152
-    GiB to a group of this size. Next: the upload, the COGs, and the registration, then our
-    review of the new Cd map.
-    [Record](../tmp/tasks/map/group-rerun-1228/README.md#products-retry-upload-and-the-products-fit-december-30-utc)
+    GiB to a group of this size. On December 31 the COG and the registration passed, and the
+    new map is unlisted. Block Cd is 97.0% valid (the old map 96.8%). Its review flags one hole
+    inside Cd of 10.25 m², which the old map does not have. The two largest filled patches of
+    the old map are about half as large. Next: our review of the new Cd map on the local page
+    `cd-group-1230/`, then `map_direct_odm_promote_job` after our OK.
+    [Record](../tmp/tasks/map/group-rerun-1228/README.md#upload-geometry-gate-and-cog-december-30-and-31-utc)
   - [WAIT] Use the medians of 14 panel shots. On December 26 a search of every M3M capture for
     marker 63 found 7 more shots from 3 m to 15 m, and we measured them. The medians move to G
     5.41, R 5.24, RE 4.79, and NIR 4.15, each by at most 0.9 standard errors, and NDVI rises by
