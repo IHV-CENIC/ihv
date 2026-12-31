@@ -85,25 +85,25 @@ def _connect_ex(sock: socket.socket, address: Any) -> int:
     return _ORIGINALS["connect_ex"](sock, address)
 
 
+_PATCHES = (
+    (socket, "getaddrinfo", _getaddrinfo),
+    (socket.socket, "connect", _connect),
+    (socket.socket, "connect_ex", _connect_ex),
+)
+
+
 def pytest_configure(config: pytest.Config) -> None:
     """Install the guard in this test process."""
-    _ORIGINALS.update(
-        getaddrinfo=socket.getaddrinfo,
-        connect=socket.socket.connect,
-        connect_ex=socket.socket.connect_ex,
-    )
-    socket.getaddrinfo = _getaddrinfo
-    socket.socket.connect = _connect  # type: ignore[method-assign]
-    socket.socket.connect_ex = _connect_ex  # type: ignore[method-assign]
+    for owner, name, guard in _PATCHES:
+        _ORIGINALS[name] = getattr(owner, name)
+        setattr(owner, name, guard)
 
 
 def pytest_unconfigure(config: pytest.Config) -> None:
     """Remove the guard."""
-    if _ORIGINALS:
-        socket.getaddrinfo = _ORIGINALS["getaddrinfo"]
-        socket.socket.connect = _ORIGINALS["connect"]  # type: ignore[method-assign]
-        socket.socket.connect_ex = _ORIGINALS["connect_ex"]  # type: ignore[method-assign]
-        _ORIGINALS.clear()
+    for owner, name, _guard in _PATCHES:
+        if name in _ORIGINALS:
+            setattr(owner, name, _ORIGINALS.pop(name))
 
 
 @pytest.hookimpl(wrapper=True)
