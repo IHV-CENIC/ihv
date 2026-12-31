@@ -183,6 +183,8 @@ done.
   - [x] Run the three Mypy groups at the same time.
   - [x] Search the whole checkout for a removed name before the commit, as the skill `land` now
         says.
+  - [x] Correct the wait of the check image pin. The runner upgrade of December 30 did not add
+        the new digest.
 
 - [x] Simplify and speed up our workflows, as we asked on December 30: up to 25 slices, one
       commit for each. Make the checks faster, remove duplicate code, add checks for past
@@ -257,15 +259,16 @@ done.
         `cvat-cli` and `cvat-sdk` on the CVAT server version, and Pillow 13.0.0 until a fixed
         release exists.
         [Batch 1](tmp/tasks/k8s/version-audit-1222/README.md#batch-1-development-tools)
-  - [WAIT] Pin the rebuilt check image in `.gitlab-ci.yml`. Job 213520 published
+  - [WAIT] Pin a rebuilt check image in `.gitlab-ci.yml`. Job 213520 published
     `ihv-ci-check@sha256:64d2c08f…` with `django` 6.1.4, `filelock` 4.7.0, `tornado` 6.6.2, and
     `cryptography` 51.0.1. The runner allows only the pinned digest, so a runner upgrade that
-    allows both digests comes first. On December 28 we approved one pause and one runner
-    upgrade. It also carries the record of `gpn-cisco2-nautilus`, the release of `patternlab`,
-    and the `us-west` preference of the runner and its job Pods. Pin the new digest after the
-    upgrade, and drop the old one at the next upgrade.
-    [Check image](tmp/tasks/k8s/version-audit-1222/README.md#check-image) Wait: the runner
-    upgrade, which waits for our review of decision 14.
+    allows both digests comes first. The runner upgrade of December 30 did not add it, and the
+    live runner still allows only `16d20a88`. The image of job 213520 also predates the Dagster
+    pins of `c7cdf9eca`, so a new build comes first. Until then each check job installs the
+    newer requirements at its start: about 12 s of the 26 s prepare step of test job 217423.
+    Pin the new digest after the upgrade, and drop the old one at the next upgrade.
+    [Check image](tmp/tasks/k8s/version-audit-1222/README.md#check-image) Wait: our approval of
+    a runner upgrade that allows the digest of the new build.
   - [x] Dagster, Influx runtime, and sensor pins: `dagster` 1.13.35, SQLAlchemy 2.0.59,
         `rasterio` 1.5.2, `python-dateutil` 4, `reactivex` 6, `paho-mqtt` 2.2.0, and `numpy`
         2.5.5 pass their tests. A new hold keeps SQLAlchemy off 2.1, which needs psycopg 3.
