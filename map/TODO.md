@@ -943,9 +943,14 @@ done.
     GiB to a group of this size. On December 31 the COG and the registration passed, and the
     new map is unlisted. Block Cd is 97.0% valid (the old map 96.8%). Its review flags one hole
     inside Cd of 10.25 m², which the old map does not have. The two largest filled patches of
-    the old map are about half as large. Next: our review of the new Cd map on the local page
-    `cd-group-1230/`, then `map_direct_odm_promote_job` after our OK.
-    [Record](../tmp/tasks/map/group-rerun-1228/README.md#upload-geometry-gate-and-cog-december-30-and-31-utc)
+    the old map are about half as large. Both maps show the same defects, and the cause is the
+    capture: over the north middle the camera flew about 4 m above the surface, so ground
+    points there are in 1 to 4 photos. On December 31 a trial with a finer mesh
+    (`--mesh-size 1000000`) cut the ground in Cd that no photo textures from 51.4 m² to 20.1
+    m², and painted the hole. Next: our choice on the local page `cd-mesh-1231/` among the
+    finer mesh, the rerun, and the old map. The finer mesh needs a mesh size option in the
+    pipeline first.
+    [Record](../tmp/tasks/map/group-rerun-1228/README.md#trial-result-december-31-utc)
   - [WAIT] Use the medians of 14 panel shots. On December 26 a search of every M3M capture for
     marker 63 found 7 more shots from 3 m to 15 m, and we measured them. The medians move to G
     5.41, R 5.24, RE 4.79, and NIR 4.15, each by at most 0.9 standard errors, and NDVI rises by
