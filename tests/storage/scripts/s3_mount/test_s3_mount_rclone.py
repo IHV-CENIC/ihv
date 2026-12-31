@@ -5,7 +5,11 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from tests.support.shell_script_test_support import read_lines, run_shell, write_executable
+from tests.support.shell_script_test_support import (
+    read_lines,
+    run_shell,
+    write_arg_logger_executable,
+)
 
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
@@ -87,10 +91,7 @@ def test_root_mount_uses_rclone_from_path(tmp_path: Path) -> None:
     fake_bin.mkdir()
     mount_point = tmp_path / "mount"
     rclone_log = tmp_path / "rclone.log"
-    write_executable(
-        fake_bin / "rclone",
-        '#!/usr/bin/env bash\nset -euo pipefail\nprintf "%s\\n" "$*" >>"${RCLONE_LOG}"\n',
-    )
+    write_arg_logger_executable(fake_bin / "rclone", "RCLONE_LOG")
     env = os.environ.copy()
     env.update(
         {
@@ -131,10 +132,7 @@ def test_import_export_mount_uses_rclone_from_path_without_macos_array_fallbacks
     fake_bin = tmp_path / "bin"
     fake_bin.mkdir()
     rclone_log = tmp_path / "rclone.log"
-    write_executable(
-        fake_bin / "rclone",
-        '#!/usr/bin/env bash\nset -euo pipefail\nprintf "%s\\n" "$*" >>"${RCLONE_LOG}"\n',
-    )
+    write_arg_logger_executable(fake_bin / "rclone", "RCLONE_LOG")
     env = os.environ.copy()
     env.update(
         {
@@ -184,10 +182,7 @@ def test_canonical_mount_builder_keeps_macos_and_daemon_flags(tmp_path: Path) ->
     fake_bin = tmp_path / "bin"
     fake_bin.mkdir()
     rclone_log = tmp_path / "rclone.log"
-    write_executable(
-        fake_bin / "rclone",
-        '#!/usr/bin/env bash\nset -euo pipefail\nprintf "%s\\n" "$*" >>"${RCLONE_LOG}"\n',
-    )
+    write_arg_logger_executable(fake_bin / "rclone", "RCLONE_LOG")
     env = os.environ.copy()
     env.update(
         {

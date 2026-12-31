@@ -12,7 +12,11 @@ import yaml
 from tests.support.image_pin_support import OUR_REGISTRY, assert_pinned
 from tests.support.k8s_manifest_support import pod_spec_of
 from tests.support.python_pin_support import pip_packages
-from tests.support.shell_script_test_support import read_lines, write_executable
+from tests.support.shell_script_test_support import (
+    read_lines,
+    write_arg_logger_executable,
+    write_executable,
+)
 from tests.support.sort_unsorted_launch_support import (
     PINNED_SORTER_IMAGE,
     REPO_ROOT,
@@ -293,10 +297,7 @@ def _run_installer_without_sorter_image(
     fake_bin = tmp_path / "bin"
     logs_dir.mkdir()
     fake_bin.mkdir()
-    write_executable(
-        fake_bin / "kubectl",
-        '#!/usr/bin/env bash\nprintf \'%s\\n\' "$*" >>"$KUBECTL_LOG"\n',
-    )
+    write_arg_logger_executable(fake_bin / "kubectl", "KUBECTL_LOG")
     env = build_env(os.environ.copy(), logs_dir)
     env.pop("SORTER_IMAGE")
     env["PATH"] = f"{fake_bin}:/usr/bin:/bin"

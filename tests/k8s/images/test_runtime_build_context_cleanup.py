@@ -10,7 +10,7 @@ import sys
 import pytest
 
 from k8s.images import image_push_pipeline as pipeline
-from tests.support.shell_script_test_support import write_executable
+from tests.support.shell_script_test_support import write_executable, write_refusing_kubectl
 
 ROOT = Path(__file__).resolve().parents[3]
 
@@ -23,8 +23,7 @@ def test_context_cleanup_handles_late_files_without_hiding_persistent_errors(
     """Both builders retry a late-file race and reject persistent cleanup errors."""
     commands = tmp_path / "bin"
     commands.mkdir()
-    kubectl = commands / "kubectl"
-    write_executable(kubectl, "#!/bin/sh\necho 'Unexpected cluster call' >&2\nexit 99\n")
+    write_refusing_kubectl(commands)
     real_rm = shutil.which("rm")
     assert real_rm
     monkeypatch.setenv("PATH", str(commands) + os.pathsep + os.environ["PATH"])

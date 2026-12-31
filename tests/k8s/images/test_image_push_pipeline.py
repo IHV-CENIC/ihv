@@ -15,7 +15,7 @@ from k8s.images import image_push_pipeline as pipeline
 from tests.support.gitlab_runner_support import load_runner
 from tests.support.image_pin_support import OUR_REGISTRY, assert_pinned
 from tests.support.k8s_manifest_support import manifest_documents, pod_spec_of
-from tests.support.shell_script_test_support import write_executable
+from tests.support.shell_script_test_support import write_executable, write_refusing_kubectl
 
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -290,8 +290,7 @@ def test_canonical_context_is_available_without_cluster_calls(tmp_path, monkeypa
     """Prepare each image context with a stable digest, no cluster call, and no bytecode."""
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
-    kubectl = bin_dir / "kubectl"
-    write_executable(kubectl, "#!/bin/sh\necho 'Unexpected cluster call' >&2\nexit 99\n")
+    write_refusing_kubectl(bin_dir)
     monkeypatch.setenv("PATH", str(bin_dir) + os.pathsep + os.environ["PATH"])
     prepared = pipeline.prepare(ROOT, pipeline.IMAGES[key], tmp_path / "context.tgz")
     assert prepared.image == pipeline.IMAGES[key]

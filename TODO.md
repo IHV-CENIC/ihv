@@ -199,14 +199,16 @@ done.
   - [x] Refresh the run times in `TESTING.md` with the pipelines of December 31.
   - [x] Run the Mypy groups one after another again: the parallel gate saved no time in CI.
   - [x] Give the two macOS mount shell tests a short `sleep`, as their fakes answer at once.
-  - [/] Consolidate the repeated test fakes, as we chose on December 31, and keep the full scan
-    of Cisco Secure Endpoint on our Mac. The main suite writes 1,114 fakes in 619 tests, and
-    only 303 of them have their own content. The scanner checks each new file at its first run,
-    130 to 300 ms, but a hard link to a checked file starts in 4 to 5 ms.
-    [Record](tmp/tasks/dev/test-fakes-consolidation-1231/README.md)
+  - [x] Consolidate the repeated test fakes, as we chose on December 31, and keep the full scan
+        of Cisco Secure Endpoint on our Mac. The main suite writes 1,114 fakes in 619 tests,
+        and only 303 of them have their own content. The scanner checks each new file at its
+        first run, 130 to 300 ms, but a hard link to a checked file starts in 4 to 5 ms.
+        [Record](tmp/tasks/dev/test-fakes-consolidation-1231/README.md)
     - [x] Write each test fake through `write_executable` or `copy_executable`.
     - [x] Let `write_executable` hard-link each content that the test process already wrote.
-    - [ ] Move the fake bodies that two or more test files define into `tests/support`.
+    - [x] Move the fake bodies that two or more test files define into `tests/support`: the
+          refusing `kubectl` of three image test files, and six argument loggers. The other
+          shared bodies are one-line `exit` stubs, as short as a helper call.
   - [WAIT] Choose the proof of the regional S3 artifact copies. Each night each copy downloads
     every compute log on both sides: 129,654 on December 31, up from 86,660 on November 29,
     about 1,400 new logs a day. Central took 99 min and East 73 min. The East Dagster artifact

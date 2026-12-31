@@ -31,6 +31,11 @@
   s with them. A test that changes a double writes it again, because a write through the shared
   file fails.
 
+- The new `write_refusing_kubectl` of `tests/support/shell_script_test_support.py` replaces
+  four copies of the `kubectl` that prints "Unexpected cluster call" in three image test files.
+  Six argument loggers in three test files, three of them copies in one file, now use
+  `write_arg_logger_executable`.
+
 ## 2026-12-30
 
 - Each resource alert replay case of `tests/k8s/monitoring/test_pod_resource_alerts.py` loads

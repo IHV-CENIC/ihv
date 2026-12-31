@@ -145,6 +145,20 @@ def write_recording_kubectl(folder: Path) -> Path:
     return commands
 
 
+def write_refusing_kubectl(folder: Path) -> Path:
+    """Write a ``kubectl`` into ``folder`` that prints "Unexpected cluster call" and exits 99.
+
+    Args:
+        folder: Existing folder that the test puts first on ``PATH``.
+
+    Returns:
+        The path of the fake.
+    """
+    kubectl = folder / "kubectl"
+    write_executable(kubectl, "#!/bin/sh\necho 'Unexpected cluster call' >&2\nexit 99\n")
+    return kubectl
+
+
 def recorded_kubectl_calls(folder: Path) -> list[dict[str, Any]]:
     """Return the calls that ``write_recording_kubectl`` recorded, in order.
 

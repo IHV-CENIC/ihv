@@ -14,7 +14,7 @@ import pytest
 from k8s.images.native_image_catalog import load_native_image_catalog
 
 from k8s.images import image_push_pipeline as pipeline
-from tests.support.shell_script_test_support import write_executable
+from tests.support.shell_script_test_support import write_executable, write_refusing_kubectl
 
 
 @pytest.mark.parametrize(
@@ -48,8 +48,7 @@ def test_runtime_context_excludes_changing_finder_metadata(
         '  printf %s "$PAYLOAD_TEST_CONTENT" > "$target/notes.DS_Store.txt"\n'
         "fi\n",
     )
-    kubectl = bin_dir / "kubectl"
-    write_executable(kubectl, "#!/bin/sh\necho 'Unexpected cluster call' >&2\nexit 99\n")
+    write_refusing_kubectl(bin_dir)
     monkeypatch.setenv("PATH", str(bin_dir) + os.pathsep + os.environ["PATH"])
     monkeypatch.setenv("FINDER_TEST_TARGET", copy_target)
     monkeypatch.setenv("FINDER_TEST_CONTENT", "first Finder state")
@@ -108,9 +107,8 @@ def _export_context(
     Returns:
         The exported archive and the environment, so a caller can run the builder again.
     """
-    executable = tmp_path / "bin" / "kubectl"
-    executable.parent.mkdir()
-    write_executable(executable, "#!/bin/sh\necho 'Unexpected cluster call' >&2\nexit 99\n")
+    (tmp_path / "bin").mkdir()
+    executable = write_refusing_kubectl(tmp_path / "bin")
     archive = tmp_path / "context.tgz"
     env = {
         **os.environ,

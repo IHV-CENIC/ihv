@@ -17,7 +17,10 @@ from ingestion.odm.direct.local_job import (
 )
 from tests.support.direct_odm_job_test_support import local_rgb_entry
 from tests.support.k8s_manifest_support import pod_spec_of
-from tests.support.shell_script_test_support import write_executable
+from tests.support.shell_script_test_support import (
+    write_arg_logger_executable,
+    write_executable,
+)
 
 
 @pytest.mark.parametrize(
@@ -92,7 +95,7 @@ def test_diagnostic_upload_stays_outside_public_derivatives(tmp_path, processor_
     (work / "odm_orthophoto/odm_orthophoto.tif").write_text("raster")
     (work / "local-process.exit").write_text(str(processor_exit))
     executable = tmp_path / "rclone"
-    write_executable(executable, '#!/bin/sh\nprintf "%s\\n" "$*" >> "$CALLS"\n')
+    write_arg_logger_executable(executable, "CALLS")
     calls = tmp_path / "calls"
     script = (
         pod["containers"][0]["args"][0]
@@ -227,7 +230,7 @@ def test_upload_retries_only_temporary_verification_failures(
         "  fi\nfi\nexit 0\n",
     )
     sleep = tmp_path / "sleep"
-    write_executable(sleep, '#!/bin/sh\nprintf "%s\\n" "$*" >> "$SLEEPS"\n')
+    write_arg_logger_executable(sleep, "SLEEPS")
     diagnostics = tmp_path / "diagnostics"
     command = _upload_result_script(str(work), "output", "checkpoint")
     script = _local_upload_script(command, str(diagnostics)).replace(
