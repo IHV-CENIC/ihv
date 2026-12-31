@@ -2,6 +2,11 @@
 
 ## 2026-12-30
 
+- `TESTING.md` and `.gitlab-ci.yml` no longer say that a CI test cannot reach the cluster
+  because the jobs unset the cluster API address. The Pod mounts the account token, and our
+  client then calls `kubernetes.default.svc`. The docs now name the two guards: the root
+  `tests/conftest.py` hides the token, and the network guard fails the call.
+
 - Each test now sees a missing service-account directory in `KUBERNETES_SERVICEACCOUNT_DIR`, as
   on our Mac. The CI check Pod mounts a token, so
   `KubernetesServiceAccountClient.from_environment` worked there, and

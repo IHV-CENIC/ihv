@@ -79,12 +79,15 @@ pipeline that we start from the Run pipeline form.
   failure.
 - A CI Pod has no Docker, so the `titiler-cases` job runs the command of `make test-titiler` in
   the TiTiler image itself.
-- The jobs run as the `ihv-check-jobs` service account, which no Role binds. They also unset
-  the cluster API address, so a test cannot reach the cluster.
+- The jobs run as the `ihv-check-jobs` service account, which no Role binds, and unset the
+  cluster API address. The Pod still mounts the token of the account, and our client then calls
+  `kubernetes.default.svc`, as a test did in pipeline 101457. The network guard fails a test
+  that reaches a host outside the Pod.
 - The `test` job stops after 45 minutes, `titiler-cases` after 15 minutes, and each other job
   after 30 minutes.
-- The tests see our local environment. `tests/conftest.py` removes `CI`, `CI_*`, and `GITLAB_*`
-  before each test, so a test that needs a CI variable sets it.
+- The tests see our local environment. Before each test, `tests/conftest.py` removes `CI`,
+  `CI_*`, and `GITLAB_*`, and points `KUBERNETES_SERVICEACCOUNT_DIR` at a missing directory. A
+  test that needs a CI variable or a service account sets it.
 - GitLab emails the pusher when a job fails. Fix the failure with a new commit.
 
 ## Files that each runner reads

@@ -13,7 +13,9 @@ workflow:
 stages: [check, publish]
 
 # Each pipeline checks its commit. The jobs run as ihv-check-jobs, which no Role binds, and
-# drop the in-cluster API address, so a test cannot reach the cluster API.
+# drop the in-cluster API address. The Pod still mounts the account token, so the root
+# tests/conftest.py hides it from each test, and the network guard fails a test that reaches
+# a host outside the Pod.
 .check:
   stage: check
   interruptible: true

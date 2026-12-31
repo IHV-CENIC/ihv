@@ -179,6 +179,7 @@ done.
   - [x] Parse test manifests with the C loader of libyaml, and share one list of tracked YAML
         files.
   - [x] Hide the service-account token of the CI check Pod from each test, as on our Mac.
+  - [x] Correct the CI rule that a test cannot reach the cluster API.
 
 - [x] Simplify and speed up our workflows, as we asked on December 30: up to 25 slices, one
       commit for each. Make the checks faster, remove duplicate code, add checks for past
