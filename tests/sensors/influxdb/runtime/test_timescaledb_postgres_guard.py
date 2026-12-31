@@ -4,12 +4,11 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
-import shutil
 import stat
 import subprocess
 
 import pytest
-from tests.support.shell_script_test_support import write_executable
+from tests.support.shell_script_test_support import copy_executable, write_executable
 
 
 RUNTIME = Path(__file__).resolve().parents[4] / "sensors/influxdb/runtime"
@@ -22,8 +21,7 @@ def _install(tmp_path: Path) -> tuple[Path, Path]:
     (version / "bin").mkdir(parents=True)
     (version / "ihv-real-bin").mkdir()
     wrapper = version / "bin/postgres"
-    shutil.copy(GUARD, wrapper)
-    wrapper.chmod(0o755)
+    copy_executable(GUARD, wrapper)
     record = tmp_path / "record"
     write_executable(
         version / "ihv-real-bin/postgres",

@@ -14,6 +14,7 @@ import yaml
 
 from common.io.kubectl import KubectlError
 from k8s.failure_logging import read_bundles as rb
+from tests.support.shell_script_test_support import write_executable
 
 NOW = datetime(2026, 12, 24, 5, 0, tzinfo=UTC)
 TOKEN = "glpat-abcdefghijklmnopqrst"
@@ -65,8 +66,7 @@ def rclone(tmp_path: Path) -> dict[str, str]:
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     stub = bin_dir / "rclone"
-    stub.write_text(STUB)
-    stub.chmod(0o755)
+    write_executable(stub, STUB)
     tree = tmp_path / "tree"
     base = tree / "ihv-cenic/_logs/job/ns"
     for name in (

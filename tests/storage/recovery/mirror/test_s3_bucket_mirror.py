@@ -13,6 +13,7 @@ from tests.support.k8s_manifest_support import (
     manifest_resource,
     pod_spec_of,
 )
+from tests.support.shell_script_test_support import write_executable
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[4]
 SCRIPT = REPOSITORY_ROOT / "storage/recovery/mirror/s3_bucket_mirror.sh"
@@ -49,10 +50,8 @@ def run_mirror(tmp_path, **overrides):
     """Run the script with fake rclone and python3, and return its result and calls."""
     calls = tmp_path / "calls"
     calls.touch()
-    (tmp_path / "rclone").write_text(FAKE_RCLONE)
-    (tmp_path / "python3").write_text(FAKE_PYTHON)
-    for name in ("rclone", "python3"):
-        (tmp_path / name).chmod(0o700)
+    write_executable(tmp_path / "rclone", FAKE_RCLONE)
+    write_executable(tmp_path / "python3", FAKE_PYTHON)
     env = {
         **os.environ,
         "PATH": f"{tmp_path}{os.pathsep}{os.environ['PATH']}",

@@ -15,6 +15,7 @@ from tests.support.failure_log_s3_test_support import recording_s3_puts
 from tests.support.image_pin_support import OUR_REGISTRY, assert_pinned
 from tests.support.k8s_manifest_support import manifest_resource, pod_spec_of
 from tests.support.native_image_context import unpack_native_context
+from tests.support.shell_script_test_support import write_executable
 
 JOB_LIBRARY = Path(__file__).resolve().parents[3] / "k8s/jobs/kubernetes_manifest_jobs.sh"
 
@@ -108,11 +109,11 @@ def test_rejection_archive_retains_a_failed_apply_before_the_job_exists(
         owner = copied_owner
         python = tmp_path / ".venv/bin/python"
         python.parent.mkdir(parents=True)
-        python.write_text("#!/bin/sh\nexit 8\n")
-        python.chmod(0o700)
+        write_executable(python, "#!/bin/sh\nexit 8\n")
     applied = tmp_path / "apply.log"
     binary = tmp_path / "kubectl"
-    binary.write_text(
+    write_executable(
+        binary,
         """#!/bin/sh
 set -eu
 [ "$#" -eq 5 ] && [ "$1" = -n ] && [ "$2" = "$FIXTURE_NAMESPACE" ] &&
@@ -124,9 +125,8 @@ if [ "$FIXTURE_DENIED" = 1 ]; then
     exit 17
 fi
 printf '%s\\n' 'job created'
-"""
+""",
     )
-    binary.chmod(0o700)
     with recording_s3_puts() as (endpoint, uploads):
         result = subprocess.run(
             [
@@ -198,8 +198,7 @@ def test_unknown_apply_mode_submits_nothing(tmp_path):
     """Reject a misspelled apply mode before kubectl or the Job wait runs."""
     calls = tmp_path / "calls.log"
     binary = tmp_path / "kubectl"
-    binary.write_text(f'#!/bin/sh\nprintf "%s\\n" "$*" >> "{calls}"\n')
-    binary.chmod(0o700)
+    write_executable(binary, f'#!/bin/sh\nprintf "%s\\n" "$*" >> "{calls}"\n')
     result = subprocess.run(
         [
             "/bin/bash",

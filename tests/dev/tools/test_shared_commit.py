@@ -9,6 +9,7 @@ import pytest
 
 from dev.tools import shared_commit
 from tests.support.git_repository_support import isolated_git_repository
+from tests.support.shell_script_test_support import write_executable
 
 TODO_TEXT = "# TODO\n\n- [ ] first item\n\nkeep\n\n- [ ] second item\n\nend\n"
 CHANGELOG_TEXT = "# Changelog\n\n## 2026-12-22\n\n- An older entry.\n"
@@ -327,14 +328,13 @@ def test_the_pre_commit_hook_reads_the_private_index(repo: Path) -> None:
     hooks = repo / ".githooks"
     hooks.mkdir()
     hook = hooks / "pre-commit"
-    hook.write_text(
+    write_executable(
+        hook,
         "#!/bin/sh\n"
         "git diff --cached --name-only | grep -q code.py || exit 0\n"
         "git show :code.py | grep -q BAD && exit 1\n"
         "exit 0\n",
-        encoding="utf-8",
     )
-    hook.chmod(0o755)
     git(repo, "config", "core.hooksPath", ".githooks")
     (repo / "code.py").write_text("BAD = 1\n", encoding="utf-8")
     old = git(repo, "rev-parse", "main").strip()

@@ -14,6 +14,7 @@ import boto3
 import pytest
 
 from storage.recovery.mirror import regional_s3_artifact_repair as repair
+from tests.support.shell_script_test_support import write_executable
 
 
 ITEM = "storage/abcdef12-abcd-abcd-abcd-abcdef123456/compute_logs/example.err"
@@ -184,17 +185,16 @@ def test_copy_entrypoint_requires_full_comparison(tmp_path, region, check_status
     """The copy passes only when each prefix passes a full check, with repair for Central."""
     script = Path(repair.__file__).with_name("regional_s3_artifact_copy.sh")
     calls = tmp_path / "calls"
-    (tmp_path / "rclone").write_text(
+    write_executable(
+        tmp_path / "rclone",
         "#!/bin/sh\n"
         'case "$1" in\n'
         "  lsf) seq 17251;;\n"
         '  copy) echo copy >> "$CALLS"; case "$2" in *compute-logs) exit 1;; esac;;\n'
         '  check) echo check >> "$CALLS"; exit "$CHECK_STATUS";;\n'
-        "esac\n"
+        "esac\n",
     )
-    (tmp_path / "python3").write_text('#!/bin/sh\necho repair >> "$CALLS"\n')
-    for name in ("rclone", "python3"):
-        (tmp_path / name).chmod(0o700)
+    write_executable(tmp_path / "python3", '#!/bin/sh\necho repair >> "$CALLS"\n')
     result = subprocess.run(
         ["/bin/bash", "-c", script.read_text().replace("/tmp/", f"{tmp_path}/")],
         env={

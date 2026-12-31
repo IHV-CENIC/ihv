@@ -594,8 +594,7 @@ def test_kafka_readiness_probe_owns_the_client_process(tmp_path):
     command = readiness["exec"]["command"]
     pid_file = tmp_path / "client.pid"
     client = tmp_path / "probe-client.sh"
-    client.write_text(f'#!/bin/sh\necho $$ > "{pid_file}"\nexec sleep 60\n')
-    client.chmod(0o700)
+    write_executable(client, f'#!/bin/sh\necho $$ > "{pid_file}"\nexec sleep 60\n')
     probe = command[-1].replace(
         "/opt/bitnami/kafka/bin/kafka-broker-api-versions.sh", shlex.quote(str(client))
     )

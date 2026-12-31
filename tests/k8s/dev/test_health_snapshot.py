@@ -18,6 +18,7 @@ import pytest
 
 from common.io import kubectl
 from k8s.dev import health_snapshot as hs
+from tests.support.shell_script_test_support import write_executable
 
 NOW = datetime(2026, 12, 24, 4, 0, tzinfo=UTC)
 SINCE = NOW - timedelta(hours=24)
@@ -306,14 +307,14 @@ def test_kafka_script_counts_the_partitions_of_each_flag(tmp_path: Path) -> None
     """The broker script prints one count per flag, and a missing count is a finding."""
 
     tool = tmp_path / "kafka-topics.sh"
-    tool.write_text(
+    write_executable(
+        tool,
         "#!/bin/sh\n"
         'case "$*" in\n'
         "  *under-replicated*) printf 'Partition: 0\\nPartition: 1\\n' ;;\n"
         "  *) printf 'Topic: none\\n' ;;\n"
-        "esac\n"
+        "esac\n",
     )
-    tool.chmod(0o755)
 
     result = subprocess.run(
         ["bash", "-c", hs.KAFKA_SCRIPT],

@@ -6,6 +6,7 @@ import pytest
 from vision.cvat.cvat_postgres_deployment import deployment_mode
 
 from tests.support.k8s_manifest_support import pod_spec_of
+from tests.support.shell_script_test_support import write_executable
 
 
 def resources():
@@ -148,7 +149,8 @@ def test_deployment_script_stops_before_secret_or_helm_writes(tmp_path, index):
     (tmp_path / "resources.json").write_text(json.dumps(mapping))
     commands = tmp_path / "commands.jsonl"
     stub = tmp_path / "kubectl"
-    stub.write_text(
+    write_executable(
+        stub,
         "#!" + sys.executable + "\n"
         "import json, os, sys\n"
         "from pathlib import Path\n"
@@ -158,12 +160,10 @@ def test_deployment_script_stops_before_secret_or_helm_writes(tmp_path, index):
         "assert 'create' not in args and 'patch' not in args and 'delete' not in args\n"
         "kind = args[args.index('get') + 1]\n"
         "if kind not in ('namespace', 'secret'):\n"
-        "    print(json.dumps(json.loads((root / 'resources.json').read_text())[kind]))\n"
+        "    print(json.dumps(json.loads((root / 'resources.json').read_text())[kind]))\n",
     )
-    stub.chmod(0o700)
     helm = tmp_path / "helm"
-    helm.write_text("#!/bin/sh\nexit 99\n")
-    helm.chmod(0o700)
+    write_executable(helm, "#!/bin/sh\nexit 99\n")
     environment = {
         **os.environ,
         "PATH": str(tmp_path) + os.pathsep + os.environ["PATH"],

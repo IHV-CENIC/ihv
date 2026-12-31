@@ -22,6 +22,7 @@ from ingestion.odm.direct.batch_transfer_jobs import (
 from tests.support.direct_odm_batch_runner_test_support import BatchApiDouble
 from tests.support.direct_odm_job_test_support import direct_odm_entry, stage_node_affinity
 from tests.support.k8s_manifest_support import pod_spec_of
+from tests.support.shell_script_test_support import write_executable
 
 NAMESPACE = "ihv-cenic"
 FOLDER = "/workspace/odm-drone-multispectral-20260108-h4-dji-202601081557-002"
@@ -63,8 +64,7 @@ class _Claim:
         self.bin = self.root / "bin"
         self.bin.mkdir()
         for name, text in (("rclone", FAKE_RCLONE), ("stat", FAKE_STAT)):
-            (self.bin / name).write_text(text)
-            (self.bin / name).chmod(0o755)
+            write_executable(self.bin / name, text)
         self.workspace = self.root / "workspace"
         self.workspace.mkdir()
         self.folder = self.workspace / "odm-set-a"

@@ -3,6 +3,7 @@
 import os
 from pathlib import Path
 import subprocess
+from tests.support.shell_script_test_support import write_executable
 
 SCRIPT = Path(__file__).resolve().parents[3] / "k8s/diagnostics/prometheus_memory_audit.sh"
 
@@ -24,8 +25,7 @@ def _run(tmp_path: Path, *arguments: str) -> subprocess.CompletedProcess[str]:
     (cgroup / "memory.events").write_text("low 0\nhigh 0\nmax 3\noom 1\noom_kill 0\n")
     kubectl = tmp_path / "bin/kubectl"
     kubectl.parent.mkdir()
-    kubectl.write_text(FAKE_KUBECTL)
-    kubectl.chmod(0o700)
+    write_executable(kubectl, FAKE_KUBECTL)
     return subprocess.run(
         ["bash", str(SCRIPT), *arguments],
         env={

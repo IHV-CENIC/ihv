@@ -18,6 +18,7 @@ import pytest
 
 from storage.recovery.walg import walg_retention as retention
 from tests.support.postgres_runtime_test_support import initialized_data, postgres_bin_dir
+from tests.support.shell_script_test_support import write_executable
 
 FAKE_WALG = """#!/bin/sh
 # Stand-in for wal-g: serve one base backup and one WAL archive from local directories.
@@ -67,8 +68,7 @@ def _restore_env(archive: dict[str, object], backup: str) -> tuple[dict[str, str
     assert script.count("\tsleep 10\n") == 1
     (root / "restore_check.sh").write_text(script.replace("\tsleep 10\n", "\tsleep 0.2\n"))
     walg = root / "wal-g"
-    walg.write_text(FAKE_WALG)
-    walg.chmod(0o755)
+    write_executable(walg, FAKE_WALG)
     work, scratch = root / "work", root / "scratch"
     work.mkdir(exist_ok=True)
     scratch.mkdir(exist_ok=True)

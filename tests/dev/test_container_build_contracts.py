@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from dev.tools import check_exiftool_pin
+from tests.support.shell_script_test_support import write_executable
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 
@@ -187,8 +188,7 @@ def test_shared_installers_refuse_arguments_before_any_download(
     calls = tmp_path / "tool-calls"
     for tool in tools:
         stub = stub_bin / tool
-        stub.write_text(f'#!/bin/sh\necho "$0 $@" >> "{calls}"\nexit 1\n', encoding="utf-8")
-        stub.chmod(0o755)
+        write_executable(stub, f'#!/bin/sh\necho "$0 $@" >> "{calls}"\nexit 1\n')
 
     result = subprocess.run(
         ["/bin/sh", str(REPOSITORY_ROOT / "dev/install" / name), "1.0", "0" * 64],

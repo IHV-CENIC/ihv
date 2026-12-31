@@ -10,6 +10,7 @@ import pytest
 import yaml
 
 from tests.support.k8s_manifest_support import pod_spec_of
+from tests.support.shell_script_test_support import write_executable
 
 ROOT = Path(__file__).parents[3]
 REGISTRY = json.loads((ROOT / "k8s/config/cluster-node-exclusions.json").read_text())
@@ -90,12 +91,12 @@ def _policy_args(tmp_path, stage, extra_env):
     """Return the process arguments that the scene policy passes after its host pools."""
     log = tmp_path / "args.json"
     stub = tmp_path / "python"
-    stub.write_text(
+    write_executable(
+        stub,
         "#!/bin/sh\n"
         f'"{sys.executable}" -c "import json, sys; '
-        f"json.dump(sys.argv[1:], open('{log}', 'w'))\" \"$@\"\n"
+        f"json.dump(sys.argv[1:], open('{log}', 'w'))\" \"$@\"\n",
     )
-    stub.chmod(0o755)
     env = {**os.environ, "PYTHON_BIN": str(stub)}
     env.pop("TRAIN_GPU_MEMORY_MIB", None)
     env.update(extra_env)

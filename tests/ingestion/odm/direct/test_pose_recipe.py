@@ -15,6 +15,7 @@ from ingestion.odm.direct import pose_recipe
 from ingestion.odm.direct.batch_process_job import build_direct_odm_job
 from tests.support.direct_odm_job_test_support import POSE_SCRIPT_STANDINS, direct_odm_entry
 from tests.support.k8s_manifest_support import pod_spec_of
+from tests.support.shell_script_test_support import write_executable
 
 # A stand-in for python3 in the ODM image. It logs each ODM call with the OpenSfM config of
 # its environment, each line end as a semicolon, and writes the sparse files. It answers the
@@ -71,8 +72,7 @@ def _run(
     fake, work = tmp_path / "fake", tmp_path / "work"
     fake.mkdir()
     work.mkdir()
-    (fake / "python3").write_text(FAKE_PYTHON)
-    (fake / "python3").chmod(0o755)
+    write_executable(fake / "python3", FAKE_PYTHON)
     (work / "images.json").write_text("[]")
     if earlier_offset:
         (work / "images.tags.json").write_text("[]")

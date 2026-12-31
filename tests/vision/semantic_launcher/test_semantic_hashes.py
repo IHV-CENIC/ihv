@@ -11,6 +11,7 @@ from pathlib import Path
 
 import pytest
 from vision.cvat.semantic_launcher import candidates, media, storage
+from tests.support.shell_script_test_support import write_executable
 
 
 @pytest.mark.parametrize("payload", [b"", b"binary\x00data", bytes(range(256)) * 20_000])
@@ -47,16 +48,15 @@ def test_real_build_context_packages_shared_digest_owner(tmp_path, component):
     assert tar
     # The archive follows the short option that ends in ``f``, such as ``-czf``. Options
     # such as ``--exclude`` can come before it, so its position is not fixed.
-    (executable_dir / "tar").write_text(
+    write_executable(
+        executable_dir / "tar",
         "#!/bin/sh\nset -eu\n"
         + shlex.quote(tar)
         + ' "$@"\nprevious=\nfor argument do\n'
         + '  case "$previous" in --*) ;; -*f) archive=$argument ;; esac\n'
-        + '  previous=$argument\ndone\ncp "$archive" "$HASH_TEST_CONTEXT"\nexit 73\n'
+        + '  previous=$argument\ndone\ncp "$archive" "$HASH_TEST_CONTEXT"\nexit 73\n',
     )
-    (executable_dir / "kubectl").write_text("#!/bin/sh\nexit 99\n")
-    for command in executable_dir.iterdir():
-        command.chmod(0o755)
+    write_executable(executable_dir / "kubectl", "#!/bin/sh\nexit 99\n")
     result = subprocess.run(
         ["bash", "vision/cvat/scripts/build_cvat_runtime_image_in_k8s.sh"],
         env={

@@ -10,6 +10,7 @@ import pytest
 import yaml
 
 from tests.support.git_repository_support import GitRepository, isolated_git_repository
+from tests.support.shell_script_test_support import write_executable
 
 ROOT = Path(__file__).resolve().parents[3]
 SCRIPT = ROOT / "k8s/jobs/apply_keeping_suspend.sh"
@@ -55,15 +56,15 @@ def _apply(
     applied.unlink(missing_ok=True)
     # The lookup prints name/suspend, or nothing for a CronJob that does not exist.
     lookup = "exit 1" if lookup_fails else f"printf '%s' '{live or ''}'"
-    (fake_bin / "kubectl").write_text(
+    write_executable(
+        fake_bin / "kubectl",
         "#!/bin/bash\n"
         'case "$*" in\n'
         f"  *' get cronjob '*) {lookup} ;;\n"
         f"  *'apply -f -'*) cat > '{applied}' ;;\n"
         "  *) exit 9 ;;\n"
-        "esac\n"
+        "esac\n",
     )
-    (fake_bin / "kubectl").chmod(0o755)
     root = git_repository(
         tmp_path / "repo",
         {"cronjob.yaml": text if text is not None else MANIFEST.format(suspend=repo)},

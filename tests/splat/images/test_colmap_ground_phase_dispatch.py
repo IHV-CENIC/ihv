@@ -10,6 +10,7 @@ import shutil
 import subprocess
 
 import pytest
+from tests.support.shell_script_test_support import write_executable
 
 ROOT = Path(__file__).parents[3]
 RUNNER_ROOT = ROOT / "splat/images/colmap-runner"
@@ -56,8 +57,7 @@ def _dispatch(
     shutil.copy(ROOT / "splat/images/splat-trainer/pipeline_common.sh", runtime)
     stub = tmp_path / "stub"
     stub.mkdir()
-    (stub / "python3").write_text(PYTHON_STUB)
-    (stub / "python3").chmod(0o755)
+    write_executable(stub / "python3", PYTHON_STUB)
     # The image has GNU sha256sum. On macOS, coreutils installs it as gsha256sum.
     if gnu := shutil.which("gsha256sum"):
         (stub / "sha256sum").symlink_to(gnu)

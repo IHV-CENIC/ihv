@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 
 from storage.recovery.walg import walg_retention as retention
+from tests.support.shell_script_test_support import write_executable
 
 NOW = datetime(2027, 2, 21, 10, 37, tzinfo=UTC)
 
@@ -180,8 +181,7 @@ def test_plan_step_writes_the_plan_and_copies_the_restore_tools(
     """Write the plan and the backup name, and copy wal-g and the restore script."""
     fake = tmp_path / "bin" / "wal-g"
     fake.parent.mkdir()
-    fake.write_text("#!/bin/sh\n")
-    fake.chmod(0o755)
+    write_executable(fake, "#!/bin/sh\n")
     monkeypatch.setenv("PATH", str(fake.parent))
     walg = FakeWalg(_weekly(8))
 

@@ -31,6 +31,7 @@ from tests.support.direct_odm_job_test_support import (
     stage_node_affinity,
 )
 from tests.support.k8s_manifest_support import pod_spec_of
+from tests.support.shell_script_test_support import write_executable
 
 # A stand-in for python3 in the ODM image. It logs each ODM call, with its OpenMVS phase when
 # one is set, and each geometry guard. Only an opensfm pass writes the sparse files and
@@ -101,8 +102,7 @@ class _Workspace:
         self.work.mkdir()
         edit = 'os.environ.get("IHV_OPENMVS_PHASE", "")\n' if phase_edit else ""
         (self.fake / "openmvs.py").write_text("class ODMOpenMVSStage:\n" + edit)
-        (self.fake / "python3").write_text(FAKE_PYTHON)
-        (self.fake / "python3").chmod(0o755)
+        write_executable(self.fake / "python3", FAKE_PYTHON)
         (self.work / "images.json").write_text("[]")
         tests = [{"test": "image database heading from the gimbal tags", "passed": True}]
         check = {

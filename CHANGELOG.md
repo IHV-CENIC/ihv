@@ -9,6 +9,10 @@
   comparison and 9 s with sizes only. A same-size change of an S3 object now reaches CephFS on
   the Sunday run.
 
+- Each test fake that a test wrote and made executable itself now goes through
+  `write_executable` or `copy_executable` of `tests/support/shell_script_test_support.py`: 27
+  fakes in 21 test files. So our Python tests write each fake through that one module.
+
 ## 2026-12-30
 
 - Each resource alert replay case of `tests/k8s/monitoring/test_pod_resource_alerts.py` loads

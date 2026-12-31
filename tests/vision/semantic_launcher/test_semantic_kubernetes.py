@@ -18,6 +18,7 @@ from tests.support.k8s_manifest_support import (
     manifest_resource,
     pod_spec_of,
 )
+from tests.support.shell_script_test_support import write_executable
 
 
 def _gpu_run_spec(segment_counts: list[int]) -> dict:
@@ -236,7 +237,8 @@ def test_launcher_deploy_sends_only_profile_parameters(tmp_path, override):
     manifest = tmp_path / "manifest.yaml"
     profile = tmp_path / "profile.json"
     command = tmp_path / "kubectl"
-    command.write_text(
+    write_executable(
+        command,
         f"#!{sys.executable}\n"
         "import json, pathlib, subprocess, sys\n"
         "if sys.argv[1] == 'kustomize':\n"
@@ -253,9 +255,8 @@ def test_launcher_deploy_sends_only_profile_parameters(tmp_path, override):
         "    result = pathlib.Path(args[2]).read_bytes()\n"
         f"    pathlib.Path({str(manifest)!r}).write_bytes(result)\n"
         "else:\n"
-        "    raise AssertionError(args)\n"
+        "    raise AssertionError(args)\n",
     )
-    command.chmod(0o700)
     image = {
         "": "",
         "mutable": "registry.example/launcher:latest",
