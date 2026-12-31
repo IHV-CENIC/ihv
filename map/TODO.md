@@ -843,10 +843,23 @@ done.
   summer sets before it becomes the default. Rerun requests now take `odm_mesh_size`, and
   `reuse_workspace_of` starts a rerun at the products stage from the upload of a completed run,
   so the default mesh can come from the same workspace. On December 31 we started full reruns
-  with every fix and the finer mesh (`finemesh-1231`) of F and B North 2026-08-17, H2
-  2026-07-22, and H4 2026-07-27. Next: rerun each again from its upload with the default mesh,
-  and compare the pairs on a local review page.
+  with every fix and the finer mesh (`finemesh-1231`). H4 2026-07-27 and B North 2026-08-17
+  stopped at the pose gate on the kept share, and B North 2026-06-12 stopped on a camera clock
+  step, so B North 2026-06-05 and P+Q 2026-07-15 took their places. Each completed set gets a
+  second rerun from its upload with the default mesh (`basemesh-1231`), and a local review page
+  compares the pair. In H2 2026-07-22 both meshes cover 99.41% with no hole. In F 2026-08-17
+  the default mesh leaves a hole of 154 m² where no photo saw the ground, and the finer mesh
+  paints it grey. Next: the P+Q and B North pairs, then the choice of default.
   [Record](../tmp/tasks/map/mesh-size-0101/README.md)
+
+- [WAIT] Let the pose gate and the home-shot step handle a camera clock step. In B North
+  2026-06-12 `_002`, the stamps of captures 171 to 219 fall back 376 s and return at 220. The
+  split by capture time made 41 flights, and the gate stopped the set. A scan of the 90,067 G
+  band names found one such step in the 109 `SORTED/` sets. The proposal joins chains of
+  capture numbers, shifts each run that falls back more than 2 s, and gives each photo the
+  heading offset of its own flight. It needs a new `odm` layer image and a Dagster image. Wait:
+  our decision on the proposal.
+  [Proposal](../tmp/tasks/map/mesh-size-0101/README.md#clock-step-repair-proposal)
 
 - [/] Leave home shots out of every ODM generation. On December 22 we decided that no home shot
   enters a generation. A home shot is a capture in or near I, H2, or H4 that is not part of a
