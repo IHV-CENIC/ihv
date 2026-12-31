@@ -34,17 +34,19 @@ def test_runtime_context_excludes_changing_finder_metadata(
     real_cp = shutil.which("cp")
     assert real_cp
     copier = bin_dir / "cp"
+    # A shell copier: the staging calls cp for each file, and a Python copier took 11 s.
     write_executable(
         copier,
-        f"#!{sys.executable}\n"
-        "import os,subprocess,sys\n"
-        "from pathlib import Path, PurePosixPath\n"
-        f"subprocess.run([{real_cp!r},*sys.argv[1:]],check=True)\n"
-        "target=Path(sys.argv[-1])\n"
-        "if target.is_dir() and target.name==os.environ['FINDER_TEST_TARGET']:\n"
-        " for folder in (target,target.parent,target.parent.parent):\n"
-        "  (folder/'.DS_Store').write_text(os.environ['FINDER_TEST_CONTENT'])\n"
-        " (target/'notes.DS_Store.txt').write_text(os.environ['PAYLOAD_TEST_CONTENT'])\n",
+        "#!/bin/sh\n"
+        f'{shlex.quote(real_cp)} "$@" || exit\n'
+        "for target; do :; done\n"
+        'if [ -d "$target" ] && [ "$(basename "$target")" = "$FINDER_TEST_TARGET" ]; then\n'
+        '  parent=$(dirname "$target")\n'
+        '  for folder in "$target" "$parent" "$(dirname "$parent")"; do\n'
+        '    printf %s "$FINDER_TEST_CONTENT" > "$folder/.DS_Store"\n'
+        "  done\n"
+        '  printf %s "$PAYLOAD_TEST_CONTENT" > "$target/notes.DS_Store.txt"\n'
+        "fi\n",
     )
     kubectl = bin_dir / "kubectl"
     write_executable(kubectl, "#!/bin/sh\necho 'Unexpected cluster call' >&2\nexit 99\n")

@@ -165,6 +165,7 @@ done.
     `map/k8s/postgis-regional-{alerts,monitoring}.yaml`, and
     `k8s/monitoring/alert-audit-monitoring.yaml` from `HEAD` with
     `python3 -m k8s.dev.apply_committed apply PATH`. Wait: our approval of the apply.
+  - [x] Copy files with a shell `cp` wrapper in the Finder metadata test of the build contexts.
 
 - [x] Simplify and speed up our workflows, as we asked on December 30: up to 25 slices, one
       commit for each. Make the checks faster, remove duplicate code, add checks for past

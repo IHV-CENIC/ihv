@@ -2,6 +2,10 @@
 
 ## 2026-12-30
 
+- The Finder metadata test of the runtime build contexts wraps `cp` in a shell script, not in
+  Python. The staging calls `cp` for each file, so each call started an interpreter. The
+  Dagster case took 11.4 s and now takes 5.1 s.
+
 - Removed the WAL archive alerts `IHVThingsBoardWALArchiveFailing`,
   `IHVMapPostgresWALArchiveFailing`, and `IHVAlertAuditWALArchiveFailing`, their tests, and the
   archiver series that only they read. Since the move to WAL-G on December 22, the archive
