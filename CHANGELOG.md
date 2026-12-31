@@ -2,6 +2,14 @@
 
 ## 2026-12-30
 
+- Rolled out Dagster image `7b38bc77`, built from `09cffc845` (pipeline 101374), on December 30
+  at 17:02 PT with no run in flight (commit `11abf020a`). The instance ConfigMap took the new
+  `job_image` and `MAP_ORTHOPHOTO_REVIEW_IMAGE`, and the webserver and daemon ran on the image
+  by 17:04 PT. It carries the shared helpers of the two duplicate merges below, with no change
+  in behavior. Both Deployments use `Recreate`, so we applied just after the run Pod health
+  probe of 17:00 PT. The probe of 17:10 PT passed, and the direct-ODM batch run of 17:10 PT
+  succeeded on the new image. [Rollout](tmp/tasks/ingestion/dagster-rollout-1230/README.md)
+
 - The comments of the access checks in `common/io/cluster_access.py` name no IHV module. The
   `nrp-run-job` skill of joe-skills copies that block, and its follower names no project.
 
