@@ -2,6 +2,12 @@
 
 ## 2026-12-30
 
+- Rolled out Dagster image `03c3a6b6` from `6d57976d7` (pipeline 101400) on December 30 at
+  18:44 PT, with no run in flight (commit `b08f59539`). The instance ConfigMap took the new
+  `job_image` and `MAP_ORTHOPHOTO_REVIEW_IMAGE`, and the webserver and daemon ran on the image
+  by 18:46 PT. The probe of 18:50 PT passed. The batch run of 18:51 PT succeeded on the new
+  image. [Rollout](tmp/tasks/ingestion/dagster-rollout-1231/README.md)
+
 - A stage memory override no longer stops a stage Job when the newer fit is larger. The Job
   takes the larger of the two. An OOM retry gave the Cd 2025-12-17 entry 144 GiB for products.
   Then the products fit rose to 152 GiB in `43283f437`, and the profile refused that entry.
