@@ -150,7 +150,7 @@ done.
 
 - [WAIT] Second pass: simplify and speed up our workflows, as we asked again on December 30.
   The decisions at the end of the first pass hold: no affected-test selection, no CI sharding,
-  and no retirement list. The pass ended after 17 slices on December 31, when each candidate
+  and no retirement list. The pass ended after 18 slices on December 31, when each candidate
   left needed our approval or a design choice.
   [Record](tmp/tasks/dev/simplify-goal-1230-pass2/README.md#end) Wait: the three subtasks below
   that wait for our approval.
@@ -195,6 +195,7 @@ done.
     [Probe](tmp/tasks/storage/s3-cephfs-checkers-1231/README.md#options-for-us) Wait: our
     choice, and our approval of the change and its apply, because the job writes data.
   - [x] Refresh the run times in `TESTING.md` with the pipelines of December 31.
+  - [x] Run the Mypy groups one after another again: the parallel gate saved no time in CI.
 
 - [x] Simplify and speed up our workflows, as we asked on December 30: up to 25 slices, one
       commit for each. Make the checks faster, remove duplicate code, add checks for past

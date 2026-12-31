@@ -2,6 +2,11 @@
 
 ## 2026-12-30
 
+- `dev.checks.check_mypy` runs its three Mypy groups one after another again. In the 2-CPU CI
+  `lint-build` job the parallel gate took 82 s on an AMD EPYC 7742, where 7 serial runs took 80
+  to 102 s, and 143 s on an Intel Xeon E5-2697 v3, where 3 serial runs took 104 to 133 s. Its
+  gain showed only with a cold cache on our Mac, and `check_commit` shares a warm cache.
+
 - `TESTING.md` gives the run times of December 31: on our Mac the main suite took 168 s and the
   Dagster suite 18 s. NRP pipeline 101469 ran the main suite in 404 s on an AMD EPYC 9254, and
   its `test` job took 555 s. The same suite took 1,057 s on an Intel Xeon Silver 4116.

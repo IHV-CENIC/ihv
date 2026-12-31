@@ -5,7 +5,6 @@ from __future__ import annotations
 from pathlib import Path
 import subprocess
 import os
-import threading
 
 from dev.checks import check_mypy
 from tests.support.shell_script_test_support import write_executable
@@ -65,50 +64,17 @@ def test_mypy_uses_each_runtime_and_checks_all_groups(tmp_path, monkeypatch) -> 
     calls = []
 
     def run(command, **kwargs):
-        """Record every runtime and fail the main group."""
+        """Record every runtime and fail the first group."""
 
         calls.append(command)
-        return subprocess.CompletedProcess(
-            command, 1 if command[-1] == relative_paths[0] else 0
-        )
+        return subprocess.CompletedProcess(command, 1 if len(calls) == 1 else 0)
 
     monkeypatch.setattr(check_mypy.subprocess, "run", run)
     assert check_mypy.main() == 1
     assert len(calls) == 3
-    by_source = {command[-1]: command for command in calls}
-    assert sorted(by_source) == sorted(relative_paths)
-    assert by_source[relative_paths[1]][0] == "/dagster/python"
-    gis = by_source[relative_paths[2]]
-    assert gis[gis.index("--python-executable") + 1] == "/gis/python"
-
-
-def test_mypy_runs_the_groups_together_and_reports_in_group_order(
-    tmp_path, monkeypatch, capsys
-) -> None:
-    """The other groups run beside the main group, and the report keeps the group order."""
-
-    relative_paths = [
-        "common/example.py",
-        "ingestion/dagster/diagnostics/startup/verify_retries.py",
-        "ingestion/diagnostics/map_matching/audit_live_report.py",
-    ]
-    monkeypatch.setattr(check_mypy, "_REPO_ROOT", tmp_path)
-    monkeypatch.setattr(
-        check_mypy,
-        "tracked_python_paths",
-        lambda *args, **kwargs: [tmp_path / path for path in relative_paths],
-    )
-    started = threading.Barrier(len(relative_paths), timeout=10)
-
-    def run(command, **kwargs):
-        """Wait until each group has started, then report the group's source."""
-
-        started.wait()
-        return subprocess.CompletedProcess(command, 0, stdout=f"{command[-1]}\n", stderr="")
-
-    monkeypatch.setattr(check_mypy.subprocess, "run", run)
-    assert check_mypy.main() == 0
-    assert capsys.readouterr().out.splitlines() == relative_paths
+    assert [command[-1] for command in calls] == relative_paths
+    assert calls[1][0] == "/dagster/python"
+    assert calls[2][calls[2].index("--python-executable") + 1] == "/gis/python"
 
 
 def test_mypy_cache_isolation_follows_runtime_and_target_interpreter(tmp_path, monkeypatch):
@@ -133,25 +99,21 @@ def test_mypy_cache_isolation_follows_runtime_and_target_interpreter(tmp_path, m
         calls.append(command)
         return subprocess.CompletedProcess(command, 0)
 
-    def caches():
-        """Map each group's source to the cache of its last command."""
-        return {c[-1]: Path(c[c.index("--cache-dir") + 1]) for c in calls}
-
     monkeypatch.setattr(check_mypy.subprocess, "run", run)
     assert check_mypy.main() == 0
-    first = caches()
-    assert sorted(first) == sorted(paths)
-    assert len(set(first.values())) == 3
-    assert all(p.is_relative_to(cache) for p in first.values())
+    first = [Path(c[c.index("--cache-dir") + 1]) for c in calls]
+    assert len(set(first)) == 3
+    assert all(p.is_relative_to(cache) for p in first)
     calls.clear()
     assert check_mypy.main() == 0
-    assert caches() == first
+    assert [Path(c[c.index("--cache-dir") + 1]) for c in calls] == first
     calls.clear()
     monkeypatch.setenv("GIS_PYTHON", "/gis/second/python")
     assert check_mypy.main() == 0
-    second = caches()
-    assert [second[p] for p in paths[:2]] == [first[p] for p in paths[:2]]
-    assert second[paths[2]] != first[paths[2]]
+    second = [Path(c[c.index("--cache-dir") + 1]) for c in calls]
+    assert second[:2] == first[:2]
+    assert second[2] != first[2]
+    assert [c[-1] for c in calls] == paths
 
 
 def test_mypy_retains_explicit_cache_disabling(tmp_path, monkeypatch):

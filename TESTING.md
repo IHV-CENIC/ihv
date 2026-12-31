@@ -166,10 +166,11 @@ AMD EPYC 9254 with 4 workers. The NRP column gives the job time for `lint-build`
 | Dagster suite     | 18 s                 | 32 s                             |
 | TiTiler cases     | 0.9 s                | 153 s                            |
 
-The Mypy gate of `make lint` runs its main, Dagster, and GIS groups at the same time. With a
-cold cache it took 19 s on our Mac, and 30 s when the groups ran one after another. The slowest
-test on our Mac, the shell test `tests/storage/macos/test_macos_s3_mount_recovery.sh`, took
-10.5 s, most of it in the `sleep` of the recovery script.
+The Mypy gate of `make lint` runs its main, Dagster, and GIS groups one after another. Run at
+the same time, they took 19 s instead of 30 s with a cold cache on our Mac, but no less in the
+2-CPU `lint-build` job, so we kept the serial gate. The slowest test on our Mac, the shell test
+`tests/storage/macos/test_macos_s3_mount_recovery.sh`, took 10.5 s, most of it in the `sleep`
+of the recovery script.
 
 The NRP times change with the node. On December 31 the main suite took 404 s on an AMD EPYC
 9254 (pipeline 101469), 455 s on an Intel Xeon Gold 6338 (101477), and 1,057 s on an Intel Xeon
