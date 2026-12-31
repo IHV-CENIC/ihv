@@ -1,6 +1,7 @@
 """Replay sustained resource use, exemptions, and incomplete telemetry in Prometheus."""
 
 from pathlib import Path
+import re
 import shutil
 import subprocess
 
@@ -675,20 +676,50 @@ def _replay_cases() -> list[dict]:
 
 
 REPLAY_CASES = _replay_cases()
+RESOURCE_GROUPS = yaml.safe_load(MANIFEST.read_text())["spec"]["groups"]
+THINGSBOARD_GROUPS = manifest_resource(
+    ROOT / "k8s/monitoring/thingsboard-influxdb-alerts.yaml", "PrometheusRule"
+)["spec"]["groups"]
+
+
+def _rule_names(groups: list[dict], key: str) -> set[str]:
+    """Return the names of the recording rules (``record``) or alerts (``alert``) of groups."""
+    return {rule[key] for group in groups for rule in group["rules"] if key in rule}
+
+
+def _reads(groups: list[dict], name: str) -> bool:
+    """Tell whether an expression of the groups reads the series ``name``."""
+    pattern = re.compile(rf"(?<![\w:]){re.escape(name)}(?![\w:])")
+    return any(pattern.search(rule["expr"]) for group in groups for rule in group["rules"])
+
+
+def _checked_alerts(case: dict) -> set[str]:
+    """Return the alert names that the checks of one case count."""
+    return {
+        name
+        for check in case["promql_expr_test"]
+        for name in re.findall(r'alertname="([^"]+)"', check["expr"])
+    }
+
+
+# The ThingsBoard groups that read a resource recording rule share its evaluation.
+SHARED_GROUPS = [
+    group
+    for group in THINGSBOARD_GROUPS
+    if any(_reads([group], name) for name in _rule_names(RESOURCE_GROUPS, "record"))
+]
+SHARED_ALERTS = _rule_names(SHARED_GROUPS, "alert")
 
 
 @pytest.fixture(scope="module")
-def rules_file(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    """Write the resource rules with the ThingsBoard groups that share their evaluation."""
-    resource = yaml.safe_load(MANIFEST.read_text())
-    legacy = manifest_resource(
-        ROOT / "k8s/monitoring/thingsboard-influxdb-alerts.yaml", "PrometheusRule"
-    )
-    rules = tmp_path_factory.mktemp("rules") / "rules.yaml"
-    rules.write_text(
-        yaml.safe_dump({"groups": resource["spec"]["groups"] + legacy["spec"]["groups"]})
-    )
-    return rules
+def rules_files(tmp_path_factory: pytest.TempPathFactory) -> dict[bool, Path]:
+    """Write the resource rules alone, and with the shared ThingsBoard groups."""
+    folder = tmp_path_factory.mktemp("rules")
+    files = {}
+    for shared, groups in ((False, RESOURCE_GROUPS), (True, RESOURCE_GROUPS + SHARED_GROUPS)):
+        files[shared] = folder / f"rules-shared-{shared}.yaml"
+        files[shared].write_text(yaml.safe_dump({"groups": groups}))
+    return files
 
 
 def test_replay_case_names_are_unique() -> None:
@@ -697,15 +728,39 @@ def test_replay_case_names_are_unique() -> None:
     assert len(names) == len(set(names))
 
 
+def test_cases_without_the_shared_groups_evaluate_the_same_rules() -> None:
+    """A case may leave out the ThingsBoard groups, because no resource rule reads them.
+
+    Each checked alert comes from the resource groups or the shared groups, so no check counts
+    an alert of a group that the replay leaves out.
+    """
+    assert SHARED_ALERTS
+    assert not _reads(RESOURCE_GROUPS, "ALERTS")
+    assert not [
+        name
+        for name in _rule_names(THINGSBOARD_GROUPS, "record")
+        if _reads(RESOURCE_GROUPS, name)
+    ]
+    defined = _rule_names(RESOURCE_GROUPS, "alert") | SHARED_ALERTS
+    assert not [case["name"] for case in REPLAY_CASES if not _checked_alerts(case) <= defined]
+
+
 @pytest.mark.parametrize("case", REPLAY_CASES, ids=[case["name"] for case in REPLAY_CASES])
-def test_resource_rules_with_prometheus(case: dict, rules_file: Path, tmp_path: Path) -> None:
-    """Replay one test group, so that pytest-xdist runs the groups in parallel."""
+def test_resource_rules_with_prometheus(
+    case: dict, rules_files: dict[bool, Path], tmp_path: Path
+) -> None:
+    """Replay one test group, so that pytest-xdist runs the groups in parallel.
+
+    A case loads the shared ThingsBoard groups only when it checks one of their alerts. A case
+    without them takes about two thirds of the CPU time.
+    """
     promtool = shutil.which("promtool")
     assert promtool is not None, "promtool is required for resource alert replay"
+    rules = rules_files[bool(_checked_alerts(case) & SHARED_ALERTS)]
     replay = tmp_path / "replay.yaml"
     replay.write_text(
         yaml.safe_dump(
-            {"rule_files": [str(rules_file)], "evaluation_interval": "30s", "tests": [case]}
+            {"rule_files": [str(rules)], "evaluation_interval": "30s", "tests": [case]}
         )
     )
     result = subprocess.run(

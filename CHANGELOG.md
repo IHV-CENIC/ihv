@@ -2,6 +2,13 @@
 
 ## 2026-12-30
 
+- Each resource alert replay case of `tests/k8s/monitoring/test_pod_resource_alerts.py` loads
+  the ThingsBoard group `ihv-thingsboard-influxdb.resources` only when it checks one of its
+  alerts, which 3 of 41 cases do. It left out the two InfluxDB groups, which their own replays
+  in `test_thingsboard_influxdb_monitoring.py` cover. A new test fails when a resource rule
+  reads a ThingsBoard series or `ALERTS`, or a case checks an alert that the replay leaves out.
+  The file used 94.6 s of promtool CPU and now uses 60.6 s.
+
 - `TESTING.md` names the first-run check of Cisco Secure Endpoint on our Mac. The first run of
   a new executable takes 130 to 300 ms, and the main suite writes 1,110 executable test
   doubles, about 21 s of its 155 s. The NRP jobs run on Linux without the check.
