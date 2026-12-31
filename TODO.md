@@ -103,6 +103,14 @@ done.
       hosts, and `patternlab` left the list. A retried `test` job passed on another node.
       [Upgrade](tmp/tasks/dev/decisions-1228/README.md#runner-upgrade-decision-14)
 
+- [ ] Decide how CI Pods avoid `gpn-cisco1-nautilus.greatplains.net`. On December 30, job
+      217272 of pipeline 101375 ran there, and 67 test setups timed out at 30 s, as on
+      `gpn-cisco2`. The same commit passed `check_commit lint test` here. This node has the
+      Intel Xeon E5-2680 v3 of `gpn-cisco2`, which holds `ci-runner-jobs` since December 30.
+      Option 1: a `workload` record that holds `ci-runner-jobs`, as for `gpn-cisco2`. Option 2:
+      the rule on the Haswell label `feature.node.kubernetes.io/cpu-model.id=63` from
+      December 28. A second slow host of this model gives option 2 a new reason.
+
 - [WAIT] Replace the Pacific ThingsBoard copy `thingsboard-postgres-pacific`. It needs WAL
   segment `0000000B00000090000000CD`, which the primary removed, and it has no archive since
   December 22. So it cannot catch up, and `thingsboard-mirror-refresh` failed each run from
