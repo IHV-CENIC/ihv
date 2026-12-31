@@ -16,8 +16,8 @@ Runner 2458 is installed. It is assigned to project 6066, `ihv-cenic1/ihv`, and 
 native build Jobs and reads their status and logs. The build identity reads the named S3 and
 registry Secrets. Neither Role grants application Deployment, persistent volume, or
 cluster-wide API operations. The publish jobs run as `ihv-image-builder`, the default account.
-The `lint`, `build`, `test`, and `titiler-cases` jobs run first-party code from each push, so
-they select `ihv-check-jobs` through `KUBERNETES_SERVICE_ACCOUNT_OVERWRITE`. No Role binds that
+The `lint-build`, `test`, and `titiler-cases` jobs run first-party code from each push, so they
+select `ihv-check-jobs` through `KUBERNETES_SERVICE_ACCOUNT_OVERWRITE`. No Role binds that
 account, and the runner allows no other override. The runner disables namespace overrides. It
 permits three pinned images: the publish image, the `ci-check` image, and the TiTiler image of
 `map/k8s/titiler.yaml`. It runs up to four jobs at a time. The `review-image-builds` resource
@@ -43,11 +43,11 @@ covers that project's protected-branch maintainers:
 4. Lock the registration again.
 
 The manager requests 200m CPU and 512Mi memory. A CI job requests 500m CPU and 1Gi memory for
-its build container by default. The `lint` and `build` jobs ask for 2 CPU and 4Gi, and the
-`test` job asks for 4 CPU and 8Gi, through the `KUBERNETES_CPU_*` and `KUBERNETES_MEMORY_*`
-variables. The runner caps each request and limit at 4 CPU and 8Gi. Each helper requests 100m
-CPU and 256Mi memory. Limits match requests. The native image-build Jobs retain their existing
-resource settings.
+its build container by default. The `lint-build` job asks for 2 CPU and 4Gi, and the `test` job
+asks for 4 CPU and 8Gi, through the `KUBERNETES_CPU_*` and `KUBERNETES_MEMORY_*` variables. The
+runner caps each request and limit at 4 CPU and 8Gi. Each helper requests 100m CPU and 256Mi
+memory. Limits match requests. The native image-build Jobs retain their existing resource
+settings.
 
 ## Trust boundary
 

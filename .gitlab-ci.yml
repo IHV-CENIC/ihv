@@ -37,15 +37,14 @@ stages: [check, publish]
     - unset KUBERNETES_SERVICE_HOST KUBERNETES_SERVICE_PORT
     - k8s/ci/prepare_check_checkout.sh
 
-lint:
+# The frontend build takes seconds, so it shares a Pod, a checkout, and the setup with lint.
+# make -k runs the build also after a lint failure.
+lint-build:
   extends: .check
+  variables:
+    CHECK_NPM_PACKAGES: ". map/frontend"
   script:
-    - make lint
-
-build:
-  extends: .check
-  script:
-    - make build
+    - make -k lint build
 
 test:
   extends: .check

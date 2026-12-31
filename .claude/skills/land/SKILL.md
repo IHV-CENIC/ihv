@@ -53,7 +53,7 @@ two.
    background, with `--image <name>` when the push publishes an image. The check jobs follow
    the newest pipeline on `main` that holds our commit, because a newer push cancels the check
    jobs of an older pipeline. A publish job stays in the pipeline of our push. Done when it
-   exits 0: the `lint`, `build`, `test`, and `titiler-cases` jobs passed, and each image line
+   exits 0: the `lint-build`, `test`, and `titiler-cases` jobs passed, and each image line
    shows its digest. For the other exit statuses:
    - 1: a job still runs at the timeout, or no pipeline holds the commit yet. Run it again.
    - 2: it prints the end of the failed trace and keeps the whole trace in DIR. Fix the failure

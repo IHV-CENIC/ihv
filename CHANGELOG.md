@@ -2,6 +2,12 @@
 
 ## 2026-12-30
 
+- The CI `lint-build` job runs `make -k lint build` in one Pod. The `build` job did 4 to 7 s of
+  work and spent 81 to 340 s on its Pod start, its checkout, and `npm ci`. Each check job now
+  installs only the npm packages that it uses, through `CHECK_NPM_PACKAGES`: `lint-build` takes
+  the root and `map/frontend`, and `test` takes all four. A pipeline now starts three check
+  Pods, not four. `dev.tools.pipeline wait` judges `lint-build`, `test`, and `titiler-cases`.
+
 - Rolled out Dagster image `03c3a6b6` from `6d57976d7` (pipeline 101400) on December 30 at
   18:44 PT, with no run in flight (commit `b08f59539`). The instance ConfigMap took the new
   `job_image` and `MAP_ORTHOPHOTO_REVIEW_IMAGE`, and the webserver and daemon ran on the image

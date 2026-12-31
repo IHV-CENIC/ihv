@@ -119,7 +119,7 @@ class Clock:
 
 
 def jobs(state: str = "success", **states: str) -> list[dict[str, Any]]:
-    """Return the four check jobs in ``state``, with the states that ``states`` names."""
+    """Return the check jobs in ``state``, with the states that ``states`` names."""
 
     rows = []
     for number, name in enumerate(pipeline.CHECK_JOBS, 1):
@@ -166,7 +166,7 @@ def launch(runner: FakeRunner, *argv: str) -> tuple[int, Clock]:
 def test_wait_prints_each_change_and_ends_when_each_check_passes(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """A state that does not change prints nothing more, and four successes give 0."""
+    """A state that does not change prints nothing more, and three successes give 0."""
 
     runner = FakeRunner()
     runner.answers[jobs_path(7)] = [jobs("pending"), jobs("running"), jobs("running"), jobs()]
@@ -176,8 +176,8 @@ def test_wait_prints_each_change_and_ends_when_each_check_passes(
     assert status == 0
     assert clock.now == 30
     out = capsys.readouterr().out
-    assert out.count("pipeline 7 lint:") == 3
-    assert out.count("lint: running") == 1
+    assert out.count("pipeline 7 lint-build:") == 3
+    assert out.count("lint-build: running") == 1
     assert out.rstrip().endswith("Pipeline 7: succeeded")
 
 
@@ -187,7 +187,7 @@ def test_a_failed_check_prints_and_saves_its_trace_without_secrets(
     """The wait ends at the first failed job, with its trace cleaned of codes and a token."""
 
     runner = FakeRunner()
-    runner.answers[jobs_path(7)] = [jobs("running", lint="failed")]
+    runner.answers[jobs_path(7)] = [jobs("running", lint_build="failed")]
     trace = (
         "section_start:1798074920:step_script[collapsed=true]\r\x1b[0K"
         "\x1b[32;1mRunning\x1b[0;m\n"
@@ -199,10 +199,10 @@ def test_a_failed_check_prints_and_saves_its_trace_without_secrets(
     status, _ = launch(runner, "wait", "--pipeline", "7", "--save-dir", str(tmp_path / "t"))
 
     assert status == 2
-    saved = (tmp_path / "t/1-lint.log").read_bytes().decode()
+    saved = (tmp_path / "t/1-lint-build.log").read_bytes().decode()
     assert saved == "Running\ntoken=[REDACTED]\nE   assert 1 == 2\nERROR: Job failed\n"
     out = capsys.readouterr().out
-    assert "Job 1 (lint) failed: https://gitlab.test/jobs/1" in out
+    assert "Job 1 (lint-build) failed: https://gitlab.test/jobs/1" in out
     assert "E   assert 1 == 2" in out
     assert TOKEN not in out
     assert out.rstrip().endswith("Pipeline 7: failed")
@@ -213,7 +213,7 @@ def test_a_failed_job_that_can_fail_counts_as_passed() -> None:
 
     runner = FakeRunner()
     done = jobs(test="failed")
-    done[2]["allow_failure"] = True
+    next(job for job in done if job["name"] == "test")["allow_failure"] = True
     runner.answers[jobs_path(7)] = [done]
 
     status, clock = launch(runner, "wait", "--pipeline", "7")
@@ -308,7 +308,7 @@ def test_a_publish_job_stays_with_the_pipeline_of_our_push(
 
     assert status == 0
     out = capsys.readouterr().out
-    assert "pipeline 8 lint: success" in out
+    assert "pipeline 8 lint-build: success" in out
     assert "pipeline 7 publish-review-image: [dagster]: success" in out
     assert out.rstrip().endswith(f"dagster reused {IMAGE}\nPipeline 8: succeeded")
 
@@ -317,9 +317,9 @@ def test_job_names_replace_the_default_checks() -> None:
     """``--job`` judges only the named jobs."""
 
     runner = FakeRunner()
-    runner.answers[jobs_path(7)] = [jobs("running", lint="success")]
+    runner.answers[jobs_path(7)] = [jobs("running", lint_build="success")]
 
-    status, _ = launch(runner, "wait", "--pipeline", "7", "--job", "lint")
+    status, _ = launch(runner, "wait", "--pipeline", "7", "--job", "lint-build")
 
     assert status == 0
 
@@ -375,7 +375,7 @@ def test_commit_waits_for_its_pipeline_and_moves_to_a_newer_one(
     assert "pipeline 7 holds the commit: https://gitlab.test/pipelines/7" in out
     assert "pipeline 8 holds the commit and replaces 7." in out
     assert out.count("holds the commit") == 2
-    assert "pipeline 8 lint: success" in out
+    assert "pipeline 8 lint-build: success" in out
     assert out.rstrip().endswith("Pipeline 8: succeeded")
 
 
@@ -424,7 +424,7 @@ def test_commit_with_a_canceled_check_and_no_newer_pipeline_gives_3() -> None:
 
     runner = FakeRunner()
     runner.answers[pipelines_path()] = [[{"id": 8, "sha": COMMIT}]]
-    runner.answers[jobs_path(8)] = [jobs(build="canceled")]
+    runner.answers[jobs_path(8)] = [jobs(test="canceled")]
 
     status, clock = launch(runner, "wait", "--commit", "HEAD")
 

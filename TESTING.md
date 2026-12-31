@@ -59,20 +59,24 @@ The README section on [common commands](README.md#common-commands) has the insta
 
 ## Checks on each push
 
-The pipeline in `.gitlab-ci.yml` runs four check jobs for each push to `main`, and for each
+The pipeline in `.gitlab-ci.yml` runs three check jobs for each push to `main`, and for each
 pipeline that we start from the Run pipeline form.
 
 | Job             | What it runs                                         | Size           |
 | --------------- | ---------------------------------------------------- | -------------- |
-| `lint`          | `make lint`                                          | 2 CPUs, 4 GiB  |
-| `build`         | `make build`                                         | 2 CPUs, 4 GiB  |
+| `lint-build`    | `make -k lint build`                                 | 2 CPUs, 4 GiB  |
 | `test`          | `make test-main test-dagster` with 4 workers         | 4 CPUs, 8 GiB  |
 | `titiler-cases` | The TiTiler reader cases in the pinned TiTiler image | 0.5 CPU, 1 GiB |
 
-- The first three jobs run in the `ci-check` image, which `k8s/ci/Dockerfile.ci-check` builds.
-  It holds both Python environments, Node, PostgreSQL 18 with PostGIS, Nginx, and the pinned
-  lint tools. `k8s/ci/prepare_check_checkout.sh` links the environments into the checkout,
-  installs a requirement that a newer commit adds, and runs `npm ci`.
+- The first two jobs run in the `ci-check` image, which `k8s/ci/Dockerfile.ci-check` builds. It
+  holds both Python environments, Node, PostgreSQL 18 with PostGIS, Nginx, and the pinned lint
+  tools. `k8s/ci/prepare_check_checkout.sh` links the environments into the checkout, installs
+  a requirement that a newer commit adds, and runs `npm ci` in the package folders that
+  `CHECK_NPM_PACKAGES` names. `lint-build` installs the root and `map/frontend` packages, and
+  `test` installs all four.
+- The frontend build takes seconds, so it runs in the lint Pod. Its own Pod spent 81 to 340 s
+  on the Pod start, the checkout, and `npm ci`. `make -k` runs the build also after a lint
+  failure.
 - A CI Pod has no Docker, so the `titiler-cases` job runs the command of `make test-titiler` in
   the TiTiler image itself.
 - The jobs run as the `ihv-check-jobs` service account, which no Role binds. They also unset

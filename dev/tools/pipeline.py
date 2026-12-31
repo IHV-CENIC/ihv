@@ -25,7 +25,7 @@ older one, so the check jobs move to the newest pipeline. A publish job runs to 
 pipeline of the push that started it, so a publish job stays with the oldest pipeline that
 holds REV. ``wait --pipeline ID`` follows one pipeline.
 
-The wait judges the jobs that ``--job`` names, by default ``lint``, ``build``, ``test``, and
+The wait judges the jobs that ``--job`` names, by default ``lint-build``, ``test``, and
 ``titiler-cases``. ``--image NAME`` adds the publish job of that image, the matrix name of
 ``.gitlab-ci.yml``. A failed job with ``allow_failure`` counts as passed. The wait prints each
 change of a job state. When a judged job fails, it prints the last lines of its trace, saves
@@ -68,7 +68,7 @@ from urllib.parse import quote
 
 from common.io.redaction import redact
 
-CHECK_JOBS = ("lint", "build", "test", "titiler-cases")
+CHECK_JOBS = ("lint-build", "test", "titiler-cases")
 PUBLISH_JOB = "publish-review-image"
 REPORT_FOLDER = "image-review"
 COMMAND_SECONDS = 120

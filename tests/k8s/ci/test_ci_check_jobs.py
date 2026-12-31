@@ -14,7 +14,8 @@ from tests.support.k8s_manifest_support import manifest_documents
 
 ROOT = Path(__file__).resolve().parents[3]
 CONFIG = yaml.safe_load((ROOT / ".gitlab-ci.yml").read_text())
-CHECK_JOBS = ("lint", "build", "test", "titiler-cases")
+CHECK_JOBS = ("lint-build", "test", "titiler-cases")
+ALL_NPM_PACKAGES = (".", "map/frontend", "map/better_auth", "splat/tools")
 AUDIT_JOB = "dependency-audit"
 NOT_ON_SCHEDULE = {"if": '$CI_PIPELINE_SOURCE == "schedule"', "when": "never"}
 CHECK_IMAGE = re.compile(
@@ -45,8 +46,7 @@ def test_the_check_jobs_run_every_part_of_the_local_gate() -> None:
     }
 
     assert test_parts == {"test-main", "test-dagster", "test-titiler"}
-    assert check_job("lint")["script"] == ["make lint"]
-    assert check_job("build")["script"] == ["make build"]
+    assert check_job("lint-build")["script"] == ["make -k lint build"]
     assert check_job("test")["script"] == ["make test-main test-dagster"]
     assert make_recipe("test-titiler") == ["$(PYTHON) -m tests.map.tiler.run_titiler_cases"]
     assert check_job("titiler-cases")["script"] == [" ".join(CASES_COMMAND)]
@@ -58,7 +58,7 @@ def test_the_check_jobs_use_pinned_images_that_the_runner_allows() -> None:
     images = {name: check_job(name)["image"] for name in CHECK_JOBS}
 
     assert images["titiler-cases"] == titiler_image()
-    for name in ("lint", "build", "test"):
+    for name in ("lint-build", "test"):
         assert CHECK_IMAGE.fullmatch(images[name]), images[name]
     assert set(images.values()) <= set(allowed)
     assert len(set(images.values())) == 2
@@ -106,7 +106,7 @@ def test_check_job_sizes_stay_within_the_runner_overwrite_limits() -> None:
     def quantity(value: str) -> float:
         return float(value.removesuffix("Gi"))
 
-    for name in ("lint", "build", "test"):
+    for name in ("lint-build", "test"):
         variables = check_job(name)["variables"]
         for resource in ("CPU", "MEMORY"):
             request = variables[f"KUBERNETES_{resource}_REQUEST"]
@@ -118,6 +118,22 @@ def test_check_job_sizes_stay_within_the_runner_overwrite_limits() -> None:
         check_job("test")["variables"]["TEST_WORKERS"]
         == check_job("test")["variables"]["KUBERNETES_CPU_REQUEST"]
     )
+
+
+def test_each_check_job_installs_the_npm_packages_that_it_uses() -> None:
+    """Install root and frontend for lint and build, and every package for the tests."""
+    script = (ROOT / "k8s/ci/prepare_check_checkout.sh").read_text()
+    default = re.search(r'CHECK_NPM_PACKAGES:-([^}"]+)\}', script)
+    assert default, "prepare_check_checkout.sh needs a default package list"
+
+    def packages(name: str) -> tuple[str, ...]:
+        return tuple(check_job(name)["variables"].get("CHECK_NPM_PACKAGES", default[1]).split())
+
+    assert tuple(default[1].split()) == ALL_NPM_PACKAGES
+    assert packages("lint-build") == (".", "map/frontend")
+    assert packages("test") == packages(AUDIT_JOB) == ALL_NPM_PACKAGES
+    for package in ALL_NPM_PACKAGES:
+        assert (ROOT / package / "package-lock.json").is_file(), package
 
 
 def test_the_weekly_schedule_runs_only_the_dependency_audit() -> None:

@@ -117,10 +117,10 @@ folders into the worktree, writes each log below `tmp/check-commit/`, and remove
 ## Push
 
 - Push with `git push "$REMOTE" "${REV}:refs/heads/main"` with the checked commit SHA in `REV`.
-  Each push to `main` starts a pipeline in `.gitlab-ci.yml` on the project runner. Its `lint`,
-  `build`, `test`, and `titiler-cases` jobs run the gate of [TESTING.md](TESTING.md) on Linux.
-  GitLab emails the pusher when a job fails. The pipeline starts after the push, so it does not
-  stop a bad commit from reaching `main`. Fix a failure with a new commit.
+  Each push to `main` starts a pipeline in `.gitlab-ci.yml` on the project runner. Its
+  `lint-build`, `test`, and `titiler-cases` jobs run the gate of [TESTING.md](TESTING.md) on
+  Linux. GitLab emails the pusher when a job fails. The pipeline starts after the push, so it
+  does not stop a bad commit from reaching `main`. Fix a failure with a new commit.
 - Follow the pipeline with `python3 -m dev.tools.pipeline wait --commit <hash>` in the
   background. Give the commit that we pushed, because `HEAD` can be a local commit of another
   session. Add `--save-dir DIR` to keep the trace of a failed job, and `--image <name>` to wait
@@ -166,5 +166,5 @@ hook runs two checks on the staged files:
   manifest with a request/limit ratio violation. Fix the manifest.
 
 Do not skip the hook with `--no-verify`. `dev.tools.shared_commit` runs the hook on its private
-index. A plain `git commit-tree` does not run it, so `make lint` and the CI `lint` job also run
-the ratio check on each maintained manifest.
+index. A plain `git commit-tree` does not run it, so `make lint` and the CI `lint-build` job
+also run the ratio check on each maintained manifest.

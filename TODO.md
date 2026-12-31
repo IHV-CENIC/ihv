@@ -148,6 +148,14 @@ done.
 
 ### Priority
 
+<!-- working-on: Second pass: simplify and speed up our workflows -->
+
+- [/] Second pass: simplify and speed up our workflows, as we asked again on December 30. The
+  decisions at the end of the first pass hold: no affected-test selection, no CI sharding, and
+  no retirement list. [Record](tmp/tasks/dev/simplify-goal-1230-pass2/README.md)
+  - [x] Run the frontend build in the lint job, and install only the npm packages of each CI
+        job.
+
 - [x] Simplify and speed up our workflows, as we asked on December 30: up to 25 slices, one
       commit for each. Make the checks faster, remove duplicate code, add checks for past
       failures, and question rules with old premises.
