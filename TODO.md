@@ -193,6 +193,7 @@ done.
     comparison each Sunday.
     [Probe](tmp/tasks/storage/s3-cephfs-checkers-1231/README.md#options-for-us) Wait: our
     choice, and our approval of the change and its apply, because the job writes data.
+  - [x] Refresh the run times in `TESTING.md` with the pipelines of December 31.
 
 - [x] Simplify and speed up our workflows, as we asked on December 30: up to 25 slices, one
       commit for each. Make the checks faster, remove duplicate code, add checks for past

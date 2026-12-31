@@ -152,28 +152,28 @@ as failures.
 
 ## Run times
 
-Our Mac times are from December 30, 2026, at commit `3d1b7bd29`, with `TEST_WORKERS=8` and
-`LINT_JOBS=4`. Other sessions also used the Mac. The NRP times are from pipeline 99117 of
-December 20, at commit `463fb49a9`. The NRP `test` job uses 4 workers. The NRP column gives the
-job time for lint, build, and TiTiler, and the pytest time for the two suites.
+Our Mac times are from December 31, 2026, at commit `8e2c062e7`, in a `check_commit` worktree
+with `TEST_WORKERS=8` and the shared Mypy cache. Other sessions also used the Mac. The NRP
+times are from pipeline 101469 of December 31, at commit `b8b0ca23a`. Its `test` job ran on an
+AMD EPYC 9254 with 4 workers. The NRP column gives the job time for `lint-build` and
+`titiler-cases`, and the pytest time for the two suites.
 
-| Step              | Our Mac, December 30 | NRP pipeline 99117, December 20 |
-| ----------------- | -------------------- | ------------------------------- |
-| `make lint`       | 18 s                 | 226 s                           |
-| `make build`      | 2 s                  | 87 s                            |
-| Main pytest suite | 167 s                | 467 s                           |
-| Dagster suite     | 24 s                 | 37 s                            |
-| TiTiler cases     | 1 s                  | 73 s                            |
+| Step              | Our Mac, December 31 | NRP pipeline 101469, December 31 |
+| ----------------- | -------------------- | -------------------------------- |
+| `make lint`       | 28 s                 | 221 s, with the build            |
+| `make build`      | 1.5 s                | in `lint-build`                  |
+| Main pytest suite | 168 s                | 404 s                            |
+| Dagster suite     | 18 s                 | 32 s                             |
+| TiTiler cases     | 0.9 s                | 153 s                            |
 
-`make lint` in `python3 -m dev.tools.check_commit` took 26 s with the shared Mypy cache, and 45
-s when that cache was cold. On December 20 the slowest test was the one promtool replay of the
-resource alerts: 67 s on our Mac and 219 to 385 s on NRP. Since December 30 each of its 38 test
-groups is its own test, and the slowest test on our Mac,
-`test_runtime_context_excludes_changing_finder_metadata[dagster]`, took 13 s. It builds the
-Dagster context twice.
+The Mypy gate of `make lint` runs its main, Dagster, and GIS groups at the same time. With a
+cold cache it took 19 s on our Mac, and 30 s when the groups ran one after another. The slowest
+test on our Mac, the shell test `tests/storage/macos/test_macos_s3_mount_recovery.sh`, took
+10.5 s, most of it in the `sleep` of the recovery script.
 
-The NRP times change with the node. In pipelines 99113, 99116, and 99117, the main suite took
-923, 717, and 467 s, and the whole `test` job took 1,219, 876, and 598 s.
+The NRP times change with the node. On December 31 the main suite took 404 s on an AMD EPYC
+9254 (pipeline 101469), 455 s on an Intel Xeon Gold 6338 (101477), and 1,057 s on an Intel Xeon
+Silver 4116 (101457). The whole `test` job took 555, 710, and 1,312 s.
 
 ## Known risks
 

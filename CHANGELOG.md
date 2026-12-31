@@ -2,6 +2,10 @@
 
 ## 2026-12-30
 
+- `TESTING.md` gives the run times of December 31: on our Mac the main suite took 168 s and the
+  Dagster suite 18 s. NRP pipeline 101469 ran the main suite in 404 s on an AMD EPYC 9254, and
+  its `test` job took 555 s. The same suite took 1,057 s on an Intel Xeon Silver 4116.
+
 - The skill `land` now says to search the whole checkout, `tests/` included, for a name that a
   change removes or renames. On December 30 two searches covered only the docs, and each left a
   failing test. A whole-checkout search for the old `lint` job name found one more in
