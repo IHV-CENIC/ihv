@@ -180,6 +180,7 @@ done.
         files.
   - [x] Hide the service-account token of the CI check Pod from each test, as on our Mac.
   - [x] Correct the CI rule that a test cannot reach the cluster API.
+  - [x] Run the three Mypy groups at the same time.
 
 - [x] Simplify and speed up our workflows, as we asked on December 30: up to 25 slices, one
       commit for each. Make the checks faster, remove duplicate code, add checks for past

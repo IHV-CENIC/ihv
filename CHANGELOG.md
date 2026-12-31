@@ -2,6 +2,11 @@
 
 ## 2026-12-30
 
+- `dev.checks.check_mypy` runs the main, Dagster, and GIS Mypy groups at the same time and
+  prints their reports in that order. With a cold cache, as in each CI `lint-build` job, the
+  gate took 30 s on our Mac and now takes 19 s. The three processes peak at 2.2 GB together,
+  under the 4 GiB of the job.
+
 - `TESTING.md` and `.gitlab-ci.yml` no longer say that a CI test cannot reach the cluster
   because the jobs unset the cluster API address. The Pod mounts the account token, and our
   client then calls `kubernetes.default.svc`. The docs now name the two guards: the root

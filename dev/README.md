@@ -32,8 +32,10 @@ The complexity scan can include root tests, excludes `.venv`, and skips files wi
 or syntax errors. The audit can also include root tests.
 
 The Mypy gate separates caches by runtime and interpreter identity. This prevents native import
-metadata from leaking between the main, Dagster, and GIS checks. `MYPY_CACHE_DIR` selects the
-parent cache directory. Its null-device setting still disables caching.
+metadata from leaking between the main, Dagster, and GIS checks. The three checks run at the
+same time, and their reports follow in that order. With a cold cache this takes 19 s instead of
+30 s here, at a peak of 2.2 GB for the three processes. `MYPY_CACHE_DIR` selects the parent
+cache directory. Its null-device setting still disables caching.
 
 Set `GIS_PYTHON` to an installed interpreter with working `osgeo.ogr` bindings when the
 project's base interpreter lacks them. The core virtual environment does not need a Python
