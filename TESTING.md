@@ -170,11 +170,18 @@ The Mypy gate of `make lint` runs its main, Dagster, and GIS groups one after an
 the same time, they took 19 s instead of 30 s with a cold cache on our Mac, but no less in the
 2-CPU `lint-build` job, so we kept the serial gate. The two macOS mount shell tests give the
 scripts a `sleep` that waits 0.05 s, because their fakes answer at once. The recovery test took
-10.5 s with the real waits and now takes 3.1 s.
+10.5 s with the real waits and now takes 3.1 s, most of it in the first-run check below.
 
 The NRP times change with the node. On December 31 the main suite took 404 s on an AMD EPYC
 9254 (pipeline 101469), 455 s on an Intel Xeon Gold 6338 (101477), and 1,057 s on an Intel Xeon
 Silver 4116 (101457). The whole `test` job took 555, 710, and 1,312 s.
+
+On our Mac, Cisco Secure Endpoint checks each new executable file at its first run. That run
+takes 130 to 300 ms, and the next run of the same file takes 5 to 10 ms. The main suite writes
+1,110 executable test doubles in 617 tests. Serial runs of five such test files cost about 0.15
+s for each double, so the check adds about 170 s of worker time, about 21 s of the 155 s wall
+time. The NRP jobs run on Linux without it. A Mac duration of a test that writes test doubles
+includes this check.
 
 ## Known risks
 

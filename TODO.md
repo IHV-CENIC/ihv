@@ -197,6 +197,13 @@ done.
   - [x] Refresh the run times in `TESTING.md` with the pipelines of December 31.
   - [x] Run the Mypy groups one after another again: the parallel gate saved no time in CI.
   - [x] Give the two macOS mount shell tests a short `sleep`, as their fakes answer at once.
+  - [WAIT] Choose how our Mac runs new test doubles. Cisco Secure Endpoint checks each new
+    executable at its first run, 130 to 300 ms each. The main suite writes 1,110 of them, about
+    21 s of its 155 s on our Mac. Options: keep it, ask IT to exclude the checkout `tmp/` and
+    the pytest temporary folder from the scan, or let `write_executable` link each double to
+    one checked launcher. The last two change what the scanner sees.
+    [Record](tmp/tasks/dev/simplify-goal-1230-pass2/README.md#endpoint-scan-of-new-test-doubles)
+    Wait: our choice.
 
 - [x] Simplify and speed up our workflows, as we asked on December 30: up to 25 slices, one
       commit for each. Make the checks faster, remove duplicate code, add checks for past

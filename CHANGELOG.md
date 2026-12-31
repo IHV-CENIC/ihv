@@ -2,6 +2,10 @@
 
 ## 2026-12-30
 
+- `TESTING.md` names the first-run check of Cisco Secure Endpoint on our Mac. The first run of
+  a new executable takes 130 to 300 ms, and the main suite writes 1,110 executable test
+  doubles, about 21 s of its 155 s. The NRP jobs run on Linux without the check.
+
 - The macOS mount shell tests give the recovery and health scripts a `sleep` that waits 0.05 s,
   because their fake `launchctl`, `mount`, and `df` answer at once. The recovery test took 10.5
   s and now takes 3.1 s, and the health test took 3.5 s and now takes 0.3 s.
