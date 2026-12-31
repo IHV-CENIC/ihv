@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-31
+
+- The nightly sync `ihv-s3-to-cephfs-nightly` compares only sizes, with 32 checkers, and each
+  Sunday (UTC) also compares modification times with its old 8 checkers. A time check sends one
+  S3 `HEAD` for each object. On December 31 the sync ran 3 h 21 min, nearly all of it 853,000
+  checks of unchanged objects. A read-only probe of `_unsorted` took 242 to 251 s with the old
+  comparison and 9 s with sizes only. A same-size change of an S3 object now reaches CephFS on
+  the Sunday run.
+
 ## 2026-12-30
 
 - Each resource alert replay case of `tests/k8s/monitoring/test_pod_resource_alerts.py` loads

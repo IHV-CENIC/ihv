@@ -198,6 +198,11 @@ The cluster-side `ihv-s3-to-cephfs-nightly` CronJob mirrors the intake `IHV_UPLO
 into `/data/IHV_UPLOAD/` on the West claim. It also copies canonical `IHV/SORTED/` media. It
 does not walk the entire bucket.
 
+Each night the mirror compares only sizes, with 32 checkers. Each Sunday (UTC) it also compares
+modification times, with 8 checkers, which finds an object that changed at the same size. A
+size check reads only the S3 listing. A time check sends one S3 `HEAD` for each object, and on
+December 31 the 853,000 checks took 3 h 21 min.
+
 The mirror uses the native `s3-mirror` image with rclone 1.75.0 and Python. Its failure wrapper
 uploads diagnostic files without its temporary credential configuration. SMTP alerts use the
 existing email Secret and authenticated delivery archive. The installer supplies the

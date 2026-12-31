@@ -7,6 +7,8 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 from k8s.nodes.cluster_node_exclusions import MANIFEST as NODE_MANIFEST
 from k8s.nodes.cluster_node_exclusions import load_manifest
 from tests.support.k8s_manifest_support import (
@@ -131,6 +133,41 @@ def test_media_refresh_reports_sorted_failure_to_lease_sidecar(tmp_path: Path) -
     ]
     assert (status_dir / "exit-code").read_text() == "7\n"
     assert (status_dir / "done").exists()
+
+
+@pytest.mark.parametrize(
+    ("weekday", "compare", "checkers"),
+    [("3", ["--size-only"], "32"), ("7", [], "8")],
+    ids=["weeknight-sizes", "sunday-sizes-and-times"],
+)
+def test_media_refresh_compares_times_only_on_sunday(
+    tmp_path: Path, weekday: str, compare: list[str], checkers: str
+) -> None:
+    """Compare sizes each night, and sizes and times with the old load each Sunday."""
+    sync = pod_spec_of(_cronjob("ihv-s3-to-cephfs-nightly"))["containers"][0]
+    script = sync["args"][0].replace("/lease-status", str(tmp_path / "lease-status"))
+    script = script.replace("/tmp/rclone.conf", str(tmp_path / "rclone.conf"))
+    write_executable(tmp_path / "date", f'#!/bin/sh\necho "{weekday}"\n')
+    write_executable(tmp_path / "rclone", '#!/bin/sh\nprintf "%s\\n" "$*" >> "$CALL_LOG"\n')
+    log = tmp_path / "calls.txt"
+    env = {
+        **os.environ,
+        "PATH": f"{tmp_path}:{os.environ['PATH']}",
+        "CALL_LOG": str(log),
+        "S3_ENDPOINT_URL": "http://example.invalid",
+        "AWS_ACCESS_KEY_ID": "test-key",
+        "AWS_SECRET_ACCESS_KEY": "test-secret",
+    }
+    result = subprocess.run(["sh", "-c", script], env=env, capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    calls = [line.split() for line in log.read_text().splitlines()]
+    assert [call[:3] for call in calls] == [
+        ["sync", "s3src:ihv-cenic/IHV_UPLOAD/", "/data/IHV_UPLOAD/"],
+        ["copy", "s3src:ihv-cenic/IHV/SORTED/", "/data/IHV/SORTED/"],
+    ]
+    for call in calls:
+        assert [word for word in call if word == "--size-only"] == compare
+        assert call[call.index("--checkers") + 1] == checkers
 
 
 def _free_space_check(checks: str) -> subprocess.CompletedProcess[str]:

@@ -152,7 +152,7 @@ done.
   The decisions at the end of the first pass hold: no affected-test selection, no CI sharding,
   and no retirement list. The pass ended after 22 slices on December 31, when each candidate
   left needed our approval or a design choice, or kept a wait that its test proves.
-  [Record](tmp/tasks/dev/simplify-goal-1230-pass2/README.md#candidate-list) Wait: the five
+  [Record](tmp/tasks/dev/simplify-goal-1230-pass2/README.md#candidate-list) Wait: the four
   subtasks below that wait for us.
   - [x] Run the frontend build in the lint job, and install only the npm packages of each CI
         job.
@@ -186,14 +186,16 @@ done.
         says.
   - [x] Correct the wait of the check image pin. The runner upgrade of December 30 did not add
         the new digest.
-  - [WAIT] Choose the comparison of the nightly sync `ihv-s3-to-cephfs-nightly`. On December 31
-    it ran 3 h 21 min: 853,000 checks at about 90 a second, to copy 1,905 new files. Each check
-    waits on one S3 `HEAD` for the stored modification time. A read-only probe of `_unsorted`
-    took 242 to 251 s with 8 checkers, 158 to 160 s with 64, and 9 s with `--size-only` and 32
-    checkers. Options: keep it, 64 checkers, or `--size-only` each night with the full
-    comparison each Sunday.
-    [Probe](tmp/tasks/storage/s3-cephfs-checkers-1231/README.md#options-for-us) Wait: our
-    choice, and our approval of the change and its apply, because the job writes data.
+  - [/] Compare only sizes in the nightly sync `ihv-s3-to-cephfs-nightly`, and sizes and
+    modification times each Sunday (UTC), as we chose on December 31. On December 31 the sync
+    ran 3 h 21 min, nearly all of it one S3 `HEAD` for each of 853,000 unchanged objects. Each
+    weeknight run now uses 32 checkers and sends no `HEAD`. The Sunday run keeps the old
+    comparison and its 8 checkers.
+    [Probe](tmp/tasks/storage/s3-cephfs-checkers-1231/README.md#options-for-us)
+    - [ ] Apply `storage/k8s/s3-to-cephfs-cronjob.yaml` from `HEAD` with
+          `python3 -m k8s.dev.apply_committed apply`, after a diff of the live objects.
+    - [WAIT] Read the first two runs: the size-only run at 02:00 UTC on January 1, and the
+      Sunday run at 02:00 UTC on January 3. Wait: those runs.
   - [x] Refresh the run times in `TESTING.md` with the pipelines of December 31.
   - [x] Run the Mypy groups one after another again: the parallel gate saved no time in CI.
   - [x] Give the two macOS mount shell tests a short `sleep`, as their fakes answer at once.

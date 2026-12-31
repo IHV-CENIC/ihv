@@ -254,13 +254,22 @@ spec:
                   no_check_bucket = true
                   EOF
 
-                  echo "Starting S3 → CephFS sync: ${src} → ${dst} ..."
+                  # A size check reads only the S3 listing. A time check also sends one
+                  # HEAD for each object, so each Sunday (UTC) alone compares times too,
+                  # which finds an object that changed at the same size.
+                  compare="--size-only"
+                  checkers=32
+                  if [ "$(date -u +%u)" = 7 ]; then
+                    compare=""
+                    checkers=8
+                  fi
+                  echo "Starting S3 → CephFS sync: ${src} → ${dst} (compare: ${compare:-size and time}, checkers: ${checkers}) ..."
                   transfer_media() {
-                    rclone "$1" "$2" "$3" \
+                    rclone "$1" "$2" "$3" ${compare} \
                     --config /tmp/rclone.conf \
                     --log-level INFO \
                     --stats-log-level NOTICE \
-                    --checkers 8 \
+                    --checkers "${checkers}" \
                     --transfers 4 \
                     --retries 10 \
                     --low-level-retries 20 \
