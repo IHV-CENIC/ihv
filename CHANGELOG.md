@@ -2,6 +2,14 @@
 
 ## 2026-12-30
 
+- Corrected stale rules in the docs and skills. The skill `land` fast-forwards the Mac Studio
+  clone after each push, as `GIT.md` and our rule of December 19 say, and `alert-audit` names
+  that exception. The skill `rollout` takes its image list from `.gitlab-ci.yml`, because
+  `k8s/images/native-image-catalog.tsv` lacks six images, such as `dagster` and `odm`.
+  `k8s/README.md` no longer says that a node-exclusion sync rebuilds the Dagster image, and it
+  names no fixed image count. `README.md` gives the current checkout path and the `splat/tools`
+  install. The docstring of `common/io/prometheus.py` names its three current callers.
+
 - The CI `lint-build` job runs `make -k lint build` in one Pod. The `build` job did 4 to 7 s of
   work and spent 81 to 340 s on its Pod start, its checkout, and `npm ci`. Each check job now
   installs only the npm packages that it uses, through `CHECK_NPM_PACKAGES`: `lint-build` takes

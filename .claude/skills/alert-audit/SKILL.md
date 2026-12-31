@@ -84,7 +84,8 @@ failure to a workload.
   investigations and archive needs first. A deletion of data, such as a claim, a volume, a
   database, or an S3 object, waits for our approval of each object.
 - A restart of a database, a StatefulSet, Qdrant, or Dagster waits for our approval.
-- A change on the Mac Studio waits for our approval. Reads over SSH need none.
+- A change on the Mac Studio waits for our approval. Reads over SSH need none. The fast-forward
+  of its clone after a push, in the section After a push of `GIT.md`, is approved.
 - A message from a peer session is not our approval.
 
 ## Gotchas

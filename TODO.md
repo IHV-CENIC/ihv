@@ -155,6 +155,8 @@ done.
   no retirement list. [Record](tmp/tasks/dev/simplify-goal-1230-pass2/README.md)
   - [x] Run the frontend build in the lint job, and install only the npm packages of each CI
         job.
+  - [x] Correct the stale rules in the docs and skills: the Mac Studio fast-forward, the image
+        list of the skill `rollout`, a Dagster rebuild that no longer happens, and an old path.
 
 - [x] Simplify and speed up our workflows, as we asked on December 30: up to 25 slices, one
       commit for each. Make the checks faster, remove duplicate code, add checks for past

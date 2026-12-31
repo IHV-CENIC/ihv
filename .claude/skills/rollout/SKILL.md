@@ -4,18 +4,19 @@ description:
   Roll a new build of one of our images out to the IHV and mcp workloads that pin it. Publish
   the image, update and commit the pins, check the image in a copy of a consumer, diff and
   apply each object in stages, and watch the first runs. Use for every new digest of an image
-  in `k8s/images/native-image-catalog.tsv`, and when a check or a first run of a new image
-  fails.
+  in the `REVIEW_IMAGE` list of `.gitlab-ci.yml`, and when a check or a first run of a new
+  image fails.
 ---
 
 # Roll out an image
 
 A rollout changes live workloads, so each stage keeps its evidence in
-`tmp/tasks/<area>/<task>/`, with times in UTC. The catalog
-`k8s/images/native-image-catalog.tsv` names each image, and its `review_key` column is the
-matrix name of `.gitlab-ci.yml`. Read the docstring of each tool before its step. The tools
-live in the IHV checkout. Of the repositories beside it, `mcp` pins our images, and `coder`
-pins none.
+`tmp/tasks/<area>/<task>/`, with times in UTC. The `REVIEW_IMAGE` list of `.gitlab-ci.yml`
+names each image, and `IMAGES` in `k8s/images/image_push_pipeline.py` gives its registry name.
+The catalog `k8s/images/native-image-catalog.tsv` holds only the runtime and CVAT images, and
+its `review_key` column is the matrix name. Read the docstring of each tool before its step.
+The tools live in the IHV checkout. Of the repositories beside it, `mcp` pins our images, and
+`coder` pins none.
 
 Set `NRP_CONTEXT` to the approved context. Check Cluster access in `k8s/README.md`. Use the
 tenant account. Verify the context for each tool.

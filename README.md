@@ -210,6 +210,7 @@ npm install --global npm@12.0.2
 npm ci
 npm --prefix map/frontend ci
 npm --prefix map/better_auth ci
+npm --prefix splat/tools ci
 
 # macOS validation binaries and PowerShell analyzer
 brew install actionlint coreutils exiftool ffmpeg gdal hadolint helm nginx \
@@ -303,12 +304,12 @@ with injected clients and models. The root type gate does not verify deployment-
 APIs.
 
 Open `ihv.code-workspace` for IHV and the sibling Coder and MCP repositories. The local
-checkout is `/Users/josephording/Downloads/ihv-cenic/ihv`. Use `../ihv-cenic.code-workspace`
-for a local group workspace. List `ihv` and future sibling repositories as separate folders
-with relative paths. Each repository then loads its own `.vscode/settings.json`. Opening only
-the containing `ihv-cenic` folder does not load the settings in `ihv/.vscode/`. Keep the group
-workspace outside the individual repositories and keep interpreter and formatter settings with
-each owner.
+checkout is `/Users/joeording/ihv-cenic/ihv`. Use `../ihv-cenic.code-workspace` for a local
+group workspace. List `ihv` and future sibling repositories as separate folders with relative
+paths. Each repository then loads its own `.vscode/settings.json`. Opening only the containing
+`ihv-cenic` folder does not load the settings in `ihv/.vscode/`. Keep the group workspace
+outside the individual repositories and keep interpreter and formatter settings with each
+owner.
 
 Mypy uses a window-level import strategy. Set `mypy-type-checker.importStrategy` to
 `fromEnvironment` in each `.code-workspace` file, including a local group workspace. Folder

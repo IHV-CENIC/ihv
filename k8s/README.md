@@ -652,10 +652,11 @@ the image. CI saves the registry digest as a job artifact.
 
 `image_push_pipeline.py` owns the image catalog, input hashes, registry reuse, and receipts.
 Builders own context selection, native build Jobs, publication, and runtime checks. Review CI
-covers the 32 catalog images: the runtime family, Dagster, frontend, the two COLMAP runners,
-sorter, and the CVAT images. The MCP repository builds its image in its own CI with the support
-builder. The COLMAP runner uses the existing Splat archive and build Job. I360, Splat trainer
-images, other notebook profiles, and the CVAT semantic frontend use separate build workflows.
+covers each image of the `REVIEW_IMAGE` list in `.gitlab-ci.yml`: the runtime family, Dagster,
+frontend, the two COLMAP runners, sorter, ODM, and the CVAT images. The MCP repository builds
+its image in its own CI with the support builder. The COLMAP runner uses the existing Splat
+archive and build Job. I360, Splat trainer images, other notebook profiles, and the CVAT
+semantic frontend use separate build workflows.
 
 Preparation exports one archive and binds it to the image and input hash. Publication passes
 that archive through `BUILD_CONTEXT_INPUT`. The build script uploads it unchanged. The COLMAP
@@ -724,9 +725,8 @@ For a release, open the successful default-branch CI job for the image. Download
 `immutable_image` in the workload manifest. Keep a pin outside every build context. A pin
 inside a context changes the input hash of that image, so the pin commit rebuilds it. For this
 reason, `ingestion/deploy/` holds the Dagster and sorter Dockerfiles, manifests, and launch
-scripts, and the sensor ingestion manifests. No source list names that folder. A node-exclusion
-sync still rebuilds the Dagster image, because the image reads
-`k8s/config/cluster-node-exclusions.json`. Apply the manifest as a separate deployment. See the
+scripts, and the sensor ingestion manifests. No source list names that folder. Apply the
+manifest as a separate deployment. See the
 [qualification record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/dev/image-push-pipeline-2026-10-16/README.md)
 for the original validation. The
 [completion record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/dev/image-push-pipeline-finish-2026-10-16/README.md)

@@ -61,9 +61,10 @@ two.
    - 3: a job was canceled or waits for a manual start. Check for a newer pipeline and confirm
      the retry and any publication are authorized before acting.
    - 4: GitLab cannot be read. Read the error line, and run it again when `glab` can read.
-7. **Mac Studio.** With approval, use the remote of the Mac Studio clone and the fast-forward
-   command in `GIT.md`. Done when the clone holds our commit. When it cannot fast-forward, stop
-   and report it. The clone stays on `main`.
+7. **Mac Studio.** Fast-forward the Mac Studio clone after each push, with the command in the
+   section After a push of `GIT.md`. Our standing rule of December 19 approves it. Done when
+   the clone holds our commit. When it cannot fast-forward, stop and report it. The clone stays
+   on `main`.
 
 ## coder and mcp
 

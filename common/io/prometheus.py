@@ -1,14 +1,13 @@
-"""Read the Prometheus HTTP API for the alert and archive checks.
+"""Read the Prometheus HTTP API for the alert bridge and the cluster checks.
 
-The alert bridge, the external cluster monitor, and the WAL archive receipt check read
-Prometheus through Thanos. Each request carries ``partial_response=false``, so Thanos fails a
+The alert bridge, the external cluster monitor, and the admin change watch read Prometheus
+through Thanos. Each request carries ``partial_response=false``, so Thanos fails a
 query that misses a store and does not answer from the stores that it reached. This module
 sends the request and checks the shape of the answer. Each caller keeps its own User-Agent,
 timeout, retries, and use of the samples.
 
-The alert bridge and the external monitor also reject an answer with warnings, because a
-partial alert list would clear alerts that nobody saw. The WAL check reads its answer without
-that check.
+Each of them also rejects an answer with warnings, through ``complete_answer``. A partial alert
+list would clear alerts that nobody saw.
 """
 
 from __future__ import annotations
