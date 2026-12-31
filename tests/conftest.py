@@ -1,9 +1,9 @@
 """Root pytest configuration for repo-local package imports.
 
 Pytest loads this module before collecting tests so the repository packages
-are importable without requiring an editable install. Each test runs without the variables of
-a GitLab CI job. The optional launcher fixture scopes its synthetic image and disables local or
-in-cluster configuration discovery before module loading.
+are importable without requiring an editable install. Each test runs without the variables and
+the service account of a GitLab CI job. The optional launcher fixture scopes its synthetic
+image and disables local or in-cluster configuration discovery before module loading.
 """
 
 from __future__ import annotations
@@ -21,16 +21,20 @@ sys.path.insert(0, str(repo_root))
 
 
 @pytest.fixture(autouse=True)
-def _without_gitlab_job_variables(monkeypatch):
-    """Remove the variables that a GitLab CI job sets, so a test sees our local environment.
+def _without_gitlab_job_identity(monkeypatch):
+    """Remove the variables and the service account of a GitLab CI job, as on our Mac.
 
-    Code such as ``NativeBuild.from_environment`` reads ``CI_JOB_ID``. A test that needs a CI
-    variable sets it itself.
+    Code such as ``NativeBuild.from_environment`` reads ``CI_JOB_ID``. The check job Pod also
+    mounts a service-account token, and ``KubernetesServiceAccountClient.from_environment``
+    reads it, so a test that did not stub that client asked the cluster API. The directory
+    below does not exist, as the default one does not on our Mac. A test that needs a CI
+    variable or a service account sets it itself.
     """
     for name in [
         name for name in os.environ if name == "CI" or name.startswith(("CI_", "GITLAB_"))
     ]:
         monkeypatch.delenv(name)
+    monkeypatch.setenv("KUBERNETES_SERVICEACCOUNT_DIR", f"{os.devnull}/serviceaccount")
 
 
 @pytest.fixture

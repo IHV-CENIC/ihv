@@ -178,6 +178,7 @@ done.
   - [x] Run the shell test scripts as pytest tests, so they run beside the Python tests.
   - [x] Parse test manifests with the C loader of libyaml, and share one list of tracked YAML
         files.
+  - [x] Hide the service-account token of the CI check Pod from each test, as on our Mac.
 
 - [x] Simplify and speed up our workflows, as we asked on December 30: up to 25 slices, one
       commit for each. Make the checks faster, remove duplicate code, add checks for past

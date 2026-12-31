@@ -2,6 +2,14 @@
 
 ## 2026-12-30
 
+- Each test now sees a missing service-account directory in `KUBERNETES_SERVICEACCOUNT_DIR`, as
+  on our Mac. The CI check Pod mounts a token, so
+  `KubernetesServiceAccountClient.from_environment` worked there, and
+  `test_confirmed_capture_survives_metric_gap_and_legacy_receipt` asked the cluster API for
+  Jobs. The new network guard stopped that request and failed CI pipeline 101457. The root
+  `tests/conftest.py` fixture now also sets the directory, and a test that needs a service
+  account still sets its own.
+
 - `tests/support/k8s_manifest_support.py` parses YAML with the C loader of libyaml, which reads
   our 285 tracked YAML files in 0.2 s instead of 1.6 s. About 90 test files read manifests
   through it. Its new `tracked_yaml_files` replaces four copies of the same `git ls-files`
