@@ -958,9 +958,9 @@ so an open session cannot hold the server. The two Field Capture database tests 
 the Better Auth Node suite with a database on `postgres_tcp`, so its two database cases run
 too. Local tests do not need production credentials.
 
-The full Make targets use two pytest workers in each Python environment. Both suites retain
-their full collection and warning failures. Each suite reports its 25 slowest cases. The
-aggregate deadline and import deadline remain unchanged.
+The full Make targets use `TEST_WORKERS` pytest workers in each Python environment, 8 by
+default. Both suites retain their full collection and warning failures. Each suite reports its
+25 slowest cases. The aggregate deadline and import deadline remain unchanged.
 
 The shared `dev.checks.pytest_timeout_policy` plugin records unhandled process and transport
 timeouts as inconclusive. It keeps the existing deadlines and lets the suite continue. Runtime
@@ -968,6 +968,10 @@ timeouts have a separate `inconclusive` count and a `TIMEOUT` status. Collection
 skipped and listed in the timeout summary. JUnit records these checks as skipped with
 `ihv_timeout` metadata. When any check timed out, the run exits with `TESTS_FAILED`, so a
 timeout cannot pass a gate. Report these outcomes separately from passes.
+
+The shared `dev.checks.pytest_network_guard` plugin keeps each test on this machine. It refuses
+a name lookup or an IP connection to another host with `ExternalNetworkError`, and it fails a
+test that caught that error. Subprocesses are outside the guard.
 
 The summary hides the text of each timeout. A test can attach evidence that is safe to show as
 an `ihv_timeout_evidence` user property, and the summary prints its first 4,000 characters

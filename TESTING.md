@@ -132,6 +132,11 @@ pipeline that we start from the Run pipeline form.
   the run fails when any test timed out. The `Inconclusive timeouts` section of the output
   lists each one. A test can attach evidence that is safe to show as an `ihv_timeout_evidence`
   user property, and the section prints its first 4,000 characters.
+- The `dev.checks.pytest_network_guard` plugin fails a test that looks up or connects to a host
+  other than this machine, also when the test catches the error. Loopback addresses,
+  `localhost`, and Unix sockets stay open. On December 30, three tests sent a HEAD request to
+  public S3 and failed the CI `test` job after 30 s, and two asked the cloud metadata service
+  for S3 keys. Replace such a call with a test double, or give stand-in keys.
 - We have no coverage tool and no coverage threshold.
 
 ## Skipped tests

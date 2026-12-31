@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-pytest_plugins = ["dev.checks.pytest_timeout_policy"]
+pytest_plugins = ["dev.checks.pytest_timeout_policy", "dev.checks.pytest_network_guard"]
 
 repo_root = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(repo_root))

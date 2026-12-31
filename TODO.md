@@ -166,6 +166,8 @@ done.
     `k8s/monitoring/alert-audit-monitoring.yaml` from `HEAD` with
     `python3 -m k8s.dev.apply_committed apply PATH`. Wait: our approval of the apply.
   - [x] Copy files with a shell `cp` wrapper in the Finder metadata test of the build contexts.
+  - [x] Fail each test that reaches a host outside this machine, and give the five tests that
+        did a test double or stand-in keys.
 
 - [x] Simplify and speed up our workflows, as we asked on December 30: up to 25 slices, one
       commit for each. Make the checks faster, remove duplicate code, add checks for past

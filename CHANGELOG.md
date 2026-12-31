@@ -2,6 +2,15 @@
 
 ## 2026-12-30
 
+- A new pytest plugin, `dev.checks.pytest_network_guard`, fails each test that looks up or
+  connects to a host outside this machine, also when the test catches the error. On December
+  30, three rerun tests in `test_batch_reruns.py` sent a HEAD request to public S3, waited 30
+  s, and failed CI pipeline 101451. Two claim archive tests asked the cloud metadata service
+  for S3 keys. The rerun tests now replace the COG probe, and the claim archive tests give
+  stand-in keys. The main suite and the Dagster suite pass with the guard. The managedFields
+  check of live placement pins is dropped: our node exclusion tools patch `affinity` in 134 of
+  148 live workloads, so the check would flag almost each one.
+
 - The Finder metadata test of the runtime build contexts wraps `cp` in a shell script, not in
   Python. The staging calls `cp` for each file, so each call started an interpreter. The
   Dagster case took 11.4 s and now takes 5.1 s.

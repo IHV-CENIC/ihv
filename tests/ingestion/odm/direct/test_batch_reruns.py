@@ -44,6 +44,17 @@ from tests.support.direct_odm_rerun_test_support import (
 from tests.support.sorted_odm_pipeline_test_support import _metadata_report
 
 
+@pytest.fixture
+def cli_services(monkeypatch) -> None:
+    """Replace the services that the command line asks: Dagster, the S3 listing, and the COG.
+
+    The default COG probe sends a HEAD request to public S3.
+    """
+    monkeypatch.setattr(rerun_batch, "dagster_active_manifest_runs", lambda _url: [])
+    monkeypatch.setattr(batch_reruns, "s3_prefix_is_empty", lambda _prefix: True)
+    monkeypatch.setattr(batch_reruns, "public_asset_is_available", lambda _uri: True)
+
+
 def test_add_appends_a_queued_rerun_and_keeps_the_completed_source(tmp_path: Path) -> None:
     """The rerun takes the current set, a new ID and approval, and its own output folder."""
     manifest = write_manifest(tmp_path)
@@ -278,6 +289,7 @@ def test_registration_adds_a_new_unlisted_record_beside_the_published_one(
     assert not stac_item_path(tmp_path, f"{PUBLISHED_ID}-{TOKEN}").exists()
 
 
+@pytest.mark.usefixtures("cli_services")
 def test_the_command_line_reports_a_run_that_started_during_add(
     tmp_path: Path, monkeypatch, capsys
 ) -> None:
@@ -287,7 +299,6 @@ def test_the_command_line_reports_a_run_that_started_during_add(
     monkeypatch.setattr(
         rerun_batch, "dagster_active_manifest_runs", lambda _url: next(answers)
     )
-    monkeypatch.setattr(batch_reruns, "s3_prefix_is_empty", lambda _prefix: True)
     arguments = cli_arguments(tmp_path, manifest)
     code = rerun_batch.main(
         [
@@ -307,13 +318,10 @@ def test_the_command_line_reports_a_run_that_started_during_add(
     assert memory == {"dense": 96, "products": 160}
 
 
-def test_the_command_line_sets_the_oblique_fields_of_a_rerun(
-    tmp_path: Path, monkeypatch, capsys
-) -> None:
+@pytest.mark.usefixtures("cli_services")
+def test_the_command_line_sets_the_oblique_fields_of_a_rerun(tmp_path: Path, capsys) -> None:
     """``--allow-oblique``, ``--heading-offset``, and the scatter waiver go into the entry."""
     manifest = write_manifest(tmp_path)
-    monkeypatch.setattr(rerun_batch, "dagster_active_manifest_runs", lambda _url: [])
-    monkeypatch.setattr(batch_reruns, "s3_prefix_is_empty", lambda _prefix: True)
     arguments = cli_arguments(tmp_path, manifest)
     arguments += ["--reason", "oblique rerun", "--allow-oblique", "--heading-offset", "-2.5"]
     assert rerun_batch.main(["add", *arguments, "--accept-heading-scatter"]) == 0
@@ -366,11 +374,10 @@ def test_add_requests_adds_each_request_and_reports_each_refusal(tmp_path: Path)
     assert "auto_promote" not in oblique and "heading_offset" not in oblique
 
 
-def test_the_command_line_sets_auto_promote(tmp_path: Path, monkeypatch, capsys) -> None:
+@pytest.mark.usefixtures("cli_services")
+def test_the_command_line_sets_auto_promote(tmp_path: Path, capsys) -> None:
     """``--auto-promote`` lets the tick promote the rerun, and ``--workspace-mode`` sets it."""
     manifest = write_manifest(tmp_path)
-    monkeypatch.setattr(rerun_batch, "dagster_active_manifest_runs", lambda _url: [])
-    monkeypatch.setattr(batch_reruns, "s3_prefix_is_empty", lambda _prefix: True)
     arguments = cli_arguments(tmp_path, manifest)
     arguments += ["--reason", "rerun", "--auto-promote", "--workspace-mode", "cephfs_staged"]
     assert rerun_batch.main(["add", *arguments]) == 0

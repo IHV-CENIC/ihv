@@ -81,6 +81,18 @@ def stand_in_cipher(
 
 
 @pytest.fixture
+def run_environment(monkeypatch) -> None:
+    """Set the West endpoint, an age recipient, and stand-in S3 keys.
+
+    Without keys, boto3 asks the cloud metadata service for credentials.
+    """
+    monkeypatch.setenv("S3_ENDPOINT_URL", "https://s3-west.nrp-nautilus.io")
+    monkeypatch.setenv("RECIPIENT", "age1recovery")
+    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "test-key")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "test-secret")
+
+
+@pytest.fixture
 def claims(tmp_path: Path) -> Path:
     """Return a claim root with one claim of a folder, a file, a link, and lost+found."""
     root = tmp_path / "claims"
@@ -239,12 +251,11 @@ def test_run_needs_the_west_endpoint_and_an_age_recipient(monkeypatch, capsys):
     assert "age recipient" in err
 
 
+@pytest.mark.usefixtures("run_environment")
 def test_run_removes_the_readback_identity(monkeypatch, tmp_path):
     """The identity file goes when the run ends, and the run gets the claims in order."""
     identity = tmp_path / "readback-identity.txt"
     monkeypatch.setattr(archive, "READBACK_IDENTITY", identity)
-    monkeypatch.setenv("S3_ENDPOINT_URL", "https://s3-west.nrp-nautilus.io")
-    monkeypatch.setenv("RECIPIENT", "age1recovery")
     seen: list[archive.Run] = []
 
     def fake_archive(s3: Any, transfer: Any, run: archive.Run, cipher: Any, path: Path) -> int:
@@ -260,11 +271,10 @@ def test_run_removes_the_readback_identity(monkeypatch, tmp_path):
     assert seen[0].readback == "age1readback"
 
 
+@pytest.mark.usefixtures("run_environment")
 def test_run_stops_when_the_readback_identity_fails(monkeypatch, tmp_path, capsys):
     """An age-keygen failure ends the run with status 1 and no archive."""
     monkeypatch.setattr(archive, "READBACK_IDENTITY", tmp_path / "id")
-    monkeypatch.setenv("S3_ENDPOINT_URL", "https://s3-west.nrp-nautilus.io")
-    monkeypatch.setenv("RECIPIENT", "age1recovery")
 
     def broken(identity: Path) -> str:
         raise OSError("age-keygen: not found")
