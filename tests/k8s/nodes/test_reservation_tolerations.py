@@ -13,12 +13,12 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from pathlib import Path
-import subprocess
 from typing import Any
 
 import yaml
-
 from k8s.nodes.placement_rule import RESERVATION_TAINT
+
+from tests.support.k8s_manifest_support import tracked_yaml_files, yaml_documents
 
 ROOT = Path(__file__).resolve().parents[3]
 
@@ -47,7 +47,7 @@ def _tolerates_a_reservation(item: Any) -> bool:
 def _reservation_tolerations(name: str, text: str) -> list[str]:
     """Return each toleration of a reservation in one file, as ``path: location``."""
     try:
-        documents = list(yaml.safe_load_all(text))
+        documents = yaml_documents(text)
     except yaml.YAMLError:
         # A Helm template that does not parse: read its text.
         return [f"{name}: names {RESERVATION_TAINT}"] if RESERVATION_TAINT in text else []
@@ -95,12 +95,9 @@ def test_a_null_toleration_list_of_a_patch_passes() -> None:
 
 def test_no_tracked_manifest_tolerates_a_reservation() -> None:
     """Fail on each tracked YAML file outside ``tmp/`` that tolerates a reserved node."""
-    names = subprocess.check_output(
-        ["git", "ls-files", "*.yaml", "*.yml", ":!tmp/**"], cwd=ROOT, text=True
-    ).splitlines()
     found = [
         finding
-        for name in names
+        for name in tracked_yaml_files()
         for finding in _reservation_tolerations(
             name, (ROOT / name).read_text(encoding="utf-8")
         )

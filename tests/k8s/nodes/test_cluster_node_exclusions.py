@@ -26,6 +26,7 @@ from tests.support.k8s_manifest_support import (
     manifest_documents,
     manifest_resource,
     pod_spec_of,
+    tracked_yaml_files,
 )
 
 
@@ -706,10 +707,7 @@ def test_only_the_drift_container_reads_the_cluster_and_only_what_the_index_name
 
 def _registry_pods():
     """Find Pod templates that reference either the registry claim or the placement path."""
-    files = subprocess.check_output(
-        ["git", "ls-files", "*.yaml", "*.yml", ":!tmp/**"], cwd=ROOT, text=True
-    ).splitlines()
-    for name in files:
+    for name in tracked_yaml_files():
         text = (ROOT / name).read_text()
         if REGISTRY_PATH_ENV not in text and "ihv-node-exclusions" not in text:
             continue

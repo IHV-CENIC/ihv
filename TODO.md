@@ -176,6 +176,8 @@ done.
   - [x] Check that each relative link in our Markdown reaches a tracked file and heading, and
         fix the 57 links that did not.
   - [x] Run the shell test scripts as pytest tests, so they run beside the Python tests.
+  - [x] Parse test manifests with the C loader of libyaml, and share one list of tracked YAML
+        files.
 
 - [x] Simplify and speed up our workflows, as we asked on December 30: up to 25 slices, one
       commit for each. Make the checks faster, remove duplicate code, add checks for past

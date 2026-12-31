@@ -2,6 +2,13 @@
 
 ## 2026-12-30
 
+- `tests/support/k8s_manifest_support.py` parses YAML with the C loader of libyaml, which reads
+  our 285 tracked YAML files in 0.2 s instead of 1.6 s. About 90 test files read manifests
+  through it. Its new `tracked_yaml_files` replaces four copies of the same `git ls-files`
+  scan, in the region rule, reservation, node exclusion, and WAL-G manifest tests. Seven test
+  files that read many manifests took 62 s in one process, now 44 s. The main suite used 460 s
+  of user CPU instead of 525 s.
+
 - `tests/dev/test_shell_tests.py` runs each tracked `tests/**/test_*.sh` script with `bash` as
   one pytest test, so pytest-xdist runs the scripts beside the Python tests. `make test-main`
   ran them one after another before pytest started: about 12 s on our Mac and 10 s in the CI

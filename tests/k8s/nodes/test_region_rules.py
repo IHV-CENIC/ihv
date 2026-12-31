@@ -10,14 +10,12 @@ the cluster rendered them.
 
 from __future__ import annotations
 
-from collections.abc import Iterator
 import json
+from collections.abc import Iterator
 from pathlib import Path
-import subprocess
 from typing import Any
 
 import yaml
-
 from k8s.nodes.region_rules import (
     NORTH_AMERICA,
     REGION_LABEL,
@@ -26,11 +24,14 @@ from k8s.nodes.region_rules import (
     west_expression,
     west_preference,
 )
+
 from tests.support.k8s_manifest_support import (
     NORTH_AMERICA_EXPRESSION,
     WEST_EXPRESSION,
     WEST_PREFERENCE,
     pod_spec_of,
+    tracked_yaml_files,
+    yaml_documents,
 )
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -165,15 +166,12 @@ WEST_REQUIRED = {
 
 def _tracked_documents() -> Iterator[tuple[str, Any]]:
     """Yield the path and each document of the tracked YAML files outside ``tmp/``."""
-    names = subprocess.check_output(
-        ["git", "ls-files", "*.yaml", "*.yml", ":!tmp/**"], cwd=ROOT, text=True
-    ).splitlines()
-    for name in names:
+    for name in tracked_yaml_files():
         text = (ROOT / name).read_text(encoding="utf-8")
         if name in UNPARSED:
             assert REGION_LABEL not in text, name
             continue
-        for document in yaml.safe_load_all(text):
+        for document in yaml_documents(text):
             yield name, document
 
 
