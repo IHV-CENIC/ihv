@@ -94,6 +94,10 @@ condition:
 - Read the whole dry-run report, without `tail` or `grep`. A hunk can join our lines to the
   adjacent change of another session. `shared_commit` refuses such a hunk when its other side
   holds more whole paragraphs. Name a text of those lines only when they are ours.
+- A change that removes or renames a name, such as a Make target, a CI job, or a command line,
+  can leave the old name in a test that pins it. Search the whole checkout with
+  `git grep -n 'OLD NAME'` before the commit, not only the docs. On December 30 two searches
+  skipped `tests/`, and each left a failing test.
 - `git rev-parse --short A B` fails with "Needed a single revision". Give one revision to each
   call.
 - The shared index can hold the staged entries of another session. `shared_commit` commits from

@@ -504,7 +504,7 @@ owns manifest discovery, resource-block interpretation, and quantity normalizati
 
 Run `make install-git-hooks` once per clone. Its pre-commit hook strictly checks every staged
 YAML manifest. A commit from a private index with `git commit-tree` skips the hook, so the
-strict check in `make lint` and the CI `lint` job stops an out-of-policy ratio there.
+strict check in `make lint` and the CI `lint-build` job stops an out-of-policy ratio there.
 
 Use
 `bash k8s/failure_logging/persist_k8s_failure_logs.sh statefulset qdrant ihv-cenic --reason "rollout failed"`

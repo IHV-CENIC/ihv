@@ -2,6 +2,11 @@
 
 ## 2026-12-30
 
+- The skill `land` now says to search the whole checkout, `tests/` included, for a name that a
+  change removes or renames. On December 30 two searches covered only the docs, and each left a
+  failing test. A whole-checkout search for the old `lint` job name found one more in
+  `k8s/README.md`, now `lint-build`.
+
 - `dev.checks.check_mypy` runs the main, Dagster, and GIS Mypy groups at the same time and
   prints their reports in that order. With a cold cache, as in each CI `lint-build` job, the
   gate took 30 s on our Mac and now takes 19 s. The three processes peak at 2.2 GB together,
