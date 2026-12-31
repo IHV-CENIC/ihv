@@ -185,6 +185,14 @@ done.
         says.
   - [x] Correct the wait of the check image pin. The runner upgrade of December 30 did not add
         the new digest.
+  - [WAIT] Choose the comparison of the nightly sync `ihv-s3-to-cephfs-nightly`. On December 31
+    it ran 3 h 21 min: 853,000 checks at about 90 a second, to copy 1,905 new files. Each check
+    waits on one S3 `HEAD` for the stored modification time. A read-only probe of `_unsorted`
+    took 242 to 251 s with 8 checkers, 158 to 160 s with 64, and 9 s with `--size-only` and 32
+    checkers. Options: keep it, 64 checkers, or `--size-only` each night with the full
+    comparison each Sunday.
+    [Probe](tmp/tasks/storage/s3-cephfs-checkers-1231/README.md#options-for-us) Wait: our
+    choice, and our approval of the change and its apply, because the job writes data.
 
 - [x] Simplify and speed up our workflows, as we asked on December 30: up to 25 slices, one
       commit for each. Make the checks faster, remove duplicate code, add checks for past
