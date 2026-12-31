@@ -99,7 +99,9 @@ and SQL command tests use the same selection.
 Set `INFLUX_TEST_POSTGRES_BIN` to select a different PostgreSQL 18 installation. An invalid
 explicit selection fails the tests. Without an override, unavailable PostgreSQL 18 tools cause
 a skip. On this Mac, `/opt/homebrew/opt/postgresql@18/bin` is selected automatically. The
-fixture starts temporary databases on private Unix sockets with no TCP listener.
+fixture starts temporary databases on private Unix sockets with no TCP listener. Each test
+process checks a tool folder once, runs `initdb` once for each superuser, and gives each new
+server a copy of that data folder through `initialized_data`.
 
 Local ODM tests follow Job/resource, processor-evidence, upload and retry owners. Their fresh
 approved RGB entry shares the existing Job test-support module with the separate multispectral

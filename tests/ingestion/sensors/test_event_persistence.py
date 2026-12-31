@@ -2,9 +2,6 @@
 
 from contextlib import closing
 from dataclasses import replace
-from pathlib import Path
-import tempfile
-from types import SimpleNamespace
 from uuid import UUID
 
 import psycopg2
@@ -19,22 +16,8 @@ from tests.support.sensor_ingestion_support import uplink_payload
 
 
 @pytest.fixture
-def database_socket(monkeypatch):
-    """Keep the private server and its Unix socket under the project scratch root.
-
-    A fresh checkout has no ``tmp/``, because Git tracks no file there, so we make it.
-    """
-    scratch = Path.cwd() / "tmp"
-    scratch.mkdir(exist_ok=True)
-
-    def directory(*args, **kwargs):
-        """Place fixture files under the project scratch directory."""
-        kwargs["dir"] = scratch
-        return tempfile.TemporaryDirectory(*args, **kwargs)
-
-    monkeypatch.setattr(
-        postgres_support, "tempfile", SimpleNamespace(TemporaryDirectory=directory)
-    )
+def database_socket():
+    """Give each test a new private server, so the two source orders start empty."""
     yield from postgres_support.postgres_socket.__wrapped__()
 
 

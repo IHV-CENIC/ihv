@@ -2,6 +2,13 @@
 
 ## 2026-12-30
 
+- Each test process runs `initdb` once for each superuser, and each test PostgreSQL server
+  starts from a copy of that data folder. On December 26 and 30, CI `test` jobs on slow nodes
+  failed with 27 to 67 setups whose `initdb` passed its 30 s limit. Each process also checks a
+  tool folder once: the PostgreSQL tests ran 94 `--version` probes of three tools each, now 8,
+  and 16 `initdb` runs, now 12. They took 14.6 s with 8 workers, now 12.4 s. The sensor event
+  test no longer moves its server into the project `tmp/`, which no current runner needs.
+
 - Corrected stale rules in the docs and skills. The skill `land` fast-forwards the Mac Studio
   clone after each push, as `GIT.md` and our rule of December 19 say, and `alert-audit` names
   that exception. The skill `rollout` takes its image list from `.gitlab-ci.yml`, because

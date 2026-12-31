@@ -1,7 +1,9 @@
 """Share an isolated PostgreSQL server for SQL integration contracts."""
 
+import atexit
 from collections.abc import Iterator
 from contextlib import contextmanager
+import functools
 import os
 from pathlib import Path
 import re
@@ -21,6 +23,29 @@ POSTGRES_18_BIN_DIRS = (
     Path("/usr/local/opt/postgresql@18/bin"),
     Path("/usr/lib/postgresql/18/bin"),
 )
+
+
+@functools.cache
+def _has_postgres_18_tools(bindir: Path) -> bool:
+    """Return whether ``bindir`` holds working PostgreSQL 18 initdb, postgres, and psql tools.
+
+    Each server start asks for the tools, so a test process checks each folder once.
+    """
+    if not all(os.access(bindir / name, os.X_OK) for name in ("initdb", "postgres", "psql")):
+        return False
+    try:
+        versions = [
+            subprocess.check_output(
+                [str(bindir / name), "--version"],
+                text=True,
+                stderr=subprocess.PIPE,
+                timeout=5,
+            )
+            for name in ("initdb", "postgres", "psql")
+        ]
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return all(re.search(r"\(PostgreSQL\) 18(?:\.|\s|$)", version) for version in versions)
 
 
 def postgres_bin_dir() -> Path:
@@ -48,23 +73,7 @@ def postgres_bin_dir() -> Path:
             except (OSError, subprocess.SubprocessError):
                 pass
     for bindir in dict.fromkeys(candidates):
-        if not all(
-            os.access(bindir / name, os.X_OK) for name in ("initdb", "postgres", "psql")
-        ):
-            continue
-        try:
-            versions = [
-                subprocess.check_output(
-                    [str(bindir / name), "--version"],
-                    text=True,
-                    stderr=subprocess.PIPE,
-                    timeout=5,
-                )
-                for name in ("initdb", "postgres", "psql")
-            ]
-        except (OSError, subprocess.SubprocessError):
-            continue
-        if all(re.search(r"\(PostgreSQL\) 18(?:\.|\s|$)", version) for version in versions):
+        if _has_postgres_18_tools(bindir):
             return bindir
     if configured:
         pytest.fail(
@@ -72,6 +81,50 @@ def postgres_bin_dir() -> Path:
             f"initdb, postgres, and psql tools: {configured}"
         )
     pytest.skip("PostgreSQL 18 server tools are required. Set INFLUX_TEST_POSTGRES_BIN.")
+
+
+# One initdb result for each tool folder and superuser, made once in each test process. Each
+# folder stays until the process ends.
+_TEMPLATES: dict[tuple[Path, str], Path] = {}
+
+
+def initialized_data(data: Path, *, user: str = "testuser") -> None:
+    """Create a new PostgreSQL 18 data folder at ``data`` that trusts ``user``.
+
+    The first call in a test process runs ``initdb`` into a template folder, and each call
+    copies that template. With pytest-xdist, each worker starts its own server for each
+    module, so the PostgreSQL tests ran ``initdb`` 110 times. On slow CI nodes those parallel
+    runs passed the 30 s limit on December 26 and 30, and a copy does no server work.
+
+    Args:
+        data: The data folder to create. It must not exist.
+        user: The superuser name, which ``initdb -U`` sets.
+    """
+    bindir = postgres_bin_dir()
+    template = _TEMPLATES.get((bindir, user))
+    if template is None:
+        root = tempfile.mkdtemp(prefix="ihv-pg-template-", dir="/tmp")
+        atexit.register(shutil.rmtree, root, ignore_errors=True)
+        template = Path(root) / "data"
+        subprocess.run(
+            [
+                str(bindir / "initdb"),
+                "-D",
+                str(template),
+                "-A",
+                "trust",
+                "-U",
+                user,
+                "--no-locale",
+                "-E",
+                "UTF8",
+            ],
+            check=True,
+            capture_output=True,
+            timeout=30,
+        )
+        _TEMPLATES[(bindir, user)] = template
+    shutil.copytree(template, data, symlinks=True)
 
 
 @contextmanager
@@ -85,23 +138,7 @@ def _temporary_postgres(listen: str, port: int) -> Iterator[str]:
     bindir = postgres_bin_dir()
     with tempfile.TemporaryDirectory(prefix="ihv-pg-", dir="/tmp") as root:
         data = Path(root) / "data"
-        subprocess.run(
-            [
-                str(bindir / "initdb"),
-                "-D",
-                str(data),
-                "-A",
-                "trust",
-                "-U",
-                "testuser",
-                "--no-locale",
-                "-E",
-                "UTF8",
-            ],
-            check=True,
-            capture_output=True,
-            timeout=30,
-        )
+        initialized_data(data)
         with (Path(root) / "postgres.log").open("w") as output:
             process = subprocess.Popen(
                 [

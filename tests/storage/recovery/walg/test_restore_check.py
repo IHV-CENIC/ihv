@@ -17,7 +17,7 @@ import time
 import pytest
 
 from storage.recovery.walg import walg_retention as retention
-from tests.support.postgres_runtime_test_support import postgres_bin_dir
+from tests.support.postgres_runtime_test_support import initialized_data, postgres_bin_dir
 
 FAKE_WALG = """#!/bin/sh
 # Stand-in for wal-g: serve one base backup and one WAL archive from local directories.
@@ -122,18 +122,7 @@ def archive(request: pytest.FixtureRequest) -> Iterator[dict[str, object]]:
         )
         wal.mkdir()
         socket.mkdir()
-        _run(
-            bindir / "initdb",
-            "-D",
-            source,
-            "-A",
-            "trust",
-            "-U",
-            "postgres",
-            "--no-locale",
-            "-E",
-            "UTF8",
-        )
+        initialized_data(source, user="postgres")
         with (source / "postgresql.conf").open("a") as conf:
             conf.write("listen_addresses = ''\narchive_mode = on\n")
             conf.write(f"archive_command = 'cp %p {wal}/%f'\n")

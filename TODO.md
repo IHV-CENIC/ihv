@@ -157,6 +157,7 @@ done.
         job.
   - [x] Correct the stale rules in the docs and skills: the Mac Studio fast-forward, the image
         list of the skill `rollout`, a Dagster rebuild that no longer happens, and an old path.
+  - [x] Run `initdb` and the PostgreSQL tool check once in each test process.
 
 - [x] Simplify and speed up our workflows, as we asked on December 30: up to 25 slices, one
       commit for each. Make the checks faster, remove duplicate code, add checks for past
