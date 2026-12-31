@@ -27,7 +27,7 @@ archive tables, roles, passwords, permissions, and sequence states. Fresh native
 encrypted off-host cutover backups pass. The old PostgreSQL 14 volume remains intact. New
 scheduled dumps use the PostgreSQL 18 tools in the running container. Recovery must use
 PostgreSQL 18 or a later compatible version. See the
-[upgrade record](../../tmp/tasks/storage/recovery/chirpstack-postgres18-upgrade-2026-10-11.md).
+[upgrade record](../../../tmp/tasks/storage/recovery/chirpstack-postgres18-upgrade-2026-10-11.md).
 
 The October 10 qualification closes the independent key-copy requirement through the existing
 `.env` and namespace Secret convention. The same identity decrypts ChirpStack and alert-audit
@@ -37,9 +37,9 @@ recovery task closes under our October 12 acceptance scope. West-outage drills, 
 original-client continuity proof, and natural aged East/West pruning proof are not required.
 These omitted checks are not reported as passed. Existing captures, retention, alerts, recovery
 keys, and verification procedures remain in use. See the
-[acceptance closeout](../../tmp/tasks/storage/recovery/regional-acceptance-closeout-2026-10-12.md)
+[acceptance closeout](../../../tmp/tasks/storage/recovery/regional-acceptance-closeout-2026-10-12.md)
 and
-[shared-key qualification](../../tmp/tasks/storage/recovery/shared-archive-key-2026-10-10.md).
+[shared-key qualification](../../../tmp/tasks/storage/recovery/shared-archive-key-2026-10-10.md).
 
 ## September 29 recovery check
 
@@ -62,7 +62,7 @@ receipt in the shared backup heartbeat; its first live check and the next cluste
 passed. At the September 29 checkpoint, the natural core run, failure alerts, and independent
 key copy remained open. The October 10 checks close the key and alert gates through the
 existing `.env` and namespace Secret convention. See the
-[key qualification](../../tmp/tasks/storage/recovery/chirpstack-key-convention-2026-10-10.md).
+[key qualification](../../../tmp/tasks/storage/recovery/chirpstack-key-convention-2026-10-10.md).
 The selected 7 / 30 / 90 day retention is deployed, but no aged production file has exercised
 its delete paths. The core PostgreSQL dump does not include Redis or Mosquitto volume state.
 Their separate encrypted captures and isolated loads are recorded in the
@@ -90,7 +90,7 @@ durable backup. Use the stored encrypted copies and the separate recovery identi
 actual restore.
 
 An
-[isolated application check](../../tmp/tasks/storage/recovery/chirpstack-application-recovery-2026-09-29.md)
+[isolated application check](../../../tmp/tasks/storage/recovery/chirpstack-application-recovery-2026-09-29.md)
 then started the matching ChirpStack image with this East core dump and the East Redis and
 broker files. Its authenticated API read returned 11 applications and matched an eight-device
 database count. The check did not test a West outage or original MQTT session continuity.
@@ -104,7 +104,7 @@ maintained full-duration timestamp pruners are deployed and pass live dry runs.
 
 At the October 9 checkpoint, the independent key copy, next natural pruner run, aged regional
 deletion, alert delivery, and application outage recovery remained open. See the
-[qualification record](../../tmp/tasks/storage/recovery/chirpstack-natural-backups-2026-10-09.md).
+[qualification record](../../../tmp/tasks/storage/recovery/chirpstack-natural-backups-2026-10-09.md).
 
 ## October 10 natural retention qualification
 
@@ -116,4 +116,4 @@ modification time. All five current ciphertexts match their receipt sizes and ha
 West pruning ran with zero eligible versions. Natural use of both fixes is qualified; aged West
 and East deletion remain open. Escrow, alert delivery, and application outage recovery also
 remain open. This check adds no independent regional ciphertext readback. See the
-[retention record](../../tmp/tasks/storage/recovery/chirpstack-pruner-natural-qualified-2026-10-10.md).
+[retention record](../../../tmp/tasks/storage/recovery/chirpstack-pruner-natural-qualified-2026-10-10.md).

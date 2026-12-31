@@ -75,7 +75,7 @@ archive tables, roles, passwords, permissions, and sequence states. Fresh native
 encrypted off-host cutover backups pass. The old PostgreSQL 14 volume remains intact. New
 scheduled dumps use the PostgreSQL 18 tools in the running container. Recovery must use
 PostgreSQL 18 or a later compatible version. See the
-[upgrade record](../../tmp/tasks/storage/recovery/chirpstack-postgres18-upgrade-2026-10-11.md).
+[upgrade record](../../../tmp/tasks/storage/recovery/chirpstack-postgres18-upgrade-2026-10-11.md).
 
 The October 10 qualification closes the independent key-copy requirement through the existing
 `.env` and namespace Secret convention. The same identity decrypts ChirpStack and alert-audit
@@ -85,9 +85,9 @@ recovery task closes under our October 12 acceptance scope. West-outage drills, 
 original-client continuity proof, and natural aged East/West pruning proof are not required.
 These omitted checks are not reported as passed. Existing captures, retention, alerts, recovery
 keys, and verification procedures remain in use. See the
-[acceptance closeout](../../tmp/tasks/storage/recovery/regional-acceptance-closeout-2026-10-12.md)
+[acceptance closeout](../../../tmp/tasks/storage/recovery/regional-acceptance-closeout-2026-10-12.md)
 and
-[shared-key qualification](../../tmp/tasks/storage/recovery/shared-archive-key-2026-10-10.md).
+[shared-key qualification](../../../tmp/tasks/storage/recovery/shared-archive-key-2026-10-10.md).
 
 ## Replay verification credential
 
@@ -104,7 +104,7 @@ the existing credential path to replace the key. Restart only replay. Verify the
 values. Preserve raw capture and all delivery attempts during replacement.
 
 The
-[delivery closeout](../../tmp/tasks/sensors/chirpstack/thingsboard-verifier-deliveries-2026-10-11.md)
+[delivery closeout](../../../tmp/tasks/sensors/chirpstack/thingsboard-verifier-deliveries-2026-10-11.md)
 qualifies five exact metadata deliveries. It does not qualify the full replay backlog, complete
 ingestion health, or regional promotion.
 
@@ -120,7 +120,7 @@ On October 10, a fresh Secret readback matched the existing public recipient and
 complete retained core dump. The ciphertext matched its qualified byte length and SHA-256.
 `pg_restore --list` passed with 148 entries. The check removed the temporary key and decrypted
 dump. The
-[qualification record](../../tmp/tasks/storage/recovery/chirpstack-key-convention-2026-10-10.md)
+[qualification record](../../../tmp/tasks/storage/recovery/chirpstack-key-convention-2026-10-10.md)
 closes the independent key-copy requirement. It does not qualify a full database restore or
 application failover.
 
@@ -299,7 +299,7 @@ age -d -i ~/.config/ihv/archive-backup/identity.agekey backup.dump.age |
 Keep the restore isolated from production. Check row counts and compare source identity,
 timestamp, MQTT metadata, and raw-payload fingerprints at a shared snapshot boundary before
 using it for recovery. See the
-[September 28 restore evidence](../../tmp/tasks/storage/recovery/chirpstack-archive-restore-2026-09-28.md).
+[September 28 restore evidence](../../../tmp/tasks/storage/recovery/chirpstack-archive-restore-2026-09-28.md).
 
 The first stored copy passed an off-host restore and a full S3 byte readback. A manual
 LaunchAgent kickstart then completed a new encrypted dump on internal storage. It uploaded
@@ -319,10 +319,10 @@ healthy heartbeat. See the
 An independent key copy, alert delivery, and broker recovery remained open at the September 29
 checkpoint. The October 10 checks close the key and alert gates through the existing `.env` and
 namespace Secret convention. See the
-[shared qualification](../../tmp/tasks/storage/recovery/shared-archive-key-2026-10-10.md). The
-core PostgreSQL database now has a separate encrypted backup and East-origin restore; see the
-[core backup record](chirpstack-core-backup.md). The East CephFS copy is separate from West S3.
-These checks do not establish full regional failover.
+[shared qualification](../../../tmp/tasks/storage/recovery/shared-archive-key-2026-10-10.md).
+The core PostgreSQL database now has a separate encrypted backup and East-origin restore; see
+the [core backup record](chirpstack-core-backup.md). The East CephFS copy is separate from West
+S3. These checks do not establish full regional failover.
 
 ## October 9 backup and retention qualification
 
@@ -333,4 +333,4 @@ passed without deletion.
 
 At the October 9 checkpoint, the next natural pruner run, independent key copy, aged regional
 deletion, alerts, original client continuity, and West-outage recovery remained open. See the
-[qualification record](../../tmp/tasks/storage/recovery/chirpstack-natural-backups-2026-10-09.md).
+[qualification record](../../../tmp/tasks/storage/recovery/chirpstack-natural-backups-2026-10-09.md).

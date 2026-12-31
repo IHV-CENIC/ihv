@@ -135,11 +135,11 @@ database, then verify task references, frame reads, keys, and annotation/export 
 ## October 8 qualification
 
 See the
-[October 9 natural-run verification](../../tmp/tasks/storage/recovery/task-status-verification-2026-10-09.md)
+[October 9 natural-run verification](../../../tmp/tasks/storage/recovery/task-status-verification-2026-10-09.md)
 for the completed first daily Jobs and fresh exact-version regional readbacks. East and Central
 coordinated application restore now qualify the retained nine-task point. The first natural
 East coordinated capture also passes. See the
-[October 12 closeout](../../tmp/tasks/storage/recovery/cvat-natural-capture-closeout-2026-10-12.md).
+[October 12 closeout](../../../tmp/tasks/storage/recovery/cvat-natural-capture-closeout-2026-10-12.md).
 
 Three manual Jobs from the exact CronJob templates completed on October 8. Each captured 26
 files totaling 23,662,308 bytes. All three inventories matched SHA-256
@@ -182,7 +182,7 @@ separate priority task retains mount and endpoint recovery at that point. No reb
 performed.
 
 The subsequent
-[mount recovery](../../tmp/tasks/storage/recovery/cephfs-webdav-recovery-2026-10-08.md)
+[mount recovery](../../../tmp/tasks/storage/recovery/cephfs-webdav-recovery-2026-10-08.md)
 verifies the managed macFUSE mount, complete file hashes, writeback, and PowerShell completion.
 The post-recovery aggregate exits zero with 4,665 warning-strict main tests, eight existing
 skips, and 148 Dagster tests. Format, lint, type, and build checks pass. This closes the local
@@ -224,7 +224,7 @@ qualification. Production promotion remains separate. Evidence for the original 
 in `../../tmp/ihv-health-evidence/2026-10-08-cvat-periodic-backups-20261008T141109Z/`.
 
 The separate
-[worker mount cleanup](../../tmp/tasks/storage/recovery/cvat-worker-mounts-2026-10-08.md)
+[worker mount cleanup](../../../tmp/tasks/storage/recovery/cvat-worker-mounts-2026-10-08.md)
 scopes source access to the server and import worker. Its guarded chart helper repair and
 pinned render pass. Seven bounded Deployment patches remove source mounts while preserving
 other settings. All seven new worker Pods are Ready. Fresh import, annotation, export,
@@ -258,4 +258,4 @@ All 217 corresponding East keys are absent. This qualifies the tested applicatio
 recovered cloud inputs. Independent regional cloud copies and coordinated production recovery
 remain open. A separate maintenance task retains the conditional `/api/auth/rules` ASGI
 response-length error. See the
-[completed drill and limits](../../tmp/tasks/storage/recovery/cvat-application-restore-2026-10-09.md).
+[completed drill and limits](../../../tmp/tasks/storage/recovery/cvat-application-restore-2026-10-09.md).

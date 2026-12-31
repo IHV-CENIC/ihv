@@ -46,9 +46,9 @@ recovery task closes under our October 12 acceptance scope. West-outage drills, 
 original-client continuity proof, and natural aged East/West pruning proof are not required.
 These omitted checks are not reported as passed. Existing captures, retention, alerts, recovery
 keys, and verification procedures remain in use. See the
-[acceptance closeout](../../tmp/tasks/storage/recovery/regional-acceptance-closeout-2026-10-12.md)
+[acceptance closeout](../../../tmp/tasks/storage/recovery/regional-acceptance-closeout-2026-10-12.md)
 and
-[shared-key qualification](../../tmp/tasks/storage/recovery/shared-archive-key-2026-10-10.md).
+[shared-key qualification](../../../tmp/tasks/storage/recovery/shared-archive-key-2026-10-10.md).
 
 ## September 29 manual proof
 
@@ -122,7 +122,7 @@ The client check records are under `/tmp/ihv-sections-1-2-20260929/state-client-
 helper's live check is under `/tmp/ihv-sections-1-2-20260929/verified-stream-helper/`.
 
 An
-[isolated application check](../../tmp/tasks/storage/recovery/chirpstack-application-recovery-2026-09-29.md)
+[isolated application check](../../../tmp/tasks/storage/recovery/chirpstack-application-recovery-2026-09-29.md)
 combined these East state files with the East core database dump. The matching ChirpStack image
 started and served authenticated application and device lists. The primary broker expired the
 original saved `ihv-chirpstack` session before the application connected again, so session
@@ -158,7 +158,7 @@ Local aged deletion is verified. Both maintained timestamp pruners are now deplo
 private permissions and successful dry runs. At this checkpoint, the next natural use of those
 fixes, aged regional deletion, the independent key copy, alert delivery, original client
 continuity, and application outage recovery remained open. See the
-[qualification record](../../tmp/tasks/storage/recovery/chirpstack-natural-backups-2026-10-09.md).
+[qualification record](../../../tmp/tasks/storage/recovery/chirpstack-natural-backups-2026-10-09.md).
 
 ## October 10 natural retention qualification
 
@@ -171,7 +171,7 @@ receipt sizes and retain mode `0600`.
 West pruning ran with zero eligible versions. The natural retention gate is closed. Later
 October 10 checks close the independent key and alert gates through the existing `.env` and
 namespace Secret convention. See the
-[shared qualification](../../tmp/tasks/storage/recovery/shared-archive-key-2026-10-10.md). Aged
-West and East deletion, original client continuity, and application outage recovery remain
+[shared qualification](../../../tmp/tasks/storage/recovery/shared-archive-key-2026-10-10.md).
+Aged West and East deletion, original client continuity, and application outage recovery remain
 open. This check adds no independent regional ciphertext readback. See the
-[retention record](../../tmp/tasks/storage/recovery/chirpstack-pruner-natural-qualified-2026-10-10.md).
+[retention record](../../../tmp/tasks/storage/recovery/chirpstack-pruner-natural-qualified-2026-10-10.md).

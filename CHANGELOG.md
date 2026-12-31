@@ -2,6 +2,15 @@
 
 ## 2026-12-30
 
+- `tests/dev/test_markdown_links.py` checks that each relative link in a tracked Markdown file
+  reaches a tracked file, and with an anchor, a heading of it. It skips links into `tmp/` and
+  to files that Git ignores, such as `STUDIO.md`. It found 57 broken links. `CHANGELOG.md` had
+  21 links to `yolo/`, one of them to a heading that moved to `vision/cvat/README.md`, two to
+  the old place of the CVAT backend backup document, and one to a heading that moved to
+  `vision/label-studio/README.md`. Six documents in `storage/recovery/protection/` had 33 links
+  to their task records with `../../tmp/`, one level too shallow since they moved into that
+  folder.
+
 - The shared-media mirror copy checks Ceph first. `IHV_CEPH_PREFLIGHT` names the Ceph
   namespaces of the source and destination claims, and the copy stops with status 3 when one
   reports `PG_AVAILABILITY`. From December 22 to 30, each daily Pacific run stalled after its
@@ -2943,7 +2952,7 @@
   `tiles`, and the SAM3 shim maps that bucket to its CephFS copy. A test checks that both sides
   name the same key path. On December 21 the SAM3 text prompt on one tile per pilot frame gave
   1,325 `leaf` polygons with a median of 580 px, the size of one leaf, against 100,498 px on
-  whole frames. [Vision README](vision/README.md#leaf-and-cluster-tiles)
+  whole frames. [Label Studio README](vision/label-studio/README.md#leaf-and-cluster-tiles)
 - `python -m vision.label_studio.export_instances` converts a Label Studio JSON export of
   instance polygons to YOLO segmentation labels and COCO. The built-in COCO and YOLO exports of
   Label Studio 1.23.2 treat project 1 as a keypoint project, because its config has a
@@ -6968,7 +6977,7 @@
   The migrations left 0 unapplied, and the API server now avoids the `core-services` hosts.
   Tasks `13` and `41` kept their annotation digests. Export, import, YOLO26 inference, SAM3
   click and text prompts, and native polygon review all passed. Acceptance task `42` stays
-  until we approve its deletion. [Acceptance](yolo/TRIALS.md#cvat-2840-acceptance-december-7)
+  until we approve its deletion. [Acceptance](vision/TRIALS.md#cvat-2840-acceptance-december-7)
 
 - Raise the CVAT coordinated backup's cloud byte limit from 2 GiB to 8 GiB and its Job deadline
   from 20 minutes to one hour. CVAT task `41` added 178 raw fisheye PNGs (3.31 GB) to the 1.27
@@ -6989,7 +6998,7 @@
 - Finish the SAM3 text-prompt browser checks in CVAT job `7`. Click-only mode, preview
   cancellation, native polygon conversion, and the return of local tool settings all passed.
   Task `13` kept its 373 saved shapes, and SAM3 is back at zero replicas.
-  [Browser checks](yolo/TRIALS.md#sam3-text-prompts-december-7)
+  [Browser checks](vision/TRIALS.md#sam3-text-prompts-december-7)
 
 - Keep the CVAT API server off the `core-services` excluded hosts in `cvat-values.yaml`, as
   ClickHouse already is. The restarted server landed on `fiona8-1`, which rebooted six times
@@ -7333,7 +7342,7 @@
 - Deploy CVAT semantic launcher image `sha256:5a8ad901…` (`6cc63578`), so **Run a new pass** is
   live. No semantic run was active. The image keeps the qualified worker checksum `c3e6c97e…`,
   and the profile ConfigMap is unchanged. `/healthz` returns 200.
-  [Launcher guide](yolo/README.md#semantic-launcher-source-ownership)
+  [Launcher guide](vision/cvat/README.md#semantic-launcher-source-ownership)
 
 - Publish the separate B North i360 walk from 798–834 seconds as the SegFormer sky-mask
   reference. The fixed-camera run uses 144 physical positions, 496 training views, and 52
@@ -7424,7 +7433,7 @@
   separate run when the model, runtime, image, or profile revision changed. If the revision is
   unchanged, it reopens the finished run. It never starts while the selection has an active
   run. A normal repeat launch still reopens the existing run.
-  [Launcher behavior](yolo/ARCHITECTURE.md#dense-video-workflow)
+  [Launcher behavior](vision/ARCHITECTURE.md#dense-video-workflow)
 
 - Open public sensor history from the map. A history button beside each sensor and sensor group
   opens the panel and selects only the aliases of those map sensors. The browser reads the
@@ -11640,21 +11649,21 @@
 
 - Compare frozen YOLO and SAM3 boxes on 14 GPS test images with source-only labels. Record
   trunk and cluster precision, recall, and overlap sensitivity. See the
-  [GPS box scorecard](yolo/TRIALS.md#gps-yolo-and-sam3-box-scorecard-november-19-2026).
+  [GPS box scorecard](vision/TRIALS.md#gps-yolo-and-sam3-box-scorecard-november-19-2026).
 
 - Finish 20 GPS test references and verify 106 masks in CVAT task 40. Score frozen SAM3 trunk,
   cluster, and hardware masks separately for the new and carried test frames. See the
-  [test accuracy trial](yolo/TRIALS.md#gps-semantic-test-accuracy-november-19-2026).
+  [test accuracy trial](vision/TRIALS.md#gps-semantic-test-accuracy-november-19-2026).
 
 - Assemble 120 GPS-linked fisheye frames from 22 field visits. Verify 438 SAM3 draft masks in
   the training and validation tasks and 113 carried masks across all splits. Reserve 14 new
   test images for independent labeling. See the
-  [expanded GPS cohort](yolo/TRIALS.md#expanded-gps-semantic-cohort-november-19-2026).
+  [expanded GPS cohort](vision/TRIALS.md#expanded-gps-semantic-cohort-november-19-2026).
 
 - Review rig and hardware labels on all 22 GPS pilot frames. Add visible rig masks, correct
   sprinkler and PVC labels, and add large shadows in two frames. Verify the corrected maps and
   CVAT copies. Record five GPS-backed expansion sources. See the
-  [reviewed hardware pilot](yolo/TRIALS.md#gps-hardware-and-shadow-review-november-19-2026).
+  [reviewed hardware pilot](vision/TRIALS.md#gps-hardware-and-shadow-review-november-19-2026).
 
 - Remove the default Splat frame cap and keep the two fps target. Retain an explicit cap for
   comparisons and include it in the request identity. The P end-to-end rerun remains in
@@ -11662,23 +11671,23 @@
 
 - Add `camera_rig` masks to seven GPS semantic pilot frames. Verify 22 class maps and three new
   CVAT tasks. The other 15 frames need rig review. See the
-  [camera rig trial](yolo/TRIALS.md#semantic-camera-rig-trial-november-19-2026).
+  [camera rig trial](vision/TRIALS.md#semantic-camera-rig-trial-november-19-2026).
 
 - Test automatic label cleanup on the 22-frame semantic pilot. Verify four oversized sprinkler
   removals in draft class maps. Flag recurring camera-edge irrigation masks and discrepancies
   between full image and crop shadow passes. See the
-  [cleanup audit](yolo/TRIALS.md#semantic-label-cleanup-audit-november-19-2026).
+  [cleanup audit](vision/TRIALS.md#semantic-label-cleanup-audit-november-19-2026).
 
 - Add a semantic shadow trial for the same 22 GPS-linked vineyard images. Save one class per
   pixel and verify all 106 CVAT masks. SAM3 proposes shadows in 15 images. Visual review finds
   missed shade and inherited object errors. See the
-  [semantic shadow trial](yolo/TRIALS.md#gps-semantic-shadow-trial-november-19-2026).
+  [semantic shadow trial](vision/TRIALS.md#gps-semantic-shadow-trial-november-19-2026).
 
 - Prepare a 22-frame vineyard review pilot from seven GPS-verified videos. SAM3 generates 959
   instance proposals for trunks, grape clusters, trellis posts, irrigation lines, and sprinkler
   heads. Verify the stored masks and the three CVAT tasks. Plan a 120-image batch after pilot
   corrections. See the
-  [GPS cohort trial](yolo/TRIALS.md#gps-linked-vineyard-review-cohort-november-19-2026).
+  [GPS cohort trial](vision/TRIALS.md#gps-linked-vineyard-review-cohort-november-19-2026).
 
 - Publish the standalone Splat reviewer at `/splats`. Add a sortable table, model notes, and a
   resizable panel. Place the accepted P July 24 splat in sorted storage and list 31 experiments
@@ -11702,7 +11711,7 @@
   review pass. YOLO misses visible trunks and predicts a person as a cluster. SAM3 finds some
   trunks but still has misses. No IHV accuracy is measured. Retain nine outputs from the
   evicted original CPU run and hold its unsubmitted resume. See
-  [the side-on trial](yolo/TRIALS.md#side-on-video-comparison-november-19-2026).
+  [the side-on trial](vision/TRIALS.md#side-on-video-comparison-november-19-2026).
 
 - Recover the West and Central CVAT backend backups and the East coordinated backup.
   Independent readers verify both regional archive pairs and all 217 East cloud objects. Add
@@ -11730,7 +11739,7 @@
   and a one-hour on-node cap. Retire the duplicate unscheduled GPU retry. The pilot reports
   disagreement rather than accuracy; full-batch results and review remain pending. Preserve the
   442 unscheduled observations from the expired GPU attempt. See
-  [the comparison record](yolo/TRIALS.md#queue-timeout-and-separate-execution-budget-november-19-2026).
+  [the comparison record](vision/TRIALS.md#queue-timeout-and-separate-execution-budget-november-19-2026).
 
 ## 2026-11-18
 
@@ -11758,7 +11767,7 @@
   redacted S3 failure-log wrapper and a bounded Pod-state observer. Preserve the frozen model
   inputs and prior attempt. Ten focused wrapper tests and configuration checks pass. GPU
   inference and comparison review remain pending. See
-  [the diagnostic retry](yolo/TRIALS.md#failed-comparison-attempt-and-logged-retry-november-18-2026).
+  [the diagnostic retry](vision/TRIALS.md#failed-comparison-attempt-and-logged-retry-november-18-2026).
 
 - Record visual acceptance of both full-resolution Splat quality outputs. Retain 4k for faster
   review and the continued 8k model as the accepted local quality reference. Preserve all
@@ -11784,7 +11793,7 @@
   and both review axes pass. Treat agreement as comparison evidence, not accuracy or reference
   truth. Keep leaf outlines separate from disease-crop classification. GPU execution remains
   queued. See
-  [the protocol](yolo/TRIALS.md#sam3-comparison-on-unlabeled-ihv-frames-november-18-2026).
+  [the protocol](vision/TRIALS.md#sam3-comparison-on-unlabeled-ihv-frames-november-18-2026).
 
 - Complete a nested Splat scope-scaling trial using the existing native owners. Double area and
   training views, retain the same held-out pixels, and preserve training effort per image. The
@@ -11798,7 +11807,7 @@
   validation group. Leaf classification scores 99.23% top-1 on 388 disease-class test crops,
   with no healthy test examples. Save detector previews on 24 IHV frames and inspect initial
   overlays. IHV accuracy and leaf transfer remain unmeasured; no CVAT model is activated. See
-  [the results](yolo/TRIALS.md#completed-public-baselines-november-18-2026).
+  [the results](vision/TRIALS.md#completed-public-baselines-november-18-2026).
 
 - Fix the local Splat reviewer so the camera path starts hidden and clears when selecting
   Trained splat. Maintain the existing overlay modules in `splat/review/` and verify the
@@ -11812,7 +11821,7 @@
   version-3 trials with unchanged datasets and budgets, separate outputs, pinned resume
   history, and explicit selection among recoverable checkpoints. Training and IHV evaluation
   remain in progress. See
-  [the recovery record](yolo/TRIALS.md#recovery-status-check-november-18-2026).
+  [the recovery record](vision/TRIALS.md#recovery-status-check-november-18-2026).
 
 - Complete four fast Splat patch comparisons using the existing native phase owners. Keep
   shared views and known suspect geometry, use half resolution and 2,000 steps, and verify all
@@ -11824,11 +11833,11 @@
   grouped splits and archive hashes, preserve source attribution, and submit three bounded
   training Jobs. Keep IHV fine-tuning separate. Prepare a 24-frame image-only IHV transfer
   screen. Record absent healthy-leaf evaluation support and Pending GPU capacity in
-  [the trial record](yolo/TRIALS.md#public-only-transfer-trials-november-18-2026). Training and
-  prediction review remain in progress. No model accuracy or activation is claimed.
+  [the trial record](vision/TRIALS.md#public-only-transfer-trials-november-18-2026). Training
+  and prediction review remain in progress. No model accuracy or activation is claimed.
 
 - Define
-  [scout-aligned CVAT/YOLO trials](yolo/TRIALS.md#planned-scout-report-trials-november-18-2026)
+  [scout-aligned CVAT/YOLO trials](vision/TRIALS.md#planned-scout-report-trials-november-18-2026)
   and their execution queue. Specify reviewed data, independent evaluation, SAM3 labeling
   comparisons, scene and object models, symptom and color-change pilots, and report acceptance.
   Set proposed accuracy and coverage targets. Preserve historical results. All trials remain
@@ -14013,7 +14022,7 @@
 
 - Separate active YOLO methods from dated experiment records. Add generic seed-import and
   export commands with explicit source, storage, naming and label contracts. Keep trial tasks,
-  fixed-source assets, results and limits in [yolo/TRIALS.md](yolo/TRIALS.md). All 22 focused
+  fixed-source assets, results and limits in [yolo/TRIALS.md](vision/TRIALS.md). All 22 focused
   seed/runtime checks pass. Shell examples parse, local links resolve, and documentation checks
   pass. No runtime or dataset state changes.
 
@@ -16235,7 +16244,7 @@
 - Record partial CVAT application restore: all 69 SQL table hashes and 26 backend files match.
   Preserve the open frame and export checks after we stop the drill. Remove all four disposable
   resources. Production CVAT is unchanged. See the
-  [backend backup record](storage/recovery/cvat-backend-backup.md#october-9-partial-application-restore).
+  [backend backup record](storage/recovery/protection/cvat-backend-backup.md#october-9-partial-application-restore).
 
 - Deploy label text prompts in the SAM3 interactor and native frontend control. Verify separate
   instance masks through CVAT's production API, including region-of-interest bounds and
@@ -16306,7 +16315,7 @@
   retention and failure, freshness, and deadline checks. Verify independent regional restores
   and CVAT file access with numeric ownership. The post-recovery aggregate passes. Retain the
   coordinated application restore gate. See
-  [backend backups](storage/recovery/cvat-backend-backup.md).
+  [backend backups](storage/recovery/protection/cvat-backend-backup.md).
 
 ## 2026-10-07
 

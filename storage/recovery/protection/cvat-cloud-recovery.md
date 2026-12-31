@@ -57,7 +57,7 @@ Verify authentication, task and annotation parity, complete frame reads, annotat
 dataset export. Delete only owned fixture resources with identity guards. Verify production
 controllers, routing, claims, and source versions afterward.
 
-The [October 9 record](../../tmp/tasks/storage/recovery/cvat-cloud-recovery-2026-10-09.md)
+The [October 9 record](../../../tmp/tasks/storage/recovery/cvat-cloud-recovery-2026-10-09.md)
 records the qualified point and remaining gates. A copy receipt keeps
 `applicationRestoreQualified` false. Application evidence belongs to the separate drill record.
 
@@ -191,11 +191,11 @@ This closes the copy and coordinated recovery qualification task. The database-c
 closes under our October 12 acceptance scope. Outage and recovery drills are not required. No
 promotion or routing change occurs at closeout. A real promotion must preserve exclusive writer
 ownership. See the
-[regional acceptance closeout](../../tmp/tasks/storage/recovery/regional-acceptance-closeout-2026-10-12.md)
+[regional acceptance closeout](../../../tmp/tasks/storage/recovery/regional-acceptance-closeout-2026-10-12.md)
 and
-[natural capture closeout](../../tmp/tasks/storage/recovery/cvat-natural-capture-closeout-2026-10-12.md),
-[Central copy qualification](../../tmp/tasks/storage/recovery/cvat-central-qualified-copy-2026-10-11.md)
+[natural capture closeout](../../../tmp/tasks/storage/recovery/cvat-natural-capture-closeout-2026-10-12.md),
+[Central copy qualification](../../../tmp/tasks/storage/recovery/cvat-central-qualified-copy-2026-10-11.md)
 and
-[Central coordinated recovery](../../tmp/tasks/storage/recovery/cvat-central-coordinated-recovery-2026-10-11.md).
+[Central coordinated recovery](../../../tmp/tasks/storage/recovery/cvat-central-coordinated-recovery-2026-10-11.md).
 See the
-[October 11 record](../../tmp/tasks/storage/recovery/cvat-recurring-capture-2026-10-11.md).
+[October 11 record](../../../tmp/tasks/storage/recovery/cvat-recurring-capture-2026-10-11.md).
