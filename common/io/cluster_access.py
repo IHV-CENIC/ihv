@@ -30,7 +30,7 @@ from common.io.nrp_preflight import job_fingerprint, manifest_report, preview_fa
 REVIEW_URL = "/apis/authorization.k8s.io/v1/selfsubjectaccessreviews"
 ACCESS_TTL = {"denied": 900, "allowed": 120}
 # The kinds that a guarded ``create -f -`` accepts, with the apiVersion of each.
-# The Event is the ReaderStopped event of k8s.jobs.reader_pod.
+# The Event records which tool stopped a reader Pod.
 CREATE_VERSIONS = {
     "Pod": "v1",
     "Job": "batch/v1",

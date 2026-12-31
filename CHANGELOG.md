@@ -2,6 +2,9 @@
 
 ## 2026-12-30
 
+- The comments of the access checks in `common/io/cluster_access.py` name no IHV module. The
+  `nrp-run-job` skill of joe-skills copies that block, and its follower names no project.
+
 - CI job Pods avoid `gpn-cisco2-nautilus.greatplains.net`, where four `test` jobs timed out in
   their database setups. Revision 12 of the runner release applies the committed
   `ci-runner-jobs` list: 12 more hosts, and `patternlab.calit2.optiputer.net` released. The
