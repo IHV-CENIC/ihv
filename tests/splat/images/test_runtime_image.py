@@ -225,7 +225,8 @@ def _clone_with_package(tmp_path: Path, steps: str) -> Path:
     for name in ["pkg/main.py", "pkg/sub/mod.py"]:
         (clone / name).write_text(f"# {name}\n")
         (clone / name).chmod(0o644)
-    write_executable(clone / "tool.sh", "#!/bin/sh\n")
+    # A file of the clone with mode 0o755, which the layer keeps. Nothing runs it.
+    (clone / "tool.sh").write_text("#!/bin/sh\n")
     (clone / "tool.sh").chmod(0o755)
     (clone / "Dockerfile").write_text(
         f"ARG BASE_TRAIN_IMAGE\nFROM ${{BASE_TRAIN_IMAGE}}\n{steps}"

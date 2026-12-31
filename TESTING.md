@@ -177,11 +177,14 @@ The NRP times change with the node. On December 31 the main suite took 404 s on 
 Silver 4116 (101457). The whole `test` job took 555, 710, and 1,312 s.
 
 On our Mac, Cisco Secure Endpoint checks each new executable file at its first run. That run
-takes 130 to 300 ms, and the next run of the same file takes 5 to 10 ms. The main suite writes
-1,110 executable test doubles in 617 tests. Serial runs of five such test files cost about 0.15
-s for each double, so the check adds about 170 s of worker time, about 21 s of the 155 s wall
-time. The NRP jobs run on Linux without it. A Mac duration of a test that writes test doubles
-includes this check.
+takes 130 to 300 ms. The next run of the same file takes 5 to 10 ms, and so does a hard link to
+a checked file. The main suite writes 1,114 executable test doubles in 619 tests, but only 303
+contents. So `write_executable` writes each content once in each test process, read-only, and
+hard-links it to each double. A run now makes about 415 new executable files instead of 1,114.
+In three alternating pairs of runs on December 31, the main suite took 171 to 178 s without the
+shared files and 139 to 168 s with them. In one pair, the 624 tests that write doubles used 613
+s of worker time without them and 353 s with them. The NRP jobs run on Linux without the check.
+A Mac duration of a test that writes test doubles includes this check.
 
 ## Known risks
 

@@ -205,7 +205,7 @@ done.
     130 to 300 ms, but a hard link to a checked file starts in 4 to 5 ms.
     [Record](tmp/tasks/dev/test-fakes-consolidation-1231/README.md)
     - [x] Write each test fake through `write_executable` or `copy_executable`.
-    - [ ] Let `write_executable` hard-link each content that the test process already wrote.
+    - [x] Let `write_executable` hard-link each content that the test process already wrote.
     - [ ] Move the fake bodies that two or more test files define into `tests/support`.
   - [WAIT] Choose the proof of the regional S3 artifact copies. Each night each copy downloads
     every compute log on both sides: 129,654 on December 31, up from 86,660 on November 29,

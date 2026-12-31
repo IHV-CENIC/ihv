@@ -13,6 +13,14 @@
   `write_executable` or `copy_executable` of `tests/support/shell_script_test_support.py`: 27
   fakes in 21 test files. So our Python tests write each fake through that one module.
 
+- `write_executable` writes each content once in each test process, as a read-only file, and
+  hard-links it to each test double. Cisco Secure Endpoint on our Mac checks each new
+  executable at its first run, but a hard link to a checked file starts in 4 to 5 ms. A
+  main-suite run now makes about 415 new executable files instead of 1,114. In three
+  alternating pairs of runs the suite took 171 to 178 s without the shared files and 139 to 168
+  s with them. A test that changes a double writes it again, because a write through the shared
+  file fails.
+
 ## 2026-12-30
 
 - Each resource alert replay case of `tests/k8s/monitoring/test_pod_resource_alerts.py` loads

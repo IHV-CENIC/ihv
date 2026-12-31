@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
+import os
 import shlex
+import stat
 import subprocess
 import sys
 from collections.abc import Iterable, Mapping
@@ -41,14 +44,65 @@ sys.stdout.write(secret.get(template.group(1), ""))
 """
 
 
+_EXECUTABLE_CACHE: Path | None = None
+
+
+def use_executable_cache(folder: Path | None) -> None:
+    """Share each content that ``write_executable`` writes in this process through ``folder``.
+
+    The root conftest names a folder below the pytest base folder of each test process, so the
+    cache and the doubles share one file system. ``None`` turns the sharing off.
+
+    Args:
+        folder: Existing folder for one read-only file of each content, or ``None``.
+    """
+    global _EXECUTABLE_CACHE
+    _EXECUTABLE_CACHE = folder
+
+
+def _cached_executable(data: bytes) -> Path | None:
+    """Return the read-only cache file of ``data``, written now if it is absent or changed."""
+    if _EXECUTABLE_CACHE is None:
+        return None
+    cached = _EXECUTABLE_CACHE / hashlib.sha256(data).hexdigest()
+    try:
+        # A chmod of a double, or a write through it as root, changes the shared file.
+        if stat.S_IMODE(cached.stat().st_mode) == 0o555 and cached.read_bytes() == data:
+            return cached
+    except FileNotFoundError:
+        pass
+    new = cached.with_name(cached.name + ".new")
+    new.write_bytes(data)
+    new.chmod(0o555)
+    os.replace(new, cached)
+    return cached
+
+
 def write_executable(path: Path, content: str) -> None:
     """Write one executable test double to disk.
+
+    Cisco Secure Endpoint on our Mac checks each new executable at its first run, 130 to
+    300 ms, but a hard link to a checked file starts in 4 to 5 ms. So in a test session each
+    content is one read-only file of the test process, and each double is a hard link to it. A
+    hard link keeps the path of the double, so ``$0`` and ``__file__`` stay in the test's
+    folder. Write the double again to change it: a write through it fails, because the shared
+    file is read-only. A path on another file system, or outside a test session, gets its own
+    file.
 
     Args:
         path: Destination path for the generated executable.
         content: Script or program source written as UTF-8 text.
     """
-    path.write_text(content, encoding="utf-8")
+    data = content.encode("utf-8")
+    cached = None if path.is_symlink() else _cached_executable(data)
+    if cached is not None:
+        path.unlink(missing_ok=True)
+        try:
+            os.link(cached, path)
+            return
+        except OSError:
+            pass
+    path.write_bytes(data)
     path.chmod(0o755)
 
 
@@ -114,8 +168,7 @@ def copy_executable(src: Path, dest: Path) -> None:
         dest: Destination path for the executable copy.
     """
     dest.parent.mkdir(parents=True, exist_ok=True)
-    dest.write_text(src.read_text(encoding="utf-8"), encoding="utf-8")
-    dest.chmod(0o755)
+    write_executable(dest, src.read_text(encoding="utf-8"))
 
 
 def read_lines(path: Path) -> list[str]:

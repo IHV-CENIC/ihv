@@ -1,12 +1,14 @@
-"""Verify the shared clean-bash runner that shell-script tests use."""
+"""Verify the shared clean-bash runner and the executable doubles of shell-script tests."""
 
 from __future__ import annotations
 
+import stat
 import subprocess
 from pathlib import Path
 
 import pytest
 
+import tests.support.shell_script_test_support as support
 from tests.support.shell_script_test_support import run_shell, write_executable
 
 
@@ -92,3 +94,75 @@ def test_bash_selects_the_shell_executable(tmp_path: Path) -> None:
     result = run_shell("true", bash=shell)
 
     assert result.stdout == "--noprofile|--norc|-lc|true|"
+
+
+@pytest.fixture
+def cache(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Give ``write_executable`` a new cache folder for one test."""
+    folder = tmp_path / "cache"
+    folder.mkdir()
+    monkeypatch.setattr(support, "_EXECUTABLE_CACHE", folder)
+    return folder
+
+
+def test_doubles_of_one_content_share_a_read_only_file(tmp_path: Path, cache: Path) -> None:
+    """Link each double of one content to one read-only file, and keep each double's path."""
+    script = '#!/bin/sh\nprintf "%s\\n" "$0"\n'
+    first, second = tmp_path / "a" / "kubectl", tmp_path / "b" / "kubectl"
+    for double in (first, second):
+        double.parent.mkdir()
+        write_executable(double, script)
+
+    (shared,) = cache.iterdir()
+    assert first.stat().st_ino == second.stat().st_ino == shared.stat().st_ino
+    assert stat.S_IMODE(shared.stat().st_mode) == 0o555
+    for double in (first, second):
+        run = subprocess.run([double], capture_output=True, text=True, check=True)
+        assert run.stdout == f"{double}\n"
+
+
+@pytest.mark.parametrize("change", ["mode", "bytes"])
+def test_a_changed_shared_file_is_not_reused(tmp_path: Path, cache: Path, change: str) -> None:
+    """Write a new shared file when a test changed the mode or the bytes of the old one."""
+    first, second = tmp_path / "first", tmp_path / "second"
+    write_executable(first, "#!/bin/sh\nexit 0\n")
+    if change == "mode":
+        first.chmod(0o755)
+    else:
+        first.chmod(0o755)
+        first.write_text("#!/bin/sh\nexit 9\n")
+        first.chmod(0o555)
+
+    write_executable(second, "#!/bin/sh\nexit 0\n")
+
+    assert second.stat().st_ino != first.stat().st_ino
+    assert second.read_text() == "#!/bin/sh\nexit 0\n"
+    assert stat.S_IMODE(second.stat().st_mode) == 0o555
+    assert len(list(cache.iterdir())) == 1
+    assert first.read_text().endswith("exit 9\n" if change == "bytes" else "exit 0\n")
+
+
+def test_a_double_written_again_leaves_the_others(tmp_path: Path, cache: Path) -> None:
+    """Replace only the path that a test writes again, not the shared file of the others."""
+    kept, rewritten = tmp_path / "kept", tmp_path / "rewritten"
+    write_executable(kept, "#!/bin/sh\nexit 0\n")
+    write_executable(rewritten, "#!/bin/sh\nexit 0\n")
+
+    write_executable(rewritten, "#!/bin/sh\nexit 4\n")
+
+    assert kept.read_text() == "#!/bin/sh\nexit 0\n"
+    assert subprocess.run([rewritten]).returncode == 4
+    assert len(list(cache.iterdir())) == 2
+
+
+def test_without_a_cache_each_double_is_its_own_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Outside a test session, write a plain file with mode 0o755."""
+    monkeypatch.setattr(support, "_EXECUTABLE_CACHE", None)
+    first, second = tmp_path / "first", tmp_path / "second"
+    write_executable(first, "#!/bin/sh\n")
+    write_executable(second, "#!/bin/sh\n")
+
+    assert first.stat().st_ino != second.stat().st_ino
+    assert stat.S_IMODE(first.stat().st_mode) == 0o755

@@ -2,8 +2,10 @@
 
 Pytest loads this module before collecting tests so the repository packages
 are importable without requiring an editable install. Each test runs without the variables and
-the service account of a GitLab CI job. The optional launcher fixture scopes its synthetic
-image and disables local or in-cluster configuration discovery before module loading.
+the service account of a GitLab CI job. Each test process writes each content of
+``write_executable`` once, and hard-links it to each double. The optional launcher fixture
+scopes its synthetic image and disables local or in-cluster configuration discovery before
+module loading.
 """
 
 from __future__ import annotations
@@ -18,6 +20,19 @@ pytest_plugins = ["dev.checks.pytest_timeout_policy", "dev.checks.pytest_network
 
 repo_root = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(repo_root))
+
+
+@pytest.fixture(autouse=True, scope="session")
+def _shared_test_executables(tmp_path_factory):
+    """Write each content of ``write_executable`` once in each test process, then hard-link it.
+
+    The folder lies below the pytest base folder, which each xdist worker has for itself.
+    """
+    from tests.support.shell_script_test_support import use_executable_cache
+
+    use_executable_cache(tmp_path_factory.mktemp("executables"))
+    yield
+    use_executable_cache(None)
 
 
 @pytest.fixture(autouse=True)

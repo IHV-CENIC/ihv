@@ -94,7 +94,7 @@ def setup_sort_unsorted_repo(tmp_path: Path) -> Path:
         flags=re.M,
     )
     assert count == 1
-    common.write_text(source, encoding="utf-8")
+    write_executable(common, source)
 
     (
         temp_repo / "ingestion" / "deploy" / "sorter" / "k8s" / "sort-unsorted-cronjob.yaml"

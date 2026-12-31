@@ -62,7 +62,7 @@ def test_bad_explicit_directory_fails_without_fallback(
     if case == "missing":
         (selected / "postgres").unlink()
     elif case == "broken":
-        (selected / "initdb").write_text("#!/bin/sh\nexit 1\n")
+        write_executable(selected / "initdb", "#!/bin/sh\nexit 1\n")
     monkeypatch.setenv("INFLUX_TEST_POSTGRES_BIN", str(selected))
     monkeypatch.setattr(support, "POSTGRES_18_BIN_DIRS", (write_tools(tmp_path / "valid"),))
     with pytest.raises(pytest.fail.Exception, match="working PostgreSQL 18"):
