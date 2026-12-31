@@ -148,11 +148,12 @@ done.
 
 ### Priority
 
-<!-- working-on: Second pass: simplify and speed up our workflows -->
-
-- [/] Second pass: simplify and speed up our workflows, as we asked again on December 30. The
-  decisions at the end of the first pass hold: no affected-test selection, no CI sharding, and
-  no retirement list. [Record](tmp/tasks/dev/simplify-goal-1230-pass2/README.md)
+- [WAIT] Second pass: simplify and speed up our workflows, as we asked again on December 30.
+  The decisions at the end of the first pass hold: no affected-test selection, no CI sharding,
+  and no retirement list. The pass ended after 17 slices on December 31, when each candidate
+  left needed our approval or a design choice.
+  [Record](tmp/tasks/dev/simplify-goal-1230-pass2/README.md#end) Wait: the three subtasks below
+  that wait for our approval.
   - [x] Run the frontend build in the lint job, and install only the npm packages of each CI
         job.
   - [x] Correct the stale rules in the docs and skills: the Mac Studio fast-forward, the image
