@@ -12,6 +12,13 @@
   of the Cd 2025-12-17 trial with 1,000,000 vertices peaked at 127 GiB, and that of the rerun
   with 200,000 vertices at 126 GiB. [Mesh size](map/SCALEODM.md#rerun-a-published-set)
 
+- Rolled out Dagster image `d56e83dc` from `b8a909dca` (pipeline 101554) on December 31 at
+  09:15 PT, with no run in flight (commit `c3fe52091`). The instance ConfigMap took the new
+  `job_image` and `MAP_ORTHOPHOTO_REVIEW_IMAGE`, and the webserver and daemon ran on the image
+  by 09:21 PT. The batch runs from 09:20 PT and the probe of 09:40 PT succeeded. At 09:21 PT
+  `map_direct_odm_rerun_job` queued the Cd 2025-12-17 finer-mesh rerun and four summer reruns.
+  [Rollout](tmp/tasks/ingestion/dagster-rollout-1231b/README.md)
+
 - The nightly sync `ihv-s3-to-cephfs-nightly` compares only sizes, with 32 checkers, and each
   Sunday (UTC) also compares modification times with its old 8 checkers. A time check sends one
   S3 `HEAD` for each object. On December 31 the sync ran 3 h 21 min, nearly all of it 853,000
