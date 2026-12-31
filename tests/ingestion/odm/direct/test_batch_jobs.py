@@ -147,6 +147,7 @@ def test_direct_odm_job_renderers_expose_only_direct_stage_surfaces() -> None:
         "OOM_FAILURE_POLICY",
         "build_direct_odm_job",
         "build_direct_odm_stage_job",
+        "odm_mesh_size",
     ]
     assert batch_transfer_jobs.__all__ == [
         "build_direct_odm_transfer_job",

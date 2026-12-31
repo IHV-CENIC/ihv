@@ -2,9 +2,11 @@
 
 Legacy retries reuse the CephFS workspace. Local retries download sources again. A staged
 entry retries its failed stage Job on the kept workspace, or its first stage after a failed
-metadata Job. After an OOM kill of a stage Job, the retry raises the memory of that stage by
-half, up to its cap, and records the new value on the entry. A retry after a review stop of
-the pose recipe can change the recipe choices of the entry, such as the reviewed check record.
+metadata Job. An entry that restored the workspace of another run has no metadata Job of its
+own, so its retry checks none. After an OOM kill of a stage Job, the retry raises the memory
+of that stage by half, up to its cap, and records the new value on the entry. A retry after a
+review stop of the pose recipe can change the recipe choices of the entry, such as the
+reviewed check record.
 The shared Kubernetes owner submits and records replacement Job identity. This owner
 persists the selected approval mutation and audit. The batch tick advances the replacement."""
 
@@ -37,11 +39,8 @@ from ingestion.odm.direct.batch_profiles import (
     direct_odm_stage_memory_cap_gib,
     direct_odm_stage_profile,
 )
-from ingestion.odm.direct.processor_stages import (
-    PROCESSOR_STAGES,
-    checked_stage,
-    staged_processor,
-)
+from ingestion.odm.direct.processor_stages import checked_stage, staged_processor
+from ingestion.odm.direct.workspace_reuse import first_stage
 from ingestion.odm.direct.retry_jobs import build_retry_processor as _build_retry_processor
 
 
@@ -110,9 +109,11 @@ def retry_failed_direct_odm_entry(
     metadata_name = odm_metadata_job_name(dataset_id)
     recorded_version = execution.get("odm_metadata_orientation_version")
     metadata_retry_token = execution.get("odm_metadata_retry_token")
+    # An entry that restored the workspace of another run has that run's metadata records.
+    reused_metadata = execution.get("odm_metadata_reused_from") is not None
     if previous_stage == "odm_metadata":
         metadata_name = odm_retry_metadata_job_name(dataset_id, retry_token)
-    elif recorded_version == ORIENTATION_PREFLIGHT_VERSION:
+    elif recorded_version == ORIENTATION_PREFLIGHT_VERSION and not reused_metadata:
         if metadata_retry_token is not None:
             if (
                 not isinstance(metadata_retry_token, str)
@@ -125,7 +126,7 @@ def retry_failed_direct_odm_entry(
             raise ValueError("direct ODM retry has a mismatched orientation metadata Job")
     elif recorded_version is None:
         metadata_name = odm_retry_metadata_job_name(dataset_id, retry_token)
-    else:
+    elif recorded_version != ORIENTATION_PREFLIGHT_VERSION:
         raise ValueError(
             "direct ODM retry requires a versioned orientation metadata preflight"
         )
@@ -142,7 +143,8 @@ def retry_failed_direct_odm_entry(
         else _DIRECT_ODM_JOB_NAMESPACE
     )
     if (
-        _kubernetes.job_state(client, metadata_name, namespace=metadata_namespace)
+        not reused_metadata
+        and _kubernetes.job_state(client, metadata_name, namespace=metadata_namespace)
         != "succeeded"
     ):
         raise ValueError("direct ODM retry requires a successful orientation metadata Job")
@@ -156,9 +158,9 @@ def retry_failed_direct_odm_entry(
     memory_raise = None
     if staged_processor(entry):
         odm_stage = (
-            checked_stage(execution.get("odm_stage") or PROCESSOR_STAGES[0])
+            checked_stage(execution.get("odm_stage") or first_stage(entry))
             if previous_stage == "direct_odm"
-            else PROCESSOR_STAGES[0]
+            else first_stage(entry)
         )
         if (
             previous_stage == "direct_odm"

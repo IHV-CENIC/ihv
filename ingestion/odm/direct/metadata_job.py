@@ -112,7 +112,7 @@ def odm_metadata_script(entry: Mapping[str, Any]) -> str:
     dataset_id = str(entry["dataset_id"])
     job_id = f"odm-{identifier_slug(dataset_id)}"
     workdir = f"/workspace/{job_id}"
-    odm_options = _odm_options(str(entry["asset_class"]))
+    odm_options = _odm_options(entry)
     script = (
         "set -euo pipefail\n"
         + f'test -n "$(find {shlex.quote(workdir + "/images")} -type f -print -quit)"\n'

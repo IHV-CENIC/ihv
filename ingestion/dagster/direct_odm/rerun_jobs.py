@@ -41,6 +41,7 @@ from dagster import (  # type: ignore[import-not-found]
     Failure,
     Field,
     Float,
+    Int,
     MetadataValue,
     Out,
     Output,
@@ -103,6 +104,19 @@ _REQUEST = Shape(
             Bool,
             is_required=False,
             description="Pass the scatter tests of the pose recipe. It refuses auto_promote.",
+        ),
+        "odm_mesh_size": Field(
+            Int,
+            is_required=False,
+            description="Vertices of the ODM 2.5D mesh. The ODM default is 200000.",
+        ),
+        "reuse_workspace_of": Field(
+            String,
+            is_required=False,
+            description=(
+                "A completed run of the same set: start at the products stage from its"
+                " uploaded workspace, with its pose choices."
+            ),
         ),
     }
 )

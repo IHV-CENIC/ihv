@@ -32,7 +32,9 @@ from common.io.json_helpers import (
 )
 from common.values.time_helpers import utc_now_iso as _utc_now_iso
 from ingestion.odm.direct import retry_policy
+from ingestion.odm.direct.batch_process_job import odm_mesh_size
 from ingestion.odm.direct.batch_profiles import checked_stage_memory_gib
+from ingestion.odm.direct.batch_transfer_jobs import direct_odm_workspace_output
 from ingestion.odm.direct.entry_outputs import entry_output_prefix
 from ingestion.odm.direct.pose_recipe import pose_recipe_mode
 from ingestion.odm.direct.processor_stages import STAGED_WORKSPACE_MODE
@@ -41,6 +43,11 @@ from ingestion.odm.direct.rerun_sources import (
     RerunSource,
     current_group_rerun_source,
     current_rerun_source,
+)
+from ingestion.odm.direct.workspace_reuse import (
+    REUSE_FIELD,
+    reused_entry,
+    with_reused_workspace,
 )
 from ingestion.odm.sorted.publication import public_asset_is_available
 from ingestion.storage.media_storage_paths import odm_run_folder
@@ -58,8 +65,10 @@ _OVERRIDE_TYPES: dict[str, tuple[type, ...]] = {
     "auto_promote": (bool,),
     "heading_offset": (int, float),
     "keep_workspace": (bool,),
+    "odm_mesh_size": (int,),
     "odm_stage_memory_gib": (dict,),
     "pose_recipe": (str,),
+    REUSE_FIELD: (str,),
     "workspace_mode": (str,),
 }
 # A rerun may run ODM in a fresh node-local workspace or as stage Jobs on the West claim.
@@ -104,8 +113,11 @@ def add_rerun_entry(
         dataset_id: Source dataset ID of the published set. Give it or ``map_id``.
         map_id: Dataset ID of a published map of several sets, whose group the rerun reads.
         overrides: Optional ``pose_recipe``, ``keep_workspace``, ``odm_stage_memory_gib``,
-            ``allow_oblique``, ``heading_offset``, ``accept_heading_scatter``,
-            ``auto_promote``, or ``workspace_mode``.
+            ``odm_mesh_size``, ``allow_oblique``, ``heading_offset``,
+            ``accept_heading_scatter``, ``auto_promote``, ``workspace_mode``, or
+            ``reuse_workspace_of``. ``reuse_workspace_of`` names a completed run of the same
+            set: the rerun starts at the products stage from its uploaded workspace and takes
+            its pose choices (:mod:`ingestion.odm.direct.workspace_reuse`).
         prefix_is_empty: Returns whether an S3 prefix holds no object. Default: an S3 list.
         public_asset_probe: Returns whether a public COG URL answers. Default: an HTTP HEAD.
         added_at: Optional UTC timestamp for deterministic output.
@@ -117,7 +129,8 @@ def add_rerun_entry(
     Raises:
         ValueError: If a run is active, the request names both or neither of ``dataset_id``
             and ``map_id``, the source cannot be rerun, the token or an override is not valid,
-            the rerun ID exists, or the rerun folder already holds objects.
+            the reused run does not fit the rerun, the rerun ID exists, or the rerun folder
+            already holds objects.
     """
 
     token, reason, approved_by = run_token.strip(), reason.strip(), approved_by.strip()
@@ -170,6 +183,14 @@ def add_rerun_entry(
         },
         "execution": {"state": "queued", "report_paths": {}},
     }
+    if REUSE_FIELD in checked_overrides:
+        reused = reused_entry(candidates, checked_overrides[REUSE_FIELD])
+        entry = with_reused_workspace(
+            entry,
+            reused,
+            overrides=checked_overrides,
+            workspace_uri=direct_odm_workspace_output(reused),
+        )
     output_prefix = entry_output_prefix(entry)
     pose_recipe_mode(entry, require_metadata=True)
     if not (prefix_is_empty or s3_prefix_is_empty)(output_prefix):
@@ -369,8 +390,9 @@ def _checked_overrides(overrides: Mapping[str, Any]) -> dict[str, Any]:
     """Return the rerun overrides after a type check of each value.
 
     Raises:
-        ValueError: If a name is not an override, a value has the wrong type, or a stage
-            memory override names an unknown stage or is not a positive integer.
+        ValueError: If a name is not an override, a value has the wrong type, a stage memory
+            override names an unknown stage or is not a positive integer, the mesh size is
+            not a positive integer, or the reused run is blank.
     """
 
     checked: dict[str, Any] = {}
@@ -386,6 +408,10 @@ def _checked_overrides(overrides: Mapping[str, Any]) -> dict[str, Any]:
             raise ValueError(f"rerun override workspace_mode must be {modes}: {value!r}")
         if name == "odm_stage_memory_gib":
             value = checked_stage_memory_gib(value)
+        if name == "odm_mesh_size":
+            odm_mesh_size({name: value})
+        if name == REUSE_FIELD and not value.strip():
+            raise ValueError(f"rerun override {REUSE_FIELD} must name a run")
         checked[name] = value
     return checked
 

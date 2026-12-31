@@ -159,6 +159,47 @@ def test_the_rerun_job_succeeds_when_each_request_is_added(tmp_path: Path) -> No
 
 
 @pytest.mark.usefixtures("s3_doubles")
+def test_the_rerun_job_takes_a_mesh_size_and_a_workspace_to_reuse(tmp_path: Path) -> None:
+    """A finer-mesh rerun can start at products from the upload of a completed run."""
+    from ingestion.odm.direct.metadata_job import ORIENTATION_PREFLIGHT_VERSION
+
+    manifest = write_manifest(tmp_path)
+    first = [{"dataset_id": SOURCE_ID, "run_token": "pose-1224", "reason": "pose rerun"}]
+    with DagsterInstance.ephemeral() as instance:
+        rerun_jobs.map_direct_odm_rerun_job.execute_in_process(
+            run_config=_rerun_config(tmp_path, manifest, first), instance=instance
+        )
+    data = json.loads(manifest.read_text())
+    for entry in data["candidates"]:
+        if entry["dataset_id"] == f"{SOURCE_ID}-pose-1224":
+            entry["execution"] = {
+                "state": "completed",
+                "odm_metadata_orientation_version": ORIENTATION_PREFLIGHT_VERSION,
+            }
+    manifest.write_text(json.dumps(data))
+    requests = [
+        {
+            "dataset_id": SOURCE_ID,
+            "run_token": "mesh-0101",
+            "reason": "finer mesh",
+            "odm_mesh_size": 1_000_000,
+            "reuse_workspace_of": f"{SOURCE_ID}-pose-1224",
+        }
+    ]
+
+    with DagsterInstance.ephemeral() as instance:
+        result = rerun_jobs.map_direct_odm_rerun_job.execute_in_process(
+            run_config=_rerun_config(tmp_path, manifest, requests), instance=instance
+        )
+
+    assert result.success
+    entry = manifest_entries(manifest)[f"{SOURCE_ID}-mesh-0101"]
+    assert entry["odm_mesh_size"] == 1_000_000
+    assert entry["reuse_workspace_of"] == f"{SOURCE_ID}-pose-1224"
+    assert entry["workspace_mode"] == "cephfs_staged"
+
+
+@pytest.mark.usefixtures("s3_doubles")
 def test_the_rerun_job_takes_a_map_of_several_sets_in_place_of_a_set(tmp_path: Path) -> None:
     """map_id names a map of several sets. A map of one set and a request of neither fail."""
     manifest = write_manifest(tmp_path)

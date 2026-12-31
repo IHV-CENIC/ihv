@@ -8,6 +8,8 @@ A staged entry (:mod:`ingestion.odm.direct.processor_stages`) stays in ``odm_sub
 its stage Jobs run one after another. ``execution.odm_stage`` names the stage of the current
 Job. When a stage Job succeeds, the next tick submits the next stage. A failed stage fails the
 entry with its stage recorded and the workspace kept on the claim, so a retry resumes there.
+An entry that reuses the uploaded workspace of an earlier run
+(:mod:`ingestion.odm.direct.workspace_reuse`) skips the metadata Job and starts at products.
 """
 
 from __future__ import annotations
@@ -52,6 +54,8 @@ from ingestion.odm.direct.metadata_job import (
     build_odm_metadata_job,
     odm_metadata_job_name,
 )
+
+from ingestion.odm.direct.workspace_reuse import REUSE_FIELD, first_stage, reuses_workspace
 
 from ingestion.odm.direct.prepared_metadata_retry import (
     advance_prepared_metadata_retry,
@@ -137,6 +141,9 @@ def _advance_download_submitted(transition: DirectOdmTransition) -> dict[str, st
         transition.execution["state"] = "failed"
         transition.execution["reason"] = f"direct_odm_download_job_{observation.state}"
     elif observation.state == "succeeded" and transition.context.submit:
+        if reuses_workspace(transition.entry):
+            _start_reused_workspace(transition)
+            return transition.result()
         metadata_job = build_odm_metadata_job(
             transition.entry,
             batch_id=transition.context.batch_id,
@@ -152,6 +159,20 @@ def _advance_download_submitted(transition: DirectOdmTransition) -> dict[str, st
         )
         transition.execution["state"] = "odm_metadata_submitted"
     return transition.result()
+
+
+def _start_reused_workspace(transition: DirectOdmTransition) -> None:
+    """Start the stage Jobs of an entry that restored the uploaded workspace of a run.
+
+    The restored workspace holds the metadata records of the reused run, whose metadata Job
+    had the current orientation preflight, as the rerun owner checked. So the entry records
+    that run and that preflight in place of its own metadata Job, and its first stage Job
+    starts when the processor admission has a slot.
+    """
+
+    transition.execution["odm_metadata_orientation_version"] = ORIENTATION_PREFLIGHT_VERSION
+    transition.execution["odm_metadata_reused_from"] = transition.entry[REUSE_FIELD]
+    _submit_stage(transition, first_stage(transition.entry))
 
 
 def _advance_metadata_submitted(transition: DirectOdmTransition) -> dict[str, str]:

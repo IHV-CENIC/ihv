@@ -113,6 +113,16 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         help="Run ODM node-local, or as stage Jobs on the West claim.",
     )
     add.add_argument(
+        "--odm-mesh-size",
+        type=int,
+        help="Vertices of the ODM 2.5D mesh. The ODM default is 200000.",
+    )
+    add.add_argument(
+        "--reuse-workspace-of",
+        metavar="DATASET_ID",
+        help="Completed run of the same set: start at products from its uploaded workspace.",
+    )
+    add.add_argument(
         "--dagster-url", default=DAGSTER_GRAPHQL_URL, help="Dagster GraphQL endpoint."
     )
     promote.add_argument("--dataset-id", required=True, help="ID of the rerun entry.")
@@ -203,6 +213,10 @@ def _overrides(args: argparse.Namespace) -> dict[str, Any]:
         overrides["accept_heading_scatter"] = True
     if args.workspace_mode is not None:
         overrides["workspace_mode"] = args.workspace_mode
+    if args.odm_mesh_size is not None:
+        overrides["odm_mesh_size"] = args.odm_mesh_size
+    if args.reuse_workspace_of is not None:
+        overrides["reuse_workspace_of"] = args.reuse_workspace_of
     return overrides
 
 

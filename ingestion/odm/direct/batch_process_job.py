@@ -74,7 +74,7 @@ def build_direct_odm_job(
                     entry,
                     job_id=job_id,
                     workdir=f"/workspace/{job_id}",
-                    odm_options=_odm_options(str(entry["asset_class"])),
+                    odm_options=_odm_options(entry),
                     profile=profile,
                     require_metadata=require_metadata,
                 ),
@@ -127,7 +127,7 @@ def build_direct_odm_stage_job(
         stage=stage,
         job_id=job_id,
         workdir=f"/workspace/{job_id}",
-        odm_options=_odm_options(str(entry["asset_class"])),
+        odm_options=_odm_options(entry),
         profile=profile,
     )
     job = build_kubernetes_job_manifest(
@@ -196,28 +196,53 @@ def _process_container(script: str, profile: DirectOdmResourceProfile) -> dict[s
     }
 
 
-def _odm_options(asset_class: str) -> str:
-    """Return source-class-specific ODM command options.
+def _odm_options(entry: Mapping[str, Any]) -> str:
+    """Return the ODM command options of an entry: those of its source class and its mesh size.
 
     Args:
-        asset_class: Approved source asset classification.
+        entry: Approved entry with its source asset classification.
 
     Returns:
-        ODM arguments required by the supported source class.
+        ODM arguments required by the supported source class, with ``--mesh-size`` when the
+        entry sets ``odm_mesh_size``.
 
     Raises:
-        ValueError: If the asset class has no direct-ODM processor contract.
+        ValueError: If the asset class has no direct-ODM processor contract, or the mesh size
+            is not a positive integer.
     """
 
+    asset_class = str(entry["asset_class"])
     quality_options = (
         "--feature-quality high --pc-quality high --orthophoto-compression DEFLATE"
         " --skip-3dmodel"
     )
     if asset_class == "drone_multispectral":
-        return quality_options + " --radiometric-calibration camera --primary-band auto"
-    if asset_class == "drone_rgb_image":
-        return quality_options
-    raise ValueError(f"unsupported direct ODM asset class: {asset_class}")
+        options = quality_options + " --radiometric-calibration camera --primary-band auto"
+    elif asset_class == "drone_rgb_image":
+        options = quality_options
+    else:
+        raise ValueError(f"unsupported direct ODM asset class: {asset_class}")
+    mesh_size = odm_mesh_size(entry)
+    return options if mesh_size is None else f"{options} --mesh-size {mesh_size}"
+
+
+def odm_mesh_size(entry: Mapping[str, Any]) -> int | None:
+    """Return the ``odm_mesh_size`` of an entry, or None for the ODM default of 200,000.
+
+    The value is the vertex count of the 2.5D mesh. On December 31 a mesh of 1,000,000 vertices
+    left less ground of Cd 2025-12-17 without a photo texture and filled the hole of its rerun
+    (tmp/tasks/map/group-rerun-1228/README.md#trial-result-december-31-utc).
+
+    Raises:
+        ValueError: If the value is not a positive integer.
+    """
+
+    value = entry.get("odm_mesh_size")
+    if value is None:
+        return None
+    if type(value) is not int or value <= 0:
+        raise ValueError(f"odm_mesh_size must be a positive integer: {value!r}")
+    return value
 
 
 __all__ = [
@@ -226,4 +251,5 @@ __all__ = [
     "OOM_FAILURE_POLICY",
     "build_direct_odm_job",
     "build_direct_odm_stage_job",
+    "odm_mesh_size",
 ]

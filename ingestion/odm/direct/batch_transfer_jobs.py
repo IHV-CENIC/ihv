@@ -50,6 +50,7 @@ from ingestion.odm.direct.entry_outputs import entry_output_prefix
 from ingestion.storage.media_storage_paths import odm_output_key
 
 from ingestion.odm.direct import download_cache as _download_cache
+from ingestion.odm.direct.workspace_reuse import restore_container, reuses_workspace
 
 _DIRECT_ODM_SOURCE_PATTERNS = (
     "*.jpg",
@@ -102,6 +103,10 @@ def build_direct_odm_transfer_job(
     batch_id: str,
 ) -> dict[str, Any]:
     """Build one direct-ODM source-download or workspace-upload Job.
+
+    The download Job of an entry that reuses an uploaded workspace downloads the photos in an
+    init container, then restores that workspace
+    (:func:`~ingestion.odm.direct.workspace_reuse.restore_container`).
 
     Args:
         entry: Approved direct-ODM dataset entry.
@@ -241,6 +246,10 @@ def build_direct_odm_transfer_job(
                     "volumeMounts": volume_mounts("workspace", "/cache"),
                 }
             ]
+        if reuses_workspace(entry):
+            # The photos download first, then the workspace of the reused run comes back.
+            pod["initContainers"] = [*pod.get("initContainers", []), *pod["containers"]]
+            pod["containers"] = [restore_container(entry)]
     return place_direct_odm_job(job)
 
 

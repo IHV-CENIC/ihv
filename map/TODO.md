@@ -836,6 +836,17 @@ done.
   [trials](../tmp/tasks/map/catalog-pose-trial-1221/README.md),
   [holds](../tmp/tasks/map/catalog-quality-1222/README.md#holds-on-the-oblique-maps)
 
+- [/] Choose the mesh size of new ODM maps. On December 31 a mesh of 1,000,000 vertices, five
+  times the ODM default, left less ground of Cd 2025-12-17 without a photo texture (20.1 m²
+  against 51.4 m²) and filled the hole of its rerun. Its products stage used about the same
+  memory (127 GiB against 126 GiB). We chose the finer mesh for the Cd map, and a comparison on
+  summer sets before it becomes the default. Rerun requests now take `odm_mesh_size`, and
+  `reuse_workspace_of` starts a rerun at the products stage from the upload of a completed run,
+  so the default mesh can come from the same workspace. Next: rerun 3 or 4 sets of July and
+  August 2026 with every fix and the finer mesh, rerun each again from its upload with the
+  default mesh, and compare the pairs on a local review page.
+  [Record](../tmp/tasks/map/mesh-size-0101/README.md)
+
 - [/] Leave home shots out of every ODM generation. On December 22 we decided that no home shot
   enters a generation. A home shot is a capture in or near I, H2, or H4 that is not part of a
   survey: a leading or trailing capture of a flight, or a stop at the pad in the middle of one.
@@ -947,9 +958,9 @@ done.
     capture: over the north middle the camera flew about 4 m above the surface, so ground
     points there are in 1 to 4 photos. On December 31 a trial with a finer mesh
     (`--mesh-size 1000000`) cut the ground in Cd that no photo textures from 51.4 m² to 20.1
-    m², and painted the hole. Next: our choice on the local page `cd-mesh-1231/` among the
-    finer mesh, the rerun, and the old map. The finer mesh needs a mesh size option in the
-    pipeline first.
+    m², and painted the hole. On December 31 we chose the finer mesh for the Cd map. Next:
+    rerun Cd from the upload of `group-1228` with `odm_mesh_size: 1000000`, check that its map
+    matches the trial, and promote it.
     [Record](../tmp/tasks/map/group-rerun-1228/README.md#trial-result-december-31-utc)
   - [WAIT] Use the medians of 14 panel shots. On December 26 a search of every M3M capture for
     marker 63 found 7 more shots from 3 m to 15 m, and we measured them. The medians move to G

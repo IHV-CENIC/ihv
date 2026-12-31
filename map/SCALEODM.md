@@ -248,15 +248,40 @@ map's published folder. Each other map with the same sets, such as the second Bi
 2026-05-27, goes in `published_map.alternate_maps`, and the promotion supersedes it too.
 
 A request may also set `pose_recipe`, `keep_workspace`, `allow_oblique`, `heading_offset`,
-`accept_heading_scatter`, `metadata_report`, `workspace_mode`, and `auto_promote`.
-`allow_oblique` admits a set with photos more than 10 degrees off nadir. An entry admits them
-by default since December 24, and `allow_oblique: false` holds them. `heading_offset` replaces
-the measured heading offset of the pose recipe. `accept_heading_scatter` passes the scatter
-tests of the pose recipe for a rerun whose map we review first, so it refuses `auto_promote`.
-`workspace_mode` takes `node_local` or `cephfs_staged`. A staged trial can run beside a plain
-rerun of the same set under another token, without `auto_promote`. The job config takes
-`metadata_report`, `store_kind`, and `store_root` too. They default to the report of the batch,
-`/var/lib/map-ingestion/reports/sorted-media-metadata-report.json`, and the live catalog.
+`accept_heading_scatter`, `metadata_report`, `workspace_mode`, `odm_mesh_size`,
+`reuse_workspace_of`, and `auto_promote`. `allow_oblique` admits a set with photos more than 10
+degrees off nadir. An entry admits them by default since December 24, and
+`allow_oblique: false` holds them. `heading_offset` replaces the measured heading offset of the
+pose recipe. `accept_heading_scatter` passes the scatter tests of the pose recipe for a rerun
+whose map we review first, so it refuses `auto_promote`. `workspace_mode` takes `node_local` or
+`cephfs_staged`. A staged trial can run beside a plain rerun of the same set under another
+token, without `auto_promote`.
+
+`odm_mesh_size` sets the vertex count of the ODM 2.5D mesh. ODM makes 200,000 vertices by
+default. On December 31 a mesh of 1,000,000 vertices left less ground of Cd 2025-12-17 without
+a photo texture, and its products stage used about the same memory. `reuse_workspace_of` names
+a completed run of the same set, such as an earlier rerun. The rerun then starts at the
+products stage from the workspace that the run uploaded, and keeps its poses, its dense cloud,
+and its panel factors. It takes the pose choices of that run and runs as `cephfs_staged` stage
+Jobs. Its download Job fetches the photos, then copies the upload back without the orthophoto,
+the textures, and the depth maps. It rewrites the old workspace path in
+`opensfm/image_list.txt`, and checks the files that the products stage reads. The batch tick
+skips the metadata Job, because the restored workspace holds the metadata records of that run.
+The rerun refuses a run that is not completed, a run of another set, a run with an older
+metadata preflight, a set whose photo fields changed since the run, and a request that also
+sets a pose choice or `node_local`. So a mesh comparison changes only the mesh:
+
+```yaml
+- dataset_id: <source-dataset-id>
+  run_token: <token>
+  reason: <why-we-rerun>
+  odm_mesh_size: 1000000
+  reuse_workspace_of: <dataset-id-of-a-completed-run>
+```
+
+The job config takes `metadata_report`, `store_kind`, and `store_root` too. They default to the
+report of the batch, `/var/lib/map-ingestion/reports/sorted-media-metadata-report.json`, and
+the live catalog.
 
 ```yaml
 ops:

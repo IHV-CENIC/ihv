@@ -2,6 +2,16 @@
 
 ## 2026-12-31
 
+- Rerun requests of `map_direct_odm_rerun_job` take `odm_mesh_size`, the vertex count of the
+  ODM 2.5D mesh, and `reuse_workspace_of`, a completed run of the same set. A reuse starts at
+  the products stage from the workspace that the run uploaded. Its download Job fetches the
+  photos, copies the upload back without the orthophoto, the textures, and the depth maps, and
+  rewrites the old workspace path in `opensfm/image_list.txt`. The batch tick skips the
+  metadata Job and runs only the products stage. The rerun takes the pose choices of the reused
+  run, and a stage retry of the rerun checks no metadata Job. On December 31 the products Pod
+  of the Cd 2025-12-17 trial with 1,000,000 vertices peaked at 127 GiB, and that of the rerun
+  with 200,000 vertices at 126 GiB. [Mesh size](map/SCALEODM.md#rerun-a-published-set)
+
 - The nightly sync `ihv-s3-to-cephfs-nightly` compares only sizes, with 32 checkers, and each
   Sunday (UTC) also compares modification times with its old 8 checkers. A time check sends one
   S3 `HEAD` for each object. On December 31 the sync ran 3 h 21 min, nearly all of it 853,000
