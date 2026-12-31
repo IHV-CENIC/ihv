@@ -534,7 +534,7 @@ def test_a_newer_pipeline_cancels_old_checks_but_never_an_image_publish():
             "interruptible", config.get(job.get("extends", ""), {}).get("interruptible", False)
         )
 
-    for name in ("lint", "build", "test", "titiler-cases"):
+    for name in ("lint-build", "test", "titiler-cases"):
         assert interruptible(name) is True, name
     # The weekly audit and the image publish run to the end once a pipeline asks for them.
     assert interruptible("dependency-audit") is False
