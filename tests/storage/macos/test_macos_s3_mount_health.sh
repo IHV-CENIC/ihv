@@ -11,6 +11,11 @@ mount() {
     printf ':s3{test}:ihv-cenic on /Volumes/ihv-s3 (macfuse, nodev)\n'
 }
 
+# The health probe polls each second. The fake df ends at once, so each poll lasts 0.05 s.
+sleep() {
+    command sleep 0.05
+}
+
 # shellcheck disable=SC2329
 df() {
     cat <<'EOF'

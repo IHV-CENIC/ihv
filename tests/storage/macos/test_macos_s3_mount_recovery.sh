@@ -47,6 +47,12 @@ else
     /usr/bin/id "$@"
 fi
 EOF
+# The recovery waits 2 s for launchd and polls each second. The fakes act at once, so each wait
+# lasts 0.05 s, which still lets the fake df end inside the health probe's poll.
+cat >"${fixture}/bin/sleep" <<'EOF'
+#!/usr/bin/env bash
+exec /bin/sleep 0.05
+EOF
 for command in rmdir mkdir chown chmod; do
     cat >"${fixture}/bin/${command}" <<EOF
 #!/usr/bin/env bash

@@ -196,6 +196,7 @@ done.
     choice, and our approval of the change and its apply, because the job writes data.
   - [x] Refresh the run times in `TESTING.md` with the pipelines of December 31.
   - [x] Run the Mypy groups one after another again: the parallel gate saved no time in CI.
+  - [x] Give the two macOS mount shell tests a short `sleep`, as their fakes answer at once.
 
 - [x] Simplify and speed up our workflows, as we asked on December 30: up to 25 slices, one
       commit for each. Make the checks faster, remove duplicate code, add checks for past

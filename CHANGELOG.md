@@ -2,6 +2,10 @@
 
 ## 2026-12-30
 
+- The macOS mount shell tests give the recovery and health scripts a `sleep` that waits 0.05 s,
+  because their fake `launchctl`, `mount`, and `df` answer at once. The recovery test took 10.5
+  s and now takes 3.1 s, and the health test took 3.5 s and now takes 0.3 s.
+
 - `dev.checks.check_mypy` runs its three Mypy groups one after another again. In the 2-CPU CI
   `lint-build` job the parallel gate took 82 s on an AMD EPYC 7742, where 7 serial runs took 80
   to 102 s, and 143 s on an Intel Xeon E5-2697 v3, where 3 serial runs took 104 to 133 s. Its
