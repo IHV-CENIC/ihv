@@ -1,3 +1,5 @@
+# Apply the folder, never this file alone, so the script ConfigMap gets its hash:
+#   python3 -m k8s.dev.apply_committed apply sensors/reconciliation/k8s/sync-thingsboard-postgres-secret
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -30,22 +32,7 @@ spec:
           imagePullPolicy: IfNotPresent
           command:
             - sh
-            - -ec
-            - |
-              umask 077
-              source_secret=thingsboard-native-postgres-app
-              target_secret=thingsboard-reconciliation-postgres
-              username="$(kubectl -n nrp-thingsboard get secret "$source_secret" -o jsonpath='{.data.username}')"
-              password="$(kubectl -n nrp-thingsboard get secret "$source_secret" -o jsonpath='{.data.password}')"
-              test -n "$username"
-              test -n "$password"
-              printf '{"data":{"TB_PG_USER":"%s","TB_PG_PASSWORD":"%s"}}' \
-                "$username" "$password" >/tmp/secret-patch.json
-              kubectl -n ihv-cenic patch secret "$target_secret" \
-                --type merge --patch-file /tmp/secret-patch.json >/dev/null
-              rm -f /tmp/secret-patch.json
-              printf 'synchronized=%s source_namespace=%s target_namespace=%s\n' \
-                "$target_secret" nrp-thingsboard ihv-cenic
+            - /scripts/sync.sh
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
@@ -57,3 +44,11 @@ spec:
             limits:
               cpu: 100m
               memory: 64Mi
+          volumeMounts:
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
+      volumes:
+        - name: scripts
+          configMap:
+            name: sensor-store-reconciliation-secret-sync-scripts

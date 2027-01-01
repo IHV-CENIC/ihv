@@ -1328,8 +1328,8 @@ omits even those samples and is retained at
 [sensor-store-payload-mismatch-classification.json](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/sensors/chirpstack/evidence/sensor-store-payload-mismatch-classification.json).
 
 Apply `sensors/reconciliation/k8s/reconciliation-rbac.yaml`, then run the bounded
-`sync-thingsboard-postgres-secret.job.yaml` credential copy before submitting the Job. Build
-the image with `FIELD_CAPTURE_COMPONENT=sensor-reconciliation` through
+`sync-thingsboard-postgres-secret/` credential copy before submitting the Job. Build the image
+with `FIELD_CAPTURE_COMPONENT=sensor-reconciliation` through
 `k8s/images/build_runtime_image_in_k8s.sh`. The build stages only the files in
 [reconciliation-sources.list](../reconciliation/k8s/reconciliation-sources.list): the modules
 that the Job and `ingestion.sensors.backfill_influx` import, and the parity report. The Mac may

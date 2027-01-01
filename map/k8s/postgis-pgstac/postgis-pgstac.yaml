@@ -1,7 +1,8 @@
 # PostGIS + pgSTAC scaffold for the map metadata stack.
 #
-# Apply into the shared IHV namespace:
-#   kubectl -n ihv-cenic apply -f map/k8s/postgis-pgstac.yaml
+# Apply the folder into the shared IHV namespace, never this file alone, so the script
+# ConfigMap of the migration Job gets its hash:
+#   python3 -m k8s.dev.apply_committed apply map/k8s/postgis-pgstac
 #
 # Create the credentials Secret separately; never put its password in this manifest:
 #   export POSTGRES_PASSWORD='<random-password>'
@@ -15,7 +16,7 @@
 #   unset POSTGRES_PASSWORD
 #
 # Reconcile the runtime-only read credentials and their least-privilege roles separately:
-#   kubectl -n ihv-cenic apply -f map/k8s/postgis-readonly-roles.job.yaml
+#   python3 -m k8s.dev.apply_committed apply map/k8s/postgis-readonly-roles
 #
 # ``PG*`` keys remain only for the third-party pgSTAC migration and stac-fastapi containers;
 # IHV-owned catalog and sorter code reads the canonical ``POSTGRES_*`` keys.
@@ -93,6 +94,9 @@ spec:
             items:
               - key: tls.crt
                 path: tls.crt
+        - name: scripts
+          configMap:
+            name: map-pgstac-migrate-scripts
       containers:
         - name: pgstac-migrate
           image: python:3.14.7-slim-trixie@sha256:ce40764625a4ff50df3548277632e7f96c4e77fe75fa848aae9885476e7df5a4
@@ -103,6 +107,9 @@ spec:
               readOnly: true
             - name: db-ca
               mountPath: /tls-ca
+              readOnly: true
+            - name: scripts
+              mountPath: /scripts
               readOnly: true
           envFrom:
             - secretRef:
@@ -122,12 +129,7 @@ spec:
               value: "5"
           command:
             - sh
-            - -ceu
-            - |
-              python -m pip install --timeout 30 --retries 0 --no-cache-dir "pypgstac[psycopg]==0.10.0"
-              timeout 180 pypgstac pgready
-              timeout 300 python /migration/migrate.py
-              pypgstac version
+            - /scripts/pgstac-migrate.sh
           resources:
             requests:
               cpu: "500m"

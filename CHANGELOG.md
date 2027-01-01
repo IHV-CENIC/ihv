@@ -2,6 +2,16 @@
 
 ## 2026-12-31
 
+- The scripts of six more one-off manifests moved into kustomize folders:
+  `map/k8s/postgis-readonly-roles/`, `map/k8s/postgis-pgstac/`,
+  `sensors/reconciliation/k8s/sync-thingsboard-postgres-secret/`,
+  `vision/k8s/i360-two-stream-transcode/`, `vision/k8s/i360-fisheye-frame-sampler/`, and
+  `vision/cvat/k8s/cvat-i360-transcode-benchmark/`. The live PostGIS and pgSTAC stack moved
+  with the script of its migration Job, and its node exclusion target is now
+  `map/k8s/postgis-pgstac/postgis-pgstac.yaml`. The test that keeps each Bash Secret read on
+  the shared library leaves out the scripts of kustomize folders, because their containers do
+  not have that library. ShellCheck found no fault.
+
 - The scripts of the six one-off ScaleODM Jobs moved into kustomize folders:
   `map/k8s/scaleodm-direct-odm-{ca-202602081133,f-202607031233,job}/` and
   `map/k8s/scaleodm-fullres-cog-{ca-202602081133,f-202607031233,job}/`, with the download,

@@ -2596,7 +2596,7 @@ Stop local containers when finished:
 docker compose -f deployment/docker-compose.yml down
 ```
 
-The live Kubernetes stack is [k8s/postgis-pgstac.yaml](k8s/postgis-pgstac.yaml). Create the
+The live Kubernetes stack is [k8s/postgis-pgstac/](k8s/postgis-pgstac/). Create the
 `map-postgis-credentials` owner Secret from a password held outside the repository first. Then
 run the read-role reconciler: it creates runtime-only QGIS and pgSTAC credentials when absent,
 keeps existing credentials unchanged, grants QGIS only `SELECT` on `gis`, and grants the API
@@ -2610,8 +2610,8 @@ See the
 [October 10 upgrade record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/storage/map-stac-latest-qualification-2026-10-10.md).
 
 ```bash
-kubectl -n ihv-cenic apply -f map/k8s/postgis-readonly-roles.job.yaml
-kubectl -n ihv-cenic apply -f map/k8s/postgis-pgstac.yaml
+python3 -m k8s.dev.apply_committed apply map/k8s/postgis-readonly-roles
+python3 -m k8s.dev.apply_committed apply map/k8s/postgis-pgstac
 kubectl -n ihv-cenic logs job/map-pgstac-migrate
 ```
 

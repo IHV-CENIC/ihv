@@ -110,13 +110,19 @@ def test_fill_unset_env_exports_empty_values_when_the_secret_is_unreadable(
 
 
 def test_only_the_shared_library_decodes_secret_values_in_shell() -> None:
-    """Keep each Bash Secret read on the one kubectl-decoded template."""
+    """Keep each Bash Secret read on the one kubectl-decoded template.
+
+    A script of a kustomize folder runs in a container from its ConfigMap, and the library is
+    not in that container, so the check leaves it out, as it did when the script was inline.
+    """
 
     pattern = re.compile(r"""jsonpath=["']?\{\.data[.\[]|base64decode""")
     offenders = [
         str(path.relative_to(REPO_ROOT))
         for path in tracked_source_paths(REPO_ROOT, "*.sh", include_tests=True)
-        if path != LIBRARY and pattern.search(path.read_text(encoding="utf-8"))
+        if path != LIBRARY
+        and not (path.parent / "kustomization.yaml").exists()
+        and pattern.search(path.read_text(encoding="utf-8"))
     ]
 
     assert offenders == []

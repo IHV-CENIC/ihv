@@ -16,10 +16,12 @@ from tests.support.k8s_manifest_support import pod_spec_of
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
 
+SAMPLER = REPO_ROOT / "vision" / "k8s" / "i360-fisheye-frame-sampler"
+
+
 def _i360_fisheye_frame_sampler() -> dict[str, Any]:
     """Load the standalone raw-fisheye frame extraction Job."""
-    manifest = REPO_ROOT / "vision" / "k8s" / "i360-fisheye-frame-sampler.yaml"
-    return yaml.safe_load(manifest.read_text())
+    return yaml.safe_load((SAMPLER / "job.yaml").read_text())
 
 
 def test_i360_fisheye_frame_sampler_preserves_source_geometry() -> None:
@@ -27,32 +29,37 @@ def test_i360_fisheye_frame_sampler_preserves_source_geometry() -> None:
     sampler = _i360_fisheye_frame_sampler()
     prefetch, extract = pod_spec_of(sampler)["initContainers"]
     publish = pod_spec_of(sampler)["containers"][0]
+    prefetch_script, extract_script, publish_script = (
+        (SAMPLER / name).read_text()
+        for name in ("fetch-sorted-source.sh", "extract.sh", "publish.sh")
+    )
 
     assert sampler["metadata"]["name"] == "i360-fisheye-frame-sampler"
     assert sampler["spec"]["backoffLimit"] == 0
     assert sampler["spec"]["activeDeadlineSeconds"] == 21600
-    assert "IHV/SORTED/BLOCKS/Cc/2026-07-17/i360/20260717_164253_006" in prefetch["args"][0]
-    assert 'destination="/work/i360-fisheye-source/' in prefetch["args"][0]
+    assert "IHV/SORTED/BLOCKS/Cc/2026-07-17/i360/20260717_164253_006" in prefetch_script
+    assert 'destination="/work/i360-fisheye-source/' in prefetch_script
     assert prefetch["envFrom"] == [{"secretRef": {"name": "s3-credentials"}}]
     assert extract["resources"] == {
         "requests": {"cpu": "8", "memory": "16Gi", "ephemeral-storage": "64Gi"},
         "limits": {"cpu": "8", "memory": "16Gi", "ephemeral-storage": "64Gi"},
     }
     assert pod_spec_of(sampler)["volumes"] == [
-        {"name": "work", "emptyDir": {"sizeLimit": "60Gi"}}
+        {"name": "work", "emptyDir": {"sizeLimit": "60Gi"}},
+        {"name": "scripts", "configMap": {"name": "i360-fisheye-frame-sampler-scripts"}},
     ]
     for container in (prefetch, extract, publish):
         assert container["resources"]["limits"]["ephemeral-storage"] == "64Gi"
-    assert "select='not(mod(n\\\\,300))'" in extract["args"][0]
-    assert '"${frames}/raw-fisheye-%06d.png"' in extract["args"][0]
-    assert 'test "${frame_count}" = "178"' in extract["args"][0]
-    assert "raw-dual-fisheye" in extract["args"][0]
+    assert "select='not(mod(n\\\\,300))'" in extract_script
+    assert '"${frames}/raw-fisheye-%06d.png"' in extract_script
+    assert 'test "${frame_count}" = "178"' in extract_script
+    assert "raw-dual-fisheye" in extract_script
     assert publish["env"][2] == {
         "name": "S3_PREFIX",
         "value": "_cvat/seed/i360/VID_20260717_164253_00_006-fisheye-v1",
     }
-    assert 'test "${published_count}" = "178"' in publish["args"][0]
-    assert 'aws ${endpoint_args} s3 sync "${workdir}" "${destination}"' in publish["args"][0]
+    assert 'test "${published_count}" = "178"' in publish_script
+    assert 'aws ${endpoint_args} s3 sync "${workdir}" "${destination}"' in publish_script
 
 
 def test_seed_task_creators_keep_each_source_representation_explicit() -> None:

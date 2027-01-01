@@ -1,0 +1,14 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - job.yaml
+configMapGenerator:
+  - name: cvat-i360-transcode-benchmark-scripts
+    namespace: ihv-cenic
+    files:
+      - fetch-sorted-source.sh
+      - benchmark.sh
+    options:
+      labels:
+        app.kubernetes.io/name: cvat-i360-transcode
+        app.kubernetes.io/component: benchmark

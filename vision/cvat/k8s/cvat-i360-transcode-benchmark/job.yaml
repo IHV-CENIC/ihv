@@ -1,3 +1,5 @@
+# Apply the folder, never this file alone, so the script ConfigMap gets its hash:
+#   python3 -m k8s.dev.apply_committed apply vision/cvat/k8s/cvat-i360-transcode-benchmark
 # Short, controller-managed throughput probe for the standalone I360 pipeline.
 # It runs one lossless H.265 encode sample from the sorted S3 source and discards
 # both the staged input and encoded output after benchmarking.
@@ -23,20 +25,9 @@ spec:
         - name: fetch-sorted-source
           image: amazon/aws-cli:2.44.9@sha256:3bf049eeb7a834034d466c5b3ccd7e7bd77a59ccbb6b47d1ddae058296bd01f1
           imagePullPolicy: IfNotPresent
-          command: ["sh", "-ceu"]
-          args:
-            - |
-              case "${JOB_COMPLETION_INDEX:?missing indexed Job completion}" in
-                0|1) stream_index="${JOB_COMPLETION_INDEX}" ;;
-                *) exit 64 ;;
-              esac
-              source="s3://${S3_BUCKET}/IHV/SORTED/BLOCKS/Cc/2026-07-17/i360/20260717_164253_006/VID_20260717_164253_00_006.insv"
-              destination="/work/cvat-i360-transcode-benchmark/stream${stream_index}/source.insv"
-              mkdir -p "$(dirname "${destination}")"
-              trap 'rm -f "${destination}"' EXIT
-              aws --endpoint-url "${S3_ENDPOINT_URL}" s3 cp "${source}" "${destination}" --only-show-errors
-              test -s "${destination}"
-              trap - EXIT
+          command:
+            - sh
+            - /scripts/fetch-sorted-source.sh
           env:
             - name: AWS_EC2_METADATA_DISABLED
               value: "true"
@@ -51,24 +42,16 @@ spec:
           volumeMounts:
             - name: work
               mountPath: /work
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
       containers:
         - name: benchmark
           image: jrottenberg/ffmpeg:8.1-alpine@sha256:1f57c40642562f5e1fa9e011bc7d8a83cf11cfa17b8103f69e2627a7dd38cb0a
           imagePullPolicy: IfNotPresent
-          command: ["sh", "-ceu"]
-          args:
-            - |
-              case "${JOB_COMPLETION_INDEX:?missing indexed Job completion}" in
-                0|1) stream_index="${JOB_COMPLETION_INDEX}" ;;
-                *) echo "unexpected stream index: ${JOB_COMPLETION_INDEX}" >&2; exit 64 ;;
-              esac
-              workdir="/work/cvat-i360-transcode-benchmark/stream${stream_index}"
-              trap 'rm -rf "${workdir}"' EXIT
-              ffmpeg -nostdin -hide_banner -benchmark -ss 00:01:00 -t 3 \
-                -i "${workdir}/source.insv" \
-                -map 0:v:"${stream_index}" -an -vf "scale=2880:2880:flags=lanczos" \
-                -c:v libx265 -preset ultrafast \
-                -x265-params lossless=1:pools=32:frame-threads=15 -f null -
+          command:
+            - sh
+            - /scripts/benchmark.sh
           resources:
             requests:
               cpu: "32"
@@ -81,7 +64,13 @@ spec:
           volumeMounts:
             - name: work
               mountPath: /work
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
       volumes:
         - name: work
           persistentVolumeClaim:
             claimName: map-direct-odm-scratch
+        - name: scripts
+          configMap:
+            name: cvat-i360-transcode-benchmark-scripts

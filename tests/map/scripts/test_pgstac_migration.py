@@ -101,7 +101,7 @@ def test_migration_rejects_unreviewed_package_version(monkeypatch: pytest.Monkey
 
 def test_native_and_compose_migrations_share_the_maintained_source() -> None:
     """Require image-owned source in Kubernetes and bounded execution in both recipes."""
-    objects = manifest_documents(ROOT / "map/k8s/postgis-pgstac.yaml")
+    objects = manifest_documents(ROOT / "map/k8s/postgis-pgstac/postgis-pgstac.yaml")
     assert not any(
         item["kind"] == "ConfigMap" and item["metadata"]["name"] == "map-pgstac-migration"
         for item in objects
@@ -121,7 +121,9 @@ def test_native_and_compose_migrations_share_the_maintained_source() -> None:
         "/opt/ihv/pgstac/pgstac_migrate.py",
         "/migration/migrate.py",
     ]
-    assert "timeout 300 python /migration/migrate.py" in pod["containers"][0]["command"][-1]
+    assert pod["containers"][0]["command"] == ["sh", "/scripts/pgstac-migrate.sh"]
+    script = (ROOT / "map/k8s/postgis-pgstac/pgstac-migrate.sh").read_text()
+    assert "timeout 300 python /migration/migrate.py" in script
     compose = yaml.safe_load((ROOT / "map/deployment/docker-compose.yml").read_text())
     migration = compose["services"]["pgstac-migrate"]
     assert "../scripts/pgstac_migrate.py:/migration/migrate.py:ro" in migration["volumes"]

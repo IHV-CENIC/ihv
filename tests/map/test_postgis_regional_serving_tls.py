@@ -71,7 +71,7 @@ def test_stac_reads_west_standby_without_changing_writer_ownership() -> None:
     The API Pod prefers us-west, near that standby, and can run in another North America
     region when West has no room.
     """
-    resources = manifest_documents(K8S / "postgis-pgstac.yaml")
+    resources = manifest_documents(K8S / "postgis-pgstac/postgis-pgstac.yaml")
     deployment = manifest_resource(resources, "Deployment", "map-stac-api")
     pod = pod_spec_of(deployment)
     assert_prefers_west_in_north_america(pod)

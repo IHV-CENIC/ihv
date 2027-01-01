@@ -1,3 +1,5 @@
+# Apply the folder, never this file alone, so the script ConfigMap gets its hash:
+#   python3 -m k8s.dev.apply_committed apply vision/k8s/i360-fisheye-frame-sampler
 # Extract a reviewable raw-fisheye image set without using CVAT's high-resolution
 # video importer. The source is immutable; only lossless decoded PNG frames and
 # an auditable manifest are published under CVAT's existing S3 output prefix.
@@ -24,14 +26,9 @@ spec:
         - name: fetch-sorted-source
           image: amazon/aws-cli:2.44.9@sha256:3bf049eeb7a834034d466c5b3ccd7e7bd77a59ccbb6b47d1ddae058296bd01f1
           imagePullPolicy: IfNotPresent
-          command: ["sh", "-ceu"]
-          args:
-            - |
-              source="s3://${S3_BUCKET}/IHV/SORTED/BLOCKS/Cc/2026-07-17/i360/20260717_164253_006/VID_20260717_164253_00_006.insv"
-              destination="/work/i360-fisheye-source/VID_20260717_164253_00_006.insv"
-              mkdir -p "$(dirname "${destination}")"
-              aws --endpoint-url "${S3_ENDPOINT_URL}" s3 cp "${source}" "${destination}" --only-show-errors
-              test -s "${destination}"
+          command:
+            - sh
+            - /scripts/fetch-sorted-source.sh
           env:
             - name: AWS_EC2_METADATA_DISABLED
               value: "true"
@@ -46,34 +43,15 @@ spec:
           volumeMounts:
             - name: work
               mountPath: /work
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
         - name: extract
           image: jrottenberg/ffmpeg:8.1-alpine@sha256:1f57c40642562f5e1fa9e011bc7d8a83cf11cfa17b8103f69e2627a7dd38cb0a
           imagePullPolicy: IfNotPresent
-          command: ["sh", "-ceu"]
-          args:
-            - |
-              source="/work/i360-fisheye-source/VID_20260717_164253_00_006.insv"
-              workdir="/work/i360-fisheye-frame-sampler"
-              frames="${workdir}/frames"
-              mkdir -p "${frames}"
-              test -s "${source}"
-              ffprobe -v error -select_streams v:0 -show_format -show_streams -of json \
-                "${source}" > "${workdir}/source-stream0.json"
-              ffmpeg -nostdin -hide_banner -y -threads 8 -i "${source}" -map 0:v:0 -an \
-                -vf "select='not(mod(n\\,300))'" -fps_mode passthrough -compression_level 1 \
-                "${frames}/raw-fisheye-%06d.png"
-              frame_count="$(find "${frames}" -maxdepth 1 -name '*.png' -type f | wc -l | tr -d ' ')"
-              test "${frame_count}" = "178"
-              printf '%s\n' \
-                '{' \
-                '  "source": "IHV/SORTED/BLOCKS/Cc/2026-07-17/i360/20260717_164253_006/VID_20260717_164253_00_006.insv",' \
-                '  "source_stream": 0,' \
-                '  "representation": "raw-dual-fisheye",' \
-                '  "frame_step": 300,' \
-                "  \"frame_count\": ${frame_count}," \
-                '  "format": "png",' \
-                '  "pixel_change": "none after source video decode"' \
-                '}' > "${workdir}/manifest.json"
+          command:
+            - sh
+            - /scripts/extract.sh
           resources:
             requests:
               cpu: "8"
@@ -86,25 +64,16 @@ spec:
           volumeMounts:
             - name: work
               mountPath: /work
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
       containers:
         - name: publish
           image: amazon/aws-cli:2.44.9@sha256:3bf049eeb7a834034d466c5b3ccd7e7bd77a59ccbb6b47d1ddae058296bd01f1
           imagePullPolicy: IfNotPresent
-          command: ["sh", "-ceu"]
-          args:
-            - |
-              workdir="/work/i360-fisheye-frame-sampler"
-              destination="s3://${S3_BUCKET}/${S3_PREFIX}"
-              endpoint_args=""
-              if [ -n "${S3_ENDPOINT_URL:-}" ]; then
-                endpoint_args="--endpoint-url ${S3_ENDPOINT_URL}"
-              fi
-              frame_count="$(find "${workdir}/frames" -maxdepth 1 -name '*.png' -type f | wc -l | tr -d ' ')"
-              test "${frame_count}" = "178"
-              aws configure set default.s3.max_concurrent_requests 32
-              aws ${endpoint_args} s3 sync "${workdir}" "${destination}" --only-show-errors
-              published_count="$(aws ${endpoint_args} s3 ls "${destination}/frames/" | awk '$4 ~ /\.png$/ { count += 1 } END { print count + 0 }')"
-              test "${published_count}" = "178"
+          command:
+            - sh
+            - /scripts/publish.sh
           env:
             - name: AWS_EC2_METADATA_DISABLED
               value: "true"
@@ -127,7 +96,13 @@ spec:
           volumeMounts:
             - name: work
               mountPath: /work
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
       volumes:
         - name: work
           emptyDir:
             sizeLimit: 60Gi
+        - name: scripts
+          configMap:
+            name: i360-fisheye-frame-sampler-scripts

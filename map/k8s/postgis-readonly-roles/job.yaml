@@ -1,0 +1,144 @@
+# Apply the folder, never this file alone, so the script ConfigMap gets its hash:
+#   python3 -m k8s.dev.apply_committed apply map/k8s/postgis-readonly-roles
+# Reconcile the two read-only PostgreSQL login roles used by QGIS and stac-fastapi. A scoped
+# init container creates missing credential data inside Kubernetes; no workstation process
+# generates or handles these passwords.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: map-postgis-readonly-roles
+  namespace: ihv-cenic
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: map-postgis-readonly-credentials
+  namespace: ihv-cenic
+type: Opaque
+data: {}
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: map-pgstac-readonly-credentials
+  namespace: ihv-cenic
+type: Opaque
+data: {}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: map-postgis-readonly-secret-bootstrap
+  namespace: ihv-cenic
+rules:
+  - apiGroups: [""]
+    resources: ["secrets"]
+    resourceNames:
+      - map-postgis-readonly-credentials
+      - map-pgstac-readonly-credentials
+    verbs: ["get", "patch", "update"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: map-postgis-readonly-secret-bootstrap
+  namespace: ihv-cenic
+subjects:
+  - kind: ServiceAccount
+    name: map-postgis-readonly-roles
+    namespace: ihv-cenic
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: map-postgis-readonly-secret-bootstrap
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: map-postgis-readonly-roles
+  namespace: ihv-cenic
+spec:
+  backoffLimit: 1
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        app: map-postgis-readonly-roles
+    spec:
+      serviceAccountName: map-postgis-readonly-roles
+      restartPolicy: Never
+      initContainers:
+        - name: credentials
+          image: alpine/k8s:1.36.8@sha256:b8b23ddaa464e75889d71fcd8581d19bcad4d0b84d42ee7532afe2806031c034
+          imagePullPolicy: IfNotPresent
+          command:
+            - sh
+            - /scripts/credentials.sh
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 100m
+              memory: 64Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+          volumeMounts:
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
+      containers:
+        - name: reconcile
+          image: postgis/postgis:18-3.6-alpine@sha256:ffcf0c4b904e41b9779f8098007fb5a9484025319c18c70cf8e1bcebb742b9b7
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - secretRef:
+                name: map-postgis-credentials
+          env:
+            - name: PGHOST
+              value: map-postgis
+            - name: PGPORT
+              value: "5432"
+            - name: QGIS_READONLY_USER
+              valueFrom:
+                secretKeyRef:
+                  name: map-postgis-readonly-credentials
+                  key: POSTGRES_USER
+            - name: QGIS_READONLY_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: map-postgis-readonly-credentials
+                  key: POSTGRES_PASSWORD
+            - name: PGSTAC_READONLY_USER
+              valueFrom:
+                secretKeyRef:
+                  name: map-pgstac-readonly-credentials
+                  key: PGUSER
+            - name: PGSTAC_READONLY_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: map-pgstac-readonly-credentials
+                  key: PGPASSWORD
+          command:
+            - sh
+            - /scripts/reconcile.sh
+          resources:
+            requests:
+              cpu: 200m
+              memory: 256Mi
+            limits:
+              cpu: 200m
+              memory: 256Mi
+          volumeMounts:
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
+      volumes:
+        - name: scripts
+          configMap:
+            name: map-postgis-readonly-roles-scripts

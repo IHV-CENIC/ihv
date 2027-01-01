@@ -19,7 +19,9 @@ def read_repo_file(relative_path: str) -> str:
 def test_sensitive_manifests_do_not_restore_checked_in_credentials() -> None:
     """Reject the known insecure credential patterns removed by the security audit."""
     assert 'POSTGRES_PASSWORD: "@' not in read_repo_file("map/deployment/docker-compose.yml")
-    assert 'POSTGRES_PASSWORD: "@' not in read_repo_file("map/k8s/postgis-pgstac.yaml")
+    assert 'POSTGRES_PASSWORD: "@' not in read_repo_file(
+        "map/k8s/postgis-pgstac/postgis-pgstac.yaml"
+    )
     assert "client_secret" + ": " not in read_repo_file("notebooks/k8s/config.yaml")
     assert 'secretToken: ""' in read_repo_file("notebooks/k8s/config.yaml")
     assert "httpHeaders:" not in read_repo_file("storage/k8s/cephfs-webdav.yaml")
@@ -58,7 +60,7 @@ def test_local_map_compose_ports_bind_to_loopback() -> None:
 def test_map_kubernetes_services_remain_cluster_internal() -> None:
     """Keep map database, STAC, and Dagster off public database-style services."""
     for relative_path in (
-        "map/k8s/postgis-pgstac.yaml",
+        "map/k8s/postgis-pgstac/postgis-pgstac.yaml",
         "ingestion/deploy/dagster/k8s/dagster.yaml",
     ):
         contents = read_repo_file(relative_path)
@@ -71,8 +73,8 @@ def test_map_kubernetes_services_remain_cluster_internal() -> None:
 
 def test_map_read_consumers_use_dedicated_postgres_roles() -> None:
     """Keep QGIS and stac-fastapi off the application owner credential."""
-    postgis_manifest = read_repo_file("map/k8s/postgis-pgstac.yaml")
-    role_job = read_repo_file("map/k8s/postgis-readonly-roles.job.yaml")
+    postgis_manifest = read_repo_file("map/k8s/postgis-pgstac/postgis-pgstac.yaml")
+    role_job = read_repo_file("map/k8s/postgis-readonly-roles/reconcile.sh")
     qgis_guide = read_repo_file("map/QGIS.md")
 
     stac_deployment = postgis_manifest.split("name: map-stac-api", maxsplit=1)[1]

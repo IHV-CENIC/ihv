@@ -1,0 +1,109 @@
+# Apply the folder, never this file alone, so the script ConfigMap gets its hash:
+#   python3 -m k8s.dev.apply_committed apply vision/k8s/i360-two-stream-transcode
+# Standalone, high-throughput I360 transcode pipeline. Each indexed worker owns
+# one source video stream; both run concurrently when 32 CPU cores are schedulable.
+# Each worker fetches the sorted source from S3 into its own scratch directory.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: i360-two-stream-transcode
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/name: i360-two-stream-transcode
+    app.kubernetes.io/part-of: ihv-media
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 64800
+  completionMode: Indexed
+  completions: 2
+  parallelism: 2
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: i360-two-stream-transcode
+    spec:
+      restartPolicy: Never
+      initContainers:
+        - name: fetch-sorted-source
+          image: amazon/aws-cli:2.44.9@sha256:3bf049eeb7a834034d466c5b3ccd7e7bd77a59ccbb6b47d1ddae058296bd01f1
+          imagePullPolicy: IfNotPresent
+          command:
+            - sh
+            - /scripts/fetch-sorted-source.sh
+          env:
+            - name: AWS_EC2_METADATA_DISABLED
+              value: "true"
+            - name: S3_BUCKET
+              value: ihv-cenic
+          envFrom:
+            - secretRef:
+                name: s3-credentials
+          resources:
+            requests: { cpu: "2", memory: 2Gi }
+            limits: { cpu: "2", memory: 2Gi }
+          volumeMounts:
+            - name: work
+              mountPath: /work
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
+        - name: transcode
+          image: jrottenberg/ffmpeg:8.1-alpine@sha256:1f57c40642562f5e1fa9e011bc7d8a83cf11cfa17b8103f69e2627a7dd38cb0a
+          imagePullPolicy: IfNotPresent
+          command:
+            - sh
+            - /scripts/transcode.sh
+          resources:
+            requests:
+              cpu: "32"
+              memory: 16Gi
+              ephemeral-storage: 10Gi
+            limits:
+              cpu: "32"
+              memory: 16Gi
+              ephemeral-storage: 10Gi
+          volumeMounts:
+            - name: work
+              mountPath: /work
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
+      containers:
+        - name: publish
+          image: amazon/aws-cli:2.44.9@sha256:3bf049eeb7a834034d466c5b3ccd7e7bd77a59ccbb6b47d1ddae058296bd01f1
+          imagePullPolicy: IfNotPresent
+          command:
+            - sh
+            - /scripts/publish.sh
+          env:
+            - name: AWS_EC2_METADATA_DISABLED
+              value: "true"
+            - name: PROXY_S3_BUCKET
+              value: ihv-cenic
+            - name: PROXY_S3_PREFIX
+              value: _cvat/proxies/IHV/SORTED/BLOCKS/Cc/2026-07-17/i360/20260717_164253_006
+          envFrom:
+            - secretRef:
+                name: s3-credentials
+          resources:
+            requests:
+              cpu: "2"
+              memory: 4Gi
+              ephemeral-storage: 1Gi
+            limits:
+              cpu: "2"
+              memory: 4Gi
+              ephemeral-storage: 1Gi
+          volumeMounts:
+            - name: work
+              mountPath: /work
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
+      volumes:
+        - name: work
+          persistentVolumeClaim:
+            claimName: map-direct-odm-scratch
+        - name: scripts
+          configMap:
+            name: i360-two-stream-transcode-scripts

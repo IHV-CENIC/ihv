@@ -975,9 +975,9 @@ metadata and published under `_cvat/seed/i360/VID_20260717_164253_00_006-fisheye
 image creator retained the task name `vineyard-semantic-seed-i360-fisheye-20260717-images-v1`,
 output storage ID `2`, quality 100, and 60-frame review jobs.
 
-[k8s/i360-fisheye-frame-sampler.yaml](k8s/i360-fisheye-frame-sampler.yaml) retains the exact
-source, frame step, expected count, and output prefix. These settings describe one capture. The
-image creator itself accepts another prepared frame set through explicit parameters.
+[k8s/i360-fisheye-frame-sampler/](k8s/i360-fisheye-frame-sampler/) retains the exact source,
+frame step, expected count, and output prefix. These settings describe one capture. The image
+creator itself accepts another prepared frame set through explicit parameters.
 
 The Job ran from 23:14 UTC on December 5 to 01:33 UTC on December 6. Its scratch was a 60 GiB
 node-local emptyDir, so the 42 GB source did not use shared Ceph. Decoding took 2 hours 2
@@ -990,11 +990,11 @@ holds the logs and checks.
 
 ### Two-stream H.265 proxy plan
 
-[k8s/i360-two-stream-transcode.yaml](k8s/i360-two-stream-transcode.yaml) targeted the same
-3840-by-3840 source when CVAT's OpenH264 cached-chunk limit prevented direct use. Its indexed
-Job assigned one 32-CPU/16-GiB worker per stream. Each worker fetched the source to shared
-scratch and encoded a 2880-by-2880 H.265 (`hvc1`) proxy. Lanczos resizing was the deliberate
-pixel change. X265 used `lossless=1` after resizing, and AAC audio was copied.
+[k8s/i360-two-stream-transcode/](k8s/i360-two-stream-transcode/) targeted the same 3840-by-3840
+source when CVAT's OpenH264 cached-chunk limit prevented direct use. Its indexed Job assigned
+one 32-CPU/16-GiB worker per stream. Each worker fetched the source to shared scratch and
+encoded a 2880-by-2880 H.265 (`hvc1`) proxy. Lanczos resizing was the deliberate pixel change.
+X265 used `lossless=1` after resizing, and AAC audio was copied.
 
 The plan required at least 1.5 TiB free on the shared 4 TiB scratch PVC. Uploads used 32
 concurrent multipart requests. Worker scratch was removed only after successful publication.
@@ -1003,11 +1003,11 @@ The planned output keys, relative to the CVAT output storage, were:
 - `proxies/IHV/SORTED/BLOCKS/Cc/2026-07-17/i360/20260717_164253_006/VID_20260717_164253_00_006_stream0_2880_h265_lossless.mp4`
 - `proxies/IHV/SORTED/BLOCKS/Cc/2026-07-17/i360/20260717_164253_006/VID_20260717_164253_00_006_stream1_2880_h265_lossless.mp4`
 
-[cvat/k8s/cvat-i360-transcode-benchmark.yaml](cvat/k8s/cvat-i360-transcode-benchmark.yaml)
-defined a three-second encode check per stream. Each worker downloaded the full 42 GB source
-before encoding and removed its staged copy on exit. Two concurrent workers therefore needed
-two full source downloads. These manifests preserve the plan, not a recorded completion result.
-New dense candidate runs use the launcher's source-dependent preparation.
+[cvat/k8s/cvat-i360-transcode-benchmark/](cvat/k8s/cvat-i360-transcode-benchmark/) defined a
+three-second encode check per stream. Each worker downloaded the full 42 GB source before
+encoding and removed its staged copy on exit. Two concurrent workers therefore needed two full
+source downloads. These manifests preserve the plan, not a recorded completion result. New
+dense candidate runs use the launcher's source-dependent preparation.
 
 ## July 24 P dense SAM3 trials
 

@@ -25,7 +25,7 @@ def test_pgstac_migration_pins_match_the_latest_stable_runtime() -> None:
     """Keep local and cluster migrations on one exact pypgstac release."""
 
     local = pip_packages("map/deployment/docker-compose.yml")["pypgstac"]
-    cluster = pip_packages("map/k8s/postgis-pgstac.yaml")["pypgstac"]
+    cluster = pip_packages("map/k8s/postgis-pgstac/pgstac-migrate.sh")["pypgstac"]
 
     assert local == cluster
     assert re.fullmatch(r"pypgstac\[psycopg\]==\d+\.\d+\.\d+", cluster)

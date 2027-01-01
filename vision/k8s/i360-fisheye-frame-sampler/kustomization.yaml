@@ -1,0 +1,15 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - job.yaml
+configMapGenerator:
+  - name: i360-fisheye-frame-sampler-scripts
+    namespace: ihv-cenic
+    files:
+      - fetch-sorted-source.sh
+      - extract.sh
+      - publish.sh
+    options:
+      labels:
+        app.kubernetes.io/name: i360-fisheye-frame-sampler
+        app.kubernetes.io/part-of: ihv-media

@@ -13,7 +13,7 @@ class FinalManifests(unittest.TestCase):
         """Keep clients on the replacement, with the native and original writers retired."""
         docs = []
         for name in [
-            "postgis-pgstac.yaml",
+            "postgis-pgstac/postgis-pgstac.yaml",
             "postgis-west-recovery-20261002.yaml",
             "postgis-regional-recovery-20261116.yaml",
             "postgis-regional-monitoring.yaml",
