@@ -69,6 +69,9 @@ done.
         incomplete placement groups.
         [Run of December 30](tmp/tasks/dev/mirror-stats-rollout-1229/README.md#first-runs-of-december-30)
         [Deadline](tmp/tasks/dev/pacific-mirror-stall-1223/README.md#deadline-on-december-25)
+        Since January 1 the Ceph preflight stops each Pacific run with exit 3 in its first
+        seconds while `rook-pacific` reports unavailable placement groups, in place of a stall.
+        [First preflight stop](tmp/tasks/storage/s3-mirror-rollout-0101/README.md#watch)
   - The previous retry expired on December 2. Pacific Ceph reported slow metadata I/O and five
     incomplete placement groups on December 3. The December 22 probes tested client access.
     [Retry end and health](tmp/tasks/dev/pacific-retry-end-1202-jHLagzzP/README.md),
@@ -168,19 +171,21 @@ done.
   - [x] Copy files with a shell `cp` wrapper in the Finder metadata test of the build contexts.
   - [x] Fail each test that reaches a host outside this machine, and give the five tests that
         did a test double or stand-in keys.
-  - [/] Roll out the Ceph preflight of the mirror copy, as we approved on December 31. The copy
-    stops before it starts when Ceph reports unavailable placement groups in the cluster of its
-    source or destination claim. Publish the `s3-mirror` image with
-    `REVIEW_IMAGE_FILTER=s3-mirror` and pin it in the East and Pacific mirror CronJobs, as the
-    skill `rollout` says. The same publish carries the proof of the regional copies below.
-    [Rollout](tmp/tasks/storage/s3-mirror-rollout-0101/)
+  - [x] Roll out the Ceph preflight of the mirror copy, as we approved on December 31. The copy
+        stops before it starts when Ceph reports unavailable placement groups in the cluster of
+        its source or destination claim. Publish the `s3-mirror` image with
+        `REVIEW_IMAGE_FILTER=s3-mirror` and pin it in the East and Pacific mirror CronJobs, as
+        the skill `rollout` says. The same publish carries the proof of the regional copies
+        below. [Rollout](tmp/tasks/storage/s3-mirror-rollout-0101/)
     - [x] Pin `ihv-s3-mirror@sha256:82f6867f…` from `6eb5fe5bd` in `5b0525c36`, and apply it to
           both mirror CronJobs at 06:37 UTC on January 1. A copy of the East mirror passed the
           image check.
-    - [WAIT] Read the first runs. At 06:40 UTC the preflight stopped Pacific, because
-      `rook-pacific` still reported unavailable placement groups. Both mirrors missed their
-      slot on December 31, so check the new slot for a refused create. Wait: the runs at 10:13
-      UTC on January 1.
+    - [x] Read the first runs of January 1. Both Jobs started at 10:13 UTC, without a refused
+          create. East checked 1,422 new or changed files by checksum, reused the proofs of the
+          other 1,099,293 files (9.39 TB in all), and wrote its receipt at 11:25 UTC. Pacific
+          stopped at 10:13:26 UTC with exit 3, because `rook-pacific` still reported
+          unavailable placement groups. The missed slot of December 31 has no cause on record.
+          [First runs](tmp/tasks/storage/s3-mirror-rollout-0101/README.md#watch)
   - [x] Check that each relative link in our Markdown reaches a tracked file and heading, and
         fix the 57 links that did not.
   - [x] Run the shell test scripts as pytest tests, so they run beside the Python tests.

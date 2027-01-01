@@ -75,7 +75,9 @@
   nightly MD5 proof of the regional artifact copies. The East and Pacific mirror CronJobs took
   the image and their `IHV_CEPH_PREFLIGHT` namespaces. The two regional artifact CronJobs took
   the image and kept their live failure runtime. A copy of the East mirror passed the image
-  check. The nightly S3 to CephFS sync and the East bucket mirror keep their digests.
+  check. The nightly S3 to CephFS sync and the East bucket mirror keep their digests. In the
+  first runs of January 1, East proved 1,100,715 files and wrote its receipt, and the preflight
+  stopped Pacific after 1 s with exit 3, in place of a 20 h stall.
   [Rollout](tmp/tasks/storage/s3-mirror-rollout-0101/README.md)
 
 - `apply_committed` takes a kustomize folder: it renders the committed files of the folder with
