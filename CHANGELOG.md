@@ -2,6 +2,14 @@
 
 ## 2026-12-31
 
+- The script of the Dagster East readback Job moved from its manifest into
+  `storage/k8s/dagster-artifacts-east-readback/readback.sh`, the first of our inline manifest
+  scripts. The folder's `kustomization.yaml` makes a ConfigMap of the script with a hash in its
+  name, and the Job mounts it. ShellCheck found two `grep -q` pipes that `pipefail` can fail at
+  random, when `grep` exits before the writer ends. The script now reads all input or compares
+  the first byte itself. `tests/k8s/test_manifest_scripts.py` lists the 65 manifests that still
+  hold 109 inline scripts, fails on a new one, and renders each script folder.
+
 - Rolled out s3-mirror image `82f6867f` from `6eb5fe5bd` (pipeline 101680) at 06:37 UTC on
   January 1, pinned in `5b0525c36`. It carries the Ceph preflight of the mirror copy and the
   nightly MD5 proof of the regional artifact copies. The East and Pacific mirror CronJobs took

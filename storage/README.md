@@ -33,9 +33,9 @@ The manifest is [dagster-artifacts-east.yaml](k8s/dagster-artifacts-east.yaml). 
 a failed Pod up to six times within the 18-hour deadline. Each attempt skips the files that
 already match and deletes nothing. A daily run reads only the files that changed since the last
 verified receipt, and every seventh run reads every file. For a full destination read at
-another time, run the
-[destination-only readback](k8s/dagster-artifacts-east-readback.job.yaml). Recover an
-unpublished receipt only after full destination verification. Preserve any mismatched file
+another time, run the [destination-only readback](k8s/dagster-artifacts-east-readback/) with
+`python3 -m k8s.dev.apply_committed apply storage/k8s/dagster-artifacts-east-readback`. Recover
+an unpublished receipt only after full destination verification. Preserve any mismatched file
 before copying a source file whose hash matches the receipt. Keep storage identities and backup
 freshness thresholds intact.
 

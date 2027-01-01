@@ -233,10 +233,12 @@ done.
       UTC on January 2.
   - [x] Load the shared ThingsBoard group in a resource alert replay case only when the case
         checks one of its alerts.
-  - [/] Move the 104 inline scripts of our manifests (3,175 lines in 66 manifests) into tracked
-    script files, as we chose on December 31. Each script reaches its container through a
-    ConfigMap from a kustomize `configMapGenerator` with a hashed name, so ShellCheck and the
-    tests read each file, and a script change shows in the Pod template.
+  - [/] Move the inline scripts of our manifests into tracked script files, as we chose on
+    December 31: 104 scripts in 66 manifests that day, and 110 on January 1. Each script
+    reaches its container through a ConfigMap from a kustomize `configMapGenerator` with a
+    hashed name, so ShellCheck and the tests read each file, and a script change shows in the
+    Pod template. `tests/k8s/test_manifest_scripts.py` lists the manifests that still hold an
+    inline script, and fails on a new one.
     [Record](tmp/tasks/k8s/manifest-scripts-1231/README.md)
     - [/] Let our manifest tools render a kustomize folder from a commit. `apply_committed`
       renders a folder and refuses a single file of it. `derived_job`, `apply_image_pin`, and
@@ -245,8 +247,10 @@ done.
       working file, and the build recipes of `image_push_pipeline`. Keep `metadata.namespace`
       in each workload file, for `live_drift` and the admin change watch.
       [Tool map](tmp/tasks/k8s/manifest-scripts-1231/README.md#tool-map)
-    - [ ] Move the scripts of the 39 one-off Jobs and Pods that are not live. They need no
-          rollout.
+    - [/] Move the scripts of the 39 one-off Jobs and Pods that are not live. They need no
+      rollout. The Dagster East readback moved first, to
+      `storage/k8s/dagster-artifacts-east-readback/`. ShellCheck found two `grep -q` pipes that
+      `pipefail` can fail at random, and we fixed them.
     - [ ] Move the scripts of the 16 templates, and let each renderer make the hashed
           ConfigMap.
     - [ ] Move the scripts of the 11 live manifests. Apply each that writes no data after a

@@ -1,0 +1,13 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - job.yaml
+configMapGenerator:
+  - name: map-dagster-artifacts-east-readback-scripts
+    namespace: ihv-cenic
+    files:
+      - readback.sh
+    options:
+      labels:
+        app.kubernetes.io/name: map-dagster-artifacts-east-readback
+        app.kubernetes.io/part-of: ihv-data-protection

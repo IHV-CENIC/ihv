@@ -10,7 +10,6 @@ from pathlib import Path
 from time import time
 
 import pytest
-import yaml
 
 from tests.support.k8s_manifest_support import manifest_resource, pod_spec_of
 from tests.support.shell_script_test_support import write_executable
@@ -529,10 +528,7 @@ def test_east_only_readback_rejects_a_zero_filled_journal(
     rclone = fake_bin / "rclone"
     write_executable(rclone, "#!/bin/sh\nprintf 'Checked destination bytes.\\n'\n")
 
-    manifest = yaml.safe_load(
-        (ROOT / "storage/k8s/dagster-artifacts-east-readback.job.yaml").read_text()
-    )
-    script = pod_spec_of(manifest)["containers"][0]["args"][0]
+    script = (ROOT / "storage/k8s/dagster-artifacts-east-readback/readback.sh").read_text()
     script = script.replace("/tmp/", f"{tmp_path}/").replace("/backup/", f"{backup}/")
     script = script.replace('"${receipt_files}" -ge 50000', '"${receipt_files}" -ge 1')
     env = os.environ | {"PATH": f"{fake_bin}:{os.environ['PATH']}"}

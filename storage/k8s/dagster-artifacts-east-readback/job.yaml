@@ -1,3 +1,5 @@
+# Apply the folder, never this file alone, so the script ConfigMap gets its hash:
+#   python3 -m k8s.dev.apply_committed apply storage/k8s/dagster-artifacts-east-readback
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -33,41 +35,7 @@ spec:
           imagePullPolicy: IfNotPresent
           command:
             - /bin/ash
-            - -euc
-          args:
-            - |
-              set -o pipefail
-              export HOME=/tmp
-              export XDG_CACHE_HOME=/tmp
-              export RCLONE_CONFIG=/tmp/rclone.conf
-              : > "${RCLONE_CONFIG}"
-              test -s /backup/latest-success
-              run_id="$(cat /backup/latest-success)"
-              printf '%s\n' "${run_id}" | grep -Eq \
-                '^[0-9]{8}T[0-9]{6}Z-[a-z0-9-]+$'
-              receipt="/backup/receipts/${run_id}.md5"
-              test -s "${receipt}"
-              file_list=/tmp/dagster-receipt-files
-              awk '
-                length($0) < 35 || substr($0, 33, 2) != "  " ||
-                  substr($0, 1, 32) !~ /^[0-9a-f]+$/ { exit 1 }
-                { print substr($0, 35) }
-              ' "${receipt}" > "${file_list}"
-              receipt_files="$(wc -l < "${file_list}" | tr -d ' ')"
-              # Match the copy Job's checked recovery floor.
-              [ "${receipt_files}" -ge 50000 ] || {
-                echo "Dagster East receipt is below the source recovery floor." >&2
-                exit 1
-              }
-              survey_journal=map-ingestion-west/reports/survey-areas/state.json
-              if grep -Fxq "${survey_journal}" "${file_list}" &&
-                ! head -c 1 "/backup/current/${survey_journal}" | grep -aFxq '{'; then
-                echo "The survey journal does not start with a JSON object." >&2
-                exit 1
-              fi
-              rclone md5sum /backup/current --files-from "${file_list}" \
-                --download --checkers=16 -C "${receipt}"
-              echo "East-only Dagster readback verified receipt ${run_id}."
+            - /scripts/readback.sh
           resources:
             requests:
               cpu: "1"
@@ -87,6 +55,9 @@ spec:
               readOnly: true
             - name: temporary
               mountPath: /tmp
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
       volumes:
         - name: backup
           persistentVolumeClaim:
@@ -95,3 +66,6 @@ spec:
         - name: temporary
           emptyDir:
             sizeLimit: 64Mi
+        - name: scripts
+          configMap:
+            name: map-dagster-artifacts-east-readback-scripts
