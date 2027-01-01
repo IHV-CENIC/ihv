@@ -85,6 +85,13 @@
   was a little better at the worst spots. Only its products stage took longer, up to 2.2 times,
   with the same memory. [Record](tmp/tasks/map/mesh-size-0101/README.md#result-january-1-utc)
 
+- Rolled out Dagster image `fd00f935` from `6eb5fe5bd` (pipeline 101682) on December 31 at
+  22:53 PT, with no run in flight (commit `b369ed551`). The instance ConfigMap took the new
+  `job_image` and `MAP_ORTHOPHOTO_REVIEW_IMAGE`, and the webserver and daemon ran on the image
+  by 22:54 PT. Batch run `91e30447` ran on it at 23:01 PT and succeeded. So new direct ODM
+  entries now get the mesh of 1,000,000 vertices.
+  [Rollout](tmp/tasks/ingestion/dagster-rollout-0101/README.md)
+
 - The nightly sync `ihv-s3-to-cephfs-nightly` compares only sizes, with 32 checkers, and each
   Sunday (UTC) also compares modification times with its old 8 checkers. A time check sends one
   S3 `HEAD` for each object. On December 31 the sync ran 3 h 21 min, nearly all of it 853,000
