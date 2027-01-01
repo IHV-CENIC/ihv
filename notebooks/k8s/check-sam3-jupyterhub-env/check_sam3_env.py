@@ -44,7 +44,7 @@ for distribution, expected in expected_versions.items():
         raise SystemExit(f"{distribution}: expected {expected}, found {actual}")
 subprocess.run([sys.executable, "-m", "pip", "check"], check=True)
 
-from transformers import AutoModel, AutoProcessor
+from transformers import AutoModel, AutoProcessor  # type: ignore[import-not-found]
 
 print("AutoModel:", AutoModel.__name__)
 print("AutoProcessor:", AutoProcessor.__name__)

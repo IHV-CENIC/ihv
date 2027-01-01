@@ -16,8 +16,8 @@
   Each Pod or Job runs its script from a ConfigMap with a hash in its name. The Python
   validation Job mounts its script at `/job-scripts`, because `/scripts` holds the failure
   runtime. Ruff skips E402 and F401 in the env check scripts, which import a package after the
-  checks that come first, and Mypy skips the missing `transformers` stubs. ShellCheck found no
-  fault.
+  checks that come first. The SAM3 env check ignores the missing `transformers` module for
+  Mypy, as the SAM3 shim does. ShellCheck found no fault.
 
 - The script of the Dagster East readback Job moved from its manifest into
   `storage/k8s/dagster-artifacts-east-readback/readback.sh`, the first of our inline manifest
