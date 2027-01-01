@@ -2,6 +2,13 @@
 
 ## 2026-12-31
 
+- The scripts of the six one-off ScaleODM Jobs moved into kustomize folders:
+  `map/k8s/scaleodm-direct-odm-{ca-202602081133,f-202607031233,job}/` and
+  `map/k8s/scaleodm-fullres-cog-{ca-202602081133,f-202607031233,job}/`, with the download,
+  process or COG, and upload script of each. ShellCheck found an unused `workdir` variable in
+  each of the three ODM process scripts, and we removed it. The raw input test reads the
+  scripts of the folders.
+
 - The scripts of six one-off storage and Dagster manifests moved into kustomize folders:
   `storage/k8s/west-shared-media-stage/`, `storage/k8s/west-shared-media-reconcile/`,
   `storage/k8s/seed-ihv-data-cephfs-from-s3/`, `storage/k8s/storage-copy-pod/`,

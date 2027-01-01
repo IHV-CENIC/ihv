@@ -1,0 +1,106 @@
+# Apply the folder, never this file alone, so the script ConfigMap gets its hash:
+#   python3 -m k8s.dev.apply_committed apply map/k8s/scaleodm-fullres-cog-job
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: scaleodm-cog-h4-202601081557
+  namespace: scaleodm
+  labels:
+    app.kubernetes.io/name: scaleodm-fullres-cog
+    ihv.cenic/dataset: m3m-h4-202601081557-002
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 7200
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: scaleodm-fullres-cog
+        ihv.cenic/dataset: m3m-h4-202601081557-002
+    spec:
+      restartPolicy: Never
+      initContainers:
+        - name: download
+          image: docker.io/rclone/rclone:1.76.1@sha256:62dae32d3bf7a5d665b6bdb184ae8a154f94a4ef3481de0172d9f25768166134
+          command:
+            - /bin/sh
+            - /scripts/download.sh
+          envFrom:
+            - secretRef:
+                name: scaleodm-secrets
+          resources:
+            requests:
+              cpu: 2
+              memory: 8Gi
+              ephemeral-storage: 100Gi
+            limits:
+              cpu: 2
+              memory: 8Gi
+              ephemeral-storage: 300Gi
+          volumeMounts:
+            - name: work
+              mountPath: /work
+            - name: rclone-config
+              mountPath: /config/rclone
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
+      containers:
+        - name: cog
+          image: docker.io/opendronemap/odm:3.6.2@sha256:a96f56dbc4f775e352fb2b3acc472bb59f456c0948a699eb1c433659dccfbdf7
+          command:
+            - /bin/bash
+            - /scripts/cog.sh
+          envFrom:
+            - secretRef:
+                name: scaleodm-secrets
+          resources:
+            requests:
+              cpu: 16
+              memory: 32Gi
+              ephemeral-storage: 300Gi
+            limits:
+              cpu: 16
+              memory: 32Gi
+              ephemeral-storage: 400Gi
+          volumeMounts:
+            - name: work
+              mountPath: /work
+            - name: rclone-config
+              mountPath: /config/rclone
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
+        - name: upload
+          image: docker.io/rclone/rclone:1.76.1@sha256:62dae32d3bf7a5d665b6bdb184ae8a154f94a4ef3481de0172d9f25768166134
+          command:
+            - /bin/sh
+            - /scripts/upload.sh
+          envFrom:
+            - secretRef:
+                name: scaleodm-secrets
+          resources:
+            requests:
+              cpu: 1
+              memory: 2Gi
+              ephemeral-storage: 2Gi
+            limits:
+              cpu: 1
+              memory: 2Gi
+              ephemeral-storage: 10Gi
+          volumeMounts:
+            - name: work
+              mountPath: /work
+            - name: rclone-config
+              mountPath: /config/rclone
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
+      volumes:
+        - name: work
+          emptyDir: {}
+        - name: rclone-config
+          emptyDir: {}
+        - name: scripts
+          configMap:
+            name: scaleodm-cog-h4-202601081557-scripts

@@ -47,10 +47,10 @@ credentials or modifying Helm-managed resources from this repository.
 
 ## Canonical direct ODM path
 
-`map/k8s/scaleodm-direct-odm-job.yaml` runs the full-quality GPU ODM processor directly in the
-`scaleodm` namespace. It downloads the selected sorted prefix with an explicit Ceph S3 endpoint
-and uploads products below that prefix's `derivatives/odm/` directory. It bypasses the ScaleODM
-API/Argo wrapper, so it does not create a ScaleODM task record.
+The Job of `map/k8s/scaleodm-direct-odm-job/` runs the full-quality GPU ODM processor directly
+in the `scaleodm` namespace. It downloads the selected sorted prefix with an explicit Ceph S3
+endpoint and uploads products below that prefix's `derivatives/odm/` directory. It bypasses the
+ScaleODM API/Argo wrapper, so it does not create a ScaleODM task record.
 
 The direct Job requests `nvidia.com/gpu: 1` and selects nodes with
 `feature.node.kubernetes.io/pci-10de.present=true`. It uses the official

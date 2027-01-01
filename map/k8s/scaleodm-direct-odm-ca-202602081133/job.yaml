@@ -1,0 +1,117 @@
+# Apply the folder, never this file alone, so the script ConfigMap gets its hash:
+#   python3 -m k8s.dev.apply_committed apply map/k8s/scaleodm-direct-odm-ca-202602081133
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: scaleodm-odm-ca-202602081133-r3
+  namespace: scaleodm
+  labels:
+    app.kubernetes.io/name: scaleodm-direct-odm
+    ihv.cenic/dataset: m3m-ca-202602081133-001
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 43200
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: scaleodm-direct-odm
+        ihv.cenic/dataset: m3m-ca-202602081133-001
+    spec:
+      restartPolicy: Never
+      nodeSelector:
+        feature.node.kubernetes.io/pci-10de.present: "true"
+        kubernetes.io/os: linux
+      tolerations:
+        - key: nvidia.com/gpu
+          operator: Exists
+          effect: NoSchedule
+      containers:
+        - name: process
+          image: docker.io/opendronemap/odm:3.6.2-gpu@sha256:4588fbf8b3574752dce9903345ecfb98d71b20c7834d376a84bfce2f8315ef28
+          command:
+            - /bin/bash
+            - /scripts/process.sh
+          env:
+            - name: MAP_SCALEODM_ORTHOPHOTO_RESOLUTION
+              value: "0.1"
+            - name: NVIDIA_DRIVER_CAPABILITIES
+              value: compute,utility
+          envFrom:
+            - secretRef:
+                name: scaleodm-secrets
+          resources:
+            requests:
+              cpu: 32
+              memory: 160Gi
+              ephemeral-storage: 100Gi
+            limits:
+              cpu: 32
+              memory: 160Gi
+              ephemeral-storage: 300Gi
+              nvidia.com/gpu: "1"
+          volumeMounts:
+            - name: workspace
+              mountPath: /workspace
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
+        - name: upload
+          image: docker.io/rclone/rclone:1.76.1@sha256:62dae32d3bf7a5d665b6bdb184ae8a154f94a4ef3481de0172d9f25768166134
+          command:
+            - /bin/sh
+            - /scripts/upload.sh
+          envFrom:
+            - secretRef:
+                name: scaleodm-secrets
+          resources:
+            requests:
+              cpu: 1
+              memory: 2Gi
+              ephemeral-storage: 2Gi
+            limits:
+              cpu: 1
+              memory: 2Gi
+              ephemeral-storage: 10Gi
+          volumeMounts:
+            - name: workspace
+              mountPath: /workspace
+            - name: rclone-config
+              mountPath: /config/rclone
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
+      initContainers:
+        - name: download
+          image: docker.io/rclone/rclone:1.76.1@sha256:62dae32d3bf7a5d665b6bdb184ae8a154f94a4ef3481de0172d9f25768166134
+          command:
+            - /bin/sh
+            - /scripts/download.sh
+          envFrom:
+            - secretRef:
+                name: scaleodm-secrets
+          resources:
+            requests:
+              cpu: 2
+              memory: 8Gi
+              ephemeral-storage: 20Gi
+            limits:
+              cpu: 2
+              memory: 8Gi
+              ephemeral-storage: 100Gi
+          volumeMounts:
+            - name: workspace
+              mountPath: /workspace
+            - name: rclone-config
+              mountPath: /config/rclone
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
+      volumes:
+        - name: workspace
+          emptyDir: {}
+        - name: rclone-config
+          emptyDir: {}
+        - name: scripts
+          configMap:
+            name: scaleodm-odm-ca-202602081133-r3-scripts

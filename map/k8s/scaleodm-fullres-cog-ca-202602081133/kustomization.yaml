@@ -1,0 +1,15 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - job.yaml
+configMapGenerator:
+  - name: scaleodm-cog-ca-202602081133-scripts
+    namespace: scaleodm
+    files:
+      - download.sh
+      - cog.sh
+      - upload.sh
+    options:
+      labels:
+        app.kubernetes.io/name: scaleodm-fullres-cog
+        ihv.cenic/dataset: m3m-ca-202602081133-001
