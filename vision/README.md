@@ -81,7 +81,7 @@ diagnostic Pod. Its token mount is not part of an ordinary notebook profile:
 
 ```bash
 kubectl -n ihv-cenic delete pod sam3-jh-env-check --ignore-not-found
-kubectl -n ihv-cenic apply -f notebooks/k8s/check-sam3-jupyterhub-env.pod.yaml
+python3 -m k8s.dev.apply_committed apply notebooks/k8s/check-sam3-jupyterhub-env
 kubectl -n ihv-cenic wait pod/sam3-jh-env-check \
   --for=jsonpath='{.status.phase}'=Succeeded --timeout=10m
 kubectl -n ihv-cenic logs pod/sam3-jh-env-check

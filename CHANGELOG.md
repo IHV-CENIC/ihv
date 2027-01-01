@@ -2,6 +2,15 @@
 
 ## 2026-12-31
 
+- The scripts of six more one-off manifests moved into kustomize folders, as the Dagster East
+  readback did: `notebooks/k8s/check-{sensor,sam3,yolo,nerfstudio}-jupyterhub-env/`,
+  `notebooks/k8s/failure-log-validation-python-rclone/`, and `k8s/dev/debug_skopeo_inspect/`.
+  Each Pod or Job runs its script from a ConfigMap with a hash in its name. The Python
+  validation Job mounts its script at `/job-scripts`, because `/scripts` holds the failure
+  runtime. Ruff skips E402 and F401 in the env check scripts, which import a package after the
+  checks that come first, and Mypy skips the missing `transformers` stubs. ShellCheck found no
+  fault.
+
 - The script of the Dagster East readback Job moved from its manifest into
   `storage/k8s/dagster-artifacts-east-readback/readback.sh`, the first of our inline manifest
   scripts. The folder's `kustomization.yaml` makes a ConfigMap of the script with a hash in its

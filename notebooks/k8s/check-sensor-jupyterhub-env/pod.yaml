@@ -1,0 +1,70 @@
+# Apply the folder, never this file alone, so the script ConfigMap gets its hash:
+#   python3 -m k8s.dev.apply_committed apply notebooks/k8s/check-sensor-jupyterhub-env
+apiVersion: v1
+kind: Pod
+metadata:
+  name: sensor-jh-env-check
+  namespace: ihv-cenic
+  labels:
+    app: sensor-jh-env-check
+spec:
+  restartPolicy: Never
+  activeDeadlineSeconds: 900
+  # The user and group of the Sensor Data profile, with a new home as in a first launch.
+  securityContext:
+    runAsUser: 1000
+    runAsGroup: 100
+    fsGroup: 100
+  nodeSelector:
+    kubernetes.io/arch: amd64
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - key: topology.kubernetes.io/region
+                operator: In
+                values:
+                  - us-west
+                  - us-mountain
+                  - us-central
+                  - us-east
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - weight: 100
+          preference:
+            matchExpressions:
+              - key: topology.kubernetes.io/region
+                operator: In
+                values: ["us-west"]
+  imagePullSecrets:
+    - name: gitlab-registry-push
+  containers:
+    - name: check
+      image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-sensor-jupyterhub@sha256:029542ced1cb309dbbeb63923c3f2677de812868805d5ad2d39d64d8969fde26
+      imagePullPolicy: Always
+      command:
+        - python
+        - /scripts/check_sensor_env.py
+      env:
+        # The Hub sets this prefix in each user server, and the kernels inherit it.
+        - name: JUPYTERHUB_SERVICE_PREFIX
+          value: /user/env-check/
+      volumeMounts:
+        - name: home
+          mountPath: /home/jovyan
+        - name: scripts
+          mountPath: /scripts
+          readOnly: true
+      resources:
+        requests:
+          cpu: "1"
+          memory: 2Gi
+        limits:
+          cpu: "1"
+          memory: 2Gi
+  volumes:
+    - name: home
+      emptyDir: {}
+    - name: scripts
+      configMap:
+        name: sensor-jh-env-check-scripts

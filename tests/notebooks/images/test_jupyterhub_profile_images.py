@@ -52,7 +52,14 @@ def _dockerfile(profile_name: str) -> str:
 def _check_pod_path(profile_name: str) -> Path:
     """Return the path of the env check Pod manifest of one notebook profile."""
 
-    return REPO_ROOT / f"notebooks/k8s/check-{profile_name}-jupyterhub-env.pod.yaml"
+    return REPO_ROOT / f"notebooks/k8s/check-{profile_name}-jupyterhub-env/pod.yaml"
+
+
+def _check_script(profile_name: str) -> str:
+    """Return the Python script that the env check Pod of one notebook profile runs."""
+
+    folder = REPO_ROOT / f"notebooks/k8s/check-{profile_name}-jupyterhub-env"
+    return (folder / f"check_{profile_name}_env.py").read_text(encoding="utf-8")
 
 
 def _pins(profile_name: str) -> dict[str, str]:
@@ -73,11 +80,9 @@ def _pins(profile_name: str) -> dict[str, str]:
     return pins
 
 
-def _expected_versions(check_pod: dict[str, Any]) -> dict[str, str]:
-    """Return the ``expected_versions`` literal of an env check Pod by normalized name."""
+def _expected_versions(script: str) -> dict[str, str]:
+    """Return the ``expected_versions`` literal of an env check script by normalized name."""
 
-    container = check_pod["spec"]["containers"][0]
-    script = (container.get("command", []) + container.get("args", []))[-1]
     for node in ast.walk(ast.parse(script)):
         if isinstance(node, ast.Assign) and [
             getattr(target, "id", None) for target in node.targets
@@ -108,9 +113,7 @@ def test_env_checks_expect_every_dockerfile_pin() -> None:
     """Keep each env check Pod on the exact package versions of its Dockerfile."""
 
     for profile_name in BUILT_PROFILES:
-        check_pod = _load_yaml(_check_pod_path(profile_name))
-
-        assert _expected_versions(check_pod) == _pins(profile_name)
+        assert _expected_versions(_check_script(profile_name)) == _pins(profile_name)
 
 
 def test_custom_profiles_and_smoke_pods_share_immutable_release_images() -> None:
@@ -183,10 +186,11 @@ def test_yolo_check_manifest_uses_profile_image_and_mounts() -> None:
 
     check_container = check_pod["spec"]["containers"][0]
     assert check_container["image"] == _profile("YOLO")["kubespawner_override"]["image_spec"]
-    assert "ultralytics" in check_container["args"][0]
-    assert "/usr/local/share/ihv-notebooks" in check_container["args"][0]
+    script = _check_script("yolo")
+    assert "ultralytics" in script
+    assert "/usr/local/share/ihv-notebooks" in script
     for notebook_name in YOLO_CONTEXT_FILES:
-        assert notebook_name in check_container["args"][0]
+        assert notebook_name in script
     assert check_container["resources"] == {
         "requests": {"cpu": "1", "memory": "2Gi"},
         "limits": {"cpu": "1", "memory": "2Gi"},
@@ -195,6 +199,7 @@ def test_yolo_check_manifest_uses_profile_image_and_mounts() -> None:
     claims = {
         volume["name"]: volume["persistentVolumeClaim"]["claimName"]
         for volume in check_pod["spec"]["volumes"]
+        if "persistentVolumeClaim" in volume
     }
     assert claims["ihv-data-cephfs"] == "ihv-data-cephfs-west-v1"
     assert claims["cvat-backend-data"] == "cvat-backend-data-west-v1"
@@ -211,7 +216,7 @@ def test_sam3_check_manifest_uses_profile_image_mounts_and_token() -> None:
 
     check_container = check_pod["spec"]["containers"][0]
     assert check_container["image"] == _profile("SAM3")["kubespawner_override"]["image_spec"]
-    assert "AutoModel" in check_container["args"][0]
+    assert "AutoModel" in _check_script("sam3")
 
     claims = {
         volume["name"]: volume["persistentVolumeClaim"]["claimName"]
@@ -228,10 +233,9 @@ def test_sam3_check_manifest_uses_profile_image_mounts_and_token() -> None:
     assert secrets["huggingface-token"] == "huggingface-token"
 
 
-def _script_constants(check_pod: dict[str, Any]) -> dict[str, Any]:
+def _script_constants(script: str) -> dict[str, Any]:
     """Return the literal constants that the script of an env check Pod assigns."""
 
-    script = check_pod["spec"]["containers"][0]["args"][0]
     return {
         node.targets[0].id: ast.literal_eval(node.value)
         for node in ast.parse(script).body
@@ -260,7 +264,7 @@ def test_sensor_check_manifest_uses_profile_image_and_notebook_lines() -> None:
     assert check_pod["spec"]["securityContext"]["runAsUser"] == override["uid"]
     assert check_pod["spec"]["nodeSelector"] == override["node_selector"]
 
-    constants = _script_constants(check_pod)
+    constants = _script_constants(_check_script("sensor"))
     for name, lines in (
         ("influx-sensor-export.ipynb", [constants["EXPORT_FORMATS"]]),
         ("sensor-data-analysis.ipynb", list(constants["SEASON"])),

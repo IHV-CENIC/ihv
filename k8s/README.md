@@ -535,7 +535,7 @@ bash k8s/failure_logging/apply_restart_failure_logging_manifests.sh
 
 The shared validation RBAC and reusable validation manifests live at
 `notebooks/k8s/failure-log-validation.rbac.yaml`,
-`notebooks/k8s/failure-log-validation-python-rclone.jobs.yaml`, and
+`notebooks/k8s/failure-log-validation-python-rclone/`, and
 `notebooks/k8s/failure-log-validation-restart.job.yaml`. Restart CronJobs should request and
 limit at least `500m` CPU / `512Mi` memory. Lower limits let the OOM killer stop diagnostic
 capture before it could upload.

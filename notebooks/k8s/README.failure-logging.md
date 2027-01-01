@@ -34,7 +34,7 @@ The apply helper lives at `k8s/failure_logging/apply_restart_failure_logging_man
 with the restart validation manifest at
 `notebooks/k8s/failure-log-validation-restart.job.yaml`. The reusable validation RBAC and the
 Python/rclone validation Jobs live at `notebooks/k8s/failure-log-validation.rbac.yaml` and
-`notebooks/k8s/failure-log-validation-python-rclone.jobs.yaml`.
+`notebooks/k8s/failure-log-validation-python-rclone/`.
 
 SMTP alerts are transition-based. The wrappers report both failing and successful child
 commands to `k8s.alerting.send_failure_alert`. The helper sends a failure email only when the
@@ -354,12 +354,12 @@ validation Job. The helper applies each manifest as `HEAD` holds it, with
 `k8s/dev/apply_committed.py`, so a working edit goes live only after its commit.
 
 The reusable Python/rclone validation Jobs are checked in at
-`notebooks/k8s/failure-log-validation-python-rclone.jobs.yaml` and can be applied manually
-with:
+`notebooks/k8s/failure-log-validation-python-rclone/`. The folder holds the Jobs and the script
+of the Python Job. Apply the folder as `HEAD` holds it, so the script ConfigMap gets its hash:
 
 ```bash
-kubectl -n ihv-cenic apply -f notebooks/k8s/failure-log-validation.rbac.yaml
-kubectl -n ihv-cenic apply -f notebooks/k8s/failure-log-validation-python-rclone.jobs.yaml
+python3 -m k8s.dev.apply_committed apply notebooks/k8s/failure-log-validation.rbac.yaml \
+  notebooks/k8s/failure-log-validation-python-rclone
 ```
 
 ## Viewing Failure Logs

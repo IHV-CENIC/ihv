@@ -1,3 +1,5 @@
+# Apply the folder, never this file alone, so the script ConfigMap gets its hash:
+#   python3 -m k8s.dev.apply_committed apply notebooks/k8s/failure-log-validation-python-rclone
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -46,12 +48,7 @@ spec:
             - k8s.failure_logging.run_with_python_failure_logging
             - --
             - python
-            - -c
-            - |
-              import sys
-              print("python validation stdout")
-              print("python validation stderr", file=sys.stderr)
-              raise SystemExit(17)
+            - /job-scripts/failure_log_validation_python.py
           env:
             - name: PYTHONPATH
               value: "/scripts"
@@ -85,6 +82,9 @@ spec:
             - name: scripts-volume
               mountPath: /scripts
               readOnly: true
+            - name: job-scripts
+              mountPath: /job-scripts
+              readOnly: true
           resources:
             requests:
               cpu: "100m"
@@ -95,6 +95,9 @@ spec:
       volumes:
         - name: scripts-volume
           emptyDir: {}
+        - name: job-scripts
+          configMap:
+            name: failure-log-validation-python-scripts
 ---
 apiVersion: batch/v1
 kind: Job

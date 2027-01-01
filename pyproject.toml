@@ -58,6 +58,9 @@ ban-relative-imports = "all"
 "notebooks/workflows/ultralytics_yolov8_quickstart_workflow.ipynb" = ["E501"]
 "notebooks/workflows/sam3_training_inference_workflow.ipynb" = ["E501"]
 "k8s/*.py" = ["E402"]
+# An env check Pod script imports a package after the checks that come first, and the
+# import of a package that it does not use is the check.
+"notebooks/k8s/check-*-jupyterhub-env/*.py" = ["E402", "F401"]
 # Readers can download this notebook and run it with an older Python, and a cell explains
 # the "Z" replacement.
 "notebooks/sensor-notebooks/influx-private-sensor-export.ipynb" = ["FURB162"]

@@ -1,0 +1,61 @@
+# Apply the folder, never this file alone, so the script ConfigMap gets its hash:
+#   python3 -m k8s.dev.apply_committed apply notebooks/k8s/check-sam3-jupyterhub-env
+apiVersion: v1
+kind: Pod
+metadata:
+  name: sam3-jh-env-check
+  namespace: ihv-cenic
+  labels:
+    app: sam3-jh-env-check
+spec:
+  restartPolicy: Never
+  containers:
+    - name: check
+      image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/sam3-jupyterhub@sha256:28c38cc185b4436a6a427be5f861ef225ce923de87c18e6b6c42325b7db8e1c7
+      imagePullPolicy: Always
+      command:
+        - python
+        - /scripts/check_sam3_env.py
+      env:
+        - name: NOTEBOOK_DATA_ROOT
+          value: /home/shared/ihv-data
+        - name: CVAT_DATA_ROOT
+          value: /home/shared/cvat-data
+        - name: SAM3_MODEL_DIR
+          value: /home/shared/ihv-data/models/sam3
+        - name: HF_TOKEN_FILE
+          value: /home/shared/huggingface/HF_TOKEN
+      volumeMounts:
+        - name: ihv-data-cephfs
+          mountPath: /home/shared/ihv-data
+          readOnly: true
+        - name: cvat-backend-data
+          mountPath: /home/shared/cvat-data
+          readOnly: true
+        - name: huggingface-token
+          mountPath: /home/shared/huggingface
+          readOnly: true
+        - name: scripts
+          mountPath: /scripts
+          readOnly: true
+      resources:
+        requests:
+          cpu: "1"
+          memory: 4Gi
+        limits:
+          cpu: "1"
+          memory: 4Gi
+  volumes:
+    - name: ihv-data-cephfs
+      persistentVolumeClaim:
+        claimName: ihv-data-cephfs-west-v1
+    - name: cvat-backend-data
+      persistentVolumeClaim:
+        claimName: cvat-backend-data-west-v1
+    - name: huggingface-token
+      secret:
+        secretName: huggingface-token
+        optional: true
+    - name: scripts
+      configMap:
+        name: sam3-jh-env-check-scripts

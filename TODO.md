@@ -250,7 +250,9 @@ done.
     - [/] Move the scripts of the 39 one-off Jobs and Pods that are not live. They need no
       rollout. The Dagster East readback moved first, to
       `storage/k8s/dagster-artifacts-east-readback/`. ShellCheck found two `grep -q` pipes that
-      `pipefail` can fail at random, and we fixed them.
+      `pipefail` can fail at random, and we fixed them. 7 of the 39 moved by January 1: also
+      the four notebook env check Pods, the failure log validation Jobs, and the skopeo debug
+      Job.
     - [ ] Move the scripts of the 16 templates, and let each renderer make the hashed
           ConfigMap.
     - [ ] Move the scripts of the 11 live manifests. Apply each that writes no data after a

@@ -1,0 +1,33 @@
+# Apply the folder, never this file alone, so the script ConfigMap gets its hash:
+#   python3 -m k8s.dev.apply_committed apply notebooks/k8s/check-nerfstudio-jupyterhub-env
+apiVersion: v1
+kind: Pod
+metadata:
+  name: nerfstudio-jh-env-check
+  namespace: ihv-cenic
+spec:
+  restartPolicy: Never
+  imagePullSecrets:
+    - name: gitlab-registry-push
+  containers:
+    - name: check
+      image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/nerfstudio-jupyterhub@sha256:1a6b912c7335e170bae2f04d9f79ec52c4cea1a9f95242147a6c15ea19426cf7
+      imagePullPolicy: Always
+      command:
+        - python
+        - /scripts/check_nerfstudio_env.py
+      resources:
+        limits:
+          cpu: "500m"
+          memory: 2Gi
+        requests:
+          cpu: "500m"
+          memory: 2Gi
+      volumeMounts:
+        - name: scripts
+          mountPath: /scripts
+          readOnly: true
+  volumes:
+    - name: scripts
+      configMap:
+        name: nerfstudio-jh-env-check-scripts

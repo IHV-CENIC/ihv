@@ -84,6 +84,7 @@ def test_runtime_code_is_initialized_before_consumers() -> None:
         "map/k8s",
         "ingestion/deploy/dagster/k8s",
         "notebooks/k8s",
+        "notebooks/k8s/failure-log-validation-python-rclone",
         "storage/k8s",
         "ingestion/deploy/sorter",
         "ingestion/deploy/sorter/k8s",

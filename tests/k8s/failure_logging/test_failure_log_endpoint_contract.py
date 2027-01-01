@@ -21,7 +21,7 @@ RUNTIME_MANIFESTS = (
     "ingestion/deploy/dagster/k8s/dagster-run-pod-health.yaml",
     "ingestion/deploy/sorter/k8s/sort-unsorted-cronjob.yaml",
     "ingestion/deploy/sorter/k8s/sort-unsorted-job.yaml",
-    "notebooks/k8s/failure-log-validation-python-rclone.jobs.yaml",
+    "notebooks/k8s/failure-log-validation-python-rclone/jobs.yaml",
     "notebooks/k8s/jhub-hub-restart.yaml",
     "storage/k8s/s3-to-cephfs-cronjob.yaml",
 )

@@ -1,3 +1,5 @@
+# Apply the folder, never this file alone, so the script ConfigMap gets its hash:
+#   python3 -m k8s.dev.apply_committed apply k8s/dev/debug_skopeo_inspect
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -12,13 +14,10 @@ spec:
       containers:
         - name: inspect
           image: quay.io/skopeo/stable:v1.25.1@sha256:631d526ea5e168a763adff31971de589544ead80185075fdd23e0bf460ca43f0
-          command: ["/bin/sh", "-lc"]
-          args:
-            - |
-              set -euo pipefail
-              echo "Inspecting manifest..."
-              skopeo inspect --tls-verify=true --authfile /secrets/.dockerconfigjson docker://gitlab-registry.nrp-nautilus.io/ordingj/ihv-splat/splat-trainer:20260113-1440-a4000sm86 >/dev/null
-              echo "OK"
+          command:
+            - /bin/sh
+            - -l
+            - /scripts/inspect.sh
           resources:
             requests:
               cpu: "200m"
@@ -30,6 +29,9 @@ spec:
             - name: regsecret
               mountPath: /secrets
               readOnly: true
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
       volumes:
         - name: regsecret
           secret:
@@ -37,3 +39,6 @@ spec:
             items:
               - key: .dockerconfigjson
                 path: .dockerconfigjson
+        - name: scripts
+          configMap:
+            name: debug-skopeo-inspect-splat-trainer-20260113-1440-scripts
