@@ -27,6 +27,13 @@
   completed, and their maps stay unlisted until we review the pages.
   [Record](tmp/tasks/map/mesh-size-0101/README.md#result-january-1-utc)
 
+- New direct ODM entries make a 2.5D mesh of 1,000,000 vertices, five times the ODM default,
+  our decision of December 31 after the mesh comparison. Each ODM command of an entry now names
+  `--mesh-size`, and an entry or a rerun request can still set `odm_mesh_size`, such as 200000
+  for the ODM default. In the five compared sets the finer mesh never covered less ground and
+  was a little better at the worst spots. Only its products stage took longer, up to 2.2 times,
+  with the same memory. [Record](tmp/tasks/map/mesh-size-0101/README.md#result-january-1-utc)
+
 - The nightly sync `ihv-s3-to-cephfs-nightly` compares only sizes, with 32 checkers, and each
   Sunday (UTC) also compares modification times with its old 8 checkers. A time check sends one
   S3 `HEAD` for each object. On December 31 the sync ran 3 h 21 min, nearly all of it 853,000

@@ -45,16 +45,21 @@ def _odm_args(job: dict[str, Any]) -> list[str]:
     return shlex.split(command[: command.index("--project-path")])
 
 
-def test_the_mesh_size_of_an_entry_reaches_its_odm_command() -> None:
-    """``odm_mesh_size`` gives ``--mesh-size``, and an entry without it keeps the default."""
-    finer = build_direct_odm_job(
-        direct_odm_entry() | {"odm_mesh_size": 1_000_000}, batch_id="b"
-    )
-    plain = build_direct_odm_job(direct_odm_entry(), batch_id="b")
+def _mesh_size_arg(job: dict[str, Any]) -> str:
+    """Return the ``--mesh-size`` value of the first ODM command of a processor Job."""
+    args = _odm_args(job)
+    return args[args.index("--mesh-size") + 1]
 
-    args = _odm_args(finer)
-    assert args[args.index("--mesh-size") + 1] == "1000000"
-    assert "--mesh-size" not in _odm_args(plain)
+
+def test_the_mesh_size_of_an_entry_reaches_its_odm_command() -> None:
+    """An entry without ``odm_mesh_size`` gets 1,000,000 vertices, else it gets its own."""
+    plain = build_direct_odm_job(direct_odm_entry(), batch_id="b")
+    coarse = build_direct_odm_job(
+        direct_odm_entry() | {"odm_mesh_size": 200_000}, batch_id="b"
+    )
+
+    assert _mesh_size_arg(plain) == "1000000"
+    assert _mesh_size_arg(coarse) == "200000"
 
 
 @pytest.mark.parametrize("value", [0, -5, True, "1000000", 1e6])
@@ -309,7 +314,7 @@ def _staged_reuse_batch(
     entry.update(
         reuse_workspace_of="earlier-run",
         reuse_workspace_uri="s3:ihv-cenic/earlier/derivatives/odm/",
-        odm_mesh_size=1_000_000,
+        odm_mesh_size=200_000,
     )
     manifest_path.write_text(json.dumps(data))
     return args, api, manifest_path
@@ -331,7 +336,7 @@ def _execution(manifest_path: Path) -> dict[str, Any]:
 def test_a_reuse_skips_the_metadata_job_and_runs_only_the_products_stage(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """After the restore, the products Job with the finer mesh runs, then the upload."""
+    """After the restore, the products Job with the entry's mesh size runs, then the upload."""
     args, api, manifest_path = _staged_reuse_batch(tmp_path, monkeypatch)
     _finish(api, "map-download-", "succeeded")
 
@@ -346,8 +351,7 @@ def test_a_reuse_skips_the_metadata_job_and_runs_only_the_products_stage(
     assert execution["odm_metadata_orientation_version"] == ORIENTATION_PREFLIGHT_VERSION
     products = api.created[-1]
     assert products["metadata"]["labels"]["ihv.cenic/odm-stage"] == "products"
-    args_of_products = _odm_args(products)
-    assert args_of_products[args_of_products.index("--mesh-size") + 1] == "1000000"
+    assert _mesh_size_arg(products) == "200000"
     assert "--rerun-from odm_meshing" in pod_spec_of(products)["containers"][0]["args"][0]
 
     _finish(api, "map-odm-products-", "succeeded")

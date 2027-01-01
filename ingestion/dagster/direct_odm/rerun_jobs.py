@@ -29,6 +29,7 @@ from ingestion.dagster.direct_odm.batch_config import (
     DIRECT_ODM_BATCH_DEFAULTS as _DEFAULTS,
 )
 from ingestion.dagster.direct_odm.run_tags import DIRECT_ODM_RUN_TAGS, MANIFEST_RUN_TAG
+from ingestion.odm.direct.batch_process_job import DEFAULT_ODM_MESH_SIZE
 from ingestion.odm.direct.batch_reruns import RerunCatalog, add_rerun_requests
 from ingestion.odm.direct.batch_retries import retry_failed_direct_odm_entry
 from ingestion.odm.direct.pose_recipe import HEADING_CHECK_RECORDS, RECIPE_CHOICE_FIELDS
@@ -108,7 +109,10 @@ _REQUEST = Shape(
         "odm_mesh_size": Field(
             Int,
             is_required=False,
-            description="Vertices of the ODM 2.5D mesh. The ODM default is 200000.",
+            description=(
+                f"Vertices of the ODM 2.5D mesh. Our default is {DEFAULT_ODM_MESH_SIZE},"
+                " and the ODM default is 200000."
+            ),
         ),
         "reuse_workspace_of": Field(
             String,

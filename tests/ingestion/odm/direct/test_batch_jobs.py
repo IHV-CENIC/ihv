@@ -142,6 +142,7 @@ def test_direct_odm_job_renderers_expose_only_direct_stage_surfaces() -> None:
         "set_direct_odm_region",
     }
     assert batch_process_job.__all__ == [
+        "DEFAULT_ODM_MESH_SIZE",
         "DIRECT_ODM_PROCESS_IMAGE",
         "OOM_EXIT_CODE",
         "OOM_FAILURE_POLICY",

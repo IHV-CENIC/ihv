@@ -257,25 +257,26 @@ whose map we review first, so it refuses `auto_promote`. `workspace_mode` takes 
 `cephfs_staged`. A staged trial can run beside a plain rerun of the same set under another
 token, without `auto_promote`.
 
-`odm_mesh_size` sets the vertex count of the ODM 2.5D mesh. ODM makes 200,000 vertices by
-default. On December 31 a mesh of 1,000,000 vertices left less ground of Cd 2025-12-17 without
-a photo texture, and its products stage used about the same memory. `reuse_workspace_of` names
-a completed run of the same set, such as an earlier rerun. The rerun then starts at the
-products stage from the workspace that the run uploaded, and keeps its poses, its dense cloud,
-and its panel factors. It takes the pose choices of that run and runs as `cephfs_staged` stage
-Jobs. Its download Job fetches the photos, then copies the upload back without the orthophoto,
-the textures, and the depth maps. It rewrites the old workspace path in
-`opensfm/image_list.txt`, and checks the files that the products stage reads. The batch tick
-skips the metadata Job, because the restored workspace holds the metadata records of that run.
-The rerun refuses a run that is not completed, a run of another set, a run with an older
-metadata preflight, a set whose photo fields changed since the run, and a request that also
-sets a pose choice or `node_local`. So a mesh comparison changes only the mesh:
+`odm_mesh_size` sets the vertex count of the ODM 2.5D mesh. An entry without it gets 1,000,000
+vertices, five times the ODM default of 200,000. In five sets the finer mesh never covered less
+ground and was a little better at the worst spots. Its products stage took up to 2.2 times as
+long with the same memory. `reuse_workspace_of` names a completed run of the same set, such as
+an earlier rerun. The rerun then starts at the products stage from the workspace that the run
+uploaded, and keeps its poses, its dense cloud, and its panel factors. It takes the pose
+choices of that run and runs as `cephfs_staged` stage Jobs. Its download Job fetches the
+photos, then copies the upload back without the orthophoto, the textures, and the depth maps.
+It rewrites the old workspace path in `opensfm/image_list.txt`, and checks the files that the
+products stage reads. The batch tick skips the metadata Job, because the restored workspace
+holds the metadata records of that run. The rerun refuses a run that is not completed, a run of
+another set, a run with an older metadata preflight, a set whose photo fields changed since the
+run, and a request that also sets a pose choice or `node_local`. So a mesh comparison changes
+only the mesh:
 
 ```yaml
 - dataset_id: <source-dataset-id>
   run_token: <token>
   reason: <why-we-rerun>
-  odm_mesh_size: 1000000
+  odm_mesh_size: 200000
   reuse_workspace_of: <dataset-id-of-a-completed-run>
 ```
 

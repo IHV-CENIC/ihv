@@ -38,6 +38,8 @@ from common.values.text_values import identifier_slug as _identifier_slug
 
 # ODM 3.6.2 with our patches and the pose scripts of ingestion/odm/image, built from e536de24a.
 DIRECT_ODM_PROCESS_IMAGE = "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-odm@sha256:0d1489ca2ec61eb75d035f6f088232dc7b0ba5f7a9b19d9932ba75b6a922170e"  # noqa: E501
+# Vertices of the 2.5D mesh of an entry without odm_mesh_size: five times the ODM default.
+DEFAULT_ODM_MESH_SIZE = 1_000_000
 
 
 def build_direct_odm_job(
@@ -203,8 +205,8 @@ def _odm_options(entry: Mapping[str, Any]) -> str:
         entry: Approved entry with its source asset classification.
 
     Returns:
-        ODM arguments required by the supported source class, with ``--mesh-size`` when the
-        entry sets ``odm_mesh_size``.
+        ODM arguments required by the supported source class, and ``--mesh-size`` with the
+        mesh size of the entry.
 
     Raises:
         ValueError: If the asset class has no direct-ODM processor contract, or the mesh size
@@ -222,16 +224,16 @@ def _odm_options(entry: Mapping[str, Any]) -> str:
         options = quality_options
     else:
         raise ValueError(f"unsupported direct ODM asset class: {asset_class}")
-    mesh_size = odm_mesh_size(entry)
-    return options if mesh_size is None else f"{options} --mesh-size {mesh_size}"
+    return f"{options} --mesh-size {odm_mesh_size(entry)}"
 
 
-def odm_mesh_size(entry: Mapping[str, Any]) -> int | None:
-    """Return the ``odm_mesh_size`` of an entry, or None for the ODM default of 200,000.
+def odm_mesh_size(entry: Mapping[str, Any]) -> int:
+    """Return the ``odm_mesh_size`` of an entry, or ``DEFAULT_ODM_MESH_SIZE``.
 
-    The value is the vertex count of the 2.5D mesh. On December 31 a mesh of 1,000,000 vertices
-    left less ground of Cd 2025-12-17 without a photo texture and filled the hole of its rerun
-    (tmp/tasks/map/group-rerun-1228/README.md#trial-result-december-31-utc).
+    The value is the vertex count of the 2.5D mesh. ODM makes 200,000 vertices by default. In
+    five sets, a mesh of 1,000,000 vertices never covered less ground, painted smaller patches
+    where no photo saw the ground, and cost only a longer products stage with the same memory
+    (tmp/tasks/map/mesh-size-0101/README.md#result-january-1-utc).
 
     Raises:
         ValueError: If the value is not a positive integer.
@@ -239,13 +241,14 @@ def odm_mesh_size(entry: Mapping[str, Any]) -> int | None:
 
     value = entry.get("odm_mesh_size")
     if value is None:
-        return None
+        return DEFAULT_ODM_MESH_SIZE
     if type(value) is not int or value <= 0:
         raise ValueError(f"odm_mesh_size must be a positive integer: {value!r}")
     return value
 
 
 __all__ = [
+    "DEFAULT_ODM_MESH_SIZE",
     "DIRECT_ODM_PROCESS_IMAGE",
     "OOM_EXIT_CODE",
     "OOM_FAILURE_POLICY",

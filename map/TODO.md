@@ -836,23 +836,20 @@ done.
   [trials](../tmp/tasks/map/catalog-pose-trial-1221/README.md),
   [holds](../tmp/tasks/map/catalog-quality-1222/README.md#holds-on-the-oblique-maps)
 
-- [/] Choose the mesh size of new ODM maps. On December 31 a mesh of 1,000,000 vertices, five
-  times the ODM default, left less ground of Cd 2025-12-17 without a photo texture (20.1 m²
-  against 51.4 m²) and filled the hole of its rerun. Its products stage used about the same
-  memory (127 GiB against 126 GiB). We chose the finer mesh for the Cd map, and a comparison on
-  summer sets before it becomes the default. Rerun requests now take `odm_mesh_size`, and
-  `reuse_workspace_of` starts a rerun at the products stage from the upload of a completed run,
-  so the default mesh can come from the same workspace. On December 31 we started full reruns
-  with every fix and the finer mesh (`finemesh-1231`). H4 2026-07-27 and B North 2026-08-17
-  stopped at the pose gate on the kept share, and B North 2026-06-12 stopped on a camera clock
-  step, so B North 2026-06-05 and P+Q 2026-07-15 took their places. Each completed set gets a
-  second rerun from its upload with the default mesh (`basemesh-1231`), and a local review page
-  compares the pair. In H2 2026-07-22 both meshes cover 99.41% with no hole. In F 2026-08-17
-  the default mesh leaves a hole of 154 m² where no photo saw the ground, and the finer mesh
-  paints it grey. In P+Q 2026-07-15 and B North 2026-06-05 the two meshes cover the same
-  ground. On December 31 the Cd finer-mesh rerun became the listed Cd map. Next: our choice of
-  the default, and of the summer reruns that replace published maps.
-  [Record](../tmp/tasks/map/mesh-size-0101/README.md)
+- [x] Choose the mesh size of new ODM maps. On December 31 we chose 1,000,000 vertices, five
+      times the ODM default, after full reruns of Cd 2025-12-17 and four summer sets with every
+      fix. The finer mesh never covered less ground and was a little better at the worst spots,
+      and only its products stage took longer. New entries get it by default, and
+      `odm_mesh_size` still sets another size.
+      [Record](../tmp/tasks/map/mesh-size-0101/README.md#result-january-1-utc)
+
+- [WAIT] Replace the published maps of four summer sets with their finer-mesh reruns
+  (`finemesh-1231`): H2 2026-07-22, F 2026-08-17, P+Q 2026-07-15, and B North 2026-06-05. Each
+  rerun carries every fix and stays unlisted. Local review pages compare each rerun with its
+  default-mesh pair and the published map, and `map_direct_odm_promote_job` promotes each one
+  we choose. The Cd trial folder on the West claim and the trial keys under
+  `derivatives/odm-mesh1m-1231/` stay until we approve their removal. Wait: our review of the
+  four pages. [Record](../tmp/tasks/map/mesh-size-0101/README.md#result-january-1-utc)
 
 - [WAIT] Let the pose gate and the home-shot step handle a camera clock step. In B North
   2026-06-12 `_002`, the stamps of captures 171 to 219 fall back 376 s and return at 220. The

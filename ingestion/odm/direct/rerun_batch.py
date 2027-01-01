@@ -34,6 +34,7 @@ from typing import Any
 
 from common.io.json_helpers import load_json_object
 from ingestion.catalog.catalog_backends import catalog_store_from_settings
+from ingestion.odm.direct.batch_process_job import DEFAULT_ODM_MESH_SIZE
 from ingestion.odm.direct.batch_reruns import (
     DAGSTER_GRAPHQL_URL,
     RerunCatalog,
@@ -115,7 +116,10 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     add.add_argument(
         "--odm-mesh-size",
         type=int,
-        help="Vertices of the ODM 2.5D mesh. The ODM default is 200000.",
+        help=(
+            f"Vertices of the ODM 2.5D mesh. Our default is {DEFAULT_ODM_MESH_SIZE},"
+            " and the ODM default is 200000."
+        ),
     )
     add.add_argument(
         "--reuse-workspace-of",
