@@ -1052,15 +1052,16 @@ stream received 96 numbered review frames, three per segment.
 Jobs were `new` and unassigned at completion. Pixel readback passed for all four labels on a
 late frame in each stream. This verified transfer and storage, not annotation accuracy.
 
-The retained manifests are
-`k8s/sam3-i360-p-20260724-{prepare,stream-publish,dense,refine}.yaml` and the two
-`segment0-stream{0,1}.yaml` files. The fixed-source verifier is
+The retained manifests are the `job.yaml` files in the
+`k8s/sam3-i360-p-20260724-{prepare,stream-publish,dense,refine}/` folders and in the two
+`segment0-stream{0,1}/` folders. Each folder also holds the shell scripts of its containers.
+The fixed-source verifier is
 [scripts/verify_sam3_i360_p_dense.py](scripts/verify_sam3_i360_p_dense.py). Its `--partial`
 option reports an incomplete run. The review importer is
 [cvat/scripts/import_sam3_i360_p_review_masks.py](cvat/scripts/import_sam3_i360_p_review_masks.py).
 Its task and stream arguments select destinations within this specific trial's S3 layout.
 
-The retained manifests of both passes mount their scripts from `sam3-semantic-i360-p-*`
+The retained manifests of both passes mount their Python scripts from `sam3-semantic-i360-p-*`
 ConfigMaps. Those ConfigMaps were removed on December 9, because ConfigMaps carry only
 parameters. The manifests are records and cannot run again without a worker image. Git holds
 each script that the Jobs ran. Three exact versions that git did not hold are in

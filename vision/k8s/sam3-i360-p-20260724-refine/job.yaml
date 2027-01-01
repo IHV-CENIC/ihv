@@ -1,3 +1,5 @@
+# Apply the folder, never this file alone, so the script ConfigMap gets its hash:
+#   python3 -m k8s.dev.apply_committed apply vision/k8s/sam3-i360-p-20260724-refine
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -19,14 +21,9 @@ spec:
       containers:
         - name: refine
           image: python@sha256:7c61056e61ac89e852de05f3dc6fa51a6dd2181797bceed46aa725dd7cb2cd3b
-          command: [sh, -ceu]
-          args:
-            - |
-              python -m pip install --no-cache-dir -q boto3 'numpy>=2.0,<3' 'opencv-python-headless>=4.10' 'zstandard>=0.25'
-              ordinal="${JOB_COMPLETION_INDEX:?}"
-              export STREAM_INDEX="$((ordinal % 2))" SEGMENT_INDEX="$((ordinal / 2))"
-              echo "index=$ordinal stream=$STREAM_INDEX segment=$SEGMENT_INDEX"
-              python /scripts/refine.py
+          command:
+            - sh
+            - /job-scripts/refine.sh
           env:
             - { name: AWS_EC2_METADATA_DISABLED, value: "true" }
             - name: JOB_COMPLETION_INDEX
@@ -41,8 +38,14 @@ spec:
           volumeMounts:
             - { name: work, mountPath: /work }
             - { name: script, mountPath: /scripts, readOnly: true }
+            - name: job-scripts
+              mountPath: /job-scripts
+              readOnly: true
       volumes:
         - name: work
           emptyDir: { sizeLimit: 8Gi }
         - name: script
           configMap: { name: sam3-semantic-i360-p-refine }
+        - name: job-scripts
+          configMap:
+            name: sam3-semantic-i360-p-refine-dense-scripts

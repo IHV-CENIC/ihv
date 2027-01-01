@@ -1,0 +1,76 @@
+# Apply the folder, never this file alone, so the script ConfigMap gets its hash:
+#   python3 -m k8s.dev.apply_committed apply vision/k8s/sam3-i360-p-20260724-prepare
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: sam3-semantic-i360-p-prepare
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/name: sam3-semantic-i360-p-prepare
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 14400
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: sam3-semantic-i360-p-prepare
+    spec:
+      restartPolicy: Never
+      initContainers:
+        - name: fetch-source
+          image: amazon/aws-cli:2.36.25
+          command:
+            - sh
+            - /scripts/fetch-source.sh
+          env:
+            - name: AWS_EC2_METADATA_DISABLED
+              value: "true"
+          envFrom:
+            - secretRef: { name: s3-credentials }
+          resources:
+            requests: { cpu: "2", memory: 2Gi }
+            limits: { cpu: "2", memory: 2Gi }
+          volumeMounts:
+            - { name: work, mountPath: /work }
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
+        - name: encode-segments
+          image: jrottenberg/ffmpeg:8.1-alpine
+          command:
+            - sh
+            - /scripts/encode-segments.sh
+          resources:
+            requests: { cpu: "12", memory: 24Gi, ephemeral-storage: 20Gi }
+            limits: { cpu: "12", memory: 24Gi, ephemeral-storage: 20Gi }
+          volumeMounts:
+            - { name: work, mountPath: /work }
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
+      containers:
+        - name: publish
+          image: amazon/aws-cli:2.36.25
+          command:
+            - sh
+            - /scripts/publish.sh
+          env:
+            - name: AWS_EC2_METADATA_DISABLED
+              value: "true"
+          envFrom:
+            - secretRef: { name: s3-credentials }
+          resources:
+            requests: { cpu: "2", memory: 2Gi }
+            limits: { cpu: "2", memory: 2Gi }
+          volumeMounts:
+            - { name: work, mountPath: /work }
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
+      volumes:
+        - name: work
+          persistentVolumeClaim: { claimName: map-direct-odm-scratch }
+        - name: scripts
+          configMap:
+            name: sam3-semantic-i360-p-prepare-scripts

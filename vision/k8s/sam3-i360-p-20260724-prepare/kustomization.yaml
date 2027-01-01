@@ -1,0 +1,14 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - job.yaml
+configMapGenerator:
+  - name: sam3-semantic-i360-p-prepare-scripts
+    namespace: ihv-cenic
+    files:
+      - fetch-source.sh
+      - encode-segments.sh
+      - publish.sh
+    options:
+      labels:
+        app.kubernetes.io/name: sam3-semantic-i360-p-prepare

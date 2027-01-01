@@ -2,6 +2,15 @@
 
 ## 2026-12-31
 
+- The scripts of the six manifests of the first SAM3 pass on the P I360 video of July 24 moved
+  into kustomize folders:
+  `vision/k8s/sam3-i360-p-20260724-{prepare,stream-publish,dense,refine}/` and
+  `vision/k8s/sam3-i360-p-20260724-segment0-stream{0,1}/`. These Jobs are trial records. The
+  folders keep each manifest and the shell scripts that it ran. The four Jobs that mount
+  removed Python script ConfigMaps at `/scripts` mount their shell scripts at `/job-scripts`.
+  The node exclusion targets and the trial path of the image pin test moved with them.
+  ShellCheck found no fault.
+
 - The scripts of six more one-off manifests moved into kustomize folders:
   `map/k8s/postgis-readonly-roles/`, `map/k8s/postgis-pgstac/`,
   `sensors/reconciliation/k8s/sync-thingsboard-postgres-secret/`,

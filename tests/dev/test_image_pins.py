@@ -13,7 +13,7 @@ from tests.support.git_repository_support import GitRepository
 OURS = image_pins.OUR_REGISTRY + "ihv-operations"
 A, B, C = ("sha256:" + letter * 64 for letter in "abc")
 # A SAM3 trial Job stays as we ran it, so the scan leaves it out.
-TRIAL = "vision/k8s/sam3-i360-p-20260724-dense.yaml"
+TRIAL = "vision/k8s/sam3-i360-p-20260724-dense/job.yaml"
 
 
 def _text(root: Path, path: str) -> str:
