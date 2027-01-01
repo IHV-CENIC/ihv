@@ -14,20 +14,21 @@ Runner 2458 is installed. It is assigned to project 6066, `ihv-cenic1/ihv`, and 
 
 `ihv-image-runner` manages CI job Pods and their temporary Secrets. When the runner cannot
 delete a finished job Pod, for example when an admission webhook times out, the Pod stays until
-its deadline. `IHVCIRunnerPodLeftover` in `k8s/monitoring/pod-resource-alerts.yaml` warns when
-a finished runner Pod is more than 30 minutes old. Save its log, then delete the Pod.
-`ihv-image-builder` submits native build Jobs and reads their status and logs. The build
-identity reads the named S3 and registry Secrets. Neither Role grants application Deployment,
-persistent volume, or cluster-wide API operations. The publish jobs run as `ihv-image-builder`,
-the default account. The `lint-build`, `test`, and `titiler-cases` jobs run first-party code
-from each push, so they select `ihv-check-jobs` through `KUBERNETES_SERVICE_ACCOUNT_OVERWRITE`.
-No Role binds that account, and the runner allows no other override. The runner disables
-namespace overrides. It permits three pinned images: the publish image, the `ci-check` image,
-and the TiTiler image of `map/k8s/titiler.yaml`. It runs up to four jobs at a time. The
-`review-image-builds` resource group still runs one publish job at a time in each project. CI
-job Pods avoid the nodes in the `ci-runner-jobs` profile of the
-[node exclusion registry](../config/README.md), which `make cluster-nodes-sync` writes into the
-runner configuration.
+its deadline. So the runner retries a Kubernetes API call up to five times when the error names
+`failed calling webhook` (`retry_limits`), within its 5-minute cleanup timeout.
+`IHVCIRunnerPodLeftover` in `k8s/monitoring/pod-resource-alerts.yaml` warns when a finished
+runner Pod is more than 30 minutes old. Save its log, then delete the Pod. `ihv-image-builder`
+submits native build Jobs and reads their status and logs. The build identity reads the named
+S3 and registry Secrets. Neither Role grants application Deployment, persistent volume, or
+cluster-wide API operations. The publish jobs run as `ihv-image-builder`, the default account.
+The `lint-build`, `test`, and `titiler-cases` jobs run first-party code from each push, so they
+select `ihv-check-jobs` through `KUBERNETES_SERVICE_ACCOUNT_OVERWRITE`. No Role binds that
+account, and the runner allows no other override. The runner disables namespace overrides. It
+permits three pinned images: the publish image, the `ci-check` image, and the TiTiler image of
+`map/k8s/titiler.yaml`. It runs up to four jobs at a time. The `review-image-builds` resource
+group still runs one publish job at a time in each project. CI job Pods avoid the nodes in the
+`ci-runner-jobs` profile of the [node exclusion registry](../config/README.md), which
+`make cluster-nodes-sync` writes into the runner configuration.
 
 The runner registration belongs to project 6066, `ihv-cenic1/ihv`. Its tag is
 `ihv-review-images`. It accepts tagged jobs from protected refs only. The registration request

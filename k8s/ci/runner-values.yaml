@@ -99,6 +99,11 @@ runners:
         # A job Pod waits up to 15 minutes for a node and its image pull. With 5 minutes, two
         # test Pods failed on December 22 while West had no 4 free CPUs.
         poll_timeout = 900
+        # A Kubernetes API error that names a key here is retried that many times. On January
+        # 1 the Gatekeeper webhook timed out once on the delete of a finished job Pod, and the
+        # runner left the Pod until its deadline. cleanup_resources_timeout (5m) bounds retries.
+        [runners.kubernetes.retry_limits]
+          "failed calling webhook" = 5
         [runners.kubernetes.node_selector]
           "kubernetes.io/arch" = "amd64"
         [[runners.kubernetes.affinity.node_affinity.required_during_scheduling_ignored_during_execution.node_selector_terms]]

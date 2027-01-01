@@ -2,6 +2,12 @@
 
 ## 2027-01-01
 
+- The project runner retries a Kubernetes API call up to five times when an admission webhook
+  fails it. On January 1 the Gatekeeper webhook timed out once on the delete of the finished
+  Pod of job 217815, and the runner left the Pod until its deadline. The runner matches the key
+  `failed calling webhook` of `retry_limits` in each error, within its 5-minute cleanup
+  timeout.
+
 - `hcc-gpn-argo-1.unl.edu` has the class Unstable. Its container runtime failed three times
   outside a reboot: at 01:33 UTC on December 30, and at 18:17 and 21:07 UTC on December 31.
   Each time our dead-man Pods did not stop, and the node was not Ready for some minutes. On

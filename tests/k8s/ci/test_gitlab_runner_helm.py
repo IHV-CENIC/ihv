@@ -155,6 +155,17 @@ def test_runner_job_pods_prefer_west_and_wait_for_a_node() -> None:
     assert kubernetes["poll_timeout"] == 900
 
 
+def test_runner_retries_an_admission_webhook_timeout() -> None:
+    """Retry a Kubernetes API call that an admission webhook failed, such as the Pod delete.
+
+    On January 1 the Gatekeeper webhook timed out once on the delete of a finished job Pod, and
+    the Pod stayed until its deadline. The runner matches each key as a substring of the error.
+    """
+    kubernetes = load_runner()[1]["kubernetes"]
+    assert kubernetes["retry_limits"] == {"failed calling webhook": 5}
+    assert "cleanup_resources_timeout" not in kubernetes  # the 5-minute default bounds retries
+
+
 def test_runner_manager_and_native_image_jobs_prefer_west_in_north_america() -> None:
     """Let the manager and the native builders that CI Pods start use any US region.
 
