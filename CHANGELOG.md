@@ -2,6 +2,16 @@
 
 ## 2027-01-01
 
+- Each running CronJob has a Job deadline and a Pod deadline. The six restart CronJobs of the
+  JupyterHub hub and proxy, the STAC API, the CephFS and Dagster WebDAV servers, and the
+  PurpleAir sync had neither, so a Pod that waited for an image without end would keep its Job
+  active, and `concurrencyPolicy: Forbid` would hold each later run. Each now tries twice, one
+  slot a try: 20 minutes, or 30 minutes for the hub restart, whose detach and rollout waits
+  take up to 20 minutes. An evicted Pod does not count as a try. Their slowest runs of the last
+  30 days took 15 to 36 minutes while their median runs took 15 seconds to 6 minutes, the
+  pattern of Pods that waited before they started. `test_cronjob_pod_deadlines.py` now requires
+  both deadlines. The record is in `tmp/tasks/dev/pull-stalls-0101/README.md`.
+
 - The Mac nightly upload retries a failed upload attempt after 20 minutes and again after 60
   minutes, and releases its inventory ticket after each ordinary end. On January 1 one S3 West
   list page timed out three times at 30 s. The run failed and kept its ticket, which never

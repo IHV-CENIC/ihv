@@ -61,8 +61,21 @@ spec:
   failedJobsHistoryLimit: 2
   jobTemplate:
     spec:
+      # Two tries, one slot each. The Pod deadline ends a Pod that waits for an image, so
+      # the Job tries once more, and no Job stays active and holds the next runs.
+      backoffLimit: 1
+      # Node remediation and the stalled-pull recovery evict Pods. An evicted Pod is not a
+      # failure.
+      podFailurePolicy:
+        rules:
+          - action: Ignore
+            onPodConditions:
+              - type: DisruptionTarget
+                status: "True"
+      activeDeadlineSeconds: 2400
       template:
         spec:
+          activeDeadlineSeconds: 1140
           imagePullSecrets:
             - name: gitlab-registry-push
           serviceAccountName: cephfs-webdav-restart

@@ -42,8 +42,8 @@ def _cronjobs(document: Any) -> list[dict[str, Any]]:
     return [document] if document.get("kind") == "CronJob" else []
 
 
-def _deadline_cronjobs() -> dict[str, tuple[str, dict[str, Any]]]:
-    """Return each running tracked CronJob with a Job deadline, by name, with its file.
+def _running_cronjobs() -> dict[str, tuple[str, dict[str, Any]]]:
+    """Return the Job spec of each running tracked CronJob, by name, with its file.
 
     A suspended CronJob is a hold and stays as it is. A patch without a Job template is not
     a whole CronJob.
@@ -58,16 +58,21 @@ def _deadline_cronjobs() -> dict[str, tuple[str, dict[str, Any]]]:
         for document in (cron for value in documents for cron in _cronjobs(value)):
             spec = document.get("spec") or {}
             job = (spec.get("jobTemplate") or {}).get("spec") or {}
-            deadline = job.get("activeDeadlineSeconds")
-            if (
-                spec.get("suspend") is True
-                or "template" not in job
-                or not isinstance(deadline, int)
-            ):
+            if spec.get("suspend") is True or "template" not in job:
                 continue
             name = document["metadata"]["name"]
             found[name] = (path.relative_to(ROOT).as_posix(), job)
     return found
+
+
+def _deadline_cronjobs() -> dict[str, tuple[str, dict[str, Any]]]:
+    """Return each running tracked CronJob with a Job deadline, by name, with its file."""
+
+    return {
+        name: (file, job)
+        for name, (file, job) in _running_cronjobs().items()
+        if isinstance(job.get("activeDeadlineSeconds"), int)
+    }
 
 
 def _margin(job: dict[str, Any]) -> int:
@@ -91,6 +96,27 @@ def _pod_deadlines(job: dict[str, Any]) -> set[int]:
     if tries > 1 and job["activeDeadlineSeconds"] % tries == 0:
         allowed.add(job["activeDeadlineSeconds"] // tries - _margin(job))
     return allowed
+
+
+def test_each_running_cronjob_has_a_job_and_a_pod_deadline() -> None:
+    """Give each running CronJob both deadlines, so a Pod that never starts ends its run.
+
+    Without them a Pod that waits for an image without end keeps its Job active, and with
+    ``concurrencyPolicy: Forbid`` no later run starts. Six restart CronJobs had no deadline
+    until January 1, 2027.
+    """
+
+    missing = {
+        f"{name} in {file}": (
+            job.get("activeDeadlineSeconds"),
+            job["template"]["spec"].get("activeDeadlineSeconds"),
+        )
+        for name, (file, job) in _running_cronjobs().items()
+        if not isinstance(job.get("activeDeadlineSeconds"), int)
+        or not isinstance(job["template"]["spec"].get("activeDeadlineSeconds"), int)
+    }
+
+    assert missing == {}
 
 
 def test_cronjob_pods_end_before_their_job_deadline() -> None:
