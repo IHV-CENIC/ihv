@@ -113,6 +113,14 @@ def test_backup_freshness_alert_detects_each_missing_or_stale_region(
             "values": "7200+0x250",
         }
     )
+    # kube-state-metrics reports the CronJobs; the rule holds only then.
+    series.append(
+        {
+            "series": 'kube_cronjob_info{namespace="ihv-cenic",'
+            'cronjob="ihv-alert-audit-backup-west"}',
+            "values": "1+0x250",
+        }
+    )
     labels = {"namespace": "ihv-cenic", "cronjob": "ihv-alert-audit-backup-" + region}
     annotations = {
         k: v.replace("{{ $labels.cronjob }}", labels["cronjob"])
@@ -141,6 +149,58 @@ def test_backup_freshness_alert_detects_each_missing_or_stale_region(
                                 "alertname": rule["alert"],
                                 "exp_alerts": expected,
                             }
+                        ],
+                    }
+                ],
+            }
+        )
+    )
+    promtool = shutil.which("promtool")
+    assert promtool is not None
+    result = subprocess.run(
+        [promtool, "test", "rules", str(replay)], capture_output=True, text=True, timeout=30
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_backup_freshness_alert_is_quiet_in_a_kube_state_metrics_gap(tmp_path: Path) -> None:
+    """Hold no alert while kube-state-metrics reports no CronJob, as on January 1, 2027."""
+    root = Path(__file__).resolve().parents[3]
+    rule = next(
+        item
+        for item in manifest_documents(root / "k8s/monitoring/alert-audit-monitoring.yaml")[
+            -1
+        ]["spec"]["groups"][0]["rules"]
+        if item.get("alert") == "IHVAlertAuditBackupStale"
+    )
+    # Fresh successes until 30m, then every kube-state-metrics series stops for an hour.
+    series = [
+        {
+            "series": f'{name}{{namespace="ihv-cenic",'
+            f'cronjob="ihv-alert-audit-backup-{region}"}}',
+            "values": f"{value}+0x30 _x60",
+        }
+        for region in ("west", "central", "east")
+        for name, value in (
+            ("kube_cronjob_status_last_successful_time", 0),
+            ("kube_cronjob_info", 1),
+        )
+    ]
+    rules = tmp_path / "rules.yaml"
+    rules.write_text(yaml.safe_dump({"groups": [{"name": "backup", "rules": [rule]}]}))
+    replay = tmp_path / "replay.yaml"
+    replay.write_text(
+        yaml.safe_dump(
+            {
+                "rule_files": [str(rules)],
+                "evaluation_interval": "30s",
+                "tests": [
+                    {
+                        "interval": "1m",
+                        "input_series": series,
+                        "alert_rule_test": [
+                            {"eval_time": when, "alertname": rule["alert"], "exp_alerts": []}
+                            for when in ("20m", "50m", "85m")
                         ],
                     }
                 ],

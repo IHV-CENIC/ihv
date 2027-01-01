@@ -51,17 +51,23 @@ spec:
           annotations:
             summary: PostgreSQL replica has no WAL receiver
             description: "Replica {{ $labels.namespace }}/{{ $labels.pod }} cannot stream changes. Check connectivity and whether required WAL still exists."
+        # Compare WAL with the WAL volume of each member: the primary keeps 8GB on 20 GiB,
+        # the regional copies 4GB on 10 GiB. 70% is 7 GiB on the copies and 14 GiB on the
+        # primary, so the kept WAL alone never reaches it.
         - alert: IHVPostgresWalStorageHigh
           expr: |
-            cnpg_collector_pg_wal{value="size",namespace="nrp-thingsboard",service=~"thingsboard-(native-postgres|postgres-east)-metrics"} > 7516192768
+            cnpg_collector_pg_wal{value="size",namespace="nrp-thingsboard",service=~"thingsboard-(native-postgres|postgres-east)-metrics"}
+            / ignoring (value)
+            cnpg_collector_pg_wal{value="volume_size",namespace="nrp-thingsboard",service=~"thingsboard-(native-postgres|postgres-east)-metrics"}
+            > 0.7
           for: 5m
           labels:
             team: ihv
             severity: warning
             runbook: ihv-monitoring
           annotations:
-            summary: PostgreSQL WAL exceeds seven GiB
-            description: "WAL on {{ $labels.namespace }}/{{ $labels.pod }} exceeds seven GiB of its ten-GiB volume. Inspect slots, checkpoints, and disk space."
+            summary: PostgreSQL WAL exceeds 70 percent of its volume
+            description: "WAL on {{ $labels.namespace }}/{{ $labels.pod }} fills more than 70 percent of its WAL volume, beyond the configured wal_keep_size. Inspect slots, checkpoints, and disk space."
         - alert: IHVPostgresVolumeSpaceLow
           expr: |
             kubelet_volume_stats_available_bytes{namespace="nrp-thingsboard",persistentvolumeclaim=~"thingsboard-(native-postgres|postgres-east)-[0-9]+(-wal)?"}

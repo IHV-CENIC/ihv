@@ -239,11 +239,14 @@ spec:
               space, or its capacity statistics are missing for five minutes. Check actual
               usage and expand capacity before the reserve is exhausted. Preserve claims.
         - alert: IHVAlertAuditBackupStale
+          # Hold only while kube-state-metrics reports CronJobs, so a missing scrape is not a
+          # missing success. IHVKubeStateMetricsMissing reports the gap.
           expr:
-            (time() - kube_cronjob_status_last_successful_time{namespace="ihv-cenic",cronjob=~"ihv-alert-audit-backup-(west|central|east)"}
+            ((time() - kube_cronjob_status_last_successful_time{namespace="ihv-cenic",cronjob=~"ihv-alert-audit-backup-(west|central|east)"}
             > 10800) or absent(kube_cronjob_status_last_successful_time{namespace="ihv-cenic",cronjob="ihv-alert-audit-backup-west"})
             or absent(kube_cronjob_status_last_successful_time{namespace="ihv-cenic",cronjob="ihv-alert-audit-backup-central"})
-            or absent(kube_cronjob_status_last_successful_time{namespace="ihv-cenic",cronjob="ihv-alert-audit-backup-east"})
+            or absent(kube_cronjob_status_last_successful_time{namespace="ihv-cenic",cronjob="ihv-alert-audit-backup-east"}))
+            and on () group(kube_cronjob_info{namespace="ihv-cenic"})
           for: 10m
           labels:
             runbook: ihv-monitoring

@@ -50,23 +50,51 @@ def test_suspended_cronjob_freshness_with_real_prometheus(
     labels = f'namespace="{namespace}",cronjob="{cronjob}"'
     daily_copy = cronjob.startswith("regional-s3-") or cronjob == "map-dagster-artifacts-east"
     stale_age = "144000+0x12" if daily_copy else "36000+0x12"
+    # The last element is the kube-state-metrics presence series. It is "1+0x12" while
+    # kube-state-metrics reports the CronJob, and None during a scrape gap.
+    present = "1+0x12"
     cases = [
-        ("active", labels, "0+0x12", True),
-        ("suspended", labels, "1+0x12", False),
-        ("missing suspension metric", None, "", True),
-        ("resume", labels, "1+0x2 0+0x9", True),
-        ("suspension metric disappears", labels, "1+0x2 stale _ _ _ _ _ _ _ _ _", True),
-        ("other namespace", labels.replace(namespace, "nrp-thingsboard"), "1+0x12", True),
-        ("other schedule", labels.replace(cronjob, "other-cronjob"), "1+0x12", True),
+        ("active", labels, "0+0x12", True, present),
+        ("suspended", labels, "1+0x12", False, present),
+        ("missing suspension metric", None, "", True, present),
+        ("resume", labels, "1+0x2 0+0x9", True, present),
+        (
+            "suspension metric disappears",
+            labels,
+            "1+0x2 stale _ _ _ _ _ _ _ _ _",
+            True,
+            present,
+        ),
+        (
+            "other namespace",
+            labels.replace(namespace, "nrp-thingsboard"),
+            "1+0x12",
+            True,
+            present,
+        ),
+        ("other schedule", labels.replace(cronjob, "other-cronjob"), "1+0x12", True, present),
+        # The recorded age outlives a scrape gap by its 5-minute window, while the suspension
+        # and presence series go at once. The gap must not read as a stale success.
+        ("kube-state-metrics gap", None, "", False, None),
+        (
+            "kube-state-metrics gap of a suspended CronJob",
+            None,
+            "",
+            False,
+            "1+0x2 stale _ _ _ _ _ _ _ _ _",
+        ),
+        ("kube-state-metrics returns", labels, "0+0x12", True, "_x3 1+0x9"),
     ]
     tests = []
-    for name, suspended_labels, values, expected in cases:
+    for name, suspended_labels, values, expected, presence in cases:
         series = [
             {
                 "series": f"ihv:cronjob_last_success_age_seconds:max{{{labels}}}",
                 "values": stale_age,
             }
         ]
+        if presence is not None:
+            series.append({"series": f"kube_cronjob_info{{{labels}}}", "values": presence})
         if suspended_labels is not None:
             series.append(
                 {
@@ -181,6 +209,8 @@ def test_backup_alert_lifecycle(tmp_path: Path, cronjob: str, daily: bool) -> No
         "1+0x16",
         job + f',owner_kind="CronJob",owner_is_controller="true",owner_name="{cronjob}"',
     )
+    # kube-state-metrics reports the CronJob; freshness rules hold only then.
+    present = series("kube_cronjob_info", "1+0x16")
     failed = "IHVCronJobRunFailed"
     stale = "IHVCronJobLastSuccessStale"
     failure_cases = [
@@ -215,7 +245,8 @@ def test_backup_alert_lifecycle(tmp_path: Path, cronjob: str, daily: bool) -> No
             "name": "stale daily backup then fresh success",
             "interval": "1m",
             "input_series": [
-                series("kube_cronjob_status_last_successful_time", "-108001+0x9 600+0x6")
+                present,
+                series("kube_cronjob_status_last_successful_time", "-108001+0x9 600+0x6"),
             ],
             "alert_rule_test": [
                 check(stale, "4m", False),
@@ -227,6 +258,7 @@ def test_backup_alert_lifecycle(tmp_path: Path, cronjob: str, daily: bool) -> No
             "name": "suspended stale backup",
             "interval": "1m",
             "input_series": [
+                present,
                 series("kube_cronjob_status_last_successful_time", "-108001+0x16"),
                 series("kube_cronjob_spec_suspend", "1+0x16"),
             ],
@@ -235,13 +267,13 @@ def test_backup_alert_lifecycle(tmp_path: Path, cronjob: str, daily: bool) -> No
         {
             "name": "never succeeded beyond startup grace",
             "interval": "1m",
-            "input_series": [series("kube_cronjob_created", "-108001+0x16")],
+            "input_series": [present, series("kube_cronjob_created", "-108001+0x16")],
             "alert_rule_test": [check(stale, "6m", True)],
         },
         {
             "name": "never succeeded within startup grace",
             "interval": "1m",
-            "input_series": [series("kube_cronjob_created", "0+0x16")],
+            "input_series": [present, series("kube_cronjob_created", "0+0x16")],
             "alert_rule_test": [check(stale, "6m", False)],
         },
         {
@@ -271,5 +303,70 @@ def test_backup_alert_lifecycle(tmp_path: Path, cronjob: str, daily: bool) -> No
     )
     result = subprocess.run(
         [promtool, "test", "rules", str(replay)], capture_output=True, text=True, timeout=30
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_kube_state_metrics_gap_alerts(tmp_path: Path) -> None:
+    """Report a gap of 20 minutes in the digest and a gap of 3 hours at once."""
+    import shutil
+    import subprocess
+
+    promtool = shutil.which("promtool")
+    assert promtool is not None, "promtool is required for CronJob alert verification"
+    names = ("IHVKubeStateMetricsMissing", "IHVKubeStateMetricsMissingLong")
+    rules = [rule for rule in _alert_rules() if rule["alert"] in names]
+    assert [rule["labels"]["severity"] for rule in rules] == ["warning", "critical"]
+    rule_file = tmp_path / "rules.yaml"
+    rule_file.write_text(yaml.safe_dump({"groups": [{"name": "gap", "rules": rules}]}))
+
+    def firing(name: str, when: str, fires: bool) -> dict[str, object]:
+        """Expect the alert to fire or stay quiet at one time."""
+        rule = next(rule for rule in rules if rule["alert"] == name)
+        expected = [{"exp_labels": rule["labels"], "exp_annotations": rule["annotations"]}]
+        return {"eval_time": when, "alertname": name, "exp_alerts": expected if fires else []}
+
+    info = 'kube_cronjob_info{namespace="ihv-cenic",cronjob="ihv-failed-job-archive"}'
+    tests = [
+        {
+            "name": "a gap of 15 minutes, as most gaps of January 1",
+            "interval": "1m",
+            "input_series": [{"series": info, "values": "1+0x10 _x15 1+0x30"}],
+            "alert_rule_test": [
+                firing(names[0], "24m", False),
+                firing(names[0], "40m", False),
+            ],
+        },
+        {
+            "name": "a gap of four hours",
+            "interval": "1m",
+            "input_series": [{"series": info, "values": "1+0x10 _x240"}],
+            "alert_rule_test": [
+                firing(names[0], "25m", False),
+                firing(names[0], "35m", True),
+                firing(names[1], "2h", False),
+                firing(names[1], "3h30m", True),
+            ],
+        },
+        {
+            "name": "other namespaces do not count",
+            "interval": "1m",
+            "input_series": [
+                {
+                    "series": 'kube_cronjob_info{namespace="other",cronjob="x"}',
+                    "values": "1+0x60",
+                }
+            ],
+            "alert_rule_test": [firing(names[0], "30m", True)],
+        },
+    ]
+    replay = tmp_path / "replay.yaml"
+    replay.write_text(
+        yaml.safe_dump(
+            {"rule_files": [str(rule_file)], "evaluation_interval": "1m", "tests": tests}
+        )
+    )
+    result = subprocess.run(
+        [promtool, "test", "rules", str(replay)], capture_output=True, text=True, timeout=60
     )
     assert result.returncode == 0, result.stdout + result.stderr

@@ -2,6 +2,15 @@
 
 ## 2027-01-01
 
+- The CronJob freshness alerts hold only while NRP kube-state-metrics reports our CronJobs.
+  From 12:48 to 19:05 UTC on January 1 its scrape failed for stretches of up to an hour, and
+  `IHVAlertAuditBackupStale`, `IHVChirpStackArchiveEastCopyStale`, and
+  `IHVPrometheusAlertEmailStale` fired while each backup passed. `IHVKubeStateMetricsMissing`
+  now reports a gap of 20 minutes in the digest, and `IHVKubeStateMetricsMissingLong` a gap of
+  3 hours at once. `IHVPostgresWalStorageHigh` compares WAL with its WAL volume: since December
+  29 it fired on the ThingsBoard primary, which keeps 8GB of WAL on 20 GiB by our choice of
+  December 28. The record is in `tmp/tasks/dev/alert-audit-0101/README.md`.
+
 - The ThingsBoard runbook in `sensors/thingsboard/k8s/native/README.md` tells how to find
   rule-engine partitions without a consumer and how to clear them. A rule-engine Pod that
   ZooKeeper listed twice left partitions 2, 5, and 8 unread from 07:10 to 07:38 UTC on

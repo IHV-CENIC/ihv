@@ -227,10 +227,23 @@ def test_regional_alerts_cover_outage_lag_capacity_and_recovery(tmp_path, region
             0,
         ),
         (
-            "WAL grew",
-            [(f'cnpg_collector_pg_wal{{{labels},value="size"}}', "8589934592+0x24")],
+            "WAL grew past 70 percent of its volume",
+            [
+                (f'cnpg_collector_pg_wal{{{labels},value="volume_size"}}', "10737418240+0x24"),
+                (f'cnpg_collector_pg_wal{{{labels},value="size"}}', "8589934592+0x24"),
+            ],
             "IHVPostgresWalStorageHigh",
             1,
+        ),
+        (
+            # The primary keeps 8GB of WAL on 20 GiB for the hibernated mirrors.
+            "kept WAL on the primary volume",
+            [
+                (f'cnpg_collector_pg_wal{{{labels},value="volume_size"}}', "21474836480+0x24"),
+                (f'cnpg_collector_pg_wal{{{labels},value="size"}}', "8707375104+0x24"),
+            ],
+            "IHVPostgresWalStorageHigh",
+            0,
         ),
         (
             "capacity is not use",

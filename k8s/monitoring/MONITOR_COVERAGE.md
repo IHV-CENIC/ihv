@@ -77,6 +77,15 @@ alert fires as soon as the schedule is enabled. This intentionally reports that 
 CronJob-owned copy has succeeded yet. Check its first run and clear the alert with a verified
 success.
 
+NRP kube-state-metrics has gaps of up to an hour. In a gap every CronJob series is missing, so
+`IHVCronJobLastSuccessStale`, `IHVAlertAuditBackupStale`, `IHVChirpStackArchiveEastCopyStale`,
+and `IHVPrometheusAlertEmailStale` hold only while `kube_cronjob_info` reports our CronJobs. On
+January 1, 2027 the gaps fired the last three falsely while each backup passed.
+`IHVKubeStateMetricsMissing` reports a gap of 20 minutes in the digest, and
+`IHVKubeStateMetricsMissingLong` reports a gap of 3 hours at once, longer than the shortest
+backup window. The two archive dead-man rules need no guard: they hold only while the Mac
+heartbeat is also stale or missing.
+
 The October 7 Dagster East copy has a retained CronJob-owned success and a published receipt.
 Its independent East-only full readback matched all 91,688 files with zero differences. The
 30-hour freshness rule is deployed. All three reliability rules loaded with healthy

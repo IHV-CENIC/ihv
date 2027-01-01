@@ -97,9 +97,13 @@ spec:
               and backup dead-man Job before recovery.
         - alert: IHVChirpStackArchiveEastCopyStale
           expr: >-
-            ihv:cronjob_last_success_age_seconds:max{namespace="ihv-cenic", cronjob="chirpstack-archive-backup-east"} > 10800
-            or
-            absent(ihv:cronjob_last_success_time_seconds:max{namespace="ihv-cenic", cronjob="chirpstack-archive-backup-east"})
+            (
+              ihv:cronjob_last_success_age_seconds:max{namespace="ihv-cenic", cronjob="chirpstack-archive-backup-east"} > 10800
+              or
+              absent(ihv:cronjob_last_success_time_seconds:max{namespace="ihv-cenic", cronjob="chirpstack-archive-backup-east"})
+            )
+            and on ()
+            group(kube_cronjob_info{namespace=~"(ihv-cenic|nrp-thingsboard)"})
           for: 2m
           labels:
             cronjob: chirpstack-archive-backup-east
@@ -114,9 +118,13 @@ spec:
               East CephFS claim, and West S3 source before recovery.
         - alert: IHVPrometheusAlertEmailStale
           expr: >-
-            ihv:cronjob_last_success_age_seconds:max{namespace="nrp-thingsboard", cronjob="ihv-prometheus-alert-email"} > 420
-            or
-            absent(ihv:cronjob_last_success_time_seconds:max{namespace="nrp-thingsboard", cronjob="ihv-prometheus-alert-email"})
+            (
+              ihv:cronjob_last_success_age_seconds:max{namespace="nrp-thingsboard", cronjob="ihv-prometheus-alert-email"} > 420
+              or
+              absent(ihv:cronjob_last_success_time_seconds:max{namespace="nrp-thingsboard", cronjob="ihv-prometheus-alert-email"})
+            )
+            and on ()
+            group(kube_cronjob_info{namespace=~"(ihv-cenic|nrp-thingsboard)"})
           for: 1m
           labels:
             cronjob: ihv-prometheus-alert-email
@@ -129,6 +137,40 @@ spec:
             description: >-
               The namespace email-delivery bridge has not succeeded in 420 seconds. Central
               Alertmanager and the external Mac Studio monitor own delivery of this alert.
+        # NRP kube-state-metrics stops answering for up to an hour at a time. Then every
+        # CronJob series is missing, and a freshness rule cannot tell a missing scrape from a
+        # missing success. So the East copy, email bridge, and schedule-window rules hold only
+        # while kube-state-metrics reports our CronJobs, and these two alerts report the gap.
+        # The two archive dead-man rules need no such guard: they hold only while the Mac
+        # heartbeat, which kube-state-metrics does not carry, is also stale or missing.
+        - alert: IHVKubeStateMetricsMissing
+          expr: >-
+            absent(kube_cronjob_info{namespace=~"(ihv-cenic|nrp-thingsboard)"})
+          for: 20m
+          labels:
+            runbook: ihv-monitoring
+            severity: warning
+            team: ihv
+          annotations:
+            summary: NRP kube-state-metrics reports no IHV CronJobs
+            description: >-
+              Prometheus has no kube_cronjob_info series for ihv-cenic or nrp-thingsboard. The
+              CronJob freshness and failure alerts are paused until the series return. Check
+              up{job="kube-state-metrics"}; NRP owns the component.
+        - alert: IHVKubeStateMetricsMissingLong
+          expr: >-
+            absent(kube_cronjob_info{namespace=~"(ihv-cenic|nrp-thingsboard)"})
+          for: 3h
+          labels:
+            runbook: ihv-monitoring
+            severity: critical
+            team: ihv
+          annotations:
+            summary: CronJob monitoring has been blind for three hours
+            description: >-
+              Prometheus has had no kube_cronjob_info series for ihv-cenic or nrp-thingsboard
+              for three hours, longer than the shortest backup freshness window. Check each
+              backup CronJob with kubectl until NRP restores kube-state-metrics.
         # The success window gives each CronJob its allowed last-success age. A CronJob that
         # has never succeeded gets the same window from its creation time. Name each CronJob
         # in one line only, and list it in MONITOR_COVERAGE.md with the same age.
@@ -177,6 +219,8 @@ spec:
             unless on (namespace, cronjob)
             max by (namespace, cronjob)
             (kube_cronjob_spec_suspend{namespace=~"(ihv-cenic|nrp-thingsboard)"} == 1)
+            and on ()
+            group(kube_cronjob_info{namespace=~"(ihv-cenic|nrp-thingsboard)"})
           for: 5m
           labels:
             runbook: ihv-monitoring

@@ -199,8 +199,10 @@ also need space. Remote streaming does not require a permanent source slot. Its 
 therefore depends on WAL still retained by the primary.
 
 The monitor checks missing replica targets, stopped WAL receivers, lag above five minutes, WAL
-usage above seven GiB, and volume free space below twenty percent. Metrics select all instances
-by cluster name, so primary changes do not invalidate the scrape configuration.
+above 70 percent of its WAL volume, and volume free space below twenty percent. The WAL rule
+reads the volume size from the exporter, so it holds 7 GiB on the 10 GiB copies and 14 GiB on
+the primary, which keeps 8GB for the hibernated mirrors. Metrics select all instances by
+cluster name, so primary changes do not invalidate the scrape configuration.
 
 A replica that needs expired WAL must be reseeded from a fresh consistent base backup. Do not
 retain unlimited WAL to keep that replica alive. Prepare a replacement replica with new PVCs,
