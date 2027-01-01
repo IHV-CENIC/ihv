@@ -1976,7 +1976,7 @@
       "classes": ["unusable"]
     },
     "hcc-nrp-sec-c1109.unl.edu": {
-      "reason": "Retain after December 25 review. The node was not Ready for 77 minutes in seven days, the last at 20:13 UTC on December 24. Its first pass can come after 20:00 UTC on December 31. A release needs at most 10 not-Ready minutes in seven days, none in the last 72 hours.",
+      "reason": "Retain after January 1 review. The node was not Ready for 413 minutes in seven days, the last at 15:14 UTC on December 31. Its first pass can come after 07:23 UTC on January 7. A release needs at most 10 not-Ready minutes in seven days, none in the last 72 hours.",
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
@@ -1994,10 +1994,11 @@
         "tmp/tasks/dev/node-review-1209/README.md",
         "tmp/tasks/dev/node-review-1216/README.md",
         "tmp/tasks/dev/node-review-1223/README.md",
-        "tmp/tasks/dev/node-review-1225/README.md"
+        "tmp/tasks/dev/node-review-1225/README.md",
+        "tmp/tasks/dev/node-review-0101/README.md"
       ],
-      "last_reviewed": "2026-12-25",
-      "review_due": "2027-01-01",
+      "last_reviewed": "2027-01-01",
+      "review_due": "2027-01-08",
       "classes": ["unstable"]
     },
     "k8s-a100-01.suncorridor.org": {
@@ -2692,16 +2693,17 @@
       "classes": ["unstable"]
     },
     "suncave-14": {
-      "reason": "Retain after December 25 review. The node had no not-Ready minute in seven days but still reports CperHardwareErrorFatal. A node with a fault condition keeps its record.",
+      "reason": "Retain after January 1 review. The node was not Ready for 2 minutes in seven days, the last at 03:35 UTC on December 30, and still reports CperHardwareErrorFatal. A node with a fault condition keeps its record.",
       "evidence": [
         "tmp/tasks/dev/unstable-node-move-1204/README.md",
         "tmp/tasks/dev/unstable-node-move-1204/boots-7d.json",
         "tmp/tasks/dev/node-review-1211/README.md",
         "tmp/tasks/dev/node-review-1218/README.md",
-        "tmp/tasks/dev/node-review-1225/README.md"
+        "tmp/tasks/dev/node-review-1225/README.md",
+        "tmp/tasks/dev/node-review-0101/README.md"
       ],
-      "last_reviewed": "2026-12-25",
-      "review_due": "2027-01-01",
+      "last_reviewed": "2027-01-01",
+      "review_due": "2027-01-08",
       "classes": ["unstable"]
     },
     "k8s-haosu-12.sdsc.optiputer.net": {
@@ -2716,7 +2718,7 @@
       "classes": ["unstable"]
     },
     "k8s-haosu-03.sdsc.optiputer.net": {
-      "reason": "Retain after December 25 review. The node had no not-Ready minute in seven days but still reports CPUFailed. A node with a fault condition keeps its record.",
+      "reason": "Retain after January 1 review. The node had no not-Ready minute in seven days but still reports CPUFailed. A node with a fault condition keeps its record.",
       "evidence": [
         "tmp/tasks/dev/haosu07-deadlines-1204/README.md",
         "tmp/tasks/dev/haosu07-deadlines-1204/sender-stalls-0705.txt",
@@ -2725,10 +2727,11 @@
         "tmp/tasks/dev/data-protection-check-1216/README.md",
         "tmp/tasks/dev/alert-audit-1216c/README.md",
         "tmp/tasks/dev/node-review-1218/README.md",
-        "tmp/tasks/dev/node-review-1225/README.md"
+        "tmp/tasks/dev/node-review-1225/README.md",
+        "tmp/tasks/dev/node-review-0101/README.md"
       ],
-      "last_reviewed": "2026-12-25",
-      "review_due": "2027-01-01",
+      "last_reviewed": "2027-01-01",
+      "review_due": "2027-01-08",
       "classes": ["unstable"]
     },
     "ry-gpu-06.sdsc.optiputer.net": {

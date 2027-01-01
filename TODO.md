@@ -857,7 +857,9 @@ done.
     current again by 23:39 UTC, except the same 17 held databases and brokers and the CI runner
     settings. [Decisions](tmp/tasks/dev/node-exclusions-1229/README.md) The December 25 review
     kept `hcc-chase-shor-c4709`, `hcc-nrp-sec-c1109`, and `nrp-01.laccd.edu`. The December 26
-    review kept `prp-gpu-2`, which was not Ready from 19:21 to 19:40 UTC that day.
+    review kept `prp-gpu-2`, which was not Ready from 19:21 to 19:40 UTC that day. The January
+    1 review kept `hcc-nrp-sec-c1109`, `k8s-haosu-03`, and `suncave-14` until January 8.
+    [January 1 review](tmp/tasks/dev/node-review-0101/README.md)
     [Dates](tmp/tasks/dev/node-review-1223/README.md#time-rule)
     [December 26 review](tmp/tasks/dev/node-review-1226/README.md#review-at-2205-utc) Wait:
     their review dates.
