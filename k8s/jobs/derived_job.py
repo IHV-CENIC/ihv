@@ -67,7 +67,7 @@ import yaml
 from common.io import kubectl
 from common.io.kubectl import KubectlError
 from common.io.redaction import SECRET_NAME, redact
-from k8s.dev.apply_committed import read_committed
+from k8s.dev.apply_committed import read_workloads
 from k8s.jobs.follow_job import (
     EXIT_STATUS,
     Follower,
@@ -176,14 +176,16 @@ def read_source(
 
     The manifest is in IHV, or in the checkout ``repo``.
 
-    A working file that differs from the commit gets a warning on standard error.
+    A file of a kustomize folder gives the object of the render of its folder, so the Job
+    names the hashed ConfigMaps that the folder apply makes. A working file that differs from
+    the commit gets a warning on standard error.
 
     Raises:
         LookupError: If the manifest holds no such workload, or more than one.
         NotCommitted: If git cannot read the revision or the path.
     """
 
-    committed = read_committed(path, ref, repo=REPOSITORY_ROOT if repo is None else repo)
+    committed = read_workloads(path, ref, repo=REPOSITORY_ROOT if repo is None else repo)
     committed.warn()
     documents = yaml.safe_load_all(committed.text)
     found = [

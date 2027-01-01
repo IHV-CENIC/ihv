@@ -89,6 +89,8 @@ class Runner:
                 names = [path for path, text in self.files.items() if NEW in text]
                 return _done(args, 0, "".join(f"{rev}:{path}\n" for path in names))
             path = args[-1].split(":", 1)[1]
+            if "cat-file" in args:
+                return _done(args, 0 if path in self.files else 1, "")
             return _done(args, 0, self.files[path])
         if args[1] == "get":
             live = self.live.get(args[3])
@@ -211,7 +213,10 @@ def test_manifests_come_from_the_named_commit_and_repository() -> None:
     git = [call for call in runner.calls if call[0] == "git"]
     assert git[0][:4] == ["git", "-C", "/repo/mcp", "grep"]
     assert git[0][-4:] == ["abc123", "--", "*.yaml", "*.yml"]
-    assert git[1:] == [["git", "-C", "/repo/mcp", "show", "abc123:a.yaml"]]
+    assert git[1:] == [
+        ["git", "-C", "/repo/mcp", "cat-file", "-e", "abc123:kustomization.yaml"],
+        ["git", "-C", "/repo/mcp", "show", "abc123:a.yaml"],
+    ]
 
 
 def test_named_paths_replace_the_search() -> None:

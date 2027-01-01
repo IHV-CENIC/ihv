@@ -2,6 +2,14 @@
 
 ## 2026-12-31
 
+- `apply_committed` takes a kustomize folder: it renders the committed files of the folder with
+  `kubectl kustomize`, so each ConfigMap that a `configMapGenerator` makes from a script gets
+  the hash of the committed script. It refuses a single file of such a folder, because alone
+  that file names the ConfigMap without its hash. `derived_job`, `apply_image_pin`,
+  `verify_image`, and the ingress read of `health_snapshot` read a file of a kustomize folder
+  from the render of its folder. This prepares the move of the inline scripts of our manifests
+  into script files.
+
 - The regional S3 artifact copies compare each Dagster compute log by the MD5 of both listings
   each night, and download and compare every log each Sunday (UTC). The ETag of each log is its
   MD5, because the logs are far below the multipart size. On December 31 the copies downloaded

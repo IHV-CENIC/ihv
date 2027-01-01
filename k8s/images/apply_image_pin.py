@@ -54,7 +54,14 @@ import yaml
 from common.io import kubectl
 from common.io.cluster_access import AccessRequest, operator_access
 from common.io.nrp_preflight import manifest_report, preview_failed
-from k8s.dev.apply_committed import NotCommitted, Runner, run_command, show
+from k8s.dev.apply_committed import (
+    NotCommitted,
+    Runner,
+    kustomize_folder,
+    render_folder,
+    run_command,
+    show,
+)
 from k8s.jobs.job_evidence import object_option
 from k8s.nodes.current_exclusions import hostname_values
 
@@ -172,12 +179,21 @@ def reference_paths(run: Runner, repo: str, commit: str, reference: str) -> list
 
 
 def committed_documents(run: Runner, repo: str, commit: str, path: str) -> list[Any]:
-    """Return the YAML documents of one file in the commit."""
+    """Return the YAML documents of one file in the commit, as its apply renders them.
+
+    A file of a kustomize folder gives the render of its folder, so each workload names the
+    hashed ConfigMap that the folder apply makes. A script change then shows as a changed
+    ConfigMap name in the diff, and the object waits.
+    """
 
     try:
-        text = show(repo, commit, path, run=run)
+        folder = kustomize_folder(repo, commit, path, run=run)
+        if folder is not None:
+            text = render_folder(Path(repo), commit, folder, run=run).text
+        else:
+            text = show(repo, commit, path, run=run)
     except NotCommitted as error:
-        raise SystemExit(f"git show {commit}:{path} failed: {error}") from None
+        raise SystemExit(f"Reading {path} at {commit} failed: {error}") from None
     return list(yaml.safe_load_all(text))
 
 

@@ -88,6 +88,8 @@ class GitRunner:
             return subprocess.CompletedProcess(
                 words, 0 if paths else 1, "".join(f"{COMMIT}:{p}\n" for p in paths), ""
             )
+        if "cat-file" in words:
+            return subprocess.CompletedProcess(words, 1, "", "")
         assert "show" in words, words
         return subprocess.CompletedProcess(
             words, 0, self.files[words[-1].split(":", 1)[1]], ""

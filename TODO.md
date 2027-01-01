@@ -221,6 +221,24 @@ done.
     [Probe](tmp/tasks/storage/regional-artifact-proof-1231/README.md)
   - [x] Load the shared ThingsBoard group in a resource alert replay case only when the case
         checks one of its alerts.
+  - [/] Move the 104 inline scripts of our manifests (3,175 lines in 66 manifests) into tracked
+    script files, as we chose on December 31. Each script reaches its container through a
+    ConfigMap from a kustomize `configMapGenerator` with a hashed name, so ShellCheck and the
+    tests read each file, and a script change shows in the Pod template.
+    [Record](tmp/tasks/k8s/manifest-scripts-1231/README.md)
+    - [/] Let our manifest tools render a kustomize folder from a commit. `apply_committed`
+      renders a folder and refuses a single file of it. `derived_job`, `apply_image_pin`, and
+      `verify_image` read the render of the folder of a file. Next, with each move: the suspend
+      and restart apply scripts, the template renderers, the deploy scripts that apply a
+      working file, and the build recipes of `image_push_pipeline`. Keep `metadata.namespace`
+      in each workload file, for `live_drift` and the admin change watch.
+      [Tool map](tmp/tasks/k8s/manifest-scripts-1231/README.md#tool-map)
+    - [ ] Move the scripts of the 39 one-off Jobs and Pods that are not live. They need no
+          rollout.
+    - [ ] Move the scripts of the 16 templates, and let each renderer make the hashed
+          ConfigMap.
+    - [ ] Move the scripts of the 11 live manifests. Apply each that writes no data after a
+          clean diff. Those that write data wait for our approval.
 
 - [x] Simplify and speed up our workflows, as we asked on December 30: up to 25 slices, one
       commit for each. Make the checks faster, remove duplicate code, add checks for past

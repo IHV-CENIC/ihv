@@ -5,6 +5,7 @@ from __future__ import annotations
 import ast
 from collections.abc import Sequence
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 
@@ -12,6 +13,7 @@ import pytest
 
 from k8s.dev import apply_committed
 from k8s.dev.apply_committed import NotCommitted, read_committed
+from k8s.images.apply_image_pin import committed_documents
 from tests.support.git_repository_support import isolated_git_repository
 
 MODULE = Path(apply_committed.__file__)
@@ -286,3 +288,191 @@ def test_the_module_has_no_type_union_that_runs_on_import() -> None:
     ]
 
     assert unions == []
+
+
+KUSTOMIZATION = """apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources: [cronjob.yaml]
+configMapGenerator:
+  - name: job-scripts
+    files: [scripts/run.sh]
+"""
+CRONJOB = """apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: job
+spec:
+  schedule: "0 2 * * *"
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: run
+              image: busybox
+              command: ["sh", "/job-scripts/run.sh"]
+              volumeMounts: [{name: job-scripts, mountPath: /job-scripts}]
+          volumes:
+            - name: job-scripts
+              configMap: {name: job-scripts}
+"""
+
+
+class Kustomize(Kubectl):
+    """Run ``kubectl kustomize`` for real, and record each other kubectl call."""
+
+    def __call__(
+        self, args: Sequence[str], stdin: str | None = None
+    ) -> subprocess.CompletedProcess[str]:
+        """Render for real, or record the call."""
+
+        if list(args[:2]) == ["kubectl", "kustomize"]:
+            return apply_committed.run_command(args, stdin)
+        return super().__call__(args, stdin)
+
+
+@pytest.fixture
+def folder(repo: Path) -> Path:
+    """Commit the kustomize folder ``k8s/job`` with one generated script, and return it."""
+
+    assert shutil.which("kubectl"), "kubectl must be installed to render kustomize folders"
+    files = {
+        "kustomization.yaml": KUSTOMIZATION,
+        "cronjob.yaml": CRONJOB,
+        "scripts/run.sh": "#!/bin/sh\necho committed\n",
+    }
+    for name, text in files.items():
+        (repo / "k8s/job" / name).parent.mkdir(parents=True, exist_ok=True)
+        (repo / "k8s/job" / name).write_text(text)
+    git(repo, "add", "k8s/job")
+    git(repo, "commit", "-q", "-m", "job")
+    return repo / "k8s/job"
+
+
+def _configmap_names(rendered: str) -> set[str]:
+    """Return each hashed ConfigMap name that a render gives or that a volume names."""
+
+    return {
+        line.split(":", 1)[1].strip()
+        for line in rendered.splitlines()
+        if line.strip().startswith("name: job-scripts-")
+    }
+
+
+def test_a_folder_renders_the_committed_script_under_a_hashed_name(
+    folder: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The render holds the committed script, and the CronJob names its hashed ConfigMap."""
+
+    (folder / "scripts/run.sh").write_text("#!/bin/sh\necho working\n")
+
+    assert apply_committed.main(["show", str(folder)], run=Kustomize()) == 0
+
+    out, err = capsys.readouterr()
+    assert "echo committed" in out
+    assert "echo working" not in out
+    (name,) = _configmap_names(out)
+    assert name.startswith("job-scripts-")
+    assert err.startswith("Warning: the working file k8s/job differs from ")
+
+
+def test_a_script_change_changes_the_hash(folder: Path) -> None:
+    """A new commit of the script gives the ConfigMap, and so the CronJob, a new name."""
+
+    before = read_committed(folder, run=Kustomize())
+    (folder / "scripts/run.sh").write_text("#!/bin/sh\necho changed\n")
+    git(folder, "commit", "-q", "-am", "change")
+    after = read_committed(folder, run=Kustomize())
+
+    assert not before.differs
+    assert _configmap_names(before.text).isdisjoint(_configmap_names(after.text))
+
+
+def test_apply_of_a_folder_applies_its_render(folder: Path) -> None:
+    """``apply`` sends the render, with the ConfigMap, to ``kubectl apply -f -``."""
+
+    kubectl = Kustomize()
+
+    assert apply_committed.main(["apply", "-n", "demo", str(folder)], run=kubectl) == 0
+
+    ((command, text),) = kubectl.calls
+    assert command == ["kubectl", "-n", "demo", "apply", "-f", "-"]
+    assert "kind: ConfigMap" in text
+    assert "echo committed" in text
+
+
+def test_a_new_working_file_in_the_folder_warns(
+    folder: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A working file that the commit lacks does not go live, so the command warns."""
+
+    (folder / "scripts/new.sh").write_text("#!/bin/sh\n")
+
+    assert apply_committed.main(["show", str(folder)], run=Kustomize()) == 0
+
+    assert "differs from" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    ("path", "message"),
+    [
+        ("k8s/job/cronjob.yaml", "is part of the kustomize folder k8s/job"),
+        ("k8s", "is a folder without kustomization.yaml"),
+    ],
+)
+def test_a_file_of_a_folder_or_a_plain_folder_is_refused(
+    folder: Path, path: str, message: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Alone, a file of a kustomize folder names a ConfigMap without its hash."""
+
+    kubectl = Kustomize()
+    repo = folder.parent.parent
+
+    assert apply_committed.main(["apply", str(repo / path)], run=kubectl) == 2
+
+    assert kubectl.calls == []
+    assert message in capsys.readouterr().err
+
+
+def test_a_folder_that_reaches_outside_itself_fails_to_render(
+    folder: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Only the folder is rendered, so a resource outside it fails, and nothing is applied."""
+
+    (folder / "kustomization.yaml").write_text(
+        KUSTOMIZATION.replace("[cronjob.yaml]", "[cronjob.yaml, ../app.yaml]")
+    )
+    git(folder, "commit", "-q", "-am", "outside")
+    kubectl = Kustomize()
+
+    assert apply_committed.main(["apply", str(folder)], run=kubectl) == 2
+
+    assert kubectl.calls == []
+    assert "kubectl kustomize of k8s/job failed" in capsys.readouterr().err
+
+
+def test_a_tool_that_picks_one_object_reads_the_render_of_its_folder(folder: Path) -> None:
+    """``read_workloads`` renders the folder of a file in it, and reads any other file."""
+
+    rendered = apply_committed.read_workloads(folder / "cronjob.yaml", run=Kustomize())
+    plain = apply_committed.read_workloads(folder.parent / "app.yaml", run=Kustomize())
+
+    assert rendered.path == "k8s/job"
+    assert len(_configmap_names(rendered.text)) == 1
+    assert plain.text == SECOND
+
+
+def test_image_pin_documents_name_the_hashed_configmap(folder: Path) -> None:
+    """The rollout tools diff the workload as the folder apply makes it."""
+
+    commit = git(folder, "rev-parse", "HEAD").strip()
+    repo = str(folder.parent.parent)
+
+    documents = committed_documents(Kustomize(), repo, commit, "k8s/job/cronjob.yaml")
+
+    kinds = sorted(document["kind"] for document in documents)
+    assert kinds == ["ConfigMap", "CronJob"]
+    (cronjob,) = (document for document in documents if document["kind"] == "CronJob")
+    (volume,) = cronjob["spec"]["jobTemplate"]["spec"]["template"]["spec"]["volumes"]
+    assert volume["configMap"]["name"].startswith("job-scripts-")

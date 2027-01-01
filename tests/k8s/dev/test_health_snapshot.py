@@ -476,13 +476,15 @@ def test_ingress_hosts_read_committed_ingress_objects_outside_tmp_and_archive() 
     calls: list[list[str]] = []
 
     def run(args: list[str], stdin: str | None = None) -> subprocess.CompletedProcess[str]:
-        """Answer git grep with a file list and git show with a file."""
+        """Answer git grep with a file list, no kustomize folder, and git show with a file."""
 
         calls.append(list(args))
         if "grep" in args:
             listed = ["k8s/map/ingress.yaml", "k8s/cvat/ingress.yml", "tmp/x.yaml"]
             out = "".join(f"HEAD:{path}\n" for path in listed)
             return subprocess.CompletedProcess(args, 0, out, "")
+        if "cat-file" in args:
+            return subprocess.CompletedProcess(args, 1, "", "")
         path = args[-1].split(":", 1)[1]
         return subprocess.CompletedProcess(args, 0, files[path], "")
 

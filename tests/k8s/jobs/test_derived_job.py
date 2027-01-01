@@ -496,7 +496,7 @@ def fake_reader(
         top = derived_job.REPOSITORY_ROOT if repo is None else Path(repo)
         return Committed(path, top, "c0ffee", text, differs)
 
-    monkeypatch.setattr(derived_job, "read_committed", read)
+    monkeypatch.setattr(derived_job, "read_workloads", read)
     return calls
 
 

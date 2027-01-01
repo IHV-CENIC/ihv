@@ -590,6 +590,8 @@ def test_the_file_of_apply_image_pin_feeds_the_watch(
             return CompletedProcess(words, 0, "", "")
         if "grep" in words:
             return CompletedProcess(words, 0, "HEAD:k8s/alpha.yaml\n", "")
+        if "cat-file" in words:
+            return CompletedProcess(words, 1, "", "")
         if "show" in words:
             return CompletedProcess(words, 0, yaml.safe_dump(manifest), "")
         if words[:2] == ["kubectl", "diff"]:

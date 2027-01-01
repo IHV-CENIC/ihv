@@ -114,10 +114,14 @@ trying again. A digest confirms the reviewed content and grants no permissions.
   Run `python -m k8s.dev.apply_committed apply [--ref REV] [-n NAMESPACE] PATH...`. Other
   sessions edit files in our checkout, so `kubectl apply -f FILE` can put their uncommitted
   edits live. `show PATH` prints the committed file, for a script that changes it before its
-  own apply. Both warn when the working file differs from the commit. The module needs only the
-  standard library and Python 3.9, so a script can run the file by its path, also with the
-  system Python of macOS. `jobs/apply_keeping_suspend.sh`, the restart failure-logging helper,
-  `jobs/derived_job.py`, and `images/apply_image_pin.py` read their files through it.
+  own apply. A PATH can also be a kustomize folder: the command renders its committed files
+  with `kubectl kustomize`, so each ConfigMap of a script gets the hash of the committed
+  script, and it refuses a single file of such a folder. `derived_job`, `apply_image_pin`, and
+  `verify_image` read a file of a kustomize folder from the render of its folder. Both warn
+  when the working file differs from the commit. The module needs only the standard library and
+  Python 3.9, so a script can run the file by its path, also with the system Python of macOS.
+  `jobs/apply_keeping_suspend.sh`, the restart failure-logging helper, `jobs/derived_job.py`,
+  and `images/apply_image_pin.py` read their files through it.
   `nodes/publish_node_exclusions.sh` copies the registry, its targets, and its two tools from
   `HEAD`, and runs them in that copy.
 
