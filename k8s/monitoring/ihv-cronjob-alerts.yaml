@@ -201,6 +201,16 @@ spec:
             ihv:cronjob_present:group{namespace=~"(ihv-cenic|nrp-thingsboard)", cronjob=~"(influxdb-restore-drill|cvat-postgres-walg-backup|thingsboard-timescaledb-walg-backup|thingsboard-native-postgres-walg-backup|map-postgis-west-walg-backup|ihv-alert-audit-postgres-walg-backup|label-studio-postgres-walg-backup|influxdb-restore-drill-central|ihv-cluster-node-review|ihv-image-parity)"} * 691200
             or
             ihv:cronjob_present:group{namespace=~"(ihv-cenic|nrp-thingsboard)", cronjob=~"(cvat-postgres-walg-retention|thingsboard-timescaledb-walg-retention|thingsboard-native-postgres-walg-retention|map-postgis-west-walg-retention|ihv-alert-audit-postgres-walg-retention|label-studio-postgres-walg-retention)"} * 2851200
+        # A mirror cannot pass while a Ceph cluster that it uses reports unavailable placement
+        # groups, because its Ceph preflight stops each run. Its freshness and run-failed
+        # alerts pause until the flag has been clear for two days: the next daily run then has
+        # time to finish within its 20-hour deadline. The pause ends by itself after the
+        # repair. If the Ceph series is missing for two days, the alerts return.
+        - record: ihv:cronjob_ceph_paused:group
+          expr: >-
+            label_replace(label_replace(
+            max(max_over_time(ceph_health_detail{name="PG_AVAILABILITY", namespace="rook-pacific"}[2d])) > 0,
+            "namespace", "ihv-cenic", "", ""), "cronjob", "ihv-data-mirror-pacific", "", "")
         - alert: IHVCronJobLastSuccessStale
           expr: >-
             (
@@ -219,6 +229,8 @@ spec:
             unless on (namespace, cronjob)
             max by (namespace, cronjob)
             (kube_cronjob_spec_suspend{namespace=~"(ihv-cenic|nrp-thingsboard)"} == 1)
+            unless on (namespace, cronjob)
+            ihv:cronjob_ceph_paused:group
             and on ()
             group(kube_cronjob_info{namespace=~"(ihv-cenic|nrp-thingsboard)"})
           for: 5m
@@ -234,16 +246,20 @@ spec:
         - alert: IHVCronJobRunFailed
           expr: >-
             (
-              max_over_time(ihv:cronjob_last_failed_start_time_seconds:max[5m])
-              > on (namespace, cronjob)
-              ihv:cronjob_last_success_time_seconds:max
+              (
+                max_over_time(ihv:cronjob_last_failed_start_time_seconds:max[5m])
+                > on (namespace, cronjob)
+                ihv:cronjob_last_success_time_seconds:max
+              )
+              or
+              (
+                max_over_time(ihv:cronjob_last_failed_start_time_seconds:max[5m])
+                unless on (namespace, cronjob)
+                ihv:cronjob_last_success_time_seconds:max
+              )
             )
-            or
-            (
-              max_over_time(ihv:cronjob_last_failed_start_time_seconds:max[5m])
-              unless on (namespace, cronjob)
-              ihv:cronjob_last_success_time_seconds:max
-            )
+            unless on (namespace, cronjob)
+            ihv:cronjob_ceph_paused:group
           for: 2m
           labels:
             runbook: ihv-monitoring

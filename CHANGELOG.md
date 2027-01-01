@@ -2,6 +2,13 @@
 
 ## 2027-01-01
 
+- The alerts of the Pacific mirror pause while `rook-pacific` reports unavailable placement
+  groups. Since January 1 the Ceph preflight stops each run in its first seconds, so
+  `IHVCronJobLastSuccessStale` fired at critical and `IHVCronJobRunFailed` fired each day for a
+  known wait on NRP. `ihv:cronjob_ceph_paused:group` holds both alerts for
+  `ihv-data-mirror-pacific` until `PG_AVAILABILITY` has been clear for two days, so the first
+  run after the repair has time to finish. The pause ends by itself.
+
 - The Mac external cluster monitor tells a kube-state-metrics scrape gap from a fault. In the
   gap of January 1 it sent critical emails for Alertmanager health and bridge freshness, while
   all three Alertmanager replicas answered. In a gap the bridge check keeps its prior state,

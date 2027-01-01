@@ -86,6 +86,12 @@ January 1, 2027 the gaps fired the last three falsely while each backup passed.
 backup window. The two archive dead-man rules need no guard: they hold only while the Mac
 heartbeat is also stale or missing.
 
+The Ceph preflight stops each run of `ihv-data-mirror-pacific` while `rook-pacific` reports
+`PG_AVAILABILITY`. `IHVCronJobLastSuccessStale` and `IHVCronJobRunFailed` pause for that
+CronJob through `ihv:cronjob_ceph_paused:group` until the flag has been clear for two days. The
+first daily run after the repair then has time to finish within its 20-hour deadline. The pause
+ends by itself, and it ends too if the Ceph series is missing for two days.
+
 The October 7 Dagster East copy has a retained CronJob-owned success and a published receipt.
 Its independent East-only full readback matched all 91,688 files with zero differences. The
 30-hour freshness rule is deployed. All three reliability rules loaded with healthy
@@ -131,7 +137,7 @@ evaluations. Dagster East has current last-success metrics and no stale alert. S
 | `ihv-cenic`       | `s3-bucket-mirror-east`                      | Daily 09:23 UTC     | 30 hours                             | Whole-bucket copy-only mirror to East `ihv-cenic-mirror`; enabled after seed                   |
 | `ihv-cenic`       | `regional-s3-artifacts-east`                 | Daily 05:47 UTC     | 30 hours                             | East log and approval copy; enabled after readback                                             |
 | `ihv-cenic`       | `ihv-data-mirror-east`                       | Daily 10:13 UTC     | 30 hours                             | East CephFS copy of the shared IHV data                                                        |
-| `ihv-cenic`       | `ihv-data-mirror-pacific`                    | Daily 10:13 UTC     | 30 hours                             | Pacific CephFS copy of the shared IHV data; suspended                                          |
+| `ihv-cenic`       | `ihv-data-mirror-pacific`                    | Daily 10:13 UTC     | 30 hours                             | Pacific CephFS copy of the shared IHV data; alerts pause on `rook-pacific` PG_AVAILABILITY     |
 | `ihv-cenic`       | `qdrant-snapshot-east`                       | Daily 03:43 UTC     | 30 hours                             | Qdrant snapshot on East CephFS                                                                 |
 | `ihv-cenic`       | `jhub-proxy-restart`                         | Daily               | 30 hours                             | Wrapper SMTP and S3 diagnostics                                                                |
 | `nrp-thingsboard` | `influxdb-backup`                            | Daily               | 30 hours                             | InfluxDB chart backup path                                                                     |

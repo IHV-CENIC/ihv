@@ -46,7 +46,9 @@ done.
   enabled Pacific on December 22 to run the missed copy. Before using Pacific for recovery,
   verify the full receipt with an independent destination-only reader.
   [December 11 run](tmp/tasks/dev/backup-retries-1210/README.md#cronjob-run-of-december-11)
-  [Natural copy](tmp/tasks/dev/east-natural-copy-1205/README.md) Wait: NRP repair of the 5
+  [Natural copy](tmp/tasks/dev/east-natural-copy-1205/README.md) Since January 1 its freshness
+  and run-failed alerts pause while `rook-pacific` reports `PG_AVAILABILITY`, and for two days
+  after the flag clears; see `k8s/monitoring/MONITOR_COVERAGE.md`. Wait: NRP repair of the 5
   incomplete placement groups of `rook-pacific`.
   - [x] Track Job `ihv-data-mirror-pacific-29965573` through its 72-hour deadline on December
         25 at 17:50 UTC. The read-only and write probes passed, the original lock was free and

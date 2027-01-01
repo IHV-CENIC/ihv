@@ -370,3 +370,112 @@ def test_kube_state_metrics_gap_alerts(tmp_path: Path) -> None:
         [promtool, "test", "rules", str(replay)], capture_output=True, text=True, timeout=60
     )
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_pacific_mirror_alerts_pause_while_rook_pacific_has_unavailable_groups(
+    tmp_path: Path,
+) -> None:
+    """Pause the Pacific mirror alerts until PG_AVAILABILITY has been clear for two days."""
+    import shutil
+    import subprocess
+
+    promtool = shutil.which("promtool")
+    assert promtool is not None, "promtool is required for CronJob alert verification"
+    names = {"IHVCronJobRunFailed", "IHVCronJobLastSuccessStale"}
+    rules = [
+        rule
+        for group in _rule()["spec"]["groups"]
+        for rule in group["rules"]
+        if "record" in rule or rule.get("alert") in names
+    ]
+    alerts = {rule["alert"]: rule for rule in rules if "alert" in rule}
+    rule_file = tmp_path / "rules.yaml"
+    rule_file.write_text(yaml.safe_dump({"groups": [{"name": "pause", "rules": rules}]}))
+
+    def failing_cronjob(cronjob: str, steps: int) -> list[dict[str, str]]:
+        """Build a CronJob created at 0 whose one run failed and that never passed."""
+        cron = f'namespace="ihv-cenic",cronjob="{cronjob}"'
+        job = f'namespace="ihv-cenic",job_name="{cronjob}-1"'
+        owner = f',owner_kind="CronJob",owner_is_controller="true",owner_name="{cronjob}"'
+        return [
+            {"series": f"kube_cronjob_info{{{cron}}}", "values": f"1+0x{steps}"},
+            {"series": f"kube_cronjob_created{{{cron}}}", "values": f"0+0x{steps}"},
+            {"series": f"kube_job_owner{{{job}{owner}}}", "values": f"1+0x{steps}"},
+            {
+                "series": f'kube_job_failed{{{job},condition="true"}}',
+                "values": f"1+0x{steps}",
+            },
+            {"series": f"kube_job_status_start_time{{{job}}}", "values": f"600+0x{steps}"},
+        ]
+
+    def check(name: str, when: str, cronjob: str | None) -> dict[str, object]:
+        """Expect the alert for one CronJob, or no alert, at one replay time."""
+        expected = []
+        if cronjob:
+            alert = alerts[name]
+            expected = [
+                {
+                    "exp_labels": {
+                        **alert["labels"],
+                        "namespace": "ihv-cenic",
+                        "cronjob": cronjob,
+                    },
+                    "exp_annotations": {
+                        key: value.replace("{{ $labels.namespace }}", "ihv-cenic").replace(
+                            "{{ $labels.cronjob }}", cronjob
+                        )
+                        for key, value in alert["annotations"].items()
+                    },
+                }
+            ]
+        return {"eval_time": when, "alertname": name, "exp_alerts": expected}
+
+    pacific = "ihv-data-mirror-pacific"
+    flag = 'ceph_health_detail{name="PG_AVAILABILITY",namespace="rook-pacific"}'
+    stale, failed = "IHVCronJobLastSuccessStale", "IHVCronJobRunFailed"
+    tests = [
+        {
+            # Steps of 10 minutes: the flag is set to 40 h, then clear to 100 h.
+            "name": "flagged, then clear for two days",
+            "interval": "10m",
+            "input_series": [
+                *failing_cronjob(pacific, 600),
+                {"series": flag, "values": "1+0x240 0+0x360"},
+            ],
+            "alert_rule_test": [
+                check(failed, "1h", None),
+                check(stale, "35h", None),
+                check(failed, "35h", None),
+                check(stale, "80h", None),
+                check(failed, "80h", None),
+                check(stale, "89h", pacific),
+                check(failed, "89h", pacific),
+            ],
+        },
+        {
+            "name": "the flag pauses only the Pacific mirror",
+            "interval": "10m",
+            "input_series": [
+                *failing_cronjob(pacific, 30),
+                *failing_cronjob("ihv-data-mirror-east", 30),
+                {"series": flag, "values": "1+0x30"},
+            ],
+            "alert_rule_test": [check(failed, "1h", "ihv-data-mirror-east")],
+        },
+        {
+            "name": "no Ceph series, no pause",
+            "interval": "10m",
+            "input_series": failing_cronjob(pacific, 30),
+            "alert_rule_test": [check(failed, "1h", pacific)],
+        },
+    ]
+    replay = tmp_path / "replay.yaml"
+    replay.write_text(
+        yaml.safe_dump(
+            {"rule_files": [str(rule_file)], "evaluation_interval": "10m", "tests": tests}
+        )
+    )
+    result = subprocess.run(
+        [promtool, "test", "rules", str(replay)], capture_output=True, text=True, timeout=120
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
