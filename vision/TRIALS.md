@@ -1104,9 +1104,10 @@ matched its S3 candidate pixel for pixel. Repeated dry runs proposed no addition
 candidates still required human correction before export or training. No checkpoint was
 promoted from this pass.
 
-The retained manifests are the `k8s/sam3-i360-p-20260724-v2-*.yaml` files. The fixed-source
-verifier is [scripts/verify_sam3_i360_p_v2.py](scripts/verify_sam3_i360_p_v2.py). The review
-importer uses `--version v2` with a task ID and stream index. It still reads this trial's fixed
+The retained manifests are the `job.yaml` files in the `k8s/sam3-i360-p-20260724-v2-*/`
+folders. Each folder also holds the shell scripts of its containers. The fixed-source verifier
+is [scripts/verify_sam3_i360_p_v2.py](scripts/verify_sam3_i360_p_v2.py). The review importer
+uses `--version v2` with a task ID and stream index. It still reads this trial's fixed
 candidate layout. Use the active launcher for another source, segment count, or output root.
 
 ## July 17 P launcher acceptance, September 26

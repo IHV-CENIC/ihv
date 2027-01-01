@@ -250,7 +250,13 @@ done.
     - [/] Move the scripts of the 39 one-off Jobs and Pods that are not live. They need no
       rollout. The Dagster East readback moved first, to
       `storage/k8s/dagster-artifacts-east-readback/`. ShellCheck found two `grep -q` pipes that
-      `pipefail` can fail at random, and we fixed them. 31 of the 39 moved by January 1.
+      `pipefail` can fail at random, and we fixed them. 37 of the 39 moved by January 1. Two
+      stay inline.
+      `sensors/thingsboard/diagnostics/thingsboard_fleet_recovery/history-render.py` renders a
+      Job from `sensors/reconciliation/k8s/sensor-history-backfill.job.yaml` and edits its
+      inline script. `vision/scripts/mirror_sam3_to_s3.sh` applies
+      `vision/k8s/sam3-mirror-job.yaml` alone with `kubectl apply -f`. Each needs its tool
+      changed first.
     - [ ] Move the scripts of the 16 templates, and let each renderer make the hashed
           ConfigMap.
     - [ ] Move the scripts of the 11 live manifests. Apply each that writes no data after a

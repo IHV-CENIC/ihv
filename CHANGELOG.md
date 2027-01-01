@@ -2,6 +2,15 @@
 
 ## 2026-12-31
 
+- The scripts of the six manifests of the revised SAM3 pass on the P I360 video of July 24
+  moved into the kustomize folders
+  `vision/k8s/sam3-i360-p-20260724-v2-{dense,dirt,pilot,prompt-tune,segment29-pilot,trunk-oom-pilot}/`.
+  These Jobs are trial records. Their shell scripts mount at `/job-scripts`, because each Job
+  mounts a removed Python script ConfigMap at `/scripts`. The node exclusion targets moved with
+  them. 37 of the 39 one-off manifests are now in folders. The sensor history backfill Job and
+  the SAM3 mirror Job keep their inline scripts, because a tool edits or applies each file
+  alone. ShellCheck found no fault.
+
 - The scripts of the six manifests of the first SAM3 pass on the P I360 video of July 24 moved
   into kustomize folders:
   `vision/k8s/sam3-i360-p-20260724-{prepare,stream-publish,dense,refine}/` and

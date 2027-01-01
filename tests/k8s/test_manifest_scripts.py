@@ -53,12 +53,6 @@ INLINE: dict[str, int] = {
     "storage/k8s/s3-to-cephfs-cronjob.yaml": 2,
     "vision/cvat/k8s/cvat-yolo26-shims.yaml": 2,
     "vision/k8s/cvat-sam3-shim.yaml": 2,
-    "vision/k8s/sam3-i360-p-20260724-v2-dense.yaml": 2,
-    "vision/k8s/sam3-i360-p-20260724-v2-dirt.yaml": 1,
-    "vision/k8s/sam3-i360-p-20260724-v2-pilot.yaml": 2,
-    "vision/k8s/sam3-i360-p-20260724-v2-prompt-tune.yaml": 2,
-    "vision/k8s/sam3-i360-p-20260724-v2-segment29-pilot.yaml": 2,
-    "vision/k8s/sam3-i360-p-20260724-v2-trunk-oom-pilot.yaml": 2,
     "vision/k8s/sam3-mirror-job.yaml": 2,
 }
 

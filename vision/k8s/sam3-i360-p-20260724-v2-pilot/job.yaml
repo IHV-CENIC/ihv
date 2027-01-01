@@ -1,3 +1,5 @@
+# Apply the folder, never this file alone, so the script ConfigMap gets its hash:
+#   python3 -m k8s.dev.apply_committed apply vision/k8s/sam3-i360-p-20260724-v2-pilot
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -71,18 +73,9 @@ spec:
       initContainers:
         - name: fetch-runtime-and-model
           image: amazon/aws-cli:2.36.25
-          command: [sh, -ceu]
-          args:
-            - |
-              endpoint="${S3_ENDPOINT_URL}"
-              aws --endpoint-url "$endpoint" s3 cp \
-                s3://ihv-cenic/_cvat/tests/sam3/semantic-i360-p-20260724/runtime/sam3-runtime-2345a4ad.tar.gz \
-                /work/sam3-runtime.tar.gz --only-show-errors
-              aws --endpoint-url "$endpoint" s3 cp \
-                s3://ihv-cenic/_cvat/models/sam3/sam3.pt \
-                /work/sam3.pt --only-show-errors
-              test -s /work/sam3-runtime.tar.gz
-              test -s /work/sam3.pt
+          command:
+            - sh
+            - /job-scripts/fetch-runtime-and-model.sh
           env:
             - name: AWS_EC2_METADATA_DISABLED
               value: "true"
@@ -94,17 +87,15 @@ spec:
             limits: { cpu: "2", memory: 2Gi, ephemeral-storage: 8Gi }
           volumeMounts:
             - { name: work, mountPath: /work }
+            - name: job-scripts
+              mountPath: /job-scripts
+              readOnly: true
       containers:
         - name: pilot
           image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/sam3-jupyterhub@sha256:20fcd296ed74150d42de26a5dab9319bd9257394cbca6354b9e45a17176f30b7
-          command: [bash, -ceu]
-          args:
-            - |
-              mkdir -p /work/runtime
-              tar -xzf /work/sam3-runtime.tar.gz -C /work/runtime
-              python -m pip install --no-cache-dir --no-deps /work/runtime
-              python -m pip install --no-cache-dir 'timm>=1.0.17' 'ftfy==6.1.1' 'iopath>=0.1.10' 'einops>=0.8.1' 'pycocotools>=2.0.10'
-              python /scripts/pilot.py
+          command:
+            - bash
+            - /job-scripts/pilot.sh
           env:
             - name: AWS_EC2_METADATA_DISABLED
               value: "true"
@@ -125,9 +116,15 @@ spec:
           volumeMounts:
             - { name: work, mountPath: /work }
             - { name: script, mountPath: /scripts, readOnly: true }
+            - name: job-scripts
+              mountPath: /job-scripts
+              readOnly: true
       volumes:
         - name: work
           emptyDir: { sizeLimit: 20Gi }
         - name: script
           configMap:
             name: sam3-semantic-i360-p-v2-pilot
+        - name: job-scripts
+          configMap:
+            name: sam3-semantic-i360-p-v2-pilot-scripts

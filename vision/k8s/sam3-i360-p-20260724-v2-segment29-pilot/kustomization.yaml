@@ -1,0 +1,13 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - job.yaml
+configMapGenerator:
+  - name: sam3-semantic-i360-p-v2-segment29-pilot-scripts
+    namespace: ihv-cenic
+    files:
+      - fetch-runtime-and-model.sh
+      - infer.sh
+    options:
+      labels:
+        app.kubernetes.io/name: sam3-semantic-i360-p-v2-segment29-pilot
