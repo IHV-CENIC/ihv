@@ -1,3 +1,5 @@
+# Apply the folder, never this file alone, so the script ConfigMap gets its hash:
+#   python3 -m k8s.dev.apply_committed apply storage/k8s/west-shared-media-reconcile
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -69,41 +71,9 @@ spec:
                       - ren-gp-argo-01.madren.org
       automountServiceAccountToken: false
       containers:
-        - args:
-            - |
-              set -eu
-              umask 022
-              : "${S3_BUCKET:=ihv-cenic}"
-              test "${S3_BUCKET}" = ihv-cenic
-              case "${S3_ENDPOINT_URL}" in
-                http://rook-ceph-rgw-nautiluss3.rook|https://s3-west.nrp-nautilus.io) ;;
-                *) echo "S3 source endpoint does not match the reviewed West pool." >&2; exit 2 ;;
-              esac
-              export RCLONE_CONFIG_S3SRC_TYPE=s3
-              export RCLONE_CONFIG_S3SRC_PROVIDER=Other
-              export RCLONE_CONFIG_S3SRC_ACCESS_KEY_ID="${AWS_ACCESS_KEY_ID}"
-              export RCLONE_CONFIG_S3SRC_SECRET_ACCESS_KEY="${AWS_SECRET_ACCESS_KEY}"
-              export RCLONE_CONFIG_S3SRC_ENDPOINT="${S3_ENDPOINT_URL}"
-              export RCLONE_CONFIG_S3SRC_NO_CHECK_BUCKET=true
-
-              printf '%s  %s\n' 'c148e37e3b68d7d4479da9ca891210439073330cbd943994f3de84a1135c99f0' /scope/reconcile-intake-files.txt | sha256sum -c -
-              awk '
-                !/^_dagster_artifacts\// || /(^\/|(^|\/)\.\.($|\/)|\r)/ { exit 1 }
-                END { if (NR == 0) exit 1 }
-              ' /scope/reconcile-intake-files.txt
-              test "$(wc -l < /scope/reconcile-intake-files.txt)" -eq 196
-              rclone copy "s3src:${S3_BUCKET}/IHV_UPLOAD" /data/IHV_UPLOAD \
-                --immutable --files-from-raw /scope/reconcile-intake-files.txt \
-                --transfers 4 --checkers 4 --retries 3 --low-level-retries 3 \
-                --contimeout 20s --timeout 1m --log-level NOTICE
-              rclone check "s3src:${S3_BUCKET}/IHV_UPLOAD" /data/IHV_UPLOAD \
-                --download --one-way --files-from-raw /scope/reconcile-intake-files.txt \
-                --checkers 4 --retries 3 --low-level-retries 3 \
-                --contimeout 20s --timeout 1m --log-level NOTICE
-              echo "reconciled-intake-files=196"
-          command:
+        - command:
             - /bin/sh
-            - -ec
+            - /scripts/reconcile.sh
           envFrom:
             - secretRef:
                 name: s3-credentials
@@ -133,6 +103,9 @@ spec:
             - mountPath: /scope
               name: source-scope
               readOnly: true
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
       dnsPolicy: ClusterFirst
       nodeSelector:
         kubernetes.io/arch: amd64
@@ -150,3 +123,6 @@ spec:
             defaultMode: 420
             name: ihv-west-intake-reconcile-scope-20261006
           name: source-scope
+        - name: scripts
+          configMap:
+            name: ihv-west-shared-media-reconcile-delta-20261006-scripts

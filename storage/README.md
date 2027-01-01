@@ -225,13 +225,13 @@ canonical media.
 | `cephfs-webdav.yaml`                      | rclone WebDAV server exposing the PVC over HTTPS           |
 | `cephfs-webdav-credentials.yaml.example`  | Credential secret scaffold (copy → fill → apply)           |
 | `s3-to-cephfs-cronjob.yaml`               | Nightly S3 → CephFS sync, Lease lock, and free-space alert |
-| `seed-ihv-data-cephfs-from-s3.job.yaml`   | One-time full-bucket S3 → CephFS seed Job                  |
+| `seed-ihv-data-cephfs-from-s3/`           | One-time full-bucket S3 → CephFS seed Job                  |
 | `check-s3-mirror.job.yaml`                | Small S3 read probe Job for validating the mirrored prefix |
 | `regional-s3-artifacts.yaml`              | Enabled Central and East log and approval copy schedules   |
 | `regional-s3-artifacts-readback.job.yaml` | Destination-only log and approval readback Jobs            |
 | `notebook-cephfs-pvc.yaml`                | 100 GiB CephFS PVC for JupyterHub notebooks                |
 | `notebook-cephfs-transfer-pod.yaml`       | Helper pod that mounts notebook PVC at `/pvc`              |
-| `storage-copy-pod.yaml`                   | Ephemeral pod for ad-hoc data copies between PVCs          |
+| `storage-copy-pod/`                       | Ephemeral pod for ad-hoc data copies between PVCs          |
 
 The shared-media consumers now use the 10 TiB West claim `ihv-data-cephfs-west-v1`. The earlier
 Pacific claim remains intact. Notebook shared-media defaults now use West. CVAT backend

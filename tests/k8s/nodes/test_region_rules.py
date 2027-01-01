@@ -110,11 +110,11 @@ WEST_REQUIRED = {
         "CronJob/ihv-data-mirror-pacific",
     ): "ihv-data-cephfs-west-v1",
     (
-        "storage/k8s/west-shared-media-reconcile.job.yaml",
+        "storage/k8s/west-shared-media-reconcile/job.yaml",
         "Job/ihv-west-shared-media-reconcile-delta-20261006",
     ): "ihv-data-cephfs-west-v1",
     (
-        "storage/k8s/west-shared-media-stage.job.yaml",
+        "storage/k8s/west-shared-media-stage/job.yaml",
         "Job/ihv-west-shared-media-stage-20261005",
     ): "ihv-data-cephfs-west-v1",
     ("vision/k8s/cvat-sam3-shim.yaml", "Deployment/cvat-sam3-shim"): "ihv-data-cephfs-west-v1",

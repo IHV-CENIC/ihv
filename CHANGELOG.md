@@ -2,6 +2,14 @@
 
 ## 2026-12-31
 
+- The scripts of six one-off storage and Dagster manifests moved into kustomize folders:
+  `storage/k8s/west-shared-media-stage/`, `storage/k8s/west-shared-media-reconcile/`,
+  `storage/k8s/seed-ihv-data-cephfs-from-s3/`, `storage/k8s/storage-copy-pod/`,
+  `storage/k8s/qdrant-snapshot-east-restore-drill/`, and
+  `ingestion/deploy/dagster/k8s/dagster-data-v6-migrate/`. The node exclusion targets and the
+  rclone profile of `reader_pod` name the new workload files. The seed Job and the copy Pod
+  still run their scripts in a login shell. ShellCheck found no fault.
+
 - The scripts of six more one-off manifests moved into kustomize folders, as the Dagster East
   readback did: `notebooks/k8s/check-{sensor,sam3,yolo,nerfstudio}-jupyterhub-env/`,
   `notebooks/k8s/failure-log-validation-python-rclone/`, and `k8s/dev/debug_skopeo_inspect/`.

@@ -1,0 +1,13 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - pod.yaml
+configMapGenerator:
+  - name: qdrant-snapshot-east-restore-drill-scripts
+    namespace: ihv-cenic
+    files:
+      - check_qdrant_east_copy.py
+    options:
+      labels:
+        app.kubernetes.io/name: qdrant-snapshot-east-restore-drill
+        app.kubernetes.io/part-of: ihv-data-protection

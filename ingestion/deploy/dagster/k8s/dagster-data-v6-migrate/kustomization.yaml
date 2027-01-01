@@ -1,0 +1,12 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - job.yaml
+configMapGenerator:
+  - name: map-dagster-data-v6-migrate-scripts
+    namespace: ihv-cenic
+    files:
+      - migrate.sh
+    options:
+      labels:
+        app: map-dagster-data-v6-migrate

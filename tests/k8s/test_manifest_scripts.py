@@ -25,7 +25,6 @@ MIN_LINES = 5
 WORKLOAD_KINDS = {"CronJob", "DaemonSet", "Deployment", "Job", "Pod", "StatefulSet"}
 
 INLINE: dict[str, int] = {
-    "ingestion/deploy/dagster/k8s/dagster-data-v6-migrate.yaml": 1,
     "ingestion/deploy/dagster/k8s/dagster-restart.yaml": 1,
     "ingestion/deploy/dagster/k8s/dagster.yaml": 2,
     "ingestion/deploy/sorter/k8s/sort-unsorted-cronjob.yaml": 1,
@@ -59,13 +58,8 @@ INLINE: dict[str, int] = {
     "splat/k8s/jobs/upload.job.yaml": 1,
     "storage/k8s/chirpstack-archive-backup-east.yaml": 1,
     "storage/k8s/dagster-artifacts-east.yaml": 1,
-    "storage/k8s/qdrant-snapshot-east-restore-drill.yaml": 1,
     "storage/k8s/qdrant-snapshot-east.yaml": 1,
     "storage/k8s/s3-to-cephfs-cronjob.yaml": 2,
-    "storage/k8s/seed-ihv-data-cephfs-from-s3.job.yaml": 1,
-    "storage/k8s/storage-copy-pod.yaml": 1,
-    "storage/k8s/west-shared-media-reconcile.job.yaml": 1,
-    "storage/k8s/west-shared-media-stage.job.yaml": 1,
     "vision/cvat/k8s/cvat-i360-transcode-benchmark.yaml": 2,
     "vision/cvat/k8s/cvat-yolo26-shims.yaml": 2,
     "vision/k8s/cvat-sam3-shim.yaml": 2,

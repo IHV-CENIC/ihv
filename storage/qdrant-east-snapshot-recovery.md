@@ -26,15 +26,15 @@ For each source collection, the Job records the point count before it starts the
 Writes can change the count during the snapshot. The receipt verifies the copied bytes with the
 Qdrant checksum. It has no alias or search result.
 
-The [restore drill Pod](k8s/qdrant-snapshot-east-restore-drill.yaml) ran on
-`gpu-11.nrp.mghpcc.org` in `us-east`. It mounted only the East claim, without a service account
-token or West credentials. Its init container checked the receipt and SHA-256. Qdrant v1.19.0
-restored the full snapshot to disposable local storage. Both instances had one `ihv_chunks`
-collection and no aliases. Each had 18,602 points and 16,800 indexed vectors. Their payload
-indexes and 100 sampled IDs matched. A 768-value vector had the same SHA-256 on both. A
-five-result vector query returned the same IDs in the same order. This proves an East-only
-restore and sampled search parity at this snapshot. It does not prove source fencing,
-production routing, or a live regional outage.
+The [restore drill Pod](k8s/qdrant-snapshot-east-restore-drill/) ran on `gpu-11.nrp.mghpcc.org`
+in `us-east`. It mounted only the East claim, without a service account token or West
+credentials. Its init container checked the receipt and SHA-256. Qdrant v1.19.0 restored the
+full snapshot to disposable local storage. Both instances had one `ihv_chunks` collection and
+no aliases. Each had 18,602 points and 16,800 indexed vectors. Their payload indexes and 100
+sampled IDs matched. A 768-value vector had the same SHA-256 on both. A five-result vector
+query returned the same IDs in the same order. This proves an East-only restore and sampled
+search parity at this snapshot. It does not prove source fencing, production routing, or a live
+regional outage.
 
 At 18:39 UTC, the West Qdrant Service had zero EndpointSlice endpoints while its source
 StatefulSet was stopped. A fresh East restore ran on `pas.jack.net.internet2.edu`. It read
@@ -78,7 +78,7 @@ for later West writes before a handoff.
 
 1. Check that the copy Job succeeded and `latest-success` names a retained snapshot.
 2. Delete any earlier disposable restore Pod.
-3. Apply `storage/k8s/qdrant-snapshot-east-restore-drill.yaml`.
+3. Apply the folder `storage/k8s/qdrant-snapshot-east-restore-drill/`.
 4. Use one 60-second readiness check. Check the init container log for the checksum result.
 5. Inspect the restored collections, aliases, counts, and a vector query.
 6. Delete the disposable restore Pod after the test.
@@ -88,7 +88,7 @@ Run these commands from the repository root:
 ```sh
 kubectl -n ihv-cenic get job -l app.kubernetes.io/name=qdrant-snapshot-east
 kubectl -n ihv-cenic delete pod qdrant-snapshot-east-restore-drill --ignore-not-found
-kubectl apply -f storage/k8s/qdrant-snapshot-east-restore-drill.yaml
+python3 -m k8s.dev.apply_committed apply storage/k8s/qdrant-snapshot-east-restore-drill
 kubectl -n ihv-cenic wait --for=condition=Ready pod/qdrant-snapshot-east-restore-drill --timeout=60s
 kubectl -n ihv-cenic logs pod/qdrant-snapshot-east-restore-drill -c check-east-copy
 kubectl -n ihv-cenic port-forward pod/qdrant-snapshot-east-restore-drill 16333:6333

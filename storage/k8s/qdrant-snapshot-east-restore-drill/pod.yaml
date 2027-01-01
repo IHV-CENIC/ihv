@@ -1,3 +1,5 @@
+# Apply the folder, never this file alone, so the script ConfigMap gets its hash:
+#   python3 -m k8s.dev.apply_committed apply storage/k8s/qdrant-snapshot-east-restore-drill
 # Disposable East-only restore. Delete this Pod after the drill.
 apiVersion: v1
 kind: Pod
@@ -23,33 +25,10 @@ spec:
     - name: check-east-copy
       image: python:3.15.3-alpine3.25@sha256:13776e2caf0d34b5e76aedb7cec8682d4912b694e2cfda15ec7391124c1d211b
       imagePullPolicy: IfNotPresent
-      command: ["python", "-u", "-c"]
-      args:
-        - |
-          import hashlib
-          import json
-          from pathlib import Path
-          import re
-
-          root = Path("/backup")
-          name = (root / "latest-success").read_text(encoding="utf-8").strip()
-          if not re.fullmatch(r"full-snapshot-[0-9-]+\.snapshot", name):
-              raise RuntimeError("The East snapshot name is invalid.")
-          receipt = json.loads((root / "receipts" / (name + ".json")).read_text())
-          if receipt["name"] != name or not re.fullmatch(r"[0-9a-f]{64}", receipt["sha256"]):
-              raise RuntimeError("The East snapshot receipt is invalid.")
-          if not receipt["collections"] or any(count <= 0 for count in receipt["collections"].values()):
-              raise RuntimeError("The East snapshot has no recorded points.")
-          digest = hashlib.sha256()
-          size = 0
-          with (root / "snapshots" / name).open("rb") as source:
-              while chunk := source.read(1024 * 1024):
-                  digest.update(chunk)
-                  size += len(chunk)
-          if size != receipt["size"] or digest.hexdigest() != receipt["sha256"]:
-              raise RuntimeError("The East snapshot failed checksum verification.")
-          Path("/run/snapshot-name").write_text(name + "\n", encoding="utf-8")
-          print("East-only snapshot checksum verified:", name, size)
+      command:
+        - python
+        - -u
+        - /scripts/check_qdrant_east_copy.py
       resources:
         requests:
           cpu: 500m
@@ -68,6 +47,9 @@ spec:
           readOnly: true
         - name: run
           mountPath: /run
+        - name: scripts
+          mountPath: /scripts
+          readOnly: true
   containers:
     - name: qdrant
       image: qdrant/qdrant:v1.19.0@sha256:057ee3a8da769fe7310dd3537b4dc7583bf87a95ce8ac43c0af5a46bc580d1fc
@@ -119,3 +101,6 @@ spec:
     - name: storage
       emptyDir:
         sizeLimit: 2Gi
+    - name: scripts
+      configMap:
+        name: qdrant-snapshot-east-restore-drill-scripts

@@ -102,7 +102,7 @@ def test_dagster_v6_migration_job_uses_the_recoverable_source_mount() -> None:
     """Keep the one-time CephFS cutover reproducible without direct node assignment."""
 
     migration = yaml.safe_load(
-        Path("ingestion/deploy/dagster/k8s/dagster-data-v6-migrate.yaml").read_text(
+        Path("ingestion/deploy/dagster/k8s/dagster-data-v6-migrate/job.yaml").read_text(
             encoding="utf-8"
         )
     )
@@ -122,7 +122,9 @@ def test_dagster_v6_migration_job_uses_the_recoverable_source_mount() -> None:
     assert (
         volumes["destination"]["persistentVolumeClaim"]["claimName"] == "map-dagster-data-v6"
     )
-    command = pod_spec["containers"][0]["args"][0]
+    command = Path(
+        "ingestion/deploy/dagster/k8s/dagster-data-v6-migrate/migrate.sh"
+    ).read_text(encoding="utf-8")
     assert "--exclude=./dagster-storage" in command
     assert "--exclude=./reports/unsorted-media-intake-set-parts" in command
     assert "--exclude=./reports/sorted-media-metadata-set-parts" in command

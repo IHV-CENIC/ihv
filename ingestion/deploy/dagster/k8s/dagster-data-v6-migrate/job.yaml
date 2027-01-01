@@ -1,3 +1,5 @@
+# Apply the folder, never this file alone, so the script ConfigMap gets its hash:
+#   python3 -m k8s.dev.apply_committed apply ingestion/deploy/dagster/k8s/dagster-data-v6-migrate
 # One-time, in-cluster copy from the retired Pacific CephFS claim to the Central
 # CephFS replacement.  Run this while the direct-ODM schedule is paused, verify
 # the Job succeeds, then apply dagster.yaml and dagster-pvc-webdav.yaml to switch
@@ -41,27 +43,9 @@ spec:
         - name: migrate
           image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:de9526d6f10dd8687cd13a76a6f0f2baf419abc137c9e6581eaddb23137aba61
           imagePullPolicy: IfNotPresent
-          command: ["/bin/sh", "-ec"]
-          args:
-            - |
-              mkdir -p /destination/map-ingestion
-              test ! -e /destination/map-ingestion/.migration-from-v5-complete
-              cd /source
-              tar --xattrs --acls --numeric-owner \
-                --exclude=./dagster-storage \
-                --exclude=./dagster-storage/** \
-                --exclude=./reports/unsorted-media-intake-set-parts \
-                --exclude=./reports/unsorted-media-intake-set-parts/** \
-                --exclude=./reports/sorted-media-metadata-set-parts \
-                --exclude=./reports/sorted-media-metadata-set-parts/** \
-                --exclude=./cache \
-                --exclude=./cache/** \
-                -cpf - . | (
-                cd /destination/map-ingestion
-                tar --xattrs --acls --numeric-owner -xpf -
-              )
-              mkdir -p /destination/map-ingestion/dagster-storage
-              touch /destination/map-ingestion/.migration-from-v5-complete
+          command:
+            - /bin/sh
+            - /scripts/migrate.sh
           volumeMounts:
             - name: source
               mountPath: /source
@@ -69,6 +53,9 @@ spec:
               readOnly: true
             - name: destination
               mountPath: /destination
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
           resources:
             requests:
               cpu: "1"
@@ -83,3 +70,6 @@ spec:
         - name: destination
           persistentVolumeClaim:
             claimName: map-dagster-data-v6
+        - name: scripts
+          configMap:
+            name: map-dagster-data-v6-migrate-scripts

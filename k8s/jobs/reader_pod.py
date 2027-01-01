@@ -155,7 +155,7 @@ PROFILES = {
         (("AWS_EC2_METADATA_DISABLED", "true"), ("AWS_ENDPOINT_URL", "$(S3_ENDPOINT_URL)")),
     ),
     "rclone": Profile(
-        "storage/k8s/west-shared-media-stage.job.yaml",
+        "storage/k8s/west-shared-media-stage/job.yaml",
         "rclone/rclone",
         "sh",
         (

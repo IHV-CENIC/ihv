@@ -1,0 +1,12 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - job.yaml
+configMapGenerator:
+  - name: ihv-west-shared-media-reconcile-delta-20261006-scripts
+    namespace: ihv-cenic
+    files:
+      - reconcile.sh
+    options:
+      labels:
+        app: ihv-west-shared-media-reconcile

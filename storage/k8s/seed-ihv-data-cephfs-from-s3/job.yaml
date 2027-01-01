@@ -1,0 +1,47 @@
+# Apply the folder, never this file alone, so the script ConfigMap gets its hash:
+#   python3 -m k8s.dev.apply_committed apply storage/k8s/seed-ihv-data-cephfs-from-s3
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: seed-ihv-data-cephfs-from-s3
+  namespace: ihv-cenic
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        app: seed-ihv-data-cephfs-from-s3
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: sync
+          image: rclone/rclone:1.76.1@sha256:62dae32d3bf7a5d665b6bdb184ae8a154f94a4ef3481de0172d9f25768166134
+          imagePullPolicy: IfNotPresent
+          command:
+            - sh
+            - -l
+            - /scripts/seed.sh
+          envFrom:
+            - secretRef:
+                name: s3-credentials
+          resources:
+            requests:
+              cpu: "2"
+              memory: 8Gi
+            limits:
+              cpu: "2400m"
+              memory: 8Gi
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: ihv-data-cephfs
+        - name: scripts
+          configMap:
+            name: seed-ihv-data-cephfs-from-s3-scripts
