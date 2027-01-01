@@ -63,6 +63,14 @@ spec:
     spec:
       activeDeadlineSeconds: 2400
       backoffLimit: 0
+      # Node remediation and the stalled-pull recovery evict Pods. An evicted Pod is not a
+      # failure, so the Job makes a new Pod.
+      podFailurePolicy:
+        rules:
+          - action: Ignore
+            onPodConditions:
+              - type: DisruptionTarget
+                status: "True"
       template:
         spec:
           # The kubelet ends a stalled Pod 60 s before the Job deadline, so the archive keeps its log.

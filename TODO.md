@@ -153,6 +153,23 @@ done.
 
 ### Priority
 
+- [/] Recover from stalled image pulls by the outcome of each workload, as we decided on
+  January 1: frequent checks end the run, other CronJobs and Deployments get a new Pod, and
+  databases and Dagster runs are reported. From December 28 to 31 pulls stalled on a few nodes,
+  and a stalled Pod lost its run. [Record](tmp/tasks/dev/pull-stalls-0101/README.md)
+  - [x] Give the six restart CronJobs a Job deadline and a Pod deadline, in commit 0103b47ee.
+  - [x] Scale the pull budget with the image size (`k8s.images.pull_budget`,
+        `k8s/config/image-sizes.json`), and use it in the Pod deadline test.
+  - [x] Add `k8s.failure_logging.pull_stall_recovery`, its CronJob and Roles, the alert
+        `IHVPodImagePullStalled`, and the eviction policy of six daily and weekly CronJobs.
+  - [ ] Publish the failure runtime image and roll it out. Apply the six restart CronJobs, then
+        the recovery: one run with `--dry-run` in a copy first, then the CronJob. Qualify an
+        eviction with a probe Job whose image cannot be pulled.
+  - [ ] Narrow the cause: add a pull path probe (DNS, TCP, TLS, token, manifest, and blob
+        throughput against both registries, and the MTUs) and run it on the pas and MGHPCC
+        nodes of December 29 and on control nodes. Then review those records early, before
+        January 5.
+
 - [/] Second pass: simplify and speed up our workflows, as we asked again on December 30. The
   decisions at the end of the first pass hold: no affected-test selection, no CI sharding, and
   no retirement list. The pass ended after 22 slices on December 31, when each candidate left

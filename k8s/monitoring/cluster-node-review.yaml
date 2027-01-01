@@ -180,6 +180,7 @@ rules:
       - ihv-data-mirror-pacific
       - ihv-failed-job-archive
       - ihv-image-parity
+      - ihv-pull-stall-recovery
       - ihv-purpleair-sync-restart
       - ihv-s3-to-cephfs-nightly
       - ihv-weather-gov-observation-sync
@@ -253,6 +254,14 @@ spec:
   jobTemplate:
     spec:
       backoffLimit: 0
+      # Node remediation and the stalled-pull recovery evict Pods. An evicted Pod is not a
+      # failure, so the Job makes a new Pod.
+      podFailurePolicy:
+        rules:
+          - action: Ignore
+            onPodConditions:
+              - type: DisruptionTarget
+                status: "True"
       # Each drift read can wait 20 s for the API. The deadline deletes the Pod and its logs,
       # so it must let every read time out first. A test checks this against the index.
       activeDeadlineSeconds: 3600

@@ -169,8 +169,8 @@ def test_rules_are_namespace_owned_and_routed_to_the_bridge() -> None:
     assert resource["metadata"]["namespace"] == "nrp-thingsboard"
     assert resource["metadata"]["labels"]["prometheus"] == "k8s"
     rules = _rules()
-    assert set(rules) == set(KIND)
-    for rule in rules.values():
+    assert set(rules) == set(KIND) | {"IHVPodImagePullStalled"}
+    for rule in (rules[name] for name in KIND):
         assert rule["for"] == "30m"
         assert {key: rule["labels"][key] for key in ROUTING} == ROUTING
 

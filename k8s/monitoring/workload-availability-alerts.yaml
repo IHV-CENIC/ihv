@@ -54,3 +54,29 @@ spec:
               StatefulSet {{ $labels.namespace }}/{{ $labels.statefulset }} has had fewer
               ready replicas than its replica count for 30 minutes. Read the Pod status and
               the previous container log. Do not delete its claims.
+    - name: ihv-workloads.image-pulls
+      interval: 30s
+      rules:
+        # k8s.failure_logging.pull_stall_recovery ends or replaces a Pod whose pull stalled
+        # within about 6 minutes. A Pod that it only reports, such as a database Pod or a
+        # Dagster run, keeps waiting for its image, and so does a Pod after its last
+        # replacement, a Pod whose image is gone, and each Pod while the recovery fails. The
+        # 5-minute window joins the ErrImagePull and ImagePullBackOff samples of one wait, so
+        # the alert fires after a wait of 10 to 15 minutes.
+        - alert: IHVPodImagePullStalled
+          expr: >-
+            max by (namespace, pod, container)
+            (max_over_time(kube_pod_container_status_waiting_reason{job="kube-state-metrics", namespace=~"ihv-cenic|nrp-thingsboard", reason=~"ErrImagePull|ImagePullBackOff"}[5m]))
+            > 0
+          for: 15m
+          labels:
+            severity: warning
+            team: ihv
+            runbook: ihv-monitoring
+          annotations:
+            summary: An IHV Pod has failed to pull its image for more than 10 minutes
+            description: >-
+              Container {{ $labels.container }} of {{ $labels.namespace }}/{{ $labels.pod }}
+              has failed to pull its image for more than 10 minutes. Read its evidence under
+              _logs/pull-stall/ in S3 and the Pod events. A missing image needs a new pin. A
+              stall on one node can need a node record.

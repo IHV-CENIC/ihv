@@ -22,6 +22,7 @@ from typing import Any
 import yaml
 
 from dev.tools.python_sources import tracked_source_paths
+from k8s.images.pull_budget import load_sizes, pod_pull_budget_seconds
 
 ROOT = Path(__file__).resolve().parents[3]
 POD_DEADLINE_MARGIN_SECONDS = 60
@@ -29,8 +30,9 @@ POD_DEADLINE_MARGIN_SECONDS = 60
 KILL_TO_JOB_DEADLINE_SECONDS = 30
 # A Pod deadline counts the image pulls. From December 23 to 27 a slow node pulled one of our
 # images in 4 to 6 minutes, and the deadline ended short runs before they started. Each image
-# of the Pod gets this much of the Pod deadline (option C of December 28).
-SLOW_PULL_SECONDS = 270
+# of the Pod gets its pull budget of the Pod deadline: 270 s each until January 1, 2027, when
+# the budget began to follow the size of the image (``k8s.images.pull_budget``).
+SIZES = load_sizes()
 
 
 def _cronjobs(document: Any) -> list[dict[str, Any]]:
@@ -146,16 +148,20 @@ def _images(job: dict[str, Any]) -> set[str]:
 
 
 def test_cronjob_pods_wait_out_a_slow_pull_of_each_image() -> None:
-    """Give each Pod deadline 270 s for each image, so a slow pull ends late, not failed."""
+    """Give each Pod deadline the pull budgets of its images, so a slow pull ends late.
+
+    A pull past its budget is a stall, which the stalled-pull recovery handles, so the Pod
+    deadline must not end a pull before then.
+    """
 
     short = {
         f"{name} in {file}": (
             job["template"]["spec"].get("activeDeadlineSeconds"),
-            SLOW_PULL_SECONDS * len(_images(job)),
+            pod_pull_budget_seconds(_images(job), SIZES),
         )
         for name, (file, job) in _deadline_cronjobs().items()
         if (job["template"]["spec"].get("activeDeadlineSeconds") or 0)
-        < SLOW_PULL_SECONDS * len(_images(job))
+        < pod_pull_budget_seconds(_images(job), SIZES)
     }
 
     assert short == {}

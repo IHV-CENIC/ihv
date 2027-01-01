@@ -276,7 +276,12 @@ def registry_path(name: str) -> tuple[str, str]:
     return host, repository
 
 
-def _token(fetch: Fetch, challenge: str, repository: str) -> str:
+def registry_token(fetch: Fetch, challenge: str, repository: str) -> str:
+    """Return an anonymous pull token for ``repository`` from a registry's Bearer challenge.
+
+    Raises:
+        LookupError: If the challenge is not a Bearer challenge or the realm gives no token.
+    """
     parameters = dict(_CHALLENGE_PARAMETER.findall(challenge))
     realm = parameters.get("realm", "")
     if not challenge.lower().startswith("bearer ") or not realm:
@@ -305,7 +310,7 @@ def list_tags(name: str, fetch: Fetch) -> list[str]:
         response = fetch(url, headers, None)
         if response.status == 401 and not headers:
             challenge = response.headers.get("www-authenticate", "")
-            headers = {"Authorization": f"Bearer {_token(fetch, challenge, repository)}"}
+            headers = {"Authorization": f"Bearer {registry_token(fetch, challenge, repository)}"}
             continue
         if response.status != 200:
             raise LookupError(f"tag list gave HTTP {response.status}")

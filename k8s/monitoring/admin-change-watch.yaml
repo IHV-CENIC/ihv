@@ -189,6 +189,7 @@ data:
       {"kind": "CronJob", "namespace": "ihv-cenic", "name": "ihv-data-mirror-pacific", "suspend": false},
       {"kind": "CronJob", "namespace": "ihv-cenic", "name": "ihv-failed-job-archive", "suspend": false},
       {"kind": "CronJob", "namespace": "ihv-cenic", "name": "ihv-image-parity", "suspend": false},
+      {"kind": "CronJob", "namespace": "ihv-cenic", "name": "ihv-pull-stall-recovery", "suspend": false},
       {"kind": "CronJob", "namespace": "ihv-cenic", "name": "ihv-purpleair-sync-restart", "suspend": false},
       {"kind": "CronJob", "namespace": "ihv-cenic", "name": "ihv-s3-to-cephfs-nightly", "suspend": false},
       {"kind": "CronJob", "namespace": "ihv-cenic", "name": "ihv-weather-gov-observation-sync", "suspend": false},
@@ -458,6 +459,14 @@ spec:
   jobTemplate:
     spec:
       backoffLimit: 0
+      # Node remediation and the stalled-pull recovery evict Pods. An evicted Pod is not a
+      # failure, so the Job makes a new Pod.
+      podFailurePolicy:
+        rules:
+          - action: Ignore
+            onPodConditions:
+              - type: DisruptionTarget
+                status: "True"
       activeDeadlineSeconds: 600
       template:
         spec:

@@ -2,6 +2,25 @@
 
 ## 2027-01-01
 
+- End, replace, or report each of our Pods whose image pull stalled. The new CronJob
+  `ihv-pull-stall-recovery` runs `k8s.failure_logging.pull_stall_recovery` each minute in
+  `ihv-cenic` and `nrp-thingsboard`. A pull stalls when the kubelet reports a transient pull
+  error, such as the 5-minute cancel of containerd, or when the pull takes longer than the pull
+  budget of its image. A CronJob with 24 runs a day or more loses the run: the recovery deletes
+  its Job, or fails it when the run before was lost too. Another CronJob or a Deployment gets a
+  new Pod through an eviction, at most twice. Any other Pod is reported, and the new warning
+  `IHVPodImagePullStalled` fires after a wait of 10 to 15 minutes. A stall on 4 nodes or more
+  changes nothing. Each change first saves its evidence under `_logs/pull-stall/` in S3. The
+  six daily and weekly CronJobs that an eviction would fail now ignore an eviction, and a test
+  checks each tracked CronJob. We decided the outcome of each kind of workload on January 1
+  after the stalls of December 28 to 31.
+- The pull budget of an image follows its size: 180 s of queue time plus the size at 2 MB/s,
+  with 1 GB for an image of unknown size (`k8s.images.pull_budget`). The size file
+  `k8s/config/image-sizes.json` has the compressed size of each pinned repository, and
+  `python3 -m dev.tools.image_sizes update` reads it from the registries. The Pod deadline test
+  of the CronJobs uses the budget in place of a flat 270 s for each image.
+  `dev.tools.dependency_audit.registry_token` is now public for the new tool.
+
 - Each running CronJob has a Job deadline and a Pod deadline. The six restart CronJobs of the
   JupyterHub hub and proxy, the STAC API, the CephFS and Dagster WebDAV servers, and the
   PurpleAir sync had neither, so a Pod that waited for an image without end would keep its Job

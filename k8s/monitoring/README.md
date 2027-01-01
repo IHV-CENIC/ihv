@@ -936,6 +936,60 @@ reports a sweeper that has not succeeded for 30 minutes. To deploy the manifest,
 kubectl apply -f k8s/monitoring/failed-job-archive.yaml
 ```
 
+## Stalled image pulls
+
+From December 28 to 31 image pulls stalled on a few nodes for three days. containerd cancels a
+pull after 5 minutes without progress, and the kubelet then tries again on the same node. The
+record is `tmp/tasks/dev/pull-stalls-0101/README.md`. A Pod that waits for its image has run
+none of its containers, so a new Pod on another node repeats no work.
+
+The `ihv-pull-stall-recovery` CronJob runs `k8s.failure_logging.pull_stall_recovery` each
+minute from the failure runtime image. It reads the Pending Pods and the events of `ihv-cenic`
+and `nrp-thingsboard`. A container stalls when one of these is true:
+
+- The kubelet reports `ErrImagePull` or `ImagePullBackOff` with a message that another node can
+  fix, such as the cancel of containerd (`common.values.image_pull`).
+- The first `Pulling` event of its image is older than the pull budget of the image, and no
+  `Pulled` event came after it.
+
+The pull budget is 180 s of queue time plus the image size at 2 MB/s
+(`k8s.images.pull_budget`). An image that the size file does not name counts as 1 GB.
+`k8s/config/image-sizes.json` has the compressed linux/amd64 size of each repository that our
+tracked files pin. After a pin changes, run `python3 -m dev.tools.image_sizes update`.
+`python3 -m dev.tools.image_sizes check` reads no registry, and a test runs it. The Pod
+deadline of each CronJob also leaves the pull budget of each of its images
+(`tests/k8s/failure_logging/test_cronjob_pod_deadlines.py`).
+
+The outcome follows the workload of the Pod, as we decided on January 1, 2027:
+
+| Workload                                         | Outcome   | Change                                                                 |
+| ------------------------------------------------ | --------- | ---------------------------------------------------------------------- |
+| CronJob with 24 runs a day or more               | `end-run` | Delete the Job. When the run before also failed, fail the Job instead. |
+| Other CronJob, such as a backup or a restart     | `replace` | Evict the Pod, so the Job makes a new one.                             |
+| Deployment                                       | `replace` | Evict the Pod, so the ReplicaSet makes a new one.                      |
+| StatefulSet, database cluster, Dagster run, etc. | `report`  | None. `IHVPodImagePullStalled` fires after a wait of 10 to 15 minutes. |
+
+So one lost run of a frequent check stays quiet, and the second lost run in a row fires
+`IHVCronJobRunFailed`. An eviction honors each PodDisruptionBudget. Each Job of a `replace`
+CronJob has a Pod failure policy that ignores an eviction, or a try left, or its stall is only
+reported. `tests/k8s/failure_logging/test_pull_stall_recovery.py` checks each tracked CronJob.
+A Job or ReplicaSet gets at most two evictions, which its annotation
+`ihv.io/pull-stall-replacements` counts. The scheduler can put the new Pod on the same node,
+and then the limit ends the replacements. The Pod label `ihv.io/pull-stall-outcome` (`end-run`,
+`replace`, or `report`) sets another outcome.
+
+When the stalls of one run are on 4 nodes or more, the fault is more likely a registry than the
+nodes, so the run changes nothing. A run changes at most 6 Pods. Before each change, the run
+saves the Pod, its events, and the decision under `s3://ihv-cenic/_logs/pull-stall/`. When the
+upload fails, the run changes nothing and fails. To see the decisions without a change, run the
+module with `--dry-run` in a copy of the CronJob.
+
+To deploy the manifest, run:
+
+```bash
+python3 -m k8s.dev.apply_committed apply k8s/monitoring/pull-stall-recovery.yaml
+```
+
 ## Probe timeout evidence
 
 Use the read-only timeline command after a CVAT server or Kafka broker 2 probe timeout:
