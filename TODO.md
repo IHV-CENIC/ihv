@@ -148,32 +148,32 @@ done.
 
 ### Priority
 
-- [WAIT] Second pass: simplify and speed up our workflows, as we asked again on December 30.
-  The decisions at the end of the first pass hold: no affected-test selection, no CI sharding,
-  and no retirement list. The pass ended after 22 slices on December 31, when each candidate
-  left needed our approval or a design choice, or kept a wait that its test proves.
-  [Record](tmp/tasks/dev/simplify-goal-1230-pass2/README.md#candidate-list) Wait: the four
-  subtasks below that wait for us.
+- [/] Second pass: simplify and speed up our workflows, as we asked again on December 30. The
+  decisions at the end of the first pass hold: no affected-test selection, no CI sharding, and
+  no retirement list. The pass ended after 22 slices on December 31, when each candidate left
+  needed our approval or a design choice, or kept a wait that its test proves.
+  [Record](tmp/tasks/dev/simplify-goal-1230-pass2/README.md#candidate-list) On December 31 we
+  chose each waiting subtask, and we added two tasks: the scripts out of our manifests and the
+  shared test fakes.
   - [x] Run the frontend build in the lint job, and install only the npm packages of each CI
         job.
   - [x] Correct the stale rules in the docs and skills: the Mac Studio fast-forward, the image
         list of the skill `rollout`, a Dagster rebuild that no longer happens, and an old path.
   - [x] Run `initdb` and the PostgreSQL tool check once in each test process.
-  - [WAIT] Apply the removal of the three WAL archive alerts that cannot fire, and of the
-    archiver series that only they read. Since December 22 the archive command of CloudNativePG
-    stores nothing and always succeeds, and the WAL-G checks prove the archive. Apply
-    `sensors/thingsboard/k8s/regional/postgres-{alerts,monitoring}.yaml`,
-    `map/k8s/postgis-regional-{alerts,monitoring}.yaml`, and
-    `k8s/monitoring/alert-audit-monitoring.yaml` from `HEAD` with
-    `python3 -m k8s.dev.apply_committed apply PATH`. Wait: our approval of the apply.
+  - [x] Apply the removal of the three WAL archive alerts that cannot fire, and of the archiver
+        series that only they read, as we approved on December 31. Since December 22 the
+        archive command of CloudNativePG stores nothing and always succeeds, and the WAL-G
+        checks prove the archive. The five files went live from `33aa47e3d` at 06:15 UTC on
+        January 1, and the three rules keep 5, 10, and 5 alerts, as the commit holds.
   - [x] Copy files with a shell `cp` wrapper in the Finder metadata test of the build contexts.
   - [x] Fail each test that reaches a host outside this machine, and give the five tests that
         did a test double or stand-in keys.
-  - [WAIT] Roll out the Ceph preflight of the mirror copy. The copy stops before it starts when
-    Ceph reports unavailable placement groups in the cluster of its source or destination
-    claim. Publish the `s3-mirror` image with `REVIEW_IMAGE_FILTER=s3-mirror` and pin it in the
-    East and Pacific mirror CronJobs, as the skill `rollout` says. Wait: our approval, because
-    the mirrors write data.
+  - [/] Roll out the Ceph preflight of the mirror copy, as we approved on December 31. The copy
+    stops before it starts when Ceph reports unavailable placement groups in the cluster of its
+    source or destination claim. Publish the `s3-mirror` image with
+    `REVIEW_IMAGE_FILTER=s3-mirror` and pin it in the East and Pacific mirror CronJobs, as the
+    skill `rollout` says. The same publish carries the proof of the regional copies below.
+    [Rollout](tmp/tasks/storage/s3-mirror-rollout-0101/)
   - [x] Check that each relative link in our Markdown reaches a tracked file and heading, and
         fix the 57 links that did not.
   - [x] Run the shell test scripts as pytest tests, so they run beside the Python tests.
@@ -192,10 +192,14 @@ done.
     weeknight run now uses 32 checkers and sends no `HEAD`. The Sunday run keeps the old
     comparison and its 8 checkers.
     [Probe](tmp/tasks/storage/s3-cephfs-checkers-1231/README.md#options-for-us)
-    - [ ] Apply `storage/k8s/s3-to-cephfs-cronjob.yaml` from `HEAD` with
-          `python3 -m k8s.dev.apply_committed apply`, after a diff of the live objects.
-    - [WAIT] Read the first two runs: the size-only run at 02:00 UTC on January 1, and the
-      Sunday run at 02:00 UTC on January 3. Wait: those runs.
+    - [x] Apply `storage/k8s/s3-to-cephfs-cronjob.yaml` from `be79943df` at 15:27 UTC on
+          December 31. The nightly CronJob keeps its live failure runtime `305f68e3…`, because
+          the roll of the Python 3.15.3 runtime to objects that write data waits for our
+          approval. Pipeline 101519 passed.
+    - [WAIT] Read the first two runs. The size-only run of January 1 took 12 min, from 02:00 to
+      02:12 UTC. It copied 1,422 new files (171 MiB) and deleted none.
+      [Log](tmp/tasks/storage/s3-cephfs-checkers-1231/first-run-0101/sync.log) Wait: the Sunday
+      run at 02:00 UTC on January 3.
   - [x] Refresh the run times in `TESTING.md` with the pipelines of December 31.
   - [x] Run the Mypy groups one after another again: the parallel gate saved no time in CI.
   - [x] Give the two macOS mount shell tests a short `sleep`, as their fakes answer at once.
@@ -209,13 +213,12 @@ done.
     - [x] Move the fake bodies that two or more test files define into `tests/support`: the
           refusing `kubectl` of three image test files, and six argument loggers. The other
           shared bodies are one-line `exit` stubs, as short as a helper call.
-  - [WAIT] Choose the proof of the regional S3 artifact copies. Each night each copy downloads
-    every compute log on both sides: 129,654 on December 31, up from 86,660 on November 29,
-    about 1,400 new logs a day. Central took 99 min and East 73 min. The East Dagster artifact
-    copy reads only the changed files each day and every file on each seventh run. Options:
-    keep the nightly full read, or use that pattern.
-    [Record](tmp/tasks/dev/simplify-goal-1230-pass2/README.md#regional-s3-artifact-copies)
-    Wait: our choice, and our approval of the change, because the copies write data.
+  - [/] Compare each compute log of the regional S3 artifact copies by the MD5 of both listings
+    each night, and download every log each Sunday (UTC), as we chose on December 31. On
+    December 31 Central took 99 min and East 73 min to download all 129,654 logs on both sides.
+    A read-only probe found the download nearly the whole run. The state archives keep a
+    nightly download. Publish `s3-mirror` and pin it in both CronJobs with the preflight above.
+    [Probe](tmp/tasks/storage/regional-artifact-proof-1231/README.md)
   - [x] Load the shared ThingsBoard group in a resource alert replay case only when the case
         checks one of its alerts.
 

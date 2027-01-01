@@ -249,3 +249,41 @@ def test_sdk_retries_only_the_original_conditional_put(monkeypatch, last_status)
     assert [
         (request.url, request.method, request.headers["If-None-Match"]) for request in requests
     ] == [(expected_url, "PUT", b"*")] * 3
+
+
+@pytest.mark.parametrize(
+    ("weekday", "log_proof"),
+    [("3", "hash"), ("7", "download")],
+    ids=["weeknight-hashes", "sunday-download"],
+)
+def test_copy_downloads_the_logs_only_on_sunday(tmp_path, weekday, log_proof):
+    """Check logs by MD5 each night and by bytes on Sunday. Always download state archives."""
+    script = Path(repair.__file__).with_name("regional_s3_artifact_copy.sh")
+    calls = tmp_path / "calls"
+    write_executable(
+        tmp_path / "rclone",
+        '#!/bin/sh\ncase "$1" in\n  lsf) seq 17251;;\n'
+        '  check) case " $* " in *" --download "*) p=download;; *) p=hash;; esac\n'
+        '    printf "%s %s\\n" "$2" "$p" >> "$CALLS";;\nesac\n',
+    )
+    write_executable(tmp_path / "date", f"#!/bin/sh\necho {weekday}\n")
+    result = subprocess.run(
+        ["/bin/bash", "-c", script.read_text().replace("/tmp/", f"{tmp_path}/")],
+        env={
+            **os.environ,
+            "PATH": f"{tmp_path}{os.pathsep}{os.environ['PATH']}",
+            "CALLS": str(calls),
+            "AWS_ACCESS_KEY_ID": "unused",
+            "AWS_SECRET_ACCESS_KEY": "unused",
+            "DEST_REGION": "east",
+            "S3_ENDPOINT_URL": repair.WEST,
+        },
+        capture_output=True,
+        timeout=10,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    assert calls.read_text().splitlines() == [
+        f"west:ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/compute-logs {log_proof}",
+        "west:ihv-cenic/IHV/BACKUPS/direct-odm-state/v1 download",
+    ]

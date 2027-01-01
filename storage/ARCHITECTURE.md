@@ -100,10 +100,10 @@ mappings before placement or recovery changes.
 
 The [regional artifact Jobs](k8s/regional-s3-artifacts.yaml) copy compute logs and approved
 state archives from a fixed source list into separate Central and East buckets. Copies retain
-destination objects and compare selected bytes. Destination-only readback checks access without
-depending on West. Bucket versioning retains replaced versions but does not define a retention
-period. The broader report-prefix copy has a separate
-[copy and readback path](regional-s3-artifacts.md#report-prefix-copy-jobs).
+destination objects, compare the MD5 of each log each night and its bytes each Sunday.
+Destination-only readback checks access without depending on West. Bucket versioning retains
+replaced versions but does not define a retention period. The broader report-prefix copy has a
+separate [copy and readback path](regional-s3-artifacts.md#report-prefix-copy-jobs).
 
 The [daily shared-media copies](shared-media-mirrors.md) read the complete West shared-media
 claim into independent East and Pacific claims. Pacific updates its existing paths. Replaced

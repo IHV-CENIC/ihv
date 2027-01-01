@@ -48,7 +48,14 @@ for entry in \
     PYTHONPATH=/opt/ihv python3 -B -P -m storage.recovery.mirror.regional_s3_artifact_repair \
       "${file_list}" "${copy_log}"
   fi
+  # A compute log is far below the multipart size, so its ETag is its MD5, and a hash check
+  # compares its bytes without a download. Each Sunday (UTC) still downloads every log. The
+  # state archives always download, because a multipart upload has no MD5 ETag.
+  proof=--download
+  if [ "${prefix}" = "${compute_logs}" ] && [ "$(date -u +%u)" != 7 ]; then
+    proof=
+  fi
   rclone check "${source}" "${destination}" \
-    --files-from "${file_list}" --download --one-way --checkers 16
+    --files-from "${file_list}" ${proof:+"${proof}"} --one-way --checkers 16
   echo "${DEST_REGION} ${prefix}: ${source_count} source objects copied and compared"
 done

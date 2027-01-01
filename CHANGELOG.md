@@ -2,6 +2,16 @@
 
 ## 2026-12-31
 
+- The regional S3 artifact copies compare each Dagster compute log by the MD5 of both listings
+  each night, and download and compare every log each Sunday (UTC). The ETag of each log is its
+  MD5, because the logs are far below the multipart size. On December 31 the copies downloaded
+  all 129,654 logs on both sides in 73 to 99 min, and a read-only probe found the download
+  nearly the whole run. The state archives keep their nightly download check.
+
+- The three WAL archive alerts that cannot fire, `IHVThingsBoardWALArchiveFailing`,
+  `IHVMapPostgresWALArchiveFailing`, and `IHVAlertAuditWALArchiveFailing`, and the archiver
+  series that only they read, left the live rules at 06:15 UTC on January 1.
+
 - Rerun requests of `map_direct_odm_rerun_job` take `odm_mesh_size`, the vertex count of the
   ODM 2.5D mesh, and `reuse_workspace_of`, a completed run of the same set. A reuse starts at
   the products stage from the workspace that the run uploaded. Its download Job fetches the

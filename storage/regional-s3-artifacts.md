@@ -9,11 +9,14 @@ The [copy manifest](k8s/regional-s3-artifacts.yaml) has separate Central and Eas
 copies the Dagster `IHV_UPLOAD/_dagster_artifacts/map-ingestion/compute-logs/` prefix and the
 content-addressed approval archives under `IHV/BACKUPS/direct-odm-state/v1/`. Each Job saves
 the West source file list at the start and checks an object-count floor. It then copies those
-files without deleting destination objects and compares their bytes. The next run includes new
-objects that are still present. Bucket versioning retains overwritten objects. It does not by
-itself set a retention period. A separate tenant-owned probe read current and older versions in
-each bucket, then removed its exact test versions. Both CronJobs are enabled after copy and
-destination-only readback passed on October 1.
+files without deleting destination objects and compares them. Each night it compares the MD5 of
+each compute log from both listings, because each log is far below the multipart size and its
+ETag is its MD5. Each Sunday (UTC) it downloads and compares the bytes of every log. It
+downloads each approval archive on each run. The next run includes new objects that are still
+present. Bucket versioning retains overwritten objects. It does not by itself set a retention
+period. A separate tenant-owned probe read current and older versions in each bucket, then
+removed its exact test versions. Both CronJobs are enabled after copy and destination-only
+readback passed on October 1.
 
 The Central compute-log copy can repair missing objects after a failed S3 PUT reports a
 signature error. It uses the run's West inventory and creates only absent keys. Each attempted
@@ -55,11 +58,11 @@ kubectl -n ihv-cenic logs job/regional-s3-artifacts-east-manual
 Run the [readback Jobs](k8s/regional-s3-artifacts-readback.job.yaml) after those copies pass.
 Each Job configures only its destination S3 endpoint, reads every compute-log object to a
 temporary local directory, checks the log count, and checks the SHA-256 digest of each approval
-archive. The copy Job compares log bytes with West at copy time. The destination-only Job
-proves the copied logs remain readable; its count check does not independently prove their
-content hashes. The Jobs use the same credential Secret because it works in all three pools.
-Each readback Pod has 1 GiB of temporary space; check log growth before rerunning and increase
-the limit if the downloaded history approaches it.
+archive. The copy Job compares each log with West at copy time. The destination-only Job proves
+the copied logs remain readable; its count check does not independently prove their content
+hashes. The Jobs use the same credential Secret because it works in all three pools. Each
+readback Pod has 1 GiB of temporary space; check log growth before rerunning and increase the
+limit if the downloaded history approaches it.
 
 ```bash
 kubectl create -f storage/k8s/regional-s3-artifacts-readback.job.yaml
