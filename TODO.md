@@ -174,6 +174,13 @@ done.
     `REVIEW_IMAGE_FILTER=s3-mirror` and pin it in the East and Pacific mirror CronJobs, as the
     skill `rollout` says. The same publish carries the proof of the regional copies below.
     [Rollout](tmp/tasks/storage/s3-mirror-rollout-0101/)
+    - [x] Pin `ihv-s3-mirror@sha256:82f6867f…` from `6eb5fe5bd` in `5b0525c36`, and apply it to
+          both mirror CronJobs at 06:37 UTC on January 1. A copy of the East mirror passed the
+          image check.
+    - [WAIT] Read the first runs. At 06:40 UTC the preflight stopped Pacific, because
+      `rook-pacific` still reported unavailable placement groups. Both mirrors missed their
+      slot on December 31, so check the new slot for a refused create. Wait: the runs at 10:13
+      UTC on January 1.
   - [x] Check that each relative link in our Markdown reaches a tracked file and heading, and
         fix the 57 links that did not.
   - [x] Run the shell test scripts as pytest tests, so they run beside the Python tests.
@@ -219,6 +226,11 @@ done.
     A read-only probe found the download nearly the whole run. The state archives keep a
     nightly download. Publish `s3-mirror` and pin it in both CronJobs with the preflight above.
     [Probe](tmp/tasks/storage/regional-artifact-proof-1231/README.md)
+    - [x] Pin the same image in `regional-s3-artifacts.yaml`, and apply both CronJobs at 06:37
+          UTC on January 1. They keep their live failure runtime `305f68e3…`, because the roll
+          of the Python 3.15.3 runtime to objects that write data waits for our approval.
+    - [WAIT] Read the first runs of the nightly MD5 proof. Wait: the runs at 05:37 and 05:47
+      UTC on January 2.
   - [x] Load the shared ThingsBoard group in a resource alert replay case only when the case
         checks one of its alerts.
   - [/] Move the 104 inline scripts of our manifests (3,175 lines in 66 manifests) into tracked

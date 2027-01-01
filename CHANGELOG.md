@@ -2,6 +2,14 @@
 
 ## 2026-12-31
 
+- Rolled out s3-mirror image `82f6867f` from `6eb5fe5bd` (pipeline 101680) at 06:37 UTC on
+  January 1, pinned in `5b0525c36`. It carries the Ceph preflight of the mirror copy and the
+  nightly MD5 proof of the regional artifact copies. The East and Pacific mirror CronJobs took
+  the image and their `IHV_CEPH_PREFLIGHT` namespaces. The two regional artifact CronJobs took
+  the image and kept their live failure runtime. A copy of the East mirror passed the image
+  check. The nightly S3 to CephFS sync and the East bucket mirror keep their digests.
+  [Rollout](tmp/tasks/storage/s3-mirror-rollout-0101/README.md)
+
 - `apply_committed` takes a kustomize folder: it renders the committed files of the folder with
   `kubectl kustomize`, so each ConfigMap that a `configMapGenerator` makes from a script gets
   the hash of the committed script. It refuses a single file of such a folder, because alone
