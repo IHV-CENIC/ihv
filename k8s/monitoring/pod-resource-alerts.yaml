@@ -387,3 +387,24 @@ spec:
           annotations:
             summary: IHV GPU pod reached the hard idle limit before it started
             description: "{{ $labels.namespace }}/{{ $labels.pod }} holds a GPU, and no main container has started {{ $value | humanizeDuration }} after scheduling. Delete the Pod or suspend its Job to release the GPU. No main container ran, so no checkpoint is lost."
+    - name: ihv-ci-runner-pods
+      interval: 30s
+      rules:
+        # The GitLab runner deletes each job Pod when its job ends, and it does not retry a
+        # failed delete. On January 1, 2027 a Gatekeeper webhook timeout stopped one delete,
+        # and the Pod ran to its deadline and stayed as Failed. The completion time is a fact
+        # of the Pod, so a kube-state-metrics gap only pauses the alert.
+        - alert: IHVCIRunnerPodLeftover
+          expr: >-
+            (
+              time()
+              - max by (namespace, pod)
+              (kube_pod_completion_time{namespace="ihv-cenic",pod=~"runner-[a-z0-9]+-project-[0-9]+-concurrent-.+"})
+            ) > 1800
+          labels:
+            runbook: ihv-monitoring
+            severity: warning
+            team: ihv
+          annotations:
+            summary: The GitLab runner left a finished job Pod
+            description: "{{ $labels.namespace }}/{{ $labels.pod }} finished more than 30 minutes ago, and the runner did not delete it. Its annotation job.runner.gitlab.com/url names the job. The Pod holds no data; delete it."

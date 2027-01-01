@@ -2,6 +2,14 @@
 
 ## 2027-01-01
 
+- The Mac external cluster monitor tells a kube-state-metrics scrape gap from a fault. In the
+  gap of January 1 it sent critical emails for Alertmanager health and bridge freshness, while
+  all three Alertmanager replicas answered. In a gap the bridge check keeps its prior state,
+  and the Alertmanager check judges only the process scrapes. `IHVCIRunnerPodLeftover` warns
+  about a finished CI runner Pod older than 30 minutes. On January 1 the runner could not
+  delete the Pod of job 217815, because the Gatekeeper webhook timed out, and the Pod ran until
+  its deadline.
+
 - The CronJob freshness alerts hold only while NRP kube-state-metrics reports our CronJobs.
   From 12:48 to 19:05 UTC on January 1 its scrape failed for stretches of up to an hour, and
   `IHVAlertAuditBackupStale`, `IHVChirpStackArchiveEastCopyStale`, and

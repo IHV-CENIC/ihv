@@ -86,6 +86,87 @@ def test_email_bridge_freshness_tolerates_short_metric_scrape_gaps() -> None:
     )
 
 
+def _gap_scalar(values: dict[str, float]):
+    """Answer known queries, and raise the missing-sample error for every other query."""
+
+    def scalar(_url: str, query: str, **_kwargs: float) -> float:
+        if query in values:
+            return values[query]
+        raise ValueError("Prometheus query did not return exactly one scalar sample")
+
+    return scalar
+
+
+def test_bridge_freshness_is_unobserved_in_a_kube_state_metrics_gap(
+    tmp_path: Path, monkeypatch
+) -> None:
+    """Keep the bridge state while kube-state-metrics is silent, as on January 1, 2027."""
+
+    config = _config(tmp_path)
+    monkeypatch.setattr(monitor, "_request_text", lambda *_args, **_kwargs: "OK")
+    values = {monitor.DEFAULT_RULE_EVALUATION_QUERY: 15, monitor.DEFAULT_RULE_FAILURE_QUERY: 0}
+    monkeypatch.setattr(monitor, "_query_scalar", _gap_scalar(values))
+
+    checks = {check.name: check for check in monitor.collect_checks(config)}
+
+    bridge = checks["prometheus-email-bridge-freshness"]
+    assert bridge.ok and bridge.details["unobserved"] is True
+    names = [check.name for check in monitor._notification_checks(list(checks.values()))]
+    assert "prometheus-email-bridge-freshness" not in names
+
+
+def test_bridge_freshness_fails_when_only_the_bridge_series_is_missing(
+    tmp_path: Path, monkeypatch
+) -> None:
+    """Fail closed when kube-state-metrics answers but the bridge CronJob has no series."""
+
+    config = _config(tmp_path)
+    monkeypatch.setattr(monitor, "_request_text", lambda *_args, **_kwargs: "OK")
+    values = {
+        monitor.DEFAULT_RULE_EVALUATION_QUERY: 15,
+        monitor.DEFAULT_RULE_FAILURE_QUERY: 0,
+        monitor.DEFAULT_KUBE_STATE_PRESENCE_QUERY: 40,
+    }
+    monkeypatch.setattr(monitor, "_query_scalar", _gap_scalar(values))
+
+    checks = {check.name: check for check in monitor.collect_checks(config)}
+
+    bridge = checks["prometheus-email-bridge-freshness"]
+    assert not bridge.ok and bridge.details["error_type"] == "ValueError"
+
+
+def test_alertmanager_readiness_uses_scrapes_alone_in_a_kube_state_metrics_gap(
+    tmp_path: Path, monkeypatch
+) -> None:
+    """Judge fresh process scrapes alone while the readiness series are missing."""
+
+    config = replace(_config(tmp_path), alertmanager_health_url=None)
+    full = monitor._alertmanager_readiness_query(config)
+    scrapes = monitor._alertmanager_readiness_query(config, readiness=False)
+    assert "kube_pod_status_ready" in full and "kube_pod_status_ready" not in scrapes
+
+    monkeypatch.setattr(monitor, "_query_scalar", _gap_scalar({full: 0, scrapes: 1}))
+    ok, summary, details = monitor._alertmanager_readiness_check(config)
+    assert ok and details["readiness_observed"] is False and "unobserved" in summary
+
+    monkeypatch.setattr(monitor, "_query_scalar", _gap_scalar({full: 0, scrapes: 0}))
+    assert not monitor._alertmanager_readiness_check(config)[0]
+
+
+def test_alertmanager_readiness_fails_when_kube_state_metrics_answers(
+    tmp_path: Path, monkeypatch
+) -> None:
+    """Keep the full readiness check while kube-state-metrics reports the namespace."""
+
+    config = replace(_config(tmp_path), alertmanager_health_url=None)
+    full = monitor._alertmanager_readiness_query(config)
+    values = {full: 0, monitor.DEFAULT_KUBE_STATE_PRESENCE_QUERY: 40}
+    monkeypatch.setattr(monitor, "_query_scalar", _gap_scalar(values))
+
+    ok, _summary, details = monitor._alertmanager_readiness_check(config)
+    assert not ok and details["readiness_observed"] is True
+
+
 def test_derived_alertmanager_check_waits_for_sustained_failure(tmp_path: Path) -> None:
     """A brief derived readiness outage stays quiet while independent checks still alert."""
     config = replace(_config(tmp_path), alertmanager_health_url=None)

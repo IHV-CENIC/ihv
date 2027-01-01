@@ -676,6 +676,14 @@ An affected check keeps its prior alert state until it has a new observation. Re
 unhealthy values still raise separate alerts. The shared alert can recover after all three
 queries return usable values.
 
+The NRP kube-state-metrics scrape can stop for hours while Prometheus keeps answering. The
+monitor checks for `kube_pod_info` in the `monitoring` namespace to tell that gap from a fault.
+In a gap, a missing bridge series leaves the bridge check unobserved, and it keeps its prior
+alert state. The Alertmanager check then judges only the process scrapes and their freshness,
+because the readiness series comes from kube-state-metrics. When kube-state-metrics answers, a
+missing series still fails each check. The in-cluster rules `IHVKubeStateMetricsMissing` and
+`IHVKubeStateMetricsMissingLong` report the gap itself.
+
 Deploy the monitor with the repository target.
 
 ```bash

@@ -45,6 +45,10 @@ DEFAULT_EMAIL_BRIDGE_AGE_QUERY = (
     "time() - max(max_over_time(kube_cronjob_status_last_successful_time"
     '{namespace="nrp-thingsboard",cronjob="ihv-prometheus-alert-email"}[5m]))'
 )
+# NRP kube-state-metrics has gaps of up to an hour. Then the bridge age and the Alertmanager
+# readiness series are missing, although the bridge and Alertmanager run. This query tells such
+# a gap from a missing workload: it returns no sample only while kube-state-metrics is silent.
+DEFAULT_KUBE_STATE_PRESENCE_QUERY = 'count(kube_pod_info{namespace="monitoring"})'
 _CONFIRMATION_STATE_KEY = "external_cluster_monitor_transition_candidates"
 _USER_AGENT = "ihv-external-cluster-monitor/1"
 _ALERT_NAMESPACE = "nrp-cluster"
@@ -191,8 +195,40 @@ def _query_scalar(
     return scalar
 
 
-def _alertmanager_readiness_query(config: ClusterMonitorConfig) -> str:
-    """Require the complete replica inventory to have fresh ready and process samples."""
+def _kube_state_metrics_present(config: ClusterMonitorConfig) -> bool:
+    """Return whether kube-state-metrics answers, so a missing series means a missing object.
+
+    Args:
+        config: Prometheus query URL and request timeout.
+
+    Returns:
+        False only when the presence query returns no sample.
+    """
+
+    try:
+        _query_scalar(
+            config.prometheus_query_url,
+            DEFAULT_KUBE_STATE_PRESENCE_QUERY,
+            timeout_seconds=config.request_timeout_seconds,
+        )
+    except ValueError:
+        return False
+    return True
+
+
+def _alertmanager_readiness_query(
+    config: ClusterMonitorConfig, *, readiness: bool = True
+) -> str:
+    """Require the complete replica inventory to have fresh ready and process samples.
+
+    Args:
+        config: Expected replica count and maximum sample age.
+        readiness: Whether to require the kube-state-metrics readiness series too. Without
+            it, the query judges the fresh process scrapes alone.
+
+    Returns:
+        A PromQL expression that is 1 when every replica passes and 0 otherwise.
+    """
 
     replicas = config.alertmanager_expected_replicas
     maximum_age = config.alertmanager_max_sample_age_seconds
@@ -209,14 +245,17 @@ def _alertmanager_readiness_query(config: ClusterMonitorConfig) -> str:
         return f"({source} and ({age} >= 0) and ({age} <= {maximum_age}))"
 
     processes = f"min by (pod) ({process})"
-    readiness = f"min by (pod) ({ready})"
-    healthy = (
-        f"(min by (pod) ({fresh(process)}) == 1) and on (pod) "
-        f"(min by (pod) ({fresh(ready)}) == 1)"
-    )
+    fresh_processes = f"(min by (pod) ({fresh(process)}) == 1)"
+    if not readiness:
+        series_list = (processes, fresh_processes)
+    else:
+        series_list = (
+            processes,
+            f"min by (pod) ({ready})",
+            f"{fresh_processes} and on (pod) (min by (pod) ({fresh(ready)}) == 1)",
+        )
     return " * ".join(
-        f"((count({series}) or vector(0)) == bool {replicas})"
-        for series in (processes, readiness, healthy)
+        f"((count({series}) or vector(0)) == bool {replicas})" for series in series_list
     )
 
 
@@ -229,14 +268,24 @@ def _alertmanager_readiness_check(
     value = _query_scalar(
         config.prometheus_query_url, query, timeout_seconds=config.request_timeout_seconds
     )
+    summary = "Alertmanager replica readiness and fresh process scrapes "
+    readiness_observed = True
+    if value != 1 and not _kube_state_metrics_present(config):
+        # kube-state-metrics is silent, so readiness is unknown: judge the scrapes alone.
+        readiness_observed = False
+        query = _alertmanager_readiness_query(config, readiness=False)
+        value = _query_scalar(
+            config.prometheus_query_url, query, timeout_seconds=config.request_timeout_seconds
+        )
+        summary = "Alertmanager fresh process scrapes, with readiness unobserved, "
     return (
         value == 1,
-        "Alertmanager replica readiness and fresh process scrapes "
-        + ("pass" if value == 1 else "fail"),
+        summary + ("pass" if value == 1 else "fail"),
         {
             "source": "prometheus-replica-readiness",
             "expected_replicas": config.alertmanager_expected_replicas,
             "maximum_sample_age_seconds": config.alertmanager_max_sample_age_seconds,
+            "readiness_observed": readiness_observed,
             "value": value,
             "query": query,
         },
@@ -303,6 +352,24 @@ def collect_checks(config: ClusterMonitorConfig) -> list[CheckResult]:
             {"value": value, "maximum": maximum, "query": query},
         )
 
+    def bridge_freshness_check() -> tuple[bool, str, dict[str, object]]:
+        """Check the bridge's last-success age, or leave it unobserved in a metrics gap."""
+
+        try:
+            return maximum_check(
+                DEFAULT_EMAIL_BRIDGE_AGE_QUERY,
+                config.email_bridge_max_age_seconds,
+                "Prometheus email bridge last-success age",
+            )
+        except ValueError:
+            if _kube_state_metrics_present(config):
+                raise
+        return (
+            True,
+            "Prometheus email bridge freshness is unobserved: kube-state-metrics is silent",
+            {"unobserved": True, "query": DEFAULT_KUBE_STATE_PRESENCE_QUERY},
+        )
+
     def failure_count_check() -> tuple[bool, str, dict[str, object]]:
         """Check that no Prometheus rule group is failing to evaluate."""
 
@@ -339,19 +406,16 @@ def collect_checks(config: ClusterMonitorConfig) -> list[CheckResult]:
             ),
         ),
         _observation("ihv-rule-evaluation-failures", failure_count_check),
-        _observation(
-            "prometheus-email-bridge-freshness",
-            lambda: maximum_check(
-                DEFAULT_EMAIL_BRIDGE_AGE_QUERY,
-                config.email_bridge_max_age_seconds,
-                "Prometheus email bridge last-success age",
-            ),
-        ),
+        _observation("prometheus-email-bridge-freshness", bridge_freshness_check),
     ]
 
 
 def _notification_checks(checks: Sequence[CheckResult]) -> list[CheckResult]:
-    """Report timeouts once while leaving unreadable metric states unobserved."""
+    """Report timeouts once while leaving unreadable metric states unobserved.
+
+    A check marked ``unobserved`` keeps its alert state: it neither fails nor recovers.
+    """
+    checks = [check for check in checks if check.details.get("unobserved") is not True]
     query_checks = [check for check in checks if check.name in _SHARED_PROMETHEUS_CHECKS]
     timed_out = [
         check.name for check in query_checks if check.details.get("timed_out") is True
