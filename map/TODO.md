@@ -849,7 +849,9 @@ done.
   second rerun from its upload with the default mesh (`basemesh-1231`), and a local review page
   compares the pair. In H2 2026-07-22 both meshes cover 99.41% with no hole. In F 2026-08-17
   the default mesh leaves a hole of 154 m² where no photo saw the ground, and the finer mesh
-  paints it grey. Next: the P+Q and B North pairs, then the choice of default.
+  paints it grey. In P+Q 2026-07-15 and B North 2026-06-05 the two meshes cover the same
+  ground. On December 31 the Cd finer-mesh rerun became the listed Cd map. Next: our choice of
+  the default, and of the summer reruns that replace published maps.
   [Record](../tmp/tasks/map/mesh-size-0101/README.md)
 
 - [WAIT] Let the pose gate and the home-shot step handle a camera clock step. In B North

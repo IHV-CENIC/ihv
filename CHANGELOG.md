@@ -19,6 +19,14 @@
   `map_direct_odm_rerun_job` queued the Cd 2025-12-17 finer-mesh rerun and four summer reruns.
   [Rollout](tmp/tasks/ingestion/dagster-rollout-1231b/README.md)
 
+- Promoted the Cd 2025-12-17 finer-mesh rerun (`finemesh-1231`, 1,000,000 vertices) on December
+  31 at 16:09 PT with run `355b2a94` of `map_direct_odm_promote_job`. It matches the trial: Cd
+  has data on 98.73% against 98.74%, and its bands differ from the trial by 6.9 of 255, spread
+  evenly. The published map and the `group-1228` rerun are archived and unlisted, and no S3
+  object changed. The four summer pairs of the mesh comparison (H2, F, P+Q, and B North)
+  completed, and their maps stay unlisted until we review the pages.
+  [Record](tmp/tasks/map/mesh-size-0101/README.md#result-january-1-utc)
+
 - The nightly sync `ihv-s3-to-cephfs-nightly` compares only sizes, with 32 checkers, and each
   Sunday (UTC) also compares modification times with its old 8 checkers. A time check sends one
   S3 `HEAD` for each object. On December 31 the sync ran 3 h 21 min, nearly all of it 853,000
