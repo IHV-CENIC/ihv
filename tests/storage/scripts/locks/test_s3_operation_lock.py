@@ -58,6 +58,7 @@ def test_lock_store_adapters_have_one_direct_owner() -> None:
         "OperationLease",
         "OperationLockSettings",
         "acquire_operation_lock",
+        "reclaim_abandoned_operation_locks",
         "release_operation_lock",
     ]
     assert s3_operation_lock_stores.__all__ == [
@@ -414,3 +415,51 @@ def test_nightly_wait_covers_report_lease_after_job_deadline(
 def test_durable_upload_cannot_expire_under_an_active_writer() -> None:
     """A waiting report cannot take ownership after the former 36-hour boundary."""
     verify_durable_claim(acquire_operation_lock, release_operation_lock)
+
+
+def test_reclaim_deletes_only_abandoned_candidates_of_this_host() -> None:
+    """Delete a held nightly candidate of this host whose owner process is gone."""
+
+    held = "9999-12-31T23:59:59+00:00"
+    owners = {
+        "dead": ("nightly-upload", "studio.local:50764:2027-01-01T10:00:05Z"),
+        "alive": ("nightly-upload", "studio.local:4242:2027-01-01T10:00:05Z"),
+        "other-host": ("nightly-upload", "laptop.local:50764:2027-01-01T10:00:05Z"),
+        "report": ("sorted-media-report", "studio.local:50764:2027-01-01T03:00:00Z"),
+        "no-pid": ("nightly-upload", "backup-mac"),
+        "group-zero": ("nightly-upload", "studio.local:0:2027-01-01T10:00:05Z"),
+    }
+    store = MemoryStore({})
+    for token, (operation, owner) in owners.items():
+        store.payloads[token] = {
+            **_active_payload(token, expires_at=held),
+            "operation": operation,
+            "owner": owner,
+        }
+    checked: list[int] = []
+
+    def alive(pid: int) -> bool:
+        checked.append(pid)
+        return pid == 4242
+
+    reclaimed = s3_operation_lock.reclaim_abandoned_operation_locks(
+        store, operation="nightly-upload", owner_host="studio.local", process_alive=alive
+    )
+
+    assert reclaimed == ["dead"]
+    assert store.deleted == [("dead", "version-dead")]
+    assert sorted(store.payloads) == sorted(set(owners) - {"dead"})
+    assert sorted(checked) == [4242, 50764]
+
+
+def test_reclaim_counts_a_process_of_another_user_as_running(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A permission error means that the process runs, so its candidate stays."""
+
+    def kill(pid: int, signal: int) -> None:
+        raise {1: PermissionError, 2: ProcessLookupError}[pid]()
+
+    monkeypatch.setattr(s3_operation_lock.os, "kill", kill)
+    assert s3_operation_lock._process_alive(1) is True
+    assert s3_operation_lock._process_alive(2) is False

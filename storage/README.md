@@ -684,15 +684,29 @@ denied access, or server error still stops acquisition.
 
 The generic lock CLI has a six-hour queue wait and a 36-hour finite lease. The nightly wrapper
 uses a 14-hour queue wait and `--hold-until-release`. Its ticket does not expire. Queue checks
-pause for 15 seconds between requests. A successful upload releases its ticket. An upload
-failure or process crash retains the ticket. This prevents another caller from entering while
-an orphaned writer might still run. A missed heartbeat cannot authorize takeover.
+pause for 15 seconds between requests.
 
-Before releasing an abandoned upload ticket, verify that the wrapper and all child writers have
-stopped on the Mac Studio. Then use `storage.scripts.locks.s3_operation_lock release` with that
-exact token. Do not release an upload ticket merely because its timestamp is old. The finite
-lease argument does not limit tickets acquired with `--hold-until-release`. Older deployed
-readers also honor these tickets through a far-future expiry timestamp.
+The upload runs in its own process group. A failed attempt that leaves no process in that group
+runs again after 20 minutes, and then after 60 minutes, while the run keeps its ticket
+(`NIGHTLY_UPLOAD_ATTEMPTS`, `NIGHTLY_UPLOAD_RETRY_WAIT_SECONDS`). The state shows the stage
+`upload-retry-wait` meanwhile, and only the last failure writes the failing state that the Mac
+watchdog reports. After each ordinary end, failed or not, the wrapper releases its ticket. It
+keeps the ticket when a signal stopped the run, or when a process of the upload group outlived
+the upload, because a writer may still run. The failing state then names the kept ticket and
+its reason. A missed heartbeat cannot authorize takeover.
+
+The next nightly run on the same host reclaims a kept ticket of an earlier run when two checks
+pass. The upload process group that the earlier run recorded in
+`~/Library/Application Support/IHV/nightly-upload-writer-group` is gone, and so is the owner
+process that the ticket names. After a power loss or a crash of the wrapper, the queue then
+stays blocked only until the next night. On January 1, 2027 one S3 list timeout kept the
+ticket, and each report and upload would have waited behind it until we released it by hand.
+
+To release a ticket by hand, verify that the wrapper and all child writers have stopped on the
+Mac Studio. Then use `storage.scripts.locks.s3_operation_lock release` with that exact token.
+Do not release an upload ticket merely because its timestamp is old. The finite lease argument
+does not limit tickets acquired with `--hold-until-release`. Older deployed readers also honor
+these tickets through a far-future expiry timestamp.
 
 Production Dagster reports wait for inventory admission in `QUEUED` for up to 24 hours. No
 report pod exists during this wait. The admission sensor checks the shared queue every 15

@@ -259,13 +259,10 @@ def test_nightly_upload_state_rejects_invalid_contract(tmp_path: Path) -> None:
         )
 
 
-@pytest.mark.parametrize(
-    "upload_exit,full_audit,audit_exit", [(0, "0", 0), (9, "0", 0), (0, "1", 0), (0, "1", 7)]
-)
-def test_nightly_durable_claim_releases_only_after_success(
-    tmp_path: Path, upload_exit: int, full_audit: str, audit_exit: int
-) -> None:
-    """Run the installed wrapper and retain ownership when the upload fails."""
+def _run_nightly_wrapper(
+    tmp_path: Path, uploader_body: str, **environment: str
+) -> tuple[subprocess.CompletedProcess[str], list[list[str]]]:
+    """Run the installed wrapper with a fixture uploader and a Python that logs each call."""
     import shutil
 
     root = tmp_path / "payload"
@@ -280,14 +277,7 @@ def test_nightly_durable_claim_releases_only_after_success(
         p = root / "storage/scripts" / f"{name}.py"
         p.parent.mkdir(parents=True, exist_ok=True)
         p.touch()
-    uploader = root / "upload_ihv_data.sh"
-    write_executable(
-        uploader,
-        "#!/bin/bash\n"
-        f'echo "$UPLOAD_MODE" >> "{tmp_path}/modes.txt"\n'
-        f'if [[ "$UPLOAD_MODE" == audit ]]; then exit {audit_exit}; fi\n'
-        f"exit {upload_exit}\n",
-    )
+    write_executable(root / "upload_ihv_data.sh", "#!/bin/bash\n" + uploader_body)
     fake_python = root / "python-fixture"
     calls = tmp_path / "calls.jsonl"
     write_executable(
@@ -301,6 +291,7 @@ def test_nightly_durable_claim_releases_only_after_success(
         ["bash", str(root / "run-nightly-upload.sh")],
         capture_output=True,
         text=True,
+        timeout=60,
         env={
             **os.environ,
             "HOME": str(tmp_path),
@@ -308,14 +299,134 @@ def test_nightly_durable_claim_releases_only_after_success(
             "IHV_LOCAL_MEDIA_OPERATION_LOCK_HELD": "1",
             "PREUPLOAD_RECONCILE": "0",
             "NIGHTLY_UPLOAD_DISABLE_CAFFEINATE": "1",
-            "NIGHTLY_UPLOAD_FULL_AUDIT": full_audit,
+            "NIGHTLY_UPLOAD_RETRY_WAIT_SECONDS": "0",
+            **environment,
         },
+    )
+    lines = calls.read_text().splitlines() if calls.exists() else []
+    return result, [json.loads(line) for line in lines]
+
+
+def _states(calls: list[list[str]]) -> list[dict[str, str]]:
+    """Return the status, stage, and reason of each state write, in order."""
+    return [
+        {key: call[call.index(f"--{key}") + 1] for key in ("status", "stage", "reason")}
+        for call in calls
+        if "storage.scripts.nightly_upload.nightly_upload_state" in call
+    ]
+
+
+def _releases(calls: list[list[str]]) -> list[list[str]]:
+    """Return the release calls of the lock module."""
+    return [call for call in calls if "release" in call]
+
+
+@pytest.mark.parametrize(
+    "upload_exit,full_audit,audit_exit", [(0, "0", 0), (9, "0", 0), (0, "1", 0), (0, "1", 7)]
+)
+def test_nightly_claim_is_released_after_each_ordinary_end(
+    tmp_path: Path, upload_exit: int, full_audit: str, audit_exit: int
+) -> None:
+    """Release the claim after a success, and after the last failed attempt left no writer."""
+    result, calls = _run_nightly_wrapper(
+        tmp_path,
+        f'echo "$UPLOAD_MODE" >> "{tmp_path}/modes.txt"\n'
+        f'if [[ "$UPLOAD_MODE" == audit ]]; then exit {audit_exit}; fi\n'
+        f"exit {upload_exit}\n",
+        NIGHTLY_UPLOAD_FULL_AUDIT=full_audit,
     )
     assert result.returncode == upload_exit, result.stderr
     modes = (tmp_path / "modes.txt").read_text().splitlines()
-    assert modes == ["copy"]  # Legacy FULL_AUDIT overrides cannot rejoin the two jobs.
-    arguments = [json.loads(line) for line in calls.read_text().splitlines()]
-    acquire = next(args for args in arguments if "acquire" in args)
+    # Legacy FULL_AUDIT overrides cannot rejoin the two jobs; a failure runs three attempts.
+    assert modes == ["copy"] * (1 if upload_exit == 0 else 3)
+    acquire = next(call for call in calls if "acquire" in call)
     assert "--hold-until-release" in acquire
-    releases = [args for args in arguments if "release" in args]
-    assert len(releases) == (1 if upload_exit == 0 else 0)
+    reclaim = next(call for call in calls if "reclaim" in call)
+    assert reclaim[reclaim.index("--owner-host") + 1]
+    assert calls.index(reclaim) < calls.index(acquire)
+    assert len(_releases(calls)) == 1
+    states = _states(calls)
+    if upload_exit:
+        assert [state["stage"] for state in states].count("upload-retry-wait") == 2
+        assert states[-1]["status"] == "failing"
+        assert states[-1]["reason"] == "nightly upload exited 9 during upload"
+    else:
+        assert states[-1]["status"] == "ok"
+    assert not (
+        tmp_path / "Library/Application Support/IHV/nightly-upload-writer-group"
+    ).exists()
+
+
+def test_nightly_upload_retries_a_failed_attempt(tmp_path: Path) -> None:
+    """A failed attempt runs again; only a final failure would report failing."""
+    counter = tmp_path / "attempts.txt"
+    result, calls = _run_nightly_wrapper(
+        tmp_path,
+        f'echo x >> "{counter}"\n[[ $(wc -l < "{counter}") -ge 2 ]] || exit 1\n',
+    )
+    assert result.returncode == 0, result.stderr
+    assert len(counter.read_text().splitlines()) == 2
+    states = _states(calls)
+    assert [state["status"] for state in states].count("failing") == 0
+    wait = next(state for state in states if state["stage"] == "upload-retry-wait")
+    assert wait["status"] == "running"
+    assert wait["reason"] == "upload attempt 1 of 3 exited 1; next attempt in 0 s"
+    assert states[-1]["status"] == "ok"
+    assert len(_releases(calls)) == 1
+
+
+def test_nightly_claim_stays_after_a_signal(tmp_path: Path) -> None:
+    """A stop request reaches the upload, and the run keeps its claim."""
+    result, calls = _run_nightly_wrapper(
+        tmp_path,
+        f'echo x >> "{tmp_path}/attempts.txt"\nkill -TERM "$PPID"\nsleep 20\n',
+    )
+    assert result.returncode == 143, result.stderr
+    assert len((tmp_path / "attempts.txt").read_text().splitlines()) == 1
+    assert _releases(calls) == []
+    assert (
+        "Retained inventory lock fixture-token: a TERM signal stopped the run" in result.stderr
+    )
+    assert _states(calls)[-1]["reason"] == (
+        "nightly upload exited 143 during upload; kept inventory lock fixture-token because a "
+        "TERM signal stopped the run"
+    )
+
+
+def test_nightly_claim_stays_while_a_writer_outlives_the_upload(tmp_path: Path) -> None:
+    """A writer left in the upload process group keeps the claim and stops the retries."""
+    import signal
+
+    group_file = tmp_path / "Library/Application Support/IHV/nightly-upload-writer-group"
+    result, calls = _run_nightly_wrapper(
+        tmp_path,
+        f'echo x >> "{tmp_path}/attempts.txt"\n'
+        "sleep 30 </dev/null >/dev/null 2>&1 &\nexit 9\n",
+    )
+    group = int(group_file.read_text())
+    try:
+        assert result.returncode == 9, result.stderr
+        assert len((tmp_path / "attempts.txt").read_text().splitlines()) == 1
+        assert _releases(calls) == []
+        reason = _states(calls)[-1]["reason"]
+        assert reason.startswith("nightly upload exited 9 during upload; kept inventory lock")
+        assert reason.endswith(f"because process group {group} of the upload still runs")
+    finally:
+        os.killpg(group, signal.SIGTERM)
+
+
+def test_nightly_reclaim_waits_for_an_earlier_writer_group(tmp_path: Path) -> None:
+    """No abandoned claim is reclaimed while the recorded writer group of a run still runs."""
+    writer = subprocess.Popen(["sleep", "30"], start_new_session=True)
+    group_file = tmp_path / "Library/Application Support/IHV/nightly-upload-writer-group"
+    group_file.parent.mkdir(parents=True)
+    group_file.write_text(f"{writer.pid}\n")
+    try:
+        result, calls = _run_nightly_wrapper(tmp_path, "exit 0\n")
+    finally:
+        writer.kill()
+        writer.wait()
+    assert result.returncode == 0, result.stderr
+    assert not [call for call in calls if "reclaim" in call]
+    assert f"Upload process group {writer.pid} of an earlier run still runs" in result.stderr
+    assert len(_releases(calls)) == 1

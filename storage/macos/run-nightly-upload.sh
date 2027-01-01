@@ -14,6 +14,8 @@
 #
 # Exit codes:
 #   1: The shared uploader cannot be found or the delegated upload exits non-zero.
+#   2: NIGHTLY_UPLOAD_ATTEMPTS or NIGHTLY_UPLOAD_RETRY_WAIT_SECONDS is not valid.
+#   The last failed upload attempt gives its own exit code; a signal gives 128 plus its number.
 #
 # Env vars read from ~/.config/ihv/upload.env:
 #   LOCAL_DIR                - directory to upload (default: /Volumes/ihv-studio-ext/IHV-UPLOAD)
@@ -34,6 +36,11 @@
 #                               (default: ~/Library/Application Support/IHV/nightly-upload-state.json)
 #   NIGHTLY_UPLOAD_DISABLE_CAFFEINATE - set to 1 only for isolated tests; normal runs prevent
 #                                       external-disk idle for the wrapper's complete lifetime
+#   NIGHTLY_UPLOAD_ATTEMPTS  - upload attempts in one run (default: 3)
+#   NIGHTLY_UPLOAD_RETRY_WAIT_SECONDS - waits before the second and later attempts
+#                                       (default: "1200 3600"; the last one repeats)
+#   NIGHTLY_UPLOAD_WRITER_GROUP_FILE - records the process group of the running upload
+#                               (default: ~/Library/Application Support/IHV/nightly-upload-writer-group)
 #   IHV_MEDIA_OPERATION_LOCK_* - shared S3 lock location and timing; reports use the same values
 #   IHV_LOCAL_MEDIA_OPERATION_LOCK_* - local external-tree lock shared with the bisync wrapper
 #   DELETE_REMOVED           - forced to 0; nightly backups never delete S3 objects
@@ -114,6 +121,22 @@ coordination_token=""
 coordination_bucket="${IHV_MEDIA_OPERATION_LOCK_BUCKET:-${S3_BUCKET:-ihv-cenic}}"
 coordination_key="${IHV_MEDIA_OPERATION_LOCK_KEY:-IHV_UPLOAD/_coordination/media-inventory.lock}"
 coordination_endpoint="${S3_ENDPOINT_URL:-https://s3-west.nrp-nautilus.io}"
+writer_group_file="${NIGHTLY_UPLOAD_WRITER_GROUP_FILE:-${HOME}/Library/Application Support/IHV/nightly-upload-writer-group}"
+upload_attempts="${NIGHTLY_UPLOAD_ATTEMPTS:-3}"
+upload_retry_waits="${NIGHTLY_UPLOAD_RETRY_WAIT_SECONDS:-1200 3600}"
+upload_pgid=""
+signal_received=""
+read -r -a retry_waits <<<"${upload_retry_waits}"
+if [[ ! "${upload_attempts}" =~ ^[1-9][0-9]*$ || "${#retry_waits[@]}" -eq 0 ]]; then
+    echo "NIGHTLY_UPLOAD_ATTEMPTS and NIGHTLY_UPLOAD_RETRY_WAIT_SECONDS must be set." >&2
+    exit 2
+fi
+for wait_seconds in "${retry_waits[@]}"; do
+    if [[ ! "${wait_seconds}" =~ ^[0-9]+$ ]]; then
+        echo "NIGHTLY_UPLOAD_RETRY_WAIT_SECONDS must hold whole seconds." >&2
+        exit 2
+    fi
+done
 
 write_stage_state() {
     local status="$1"
@@ -153,21 +176,87 @@ release_coordination_lock() {
     coordination_token=""
 }
 
+# The upload runs in its own process group. A member of that group that outlives the upload
+# process is a writer that can still change S3.
+upload_group_alive() {
+    [[ -n "${upload_pgid}" ]] && kill -0 -- "-${upload_pgid}" 2>/dev/null
+}
+
+# Run one upload attempt in its own process group, so that a stop request reaches each of its
+# writers and the wrapper can see whether any of them outlived it.
+run_upload_attempt() {
+    local status=0
+    set -m
+    UPLOAD_MODE=copy "${upload_script}" </dev/null &
+    upload_pgid=$!
+    set +m
+    mkdir -p "$(dirname "${writer_group_file}")"
+    printf '%s\n' "${upload_pgid}" >"${writer_group_file}"
+    wait "${upload_pgid}" || status=$?
+    if ! upload_group_alive; then
+        rm -f "${writer_group_file}"
+    fi
+    return "${status}"
+}
+
+# A stop request goes to the upload too. The run then keeps its claim, because a writer may
+# still stop later than this shell.
+stop_on_signal() {
+    signal_received="$1"
+    if upload_group_alive; then
+        kill -s "$1" -- "-${upload_pgid}" 2>/dev/null || true
+    fi
+    exit "$2"
+}
+
+# A claim of an earlier run on this host can outlive that run, for example after a power loss.
+# Reclaim it only when no writer of that run can remain: the upload process group that it
+# recorded is gone, and the lock module confirms that its owner process is gone too.
+reclaim_abandoned_claims() {
+    local group=""
+    if [[ -f "${writer_group_file}" ]]; then
+        group="$(cat "${writer_group_file}")"
+    fi
+    if [[ "${group}" =~ ^[0-9]+$ ]] && kill -0 -- "-${group}" 2>/dev/null; then
+        echo "Upload process group ${group} of an earlier run still runs; no claim is reclaimed." >&2
+        return 0
+    fi
+    rm -f "${writer_group_file}"
+    "${python_cmd}" -m storage.scripts.locks.s3_operation_lock reclaim \
+        --bucket "${coordination_bucket}" \
+        --key "${coordination_key}" \
+        --endpoint-url "${coordination_endpoint}" \
+        --operation "nightly-upload" \
+        --owner-host "$(hostname)" ||
+        echo "Reclaim of abandoned claims failed; the queue wait decides." >&2
+}
+
 cleanup() {
     local exit_code=$?
+    local token="${coordination_token}"
+    local kept=""
+    local reason=""
 
-    # A shell signal can leave a child writer alive. Only confirmed successful completion
-    # releases the durable S3 claim; failure recovery must first verify writer termination.
-    if [[ "${exit_code}" -eq 0 && "${final_state_written}" -eq 1 ]]; then
-        release_coordination_lock
-    elif [[ -n "${coordination_token}" ]]; then
-        echo "Retained inventory lock ${coordination_token}; verify all writers stopped before release." >&2
+    # Release the claim after any ordinary end. Keep it when a writer may still run: a signal
+    # stopped this run, or a member of the upload process group outlived the upload.
+    if [[ -n "${token}" ]]; then
+        if [[ -n "${signal_received}" ]]; then
+            kept="a ${signal_received} signal stopped the run"
+        elif upload_group_alive; then
+            kept="process group ${upload_pgid} of the upload still runs"
+        elif ! release_coordination_lock; then
+            kept="its release failed"
+        fi
+        if [[ -n "${kept}" ]]; then
+            echo "Retained inventory lock ${token}: ${kept}; verify all writers stopped before release." >&2
+        fi
     fi
     if [[ "${exit_code}" -ne 0 && "${final_state_written}" -eq 0 ]]; then
-        write_stage_state \
-            "failing" \
-            "${current_stage}" \
-            "nightly upload exited ${exit_code} during ${current_stage}" || true
+        reason="nightly upload exited ${exit_code} during ${current_stage}"
+        if [[ -n "${kept}" ]]; then
+            reason="${reason}; kept inventory lock ${token} because ${kept}"
+        fi
+        write_stage_state "failing" "${current_stage}" "${reason}" || true
     fi
     if [[ -n "${caffeinate_pid}" ]]; then
         kill "${caffeinate_pid}" 2>/dev/null || true
@@ -175,6 +264,9 @@ cleanup() {
     fi
 }
 trap cleanup EXIT
+trap 'stop_on_signal TERM 143' TERM
+trap 'stop_on_signal INT 130' INT
+trap 'stop_on_signal HUP 129' HUP
 
 echo "=== IHV nightly upload: ${run_started_at} ===" >&2
 if [[ "${NIGHTLY_UPLOAD_DISABLE_CAFFEINATE:-0}" != "1" && -x /usr/bin/caffeinate ]]; then
@@ -184,6 +276,7 @@ if [[ "${NIGHTLY_UPLOAD_DISABLE_CAFFEINATE:-0}" != "1" && -x /usr/bin/caffeinate
 fi
 # Allow the 13-hour production report lease to expire, plus one hour of queue margin.
 begin_stage "coordination-wait" "waiting for sorted and unsorted media reports"
+reclaim_abandoned_claims
 coordination_token="$(
     "${python_cmd}" -m storage.scripts.locks.s3_operation_lock acquire \
         --bucket "${coordination_bucket}" \
@@ -210,8 +303,36 @@ fi
 # Nightly backup is additive. Local absence is not deletion authority for S3 because files may
 # have been written through another field machine or an operator-facing mount.
 export DELETE_REMOVED=0
-begin_stage "upload" "copying raw and sorted external-storage trees to S3"
-UPLOAD_MODE=copy "${upload_script}"
+# A failed attempt that left no writer runs again after a wait, while this run keeps its claim.
+# Only the last failure writes the failing state that the Mac watchdog reports. An attempt that
+# a signal stopped, or that left a writer, ends the run at once.
+attempt=1
+while true; do
+    begin_stage "upload" \
+        "copying raw and sorted external-storage trees to S3, attempt ${attempt} of ${upload_attempts}"
+    upload_status=0
+    run_upload_attempt || upload_status=$?
+    if [[ "${upload_status}" -eq 0 ]]; then
+        break
+    fi
+    if upload_group_alive; then
+        echo "Upload attempt ${attempt} exited ${upload_status} and left process group ${upload_pgid} running." >&2
+        exit "${upload_status}"
+    fi
+    if [[ "${upload_status}" -ge 128 || "${attempt}" -ge "${upload_attempts}" ]]; then
+        exit "${upload_status}"
+    fi
+    wait_index=$((attempt - 1))
+    if [[ "${wait_index}" -ge "${#retry_waits[@]}" ]]; then
+        wait_index=$((${#retry_waits[@]} - 1))
+    fi
+    wait_seconds="${retry_waits[${wait_index}]}"
+    begin_stage "upload-retry-wait" \
+        "upload attempt ${attempt} of ${upload_attempts} exited ${upload_status}; next attempt in ${wait_seconds} s"
+    sleep "${wait_seconds}" &
+    wait "$!"
+    attempt=$((attempt + 1))
+done
 finish_stage
 release_coordination_lock
 current_stage="complete"

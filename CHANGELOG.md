@@ -2,6 +2,16 @@
 
 ## 2027-01-01
 
+- The Mac nightly upload retries a failed upload attempt after 20 minutes and again after 60
+  minutes, and releases its inventory ticket after each ordinary end. On January 1 one S3 West
+  list page timed out three times at 30 s. The run failed and kept its ticket, which never
+  expires, so each later report and upload would have waited behind it until we released it by
+  hand at 19:54 UTC. The upload now runs in its own process group. The wrapper keeps the ticket
+  only after a signal or while a process of that group outlives the upload, and the failing
+  state then names the ticket. The next nightly run on the same host reclaims a kept ticket
+  once the recorded process group and the owner process are gone. The S3 client of
+  `upload_metadata.py` reads for 60 s and makes 8 attempts in adaptive retry mode.
+
 - The project runner retries a Kubernetes API call up to five times when an admission webhook
   fails it. On January 1 the Gatekeeper webhook timed out once on the delete of the finished
   Pod of job 217815, and the runner left the Pod until its deadline. The runner matches the key

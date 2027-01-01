@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 import json
 import os
+import sys
 import time
 from typing import Any, Callable, Mapping, Sequence
 from uuid import uuid4
@@ -337,6 +338,63 @@ def release_operation_lock(
     return True
 
 
+def reclaim_abandoned_operation_locks(
+    store: _lock_stores.OperationLockStore,
+    *,
+    operation: str,
+    owner_host: str,
+    process_alive: Callable[[int], bool] | None = None,
+) -> list[str]:
+    """Delete the candidates of one operation whose owner process on this host is gone.
+
+    A held candidate never expires, so a run that ended without its release, for example in a
+    power loss, would block every later caller. The next run on the same host may delete such
+    a candidate once its owner process is gone. The caller must first confirm that no writer
+    of that run remains. An owner reads ``HOST:PID:START``. A candidate of another host or
+    operation stays, and so does one whose owner names no process.
+
+    Args:
+        store: Candidate-object transport implementing the operation-lock store contract.
+        operation: Operation name whose candidates may be reclaimed.
+        owner_host: Host name that the owner of a reclaimed candidate must name.
+        process_alive: Reports whether a process ID runs. Default: a signal-0 check.
+
+    Returns:
+        The tokens of the deleted candidates.
+    """
+
+    alive = process_alive or _process_alive
+    reclaimed: list[str] = []
+    for candidate in store.list():
+        token = str(candidate.get("token") or "")
+        host, _, rest = str(candidate.get("owner") or "").partition(":")
+        pid_text = rest.partition(":")[0]
+        if (
+            not token
+            or candidate.get("operation") != operation
+            or host != owner_host
+            or not pid_text.isdigit()
+            or int(pid_text) <= 1
+            or alive(int(pid_text))
+        ):
+            continue
+        store.delete(token, _lock_stores.candidate_version_id(candidate))
+        reclaimed.append(token)
+    return reclaimed
+
+
+def _process_alive(pid: int) -> bool:
+    """Report whether a process ID runs; a process of another user counts as running."""
+
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
 def _candidate_order(payload: Mapping[str, Any]) -> tuple[datetime, str]:
     """Return the server-time and token ordering key for one candidate."""
 
@@ -360,7 +418,7 @@ def _parser() -> argparse.ArgumentParser:
     """Build the installed AWS CLI lock command parser."""
 
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("acquire", "release"))
+    parser.add_argument("action", choices=("acquire", "release", "reclaim"))
     parser.add_argument("--bucket", default=DEFAULT_BUCKET)
     parser.add_argument("--key", default=DEFAULT_KEY)
     parser.add_argument("--endpoint-url", default=os.environ.get("S3_ENDPOINT_URL"))
@@ -371,17 +429,21 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--lease-seconds", type=float, default=DEFAULT_LEASE_SECONDS)
     parser.add_argument("--poll-seconds", type=float, default=DEFAULT_POLL_SECONDS)
     parser.add_argument("--hold-until-release", action="store_true")
+    parser.add_argument(
+        "--owner-host", help="host whose abandoned candidates reclaim may delete"
+    )
     return parser
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Acquire or release the shared lock through the installed AWS CLI.
+    """Acquire, release, or reclaim the shared lock through the installed AWS CLI.
 
     Args:
         argv: Optional command arguments excluding the executable name.
 
     Returns:
-        Zero after acquire or owned release, or one when the release token is not owned.
+        Zero after acquire, reclaim, or owned release, or one when the release token is not
+        owned.
     """
 
     args = _parser().parse_args(argv)
@@ -402,6 +464,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
         print(lease.token)
         return 0
+    if args.action == "reclaim":
+        if not args.owner_host:
+            raise SystemExit("--owner-host is required for reclaim")
+        for token in reclaim_abandoned_operation_locks(
+            store, operation=args.operation, owner_host=args.owner_host
+        ):
+            print(f"reclaimed abandoned {args.operation} candidate {token}", file=sys.stderr)
+        return 0
     if not args.token:
         raise SystemExit("--token is required for release")
     return 0 if release_operation_lock(store, args.token) else 1
@@ -415,5 +485,6 @@ __all__ = [
     "OperationLease",
     "OperationLockSettings",
     "acquire_operation_lock",
+    "reclaim_abandoned_operation_locks",
     "release_operation_lock",
 ]

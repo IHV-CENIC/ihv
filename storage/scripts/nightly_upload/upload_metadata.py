@@ -225,8 +225,10 @@ def main() -> None:
         config=Config(
             max_pool_connections=args.workers,
             connect_timeout=10,
-            read_timeout=30,
-            retries={"mode": "standard", "total_max_attempts": 3},
+            # On January 1 one list page of S3 West timed out three times at 30 s and ended
+            # the nightly upload. A longer read and more attempts ride out such a stall.
+            read_timeout=60,
+            retries={"mode": "adaptive", "total_max_attempts": 8},
             s3={"addressing_style": "path"},
         ),
     )
