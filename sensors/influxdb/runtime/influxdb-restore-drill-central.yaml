@@ -122,6 +122,7 @@ spec:
                           - gpu-11.nrp.mghpcc.org
                           - gpu-05.nrp.mghpcc.org
                           - ren-gp-argo-01.madren.org
+                          - hcc-gpn-argo-1.unl.edu
             # The four Central CronJobs share the ReadWriteOnce claim influx-backup-central, and their
             # runs overlap, so a new Pod joins a running one on its node. With none running, the
             # first Pod matches its own term and may start on any allowed node.

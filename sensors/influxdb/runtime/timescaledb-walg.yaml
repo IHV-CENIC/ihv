@@ -109,6 +109,7 @@ spec:
                       - gpu-11.nrp.mghpcc.org
                       - gpu-05.nrp.mghpcc.org
                       - ren-gp-argo-01.madren.org
+                      - hcc-gpn-argo-1.unl.edu
                   - key: kubernetes.io/hostname
                     operator: NotIn
                     values: # node-exclusions: walg-archive
@@ -161,6 +162,7 @@ spec:
                       - gpu-11.nrp.mghpcc.org
                       - gpu-05.nrp.mghpcc.org
                       - ren-gp-argo-01.madren.org
+                      - hcc-gpn-argo-1.unl.edu
       securityContext:
         runAsNonRoot: true
         runAsUser: 26
@@ -384,6 +386,7 @@ spec:
                           - gpu-11.nrp.mghpcc.org
                           - gpu-05.nrp.mghpcc.org
                           - ren-gp-argo-01.madren.org
+                          - hcc-gpn-argo-1.unl.edu
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: walg-archive
@@ -436,6 +439,7 @@ spec:
                           - gpu-11.nrp.mghpcc.org
                           - gpu-05.nrp.mghpcc.org
                           - ren-gp-argo-01.madren.org
+                          - hcc-gpn-argo-1.unl.edu
           securityContext:
             runAsNonRoot: true
             runAsUser: 26
@@ -637,6 +641,7 @@ spec:
                           - gpu-11.nrp.mghpcc.org
                           - gpu-05.nrp.mghpcc.org
                           - ren-gp-argo-01.madren.org
+                          - hcc-gpn-argo-1.unl.edu
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: walg-archive
@@ -689,6 +694,7 @@ spec:
                           - gpu-11.nrp.mghpcc.org
                           - gpu-05.nrp.mghpcc.org
                           - ren-gp-argo-01.madren.org
+                          - hcc-gpn-argo-1.unl.edu
           securityContext:
             runAsNonRoot: true
             runAsUser: 26
@@ -906,6 +912,7 @@ spec:
                           - gpu-11.nrp.mghpcc.org
                           - gpu-05.nrp.mghpcc.org
                           - ren-gp-argo-01.madren.org
+                          - hcc-gpn-argo-1.unl.edu
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: walg-archive
@@ -958,6 +965,7 @@ spec:
                           - gpu-11.nrp.mghpcc.org
                           - gpu-05.nrp.mghpcc.org
                           - ren-gp-argo-01.madren.org
+                          - hcc-gpn-argo-1.unl.edu
           securityContext:
             runAsNonRoot: true
             # wal-g looks up its user, and ihv-wal-g knows only UID 26. The restore step runs as

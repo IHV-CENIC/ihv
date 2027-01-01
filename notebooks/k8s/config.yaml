@@ -319,6 +319,7 @@ hub:
                     - gpu-11.nrp.mghpcc.org
                     - gpu-05.nrp.mghpcc.org
                     - ren-gp-argo-01.madren.org
+                    - hcc-gpn-argo-1.unl.edu
                 - key: kubernetes.io/hostname
                   operator: NotIn
                   values: # node-exclusions: core-services
@@ -371,6 +372,7 @@ hub:
                     - gpu-11.nrp.mghpcc.org
                     - gpu-05.nrp.mghpcc.org
                     - ren-gp-argo-01.madren.org
+                    - hcc-gpn-argo-1.unl.edu
 proxy:
   # Let the Helm chart generate and persist a random token; never check one into this file.
   secretToken: ""
@@ -451,6 +453,7 @@ proxy:
                       - gpu-11.nrp.mghpcc.org
                       - gpu-05.nrp.mghpcc.org
                       - ren-gp-argo-01.madren.org
+                      - hcc-gpn-argo-1.unl.edu
           preferredDuringSchedulingIgnoredDuringExecution:
             - weight: 100
               preference:

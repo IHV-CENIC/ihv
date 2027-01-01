@@ -140,6 +140,7 @@ cvat:
                       - gpu-11.nrp.mghpcc.org
                       - gpu-05.nrp.mghpcc.org
                       - ren-gp-argo-01.madren.org
+                      - hcc-gpn-argo-1.unl.edu
       # Only the server-file browser and import worker need the source share.
       # Keep other workers independent of this claim. Both consumers are read-only.
       additionalVolumes: &cvatSourceVolumes
@@ -371,6 +372,7 @@ cvat:
                     - gpu-11.nrp.mghpcc.org
                     - gpu-05.nrp.mghpcc.org
                     - ren-gp-argo-01.madren.org
+                    - hcc-gpn-argo-1.unl.edu
     resources:
       requests:
         cpu: "1"
@@ -482,6 +484,7 @@ clickhouse:
                   - gpu-11.nrp.mghpcc.org
                   - gpu-05.nrp.mghpcc.org
                   - ren-gp-argo-01.madren.org
+                  - hcc-gpn-argo-1.unl.edu
   resources:
     requests:
       cpu: "1"
@@ -578,6 +581,7 @@ redis:
                     - gpu-11.nrp.mghpcc.org
                     - gpu-05.nrp.mghpcc.org
                     - ren-gp-argo-01.madren.org
+                    - hcc-gpn-argo-1.unl.edu
       podAntiAffinity:
         preferredDuringSchedulingIgnoredDuringExecution:
           - podAffinityTerm:

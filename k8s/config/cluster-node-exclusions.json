@@ -169,7 +169,8 @@
       "pas.reno.net.internet2.edu",
       "gpu-11.nrp.mghpcc.org",
       "gpu-05.nrp.mghpcc.org",
-      "ren-gp-argo-01.madren.org"
+      "ren-gp-argo-01.madren.org",
+      "hcc-gpn-argo-1.unl.edu"
     ],
     "monitoring": [
       "k8s-chase-ci-05.calit2.optiputer.net",
@@ -220,7 +221,8 @@
       "pas.reno.net.internet2.edu",
       "gpu-11.nrp.mghpcc.org",
       "gpu-05.nrp.mghpcc.org",
-      "ren-gp-argo-01.madren.org"
+      "ren-gp-argo-01.madren.org",
+      "hcc-gpn-argo-1.unl.edu"
     ],
     "map-tls-health": [
       "k8s-chase-ci-05.calit2.optiputer.net",
@@ -271,7 +273,8 @@
       "pas.reno.net.internet2.edu",
       "gpu-11.nrp.mghpcc.org",
       "gpu-05.nrp.mghpcc.org",
-      "ren-gp-argo-01.madren.org"
+      "ren-gp-argo-01.madren.org",
+      "hcc-gpn-argo-1.unl.edu"
     ],
     "archive-heartbeat": [
       "k8s-chase-ci-05.calit2.optiputer.net",
@@ -322,7 +325,8 @@
       "pas.reno.net.internet2.edu",
       "gpu-11.nrp.mghpcc.org",
       "gpu-05.nrp.mghpcc.org",
-      "ren-gp-argo-01.madren.org"
+      "ren-gp-argo-01.madren.org",
+      "hcc-gpn-argo-1.unl.edu"
     ],
     "email-bridge": [
       "nrp-01.laccd.edu",
@@ -373,7 +377,8 @@
       "pas.reno.net.internet2.edu",
       "gpu-11.nrp.mghpcc.org",
       "gpu-05.nrp.mghpcc.org",
-      "ren-gp-argo-01.madren.org"
+      "ren-gp-argo-01.madren.org",
+      "hcc-gpn-argo-1.unl.edu"
     ],
     "archive-deadman": [
       "nrp-01.laccd.edu",
@@ -425,7 +430,8 @@
       "perfsonar.csusb.edu",
       "gpu-11.nrp.mghpcc.org",
       "gpu-05.nrp.mghpcc.org",
-      "ren-gp-argo-01.madren.org"
+      "ren-gp-argo-01.madren.org",
+      "hcc-gpn-argo-1.unl.edu"
     ],
     "cvat-tls-cephfs-health": [
       "prp-gpu-2.t2.ucsd.edu",
@@ -476,7 +482,8 @@
       "pas.reno.net.internet2.edu",
       "gpu-11.nrp.mghpcc.org",
       "gpu-05.nrp.mghpcc.org",
-      "ren-gp-argo-01.madren.org"
+      "ren-gp-argo-01.madren.org",
+      "hcc-gpn-argo-1.unl.edu"
     ],
     "internet2-hartford": [
       "service-01.nrp.mghpcc.org",
@@ -527,7 +534,8 @@
       "pas.reno.net.internet2.edu",
       "gpu-11.nrp.mghpcc.org",
       "gpu-05.nrp.mghpcc.org",
-      "ren-gp-argo-01.madren.org"
+      "ren-gp-argo-01.madren.org",
+      "hcc-gpn-argo-1.unl.edu"
     ],
     "csub-storage": [
       "service-01.nrp.mghpcc.org",
@@ -578,7 +586,8 @@
       "pas.reno.net.internet2.edu",
       "gpu-11.nrp.mghpcc.org",
       "gpu-05.nrp.mghpcc.org",
-      "ren-gp-argo-01.madren.org"
+      "ren-gp-argo-01.madren.org",
+      "hcc-gpn-argo-1.unl.edu"
     ],
     "dagster-runs": [
       "k8s-chase-ci-05.calit2.optiputer.net",
@@ -630,7 +639,8 @@
       "pas.reno.net.internet2.edu",
       "gpu-11.nrp.mghpcc.org",
       "gpu-05.nrp.mghpcc.org",
-      "ren-gp-argo-01.madren.org"
+      "ren-gp-argo-01.madren.org",
+      "hcc-gpn-argo-1.unl.edu"
     ],
     "dagster-health": [
       "k8s-chase-ci-05.calit2.optiputer.net",
@@ -681,7 +691,8 @@
       "pas.reno.net.internet2.edu",
       "gpu-11.nrp.mghpcc.org",
       "gpu-05.nrp.mghpcc.org",
-      "ren-gp-argo-01.madren.org"
+      "ren-gp-argo-01.madren.org",
+      "hcc-gpn-argo-1.unl.edu"
     ],
     "dagster-services": [
       "ry-gpu-15.sdsc.optiputer.net",
@@ -732,7 +743,8 @@
       "pas.reno.net.internet2.edu",
       "gpu-11.nrp.mghpcc.org",
       "gpu-05.nrp.mghpcc.org",
-      "ren-gp-argo-01.madren.org"
+      "ren-gp-argo-01.madren.org",
+      "hcc-gpn-argo-1.unl.edu"
     ],
     "dagster-steps": [
       "k8s-chase-ci-05.calit2.optiputer.net",
@@ -898,7 +910,8 @@
       "pas.reno.net.internet2.edu",
       "gpu-11.nrp.mghpcc.org",
       "gpu-05.nrp.mghpcc.org",
-      "ren-gp-argo-01.madren.org"
+      "ren-gp-argo-01.madren.org",
+      "hcc-gpn-argo-1.unl.edu"
     ],
     "purpleair": [
       "hcc-nrp-sec-c1109.unl.edu",
@@ -949,7 +962,8 @@
       "pas.reno.net.internet2.edu",
       "gpu-11.nrp.mghpcc.org",
       "gpu-05.nrp.mghpcc.org",
-      "ren-gp-argo-01.madren.org"
+      "ren-gp-argo-01.madren.org",
+      "hcc-gpn-argo-1.unl.edu"
     ],
     "weather-gov": [
       "nautilus-ext-gpu01.fullerton.edu",
@@ -1000,7 +1014,8 @@
       "pas.reno.net.internet2.edu",
       "gpu-11.nrp.mghpcc.org",
       "gpu-05.nrp.mghpcc.org",
-      "ren-gp-argo-01.madren.org"
+      "ren-gp-argo-01.madren.org",
+      "hcc-gpn-argo-1.unl.edu"
     ],
     "notebook-gpu": [
       "nautilus-it-gpu05.fullerton.edu",
@@ -1170,7 +1185,8 @@
       "pas.reno.net.internet2.edu",
       "gpu-11.nrp.mghpcc.org",
       "gpu-05.nrp.mghpcc.org",
-      "ren-gp-argo-01.madren.org"
+      "ren-gp-argo-01.madren.org",
+      "hcc-gpn-argo-1.unl.edu"
     ],
     "influx-full-backup-west": [
       "bw6600-01.ts.fresnostate.edu",
@@ -1221,7 +1237,8 @@
       "pas.reno.net.internet2.edu",
       "gpu-11.nrp.mghpcc.org",
       "gpu-05.nrp.mghpcc.org",
-      "ren-gp-argo-01.madren.org"
+      "ren-gp-argo-01.madren.org",
+      "hcc-gpn-argo-1.unl.edu"
     ],
     "influx-restore-west": [
       "bw6600-01.ts.fresnostate.edu",
@@ -1272,7 +1289,8 @@
       "pas.reno.net.internet2.edu",
       "gpu-11.nrp.mghpcc.org",
       "gpu-05.nrp.mghpcc.org",
-      "ren-gp-argo-01.madren.org"
+      "ren-gp-argo-01.madren.org",
+      "hcc-gpn-argo-1.unl.edu"
     ],
     "dagster-artifacts-east": [
       "k8s-chase-ci-07.calit2.optiputer.net",
@@ -1323,7 +1341,8 @@
       "pas.reno.net.internet2.edu",
       "gpu-11.nrp.mghpcc.org",
       "gpu-05.nrp.mghpcc.org",
-      "ren-gp-argo-01.madren.org"
+      "ren-gp-argo-01.madren.org",
+      "hcc-gpn-argo-1.unl.edu"
     ],
     "s3-cephfs-mirror": [
       "nautilus-ext-gpu01.fullerton.edu",
@@ -1374,7 +1393,8 @@
       "pas.reno.net.internet2.edu",
       "gpu-11.nrp.mghpcc.org",
       "gpu-05.nrp.mghpcc.org",
-      "ren-gp-argo-01.madren.org"
+      "ren-gp-argo-01.madren.org",
+      "hcc-gpn-argo-1.unl.edu"
     ],
     "thingsboard-kafka": [
       "nautilus-it-cpu13.fullerton.edu",
@@ -1426,7 +1446,8 @@
       "pas.reno.net.internet2.edu",
       "gpu-11.nrp.mghpcc.org",
       "gpu-05.nrp.mghpcc.org",
-      "ren-gp-argo-01.madren.org"
+      "ren-gp-argo-01.madren.org",
+      "hcc-gpn-argo-1.unl.edu"
     ],
     "audit-backup-central": [
       "service-01.nrp.mghpcc.org",
@@ -1477,7 +1498,8 @@
       "pas.reno.net.internet2.edu",
       "gpu-11.nrp.mghpcc.org",
       "gpu-05.nrp.mghpcc.org",
-      "ren-gp-argo-01.madren.org"
+      "ren-gp-argo-01.madren.org",
+      "hcc-gpn-argo-1.unl.edu"
     ],
     "cvat-redis": [
       "fiona-dtn-1.calit2.uci.edu",
@@ -1529,7 +1551,8 @@
       "pas.reno.net.internet2.edu",
       "gpu-11.nrp.mghpcc.org",
       "gpu-05.nrp.mghpcc.org",
-      "ren-gp-argo-01.madren.org"
+      "ren-gp-argo-01.madren.org",
+      "hcc-gpn-argo-1.unl.edu"
     ],
     "cvat-backend-backup": [
       "nautilus-it-gpu06.fullerton.edu",
@@ -1580,7 +1603,8 @@
       "pas.reno.net.internet2.edu",
       "gpu-11.nrp.mghpcc.org",
       "gpu-05.nrp.mghpcc.org",
-      "ren-gp-argo-01.madren.org"
+      "ren-gp-argo-01.madren.org",
+      "hcc-gpn-argo-1.unl.edu"
     ],
     "cvat-coordinated-backup": [
       "k8s-haosu-15.sdsc.optiputer.net",
@@ -1631,7 +1655,8 @@
       "pas.reno.net.internet2.edu",
       "gpu-11.nrp.mghpcc.org",
       "gpu-05.nrp.mghpcc.org",
-      "ren-gp-argo-01.madren.org"
+      "ren-gp-argo-01.madren.org",
+      "hcc-gpn-argo-1.unl.edu"
     ],
     "direct-odm-resubmitter": [
       "k8s-haosu-06.sdsc.optiputer.net",
@@ -1682,7 +1707,8 @@
       "pas.reno.net.internet2.edu",
       "gpu-11.nrp.mghpcc.org",
       "gpu-05.nrp.mghpcc.org",
-      "ren-gp-argo-01.madren.org"
+      "ren-gp-argo-01.madren.org",
+      "hcc-gpn-argo-1.unl.edu"
     ],
     "ci-runner-jobs": [
       "bw6600-01.ts.fresnostate.edu",
@@ -1770,7 +1796,8 @@
       "pas.reno.net.internet2.edu",
       "gpu-11.nrp.mghpcc.org",
       "gpu-05.nrp.mghpcc.org",
-      "ren-gp-argo-01.madren.org"
+      "ren-gp-argo-01.madren.org",
+      "hcc-gpn-argo-1.unl.edu"
     ],
     "core-services": [
       "ucm-fiona01.ucmerced.edu",
@@ -1821,7 +1848,8 @@
       "pas.reno.net.internet2.edu",
       "gpu-11.nrp.mghpcc.org",
       "gpu-05.nrp.mghpcc.org",
-      "ren-gp-argo-01.madren.org"
+      "ren-gp-argo-01.madren.org",
+      "hcc-gpn-argo-1.unl.edu"
     ],
     "walg-archive": [
       "nautilus-it-gpu05.fullerton.edu",
@@ -1872,7 +1900,8 @@
       "pas.reno.net.internet2.edu",
       "gpu-11.nrp.mghpcc.org",
       "gpu-05.nrp.mghpcc.org",
-      "ren-gp-argo-01.madren.org"
+      "ren-gp-argo-01.madren.org",
+      "hcc-gpn-argo-1.unl.edu"
     ],
     "image-builds": [
       "bw6600-01.ts.fresnostate.edu",
@@ -1923,7 +1952,8 @@
       "pas.reno.net.internet2.edu",
       "gpu-11.nrp.mghpcc.org",
       "gpu-05.nrp.mghpcc.org",
-      "ren-gp-argo-01.madren.org"
+      "ren-gp-argo-01.madren.org",
+      "hcc-gpn-argo-1.unl.edu"
     ]
   },
   "nodes": {
@@ -2923,6 +2953,18 @@
       "last_reviewed": "2026-12-29",
       "review_due": "2027-01-05",
       "classes": ["unusable"]
+    },
+    "hcc-gpn-argo-1.unl.edu": {
+      "reason": "Added on January 1 as unstable. Its container runtime failed three times outside a reboot. At 01:33 UTC on December 30 the kubelet failed KillPodSandbox, and the node was not Ready until 01:40 UTC. At 18:17 UTC on December 31 the runtime did not see the exit of a dead-man check that had passed, and the node was not Ready three times until 18:41 UTC. At 21:07 UTC on December 31 KillPodSandbox timed out, and the node was not Ready from 21:09 to 21:12 UTC. Its last boot was at 06:21 UTC on December 29, before all three, and no cordon came in any of them. On December 30 we chose to wait for a second fault before a class change.",
+      "evidence": [
+        "tmp/tasks/dev/failures-1230-0151/README.md",
+        "tmp/tasks/dev/failures-1231-1921/README.md",
+        "tmp/tasks/dev/failures-1231-2124/README.md",
+        "tmp/tasks/dev/node-class-0101/README.md"
+      ],
+      "last_reviewed": "2027-01-01",
+      "review_due": "2027-01-08",
+      "classes": ["unstable"]
     }
   },
   "targets": [

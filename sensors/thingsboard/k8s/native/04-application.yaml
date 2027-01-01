@@ -104,6 +104,7 @@ spec:
                       - gpu-11.nrp.mghpcc.org
                       - gpu-05.nrp.mghpcc.org
                       - ren-gp-argo-01.madren.org
+                      - hcc-gpn-argo-1.unl.edu
           preferredDuringSchedulingIgnoredDuringExecution:
             - weight: 100
               preference:
@@ -307,6 +308,7 @@ spec:
                       - gpu-11.nrp.mghpcc.org
                       - gpu-05.nrp.mghpcc.org
                       - ren-gp-argo-01.madren.org
+                      - hcc-gpn-argo-1.unl.edu
       terminationGracePeriodSeconds: 90
       topologySpreadConstraints:
         - maxSkew: 1
@@ -466,6 +468,7 @@ spec:
                       - gpu-11.nrp.mghpcc.org
                       - gpu-05.nrp.mghpcc.org
                       - ren-gp-argo-01.madren.org
+                      - hcc-gpn-argo-1.unl.edu
           preferredDuringSchedulingIgnoredDuringExecution:
             - weight: 100
               preference:
@@ -614,6 +617,7 @@ spec:
                       - gpu-11.nrp.mghpcc.org
                       - gpu-05.nrp.mghpcc.org
                       - ren-gp-argo-01.madren.org
+                      - hcc-gpn-argo-1.unl.edu
           preferredDuringSchedulingIgnoredDuringExecution:
             - weight: 100
               preference:
@@ -773,6 +777,7 @@ spec:
                       - gpu-11.nrp.mghpcc.org
                       - gpu-05.nrp.mghpcc.org
                       - ren-gp-argo-01.madren.org
+                      - hcc-gpn-argo-1.unl.edu
           preferredDuringSchedulingIgnoredDuringExecution:
             - weight: 100
               preference:
@@ -933,6 +938,7 @@ spec:
                       - gpu-11.nrp.mghpcc.org
                       - gpu-05.nrp.mghpcc.org
                       - ren-gp-argo-01.madren.org
+                      - hcc-gpn-argo-1.unl.edu
           preferredDuringSchedulingIgnoredDuringExecution:
             - weight: 100
               preference:
@@ -1080,6 +1086,7 @@ spec:
                       - gpu-11.nrp.mghpcc.org
                       - gpu-05.nrp.mghpcc.org
                       - ren-gp-argo-01.madren.org
+                      - hcc-gpn-argo-1.unl.edu
           preferredDuringSchedulingIgnoredDuringExecution:
             - weight: 100
               preference:
@@ -1239,6 +1246,7 @@ spec:
                       - gpu-11.nrp.mghpcc.org
                       - gpu-05.nrp.mghpcc.org
                       - ren-gp-argo-01.madren.org
+                      - hcc-gpn-argo-1.unl.edu
           preferredDuringSchedulingIgnoredDuringExecution:
             - weight: 100
               preference:

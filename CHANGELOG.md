@@ -2,6 +2,12 @@
 
 ## 2027-01-01
 
+- `hcc-gpn-argo-1.unl.edu` has the class Unstable. Its container runtime failed three times
+  outside a reboot: at 01:33 UTC on December 30, and at 18:17 and 21:07 UTC on December 31.
+  Each time our dead-man Pods did not stop, and the node was not Ready for some minutes. On
+  December 30 we chose to wait for a second fault. The record is in
+  `tmp/tasks/dev/node-class-0101/README.md`.
+
 - The alerts of the Pacific mirror pause while `rook-pacific` reports unavailable placement
   groups. Since January 1 the Ceph preflight stops each run in its first seconds, so
   `IHVCronJobLastSuccessStale` fired at critical and `IHVCronJobRunFailed` fired each day for a
