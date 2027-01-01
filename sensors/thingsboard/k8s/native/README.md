@@ -145,6 +145,33 @@ name into a `queue` label and the script engine into an `engine` label. Apply th
 - `IHVThingsBoardRuleEngineMetricsMissing` fires when Prometheus has no rule-engine target, or
   cannot scrape one, for 10 minutes.
 
+### Partitions without a consumer
+
+A rule-engine Pod can register twice in ZooKeeper after a reconnect. Each service then counts
+one more rule engine than runs, and the partitions of the extra entry get no consumer. Each Pod
+still processes its own partitions, so the alerts above stay quiet. The Mac watchdog shows the
+fault: `delivery-backlog` grows, and `delivery-thingsboard` reports
+`ThingsBoard accepted telemetry but source values are not stored` for the devices that hash to
+the lost partitions. The InfluxDB and Postgres deliveries still pass.
+
+To find it, read the consumer groups from a broker. A `re-Main-consumer-N` group with lag and
+no member is a lost partition:
+
+```sh
+kubectl --context nautilus -n nrp-thingsboard exec thingsboard-native-kafka-2 -- \
+  /opt/bitnami/kafka/bin/kafka-consumer-groups.sh --bootstrap-server 127.0.0.1:9092 \
+  --describe --group re-Main-consumer-N
+```
+
+Then list `/thingsboard/nodes` with `zkCli.sh` in a ZooKeeper Pod, and read `stat` for each
+node. Two nodes with one `ephemeralOwner` are one Pod. The rule-engine logs show that Pod twice
+in each `Found common server: [TB_RULE_ENGINE]` list. Save its log, then delete that one Pod.
+Its session closes, both nodes go away, and the Deployment starts one Pod that registers once.
+The other Pod takes all partitions at once. The first minute after the delete can time out
+several hundred queued messages, and a script node can stay blocked for about 1 minute after 3
+errors. The Mac posts each missing row again. On January 1, 2027, partitions 2, 5, and 8 had no
+consumer from 07:10 to 07:38 UTC, and delivery recovered 6 minutes after the delete.
+
 ## Regional PostgreSQL replicas
 
 See [the regional plan](../../../../storage/thingsboard-regional-postgres.md) for West, East,

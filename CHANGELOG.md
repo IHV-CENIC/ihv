@@ -1,5 +1,13 @@
 # Changelog
 
+## 2027-01-01
+
+- The ThingsBoard runbook in `sensors/thingsboard/k8s/native/README.md` tells how to find
+  rule-engine partitions without a consumer and how to clear them. A rule-engine Pod that
+  ZooKeeper listed twice left partitions 2, 5, and 8 unread from 07:10 to 07:38 UTC on
+  January 1. We deleted that Pod, and the Mac delivery recovered by 07:44 UTC with no lost
+  rows. The record is in `tmp/tasks/dev/failures-0101-0727/README.md`.
+
 ## 2026-12-31
 
 - The scripts of the six manifests of the revised SAM3 pass on the P I360 video of July 24
