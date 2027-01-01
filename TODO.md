@@ -641,8 +641,11 @@ done.
         `k8s/config/node-coverage-exceptions.json` names the 25 known owners without a list. On
         December 29 the rule found none other on NRP Prometheus, and without the exceptions it
         found exactly those 25.
-    - [WAIT] Check that the rule stays quiet for a day. It went live at 17:56 UTC on December
-      29, and its first evaluation was `ok` with no alert. Wait: 18:00 UTC on December 30.
+    - [x] Check that the rule stays quiet for a day. It went live at 17:56 UTC on December 29,
+          and its first evaluation was `ok` with no alert. In the 72 hours to 20:52 UTC on
+          January 1 it raised no alert, pending or firing, and its group evaluated on both
+          Prometheus replicas with no failed evaluation.
+          [Record](tmp/tasks/dev/alert-audit-0101/README.md#closed-todo-wait)
     - [x] Give the `mcp` CronJobs `ihv-mcp-restart` and `qdrant-restart` the `core-services`
           list. mcp `3b0e0e0` adds it with the standard region rule, live at 17:48 UTC on
           December 29. Their exception stays, because the IHV consumer index does not read mcp
