@@ -310,7 +310,9 @@ def list_tags(name: str, fetch: Fetch) -> list[str]:
         response = fetch(url, headers, None)
         if response.status == 401 and not headers:
             challenge = response.headers.get("www-authenticate", "")
-            headers = {"Authorization": f"Bearer {registry_token(fetch, challenge, repository)}"}
+            headers = {
+                "Authorization": f"Bearer {registry_token(fetch, challenge, repository)}"
+            }
             continue
         if response.status != 200:
             raise LookupError(f"tag list gave HTTP {response.status}")
