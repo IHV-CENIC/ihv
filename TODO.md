@@ -165,10 +165,10 @@ done.
   - [ ] Publish the failure runtime image and roll it out. Apply the six restart CronJobs, then
         the recovery: one run with `--dry-run` in a copy first, then the CronJob. Qualify an
         eviction with a probe Job whose image cannot be pulled.
-  - [ ] Narrow the cause: add a pull path probe (DNS, TCP, TLS, token, manifest, and blob
-        throughput against both registries, and the MTUs) and run it on the pas and MGHPCC
-        nodes of December 29 and on control nodes. Then review those records early, before
-        January 5.
+  - [x] Add a pull path probe (`k8s.nodes.pull_path_probe`): DNS, TCP, TLS, token, manifest,
+        and blob throughput against both registries, and the MTUs.
+  - [ ] Narrow the cause: run the probe on the pas and MGHPCC nodes of December 29 and on
+        control nodes. Then review those records early, before January 5.
 
 - [/] Second pass: simplify and speed up our workflows, as we asked again on December 30. The
   decisions at the end of the first pass hold: no affected-test selection, no CI sharding, and

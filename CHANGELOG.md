@@ -2,6 +2,13 @@
 
 ## 2027-01-01
 
+- Add `k8s.nodes.pull_path_probe` to the failure runtime. In a Pod on a node it times DNS, TCP,
+  and TLS to our GitLab registry and Docker Hub, the token, the manifest, and the download of
+  the largest layer of a pinned image by second, with its redirect host, and reads the MTUs. A
+  download without a byte for 15 s stalls. Our GitLab registry sends blobs to
+  `s3-west.nrp-nautilus.io` and Docker Hub to CloudFront, and both images share one 15.7 MB
+  base layer, so one blob comes over two paths. `native_probe` runs it on chosen nodes.
+
 - End, replace, or report each of our Pods whose image pull stalled. The new CronJob
   `ihv-pull-stall-recovery` runs `k8s.failure_logging.pull_stall_recovery` each minute in
   `ihv-cenic` and `nrp-thingsboard`. A pull stalls when the kubelet reports a transient pull

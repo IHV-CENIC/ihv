@@ -245,6 +245,24 @@ python -m k8s.nodes.native_probe --namespace ihv-cenic --cronjob map-postgis-tls
   --out tmp/tasks/dev/<task>/probes
 ```
 
+For a node with image pull stalls, `k8s.nodes.pull_path_probe` in the failure runtime times
+each step of a pull: DNS, TCP, and TLS to each registry, the token, the manifest, and the
+download of the largest layer of a pinned image by second, with its redirect host. Our GitLab
+registry sends blobs to `s3-west.nrp-nautilus.io`, and Docker Hub to CloudFront. Both images
+share the same 15.7 MB base layer, so a node downloads one blob over two paths. A download
+without a byte for 15 s stalls. Run it in a copy of a read-only CronJob on each node, and on a
+few control nodes:
+
+```sh
+python -m k8s.nodes.native_probe --namespace ihv-cenic --cronjob ihv-failed-job-archive \
+  --prefix pullpath-probe-ab12cd --node node-a.example --node control-b.example \
+  --container archive --command-json '["python3", "-m", "k8s.nodes.pull_path_probe"]' \
+  --out tmp/tasks/dev/<task>/pull-path
+```
+
+Each Pod log is one JSON document. A probe exits 1 when a step fails or a download stalls. A
+probe whose own image pull stalls is evidence too: its events keep the kubelet error.
+
 For steps 3 to 5, `python -m k8s.nodes.review_record` writes the decisions of one review from a
 JSON file. Each reviewed record is kept with a new reason and review date, trimmed to fewer
 holds, or released. A kept or trimmed record gets the prefix

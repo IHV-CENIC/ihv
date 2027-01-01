@@ -9,7 +9,7 @@ COPY failure-logging.pyz /opt/ihv-runtime/failure-logging.pyz
 RUN touch /opt/ihv-runtime/k8s/__init__.py /opt/ihv-runtime/common/__init__.py \
     && python -m compileall -q /opt/ihv-runtime/k8s \
     && python -m k8s.runtime.lease_lock --help >/dev/null \
-    && python -c "import k8s.failure_logging.run_with_python_failure_logging; import k8s.failure_logging.archive_failed_jobs; import k8s.failure_logging.pull_stall_recovery; import k8s.nodes.current_exclusions; import k8s.monitoring.prometheus_alert_email_bridge; import k8s.monitoring.prometheus_alert_digest; import sensors.chirpstack.chirpstack_archive_deadman; import sensors.thingsboard.mirror_refresh" \
+    && python -c "import k8s.failure_logging.run_with_python_failure_logging; import k8s.failure_logging.archive_failed_jobs; import k8s.failure_logging.pull_stall_recovery; import k8s.nodes.current_exclusions; import k8s.nodes.pull_path_probe; import k8s.monitoring.prometheus_alert_email_bridge; import k8s.monitoring.prometheus_alert_digest; import sensors.chirpstack.chirpstack_archive_deadman; import sensors.thingsboard.mirror_refresh" \
     && python -c "from k8s.images.pull_budget import load_sizes; assert load_sizes()" \
     && SEND_FAILURE_ALERTS=0 python /opt/ihv-runtime/failure-logging.pyz -- python -c "pass" \
     && chmod -R a+rX /opt/ihv-runtime/k8s \
