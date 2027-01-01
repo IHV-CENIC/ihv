@@ -246,6 +246,7 @@ def _alertmanager_readiness_query(
 
     processes = f"min by (pod) ({process})"
     fresh_processes = f"(min by (pod) ({fresh(process)}) == 1)"
+    series_list: tuple[str, ...]
     if not readiness:
         series_list = (processes, fresh_processes)
     else:
