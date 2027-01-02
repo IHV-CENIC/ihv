@@ -2,6 +2,11 @@
 
 ## 2027-01-02
 
+- Send a JSON body of the in-cluster Kubernetes client as `application/json` when the caller
+  names no type. The live check of the stalled-pull recovery at 00:33 to 00:37 UTC showed that
+  its eviction got HTTP 415: urllib sent a form type, so the Pod stayed, and the two tries used
+  the replacement cap of the Job.
+  [Check](tmp/tasks/dev/pull-stalls-0101/README.md#live-eviction-check-january-2-0033-to-0038-utc)
 - Release the node record of `k8s-igrok-05`, and remove the class `unstable` from
   `nrp-01.laccd.edu`, which keeps the class `gpu`. On `k8s-igrok-05` a pinned Job pulled
   `rclone/rclone` 1.75.0, the image that failed there on December 24, and 1.76.1, and a pull

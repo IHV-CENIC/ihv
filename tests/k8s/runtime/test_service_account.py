@@ -143,6 +143,34 @@ def test_service_account_client_encodes_json_text_query_and_patch(monkeypatch) -
     assert json.loads(patch_request.data) == {"metadata": {"annotations": {"state": "ready"}}}
 
 
+def test_a_body_without_a_named_type_is_sent_as_json(monkeypatch) -> None:
+    """Name JSON for a body, or urllib sends a form type that the API server refuses."""
+
+    requests: list[Any] = []
+
+    def fake_urlopen(request, **_kwargs: Any) -> FakeHTTPResponse:
+        requests.append(request)
+        return FakeHTTPResponse.from_json({})
+
+    monkeypatch.setattr(k8s_service_account.urllib.request, "urlopen", fake_urlopen)
+    client = k8s_service_account.KubernetesServiceAccountClient(
+        base_url="https://10.0.0.1:443",
+        token="projected-token",
+        context=_Context(),  # type: ignore[arg-type]
+    )
+
+    client.request(
+        "/api/v1/namespaces/ns/pods/demo/eviction",
+        method="POST",
+        payload={"apiVersion": "policy/v1", "kind": "Eviction"},
+    )
+    client.request("/api/v1/namespaces/ns/pods/demo", method="DELETE")
+
+    eviction, delete = requests
+    assert eviction.get_header("Content-type") == "application/json"
+    assert delete.get_header("Content-type") is None
+
+
 def test_service_account_client_exposes_typed_http_rejection(monkeypatch) -> None:
     """Retain status, method, path, and response detail for owner-specific diagnostics."""
 

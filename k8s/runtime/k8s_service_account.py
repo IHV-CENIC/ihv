@@ -119,7 +119,7 @@ class KubernetesServiceAccountClient:
             payload: Optional JSON request body.
             response_json: Whether to decode the response as JSON instead of text.
             accept_header: Optional explicit ``Accept`` value. JSON is requested by default.
-            content_type: Optional media type for a JSON request body.
+            content_type: Media type of the JSON request body. Default: ``application/json``.
             timeout: Socket timeout in seconds.
 
         Returns:
@@ -143,9 +143,10 @@ class KubernetesServiceAccountClient:
             headers["Accept"] = accept_header
         elif response_json:
             headers["Accept"] = "application/json"
-        if content_type is not None:
-            headers["Content-Type"] = content_type
         body = None if payload is None else json.dumps(payload).encode("utf-8")
+        if body is not None:
+            # Without a type, urllib sends a form type, and the API server answers 415.
+            headers["Content-Type"] = content_type or "application/json"
         request = urllib.request.Request(
             url=f"{self.base_url}{path}{query_string}",
             data=body,
