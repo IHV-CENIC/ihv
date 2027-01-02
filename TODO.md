@@ -572,6 +572,8 @@ done.
 
 ### Maintenance
 
+- [x] Carry split S3 histories across pages without copying them.
+
 - [x] Count sites in a sliding window for node decisions.
 
 - [x] Apply pull recovery limits through one decision path.

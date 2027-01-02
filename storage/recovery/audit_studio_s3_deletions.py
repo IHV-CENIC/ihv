@@ -93,32 +93,22 @@ def page_events(payload: dict[str, Any]) -> list[dict[str, Any]]:
     """Normalize version and delete-marker arrays into one ordered event stream."""
 
     events: list[dict[str, Any]] = []
-    for item in payload.get("Versions") or []:
-        if not isinstance(item, dict):
-            continue
-        events.append(
-            {
-                "kind": "version",
-                "key": str(item.get("Key") or ""),
-                "version_id": str(item.get("VersionId") or ""),
-                "last_modified": str(item.get("LastModified") or ""),
-                "is_latest": bool(item.get("IsLatest")),
-                "etag": normalize_s3_etag(item.get("ETag")),
-                "size": int(item.get("Size") or 0),
-            }
-        )
-    for item in payload.get("DeleteMarkers") or []:
-        if not isinstance(item, dict):
-            continue
-        events.append(
-            {
-                "kind": "delete_marker",
+    for field, kind in (("Versions", "version"), ("DeleteMarkers", "delete_marker")):
+        for item in payload.get(field) or []:
+            if not isinstance(item, dict):
+                continue
+            event: dict[str, Any] = {
+                "kind": kind,
                 "key": str(item.get("Key") or ""),
                 "version_id": str(item.get("VersionId") or ""),
                 "last_modified": str(item.get("LastModified") or ""),
                 "is_latest": bool(item.get("IsLatest")),
             }
-        )
+            if kind == "version":
+                event.update(
+                    etag=normalize_s3_etag(item.get("ETag")), size=int(item.get("Size") or 0)
+                )
+            events.append(event)
     return sorted(events, key=lambda item: (item["key"], item["last_modified"]), reverse=False)
 
 
@@ -139,15 +129,14 @@ def scan_prefix(
 
     key_marker = ""
     version_marker = ""
-    pending_events: list[dict[str, Any]] = []
+    grouped: dict[str, list[dict[str, Any]]] = defaultdict(list)
     pages = 0
     event_count = 0
     key_count = 0
 
     def process_key(events: list[dict[str, Any]]) -> None:
+        """Record the live version and qualifying deletions of one complete key."""
         nonlocal key_count
-        if not events:
-            return
         key_count += 1
         key = events[0]["key"]
         versions = [item for item in events if item["kind"] == "version"]
@@ -212,20 +201,17 @@ def scan_prefix(
                 request["VersionIdMarker"] = version_marker
             payload = dict(client.list_object_versions(**request))
         pages += 1
-        events = pending_events + page_events(payload)
-        event_count += len(events) - len(pending_events)
-
-        grouped: dict[str, list[dict[str, Any]]] = defaultdict(list)
+        events = page_events(payload)
+        event_count += len(events)
         for event in events:
             grouped[event["key"]].append(event)
-        ordered_keys = sorted(grouped)
+        # Only the last key on a truncated page can continue on the next page.
         truncated = bool(payload.get("IsTruncated"))
-        held_key = ordered_keys[-1] if truncated and ordered_keys else None
+        ordered_keys = sorted(grouped)
+        if truncated and ordered_keys:
+            ordered_keys.pop()
         for key in ordered_keys:
-            if key == held_key:
-                continue
-            process_key(grouped[key])
-        pending_events = grouped.get(held_key, []) if held_key else []
+            process_key(grouped.pop(key))
 
         if progress_pages > 0 and pages % progress_pages == 0:
             print(
@@ -235,7 +221,6 @@ def scan_prefix(
                 flush=True,
             )
         if not truncated:
-            process_key(pending_events)
             break
         key_marker = str(payload.get("NextKeyMarker") or "")
         version_marker = str(payload.get("NextVersionIdMarker") or "")
