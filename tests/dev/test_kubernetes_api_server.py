@@ -43,6 +43,8 @@ def test_a_body_in_the_urllib_default_type_gets_415() -> None:
 
 
 def test_a_patch_without_a_patch_type_gets_415() -> None:
+    """Refuse a PATCH whose body type is not a patch type, as the API server does."""
+
     with local_kubernetes_api() as (api, client):
         api.put(POD, {"kind": "Pod", "metadata": {"name": "p1", "namespace": "ns"}})
         with pytest.raises(KubernetesApiError) as raised:
@@ -52,6 +54,8 @@ def test_a_patch_without_a_patch_type_gets_415() -> None:
 
 
 def test_a_request_without_a_token_gets_401() -> None:
+    """Refuse a request without a bearer token."""
+
     with local_kubernetes_api() as (_api, client):
         code, _status = _raw(f"{client.base_url}{POD}", "GET", b"", {})
 
@@ -59,6 +63,8 @@ def test_a_request_without_a_token_gets_401() -> None:
 
 
 def test_the_real_client_evicts_a_pod_and_a_failed_test_op_gets_422() -> None:
+    """Evict through the real client, and refuse a JSON Patch whose test op fails."""
+
     with local_kubernetes_api() as (api, client):
         api.put(POD, {"kind": "Pod", "metadata": {"name": "p1", "namespace": "ns"}})
         with pytest.raises(KubernetesApiError) as raised:

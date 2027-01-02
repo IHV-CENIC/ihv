@@ -70,6 +70,8 @@ def _api() -> LocalKubernetesApi:
 
 
 def test_the_restart_scales_to_zero_then_to_one_with_the_current_lists() -> None:
+    """Scale to 0, wait, and scale to 1 with the hostname lists of the registry."""
+
     sleeps: list[float] = []
     with local_kubernetes_api(_api()) as (api, client):
         module.restart(
@@ -131,6 +133,8 @@ def test_a_change_after_the_read_refuses_the_scale_up_and_shows_the_whole_status
 
 
 def test_pods_that_never_end_time_out() -> None:
+    """Stop with a timeout when the old Pods never end."""
+
     api = LocalKubernetesApi()
     api.put(HUB, _hub(["a.example", "b.example"]))
     api.put("/api/v1/namespaces/ns/pods/hub-old", _pod("hub-old", ready=True))
@@ -162,6 +166,8 @@ def test_pods_that_never_end_time_out() -> None:
 
 
 def test_main_reads_the_published_registry(tmp_path: Path, monkeypatch) -> None:
+    """Read the published registry and consumer index from their gzip archives."""
+
     registry = tmp_path / "cluster-node-exclusions.json.gz"
     registry.write_bytes(gzip.compress(json.dumps(REGISTRY).encode()))
     consumers = tmp_path / "cluster-node-consumers.json.gz"
