@@ -572,6 +572,8 @@ done.
 
 ### Maintenance
 
+- [x] Search only the nearest timestamp groups on each GPS track.
+
 - [x] Index glasses capture times by sidecar path.
 
 - [x] Keep reviewed GPS selections as ranges.

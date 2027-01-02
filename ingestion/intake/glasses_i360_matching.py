@@ -280,37 +280,33 @@ def _tracks(
 
 
 def _nearest(capture: datetime, tracks: list[_GpsTrack]) -> dict[str, Any] | None:
-    candidates = []
+    """Keep all ties at the minimum distance so conflicting positions stay visible."""
+    candidates: list[dict[str, Any]] = []
+    best = MAX_MATCH_SECONDS
     for track in tracks:
         times = track.timestamps
         if not times[0] <= capture <= times[-1]:
             continue
         index = bisect_left(times, capture)
-        offsets = {max(0, index - 1), min(index, len(times) - 1)}
-        offsets = {
-            candidate
-            for offset in offsets
-            for candidate in range(
-                bisect_left(times, times[offset]), bisect_right(times, times[offset])
-            )
-        }
-        for offset in offsets:
+        # An exact match outranks every earlier timestamp on this track.
+        start = index if times[index] == capture else bisect_left(times, times[index - 1])
+        stop = bisect_right(times, times[index])
+        for offset in range(start, stop):
             delta = abs((times[offset] - capture).total_seconds())
-            if delta <= MAX_MATCH_SECONDS:
-                candidates.append({**track.samples[offset][1], "delta_seconds": delta})
+            if delta < best:
+                candidates.clear()
+                best = delta
+            if delta == best:
+                candidates.append(track.samples[offset][1])
     if not candidates:
         return None
-    candidates.sort(
-        key=lambda item: (item["delta_seconds"], item["source_key"], item["timestamp"])
-    )
-    closest = candidates[0]
+    closest = min(candidates, key=lambda item: (item["source_key"], item["timestamp"]))
     if any(
-        c["delta_seconds"] == closest["delta_seconds"]
-        and c["point"] != closest["point"]
+        c["point"] != closest["point"]
         and (
             c["source_key"] != closest["source_key"] or c["timestamp"] == closest["timestamp"]
         )
-        for c in candidates[1:]
+        for c in candidates
     ):
         return None
-    return closest
+    return {**closest, "delta_seconds": best}
