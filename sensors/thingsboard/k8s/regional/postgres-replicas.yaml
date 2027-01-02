@@ -106,6 +106,7 @@ spec:
                   - nautilus-it-cpu15.fullerton.edu
                   - k8s-chase-ci-01.calit2.optiputer.net
                   - sdsu.gp-argo.greatplains.net
+                  - gpn-cisco1-nautilus.greatplains.net
       preferredDuringSchedulingIgnoredDuringExecution:
         - weight: 100
           preference:
@@ -358,6 +359,7 @@ spec:
                   - nautilus-it-cpu15.fullerton.edu
                   - k8s-chase-ci-01.calit2.optiputer.net
                   - sdsu.gp-argo.greatplains.net
+                  - gpn-cisco1-nautilus.greatplains.net
   postgresql:
     parameters:
       max_connections: "200"

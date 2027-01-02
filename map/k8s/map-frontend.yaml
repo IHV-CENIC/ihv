@@ -103,6 +103,7 @@ spec:
                       - nautilus-it-cpu15.fullerton.edu
                       - k8s-chase-ci-01.calit2.optiputer.net
                       - sdsu.gp-argo.greatplains.net
+                      - gpn-cisco1-nautilus.greatplains.net
       containers:
         - name: nginx
           image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-frontend@sha256:d6d9df6450032f56ea46690032d170e584bb3af6ecc691ccac5364cd686e68fa

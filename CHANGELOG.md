@@ -2,6 +2,10 @@
 
 ## 2027-01-02
 
+- Give `gpn-cisco1-nautilus.greatplains.net` the class `unstable` by the node decision matrix
+  (row `single`, review January 5). At 11:34 UTC on January 2 a dead-man check passed there,
+  but the container runtime did not finish its Pod: `KillPodSandbox` failed with
+  `DeadlineExceeded`. [Record](tmp/tasks/dev/failures-0102-1211/README.md)
 - Give `sdsu.gp-argo.greatplains.net` the class `unstable` by the node decision matrix (row
   `single`, review January 5). At 10:37 UTC on January 2 the container runtime of the node did
   not finish two dead-man Pods: one container exited 0 and its Pod stayed active, and

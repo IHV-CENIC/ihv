@@ -113,6 +113,7 @@ spec:
                           - nautilus-it-cpu15.fullerton.edu
                           - k8s-chase-ci-01.calit2.optiputer.net
                           - sdsu.gp-argo.greatplains.net
+                          - gpn-cisco1-nautilus.greatplains.net
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: map-west-outage-recovery
@@ -171,6 +172,7 @@ spec:
                           - nautilus-it-cpu15.fullerton.edu
                           - k8s-chase-ci-01.calit2.optiputer.net
                           - sdsu.gp-argo.greatplains.net
+                          - gpn-cisco1-nautilus.greatplains.net
               preferredDuringSchedulingIgnoredDuringExecution:
                 - weight: 100
                   preference:
@@ -439,6 +441,7 @@ spec:
                           - nautilus-it-cpu15.fullerton.edu
                           - k8s-chase-ci-01.calit2.optiputer.net
                           - sdsu.gp-argo.greatplains.net
+                          - gpn-cisco1-nautilus.greatplains.net
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: map-west-outage-recovery
@@ -497,6 +500,7 @@ spec:
                           - nautilus-it-cpu15.fullerton.edu
                           - k8s-chase-ci-01.calit2.optiputer.net
                           - sdsu.gp-argo.greatplains.net
+                          - gpn-cisco1-nautilus.greatplains.net
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: audit-backup-central
@@ -555,6 +559,7 @@ spec:
                           - nautilus-it-cpu15.fullerton.edu
                           - k8s-chase-ci-01.calit2.optiputer.net
                           - sdsu.gp-argo.greatplains.net
+                          - gpn-cisco1-nautilus.greatplains.net
           securityContext:
             runAsNonRoot: true
             runAsUser: 70
@@ -815,6 +820,7 @@ spec:
                           - nautilus-it-cpu15.fullerton.edu
                           - k8s-chase-ci-01.calit2.optiputer.net
                           - sdsu.gp-argo.greatplains.net
+                          - gpn-cisco1-nautilus.greatplains.net
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: map-west-outage-recovery
@@ -873,6 +879,7 @@ spec:
                           - nautilus-it-cpu15.fullerton.edu
                           - k8s-chase-ci-01.calit2.optiputer.net
                           - sdsu.gp-argo.greatplains.net
+                          - gpn-cisco1-nautilus.greatplains.net
           securityContext:
             runAsNonRoot: true
             runAsUser: 70
