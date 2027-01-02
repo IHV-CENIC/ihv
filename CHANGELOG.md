@@ -9,6 +9,8 @@
   [Record](tmp/tasks/dev/failures-0102-0228/README.md)
 - Index camera images and physical captures by source. Check registration and split coverage
   without scanning all sources for each camera.
+- Use the same capture order for guided matches, holdout errors, and admission checks. Keep
+  missing evaluation images in the audit.
 - Stop the GPS comparison when any drone and ground extents intersect. Keep an unknown extent
   distinct from a disjoint pair.
 - Count each accepted flight membership once. Keep all conflicting groups separate and reuse

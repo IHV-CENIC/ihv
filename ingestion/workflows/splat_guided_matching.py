@@ -36,6 +36,7 @@ from ingestion.workflows.splat_holdout_audit import (
     DEFAULT_NAME_PATTERN,
     ViewRole,
     view_roles_from_names,
+    views_by_direction,
 )
 
 PAIR_BASE = 2147483647
@@ -178,23 +179,24 @@ def candidate_pairs(
     """
     counts: dict[str, dict[int, dict[str, int]]] = {}
     candidates = []
+    if not directions:
+        return counts, []
+    grouped = views_by_direction(roles, ids, set(directions))
     for direction in directions:
-        ordered = sorted(
-            (image for image in ids if roles[image].direction == direction),
-            key=lambda image: roles[image].capture,
-        )
+        ordered = grouped.get(direction)
         if not ordered:
             raise ValueError(f"no model views in direction {direction}")
         gaps = {
             gap: dict.fromkeys(("pairs", "held_out", "calibrated", "candidates", "added"), 0)
             for gap in range(1, max_gap + 1)
         }
-        for index, a in enumerate(ordered):
-            for gap, b in enumerate(ordered[index + 1 : index + 1 + max_gap], start=1):
-                first, second = sorted((ids[a], ids[b]))
+        views = [(ids[name], roles[name].split == "eval") for name in ordered]
+        for index, (a, held_a) in enumerate(views):
+            for gap, (b, held_b) in enumerate(views[index + 1 : index + 1 + max_gap], start=1):
+                first, second = (a, b) if a < b else (b, a)
                 row = gaps[gap]
                 row["pairs"] += 1
-                if roles[a].split == "eval" or roles[b].split == "eval":
+                if held_a or held_b:
                     row["held_out"] += 1
                 elif PAIR_BASE * first + second in calibrated:
                     row["calibrated"] += 1

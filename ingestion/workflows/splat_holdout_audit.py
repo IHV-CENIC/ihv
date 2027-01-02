@@ -80,6 +80,20 @@ def view_roles_from_names(
     return roles
 
 
+def views_by_direction(
+    roles: Mapping[str, ViewRole], images: Iterable[str], directions: set[str] | None = None
+) -> dict[str, list[str]]:
+    """Group images in capture order, optionally limiting the result to selected directions."""
+    grouped: dict[str, list[str]] = {}
+    for image in images:
+        direction = roles[image].direction
+        if directions is None or direction in directions:
+            grouped.setdefault(direction, []).append(image)
+    for group in grouped.values():
+        group.sort(key=lambda image: roles[image].capture)
+    return grouped
+
+
 def _policy(defaults: Mapping[str, float], policy: Mapping[str, Any] | None, kind: str):
     merged = dict(defaults)
     unknown = set(policy or {}) - set(defaults)
@@ -195,15 +209,12 @@ def audit_holdouts(
                 errors[image].append(float(np.linalg.norm(projected - uv)))
                 support[image] += 1
     directions: dict[str, Any] = {}
+    registered = views_by_direction(roles, views)
+    evaluation = views_by_direction(roles, errors)
     for direction in sorted({role.direction for role in roles.values()}):
-        ordered = sorted(
-            (image for image in views if roles[image].direction == direction),
-            key=lambda image: roles[image].capture,
-        )
+        ordered = registered.get(direction, [])
         holdouts = {}
-        for image in sorted(errors, key=lambda image: roles[image].capture):
-            if roles[image].direction != direction:
-                continue
+        for image in evaluation.get(direction, []):
             values = errors[image]
             p90 = float(np.quantile(values, 0.9)) if values else None
             holdouts[image] = {
@@ -247,11 +258,7 @@ def assess_holdout_gate(
     view counts only when it is admitted and passes the audit.
     """
     rules = _policy(DEFAULT_GATE_POLICY, policy, "gate")
-    expected: dict[str, list[str]] = {}
-    for image, role in roles.items():
-        expected.setdefault(role.direction, []).append(image)
-    for images in expected.values():
-        images.sort(key=lambda image: roles[image].capture)
+    expected = views_by_direction(roles, roles)
     if not holdout_directions or set(holdout_directions) - set(expected):
         raise ValueError("every holdout direction must be a view direction of the patch")
     report = assess_directional_coverage(

@@ -572,6 +572,8 @@ done.
 
 ### Maintenance
 
+- [x] Order views by direction once for matching and holdout checks.
+
 - [x] Group expected camera views and captures by source.
 
 - [x] Stop comparing capture extents at the first intersection.
