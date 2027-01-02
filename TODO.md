@@ -1414,6 +1414,8 @@ done.
 
 ### Maintenance
 
+- [x] Select each Insta360 capture once in preference order.
+
 - [x] Build sorter media sets from one folder index.
 
 - [x] Group sorter keys by S3 source in one pass.

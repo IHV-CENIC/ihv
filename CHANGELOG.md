@@ -2,6 +2,8 @@
 
 ## 2027-01-02
 
+- Keep the first video for each Insta360 key after sorting by format and name. Keep all videos
+  that lack a key.
 - Use one folder index for local and S3 media. Keep nested Mini captures, immediate M3M
   folders, and loose drone files in their original order.
 - Group S3 keys once in the sorter. Keep the order of keys for each source and the full list

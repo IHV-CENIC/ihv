@@ -38,10 +38,7 @@ def i360_lrv_proxy_name(name: str) -> str:
         recognizable INSV capture.
     """
     path = Path(name)
-    if path.suffix.lower() != ".insv":
-        return ""
-    stem = path.stem
-    if not stem.upper().startswith("VID_"):
+    if path.suffix.lower() != ".insv" or not path.stem.upper().startswith("VID_"):
         return ""
     canonical_key = canonical_i360_video_key(name)
     if not canonical_key:
@@ -75,11 +72,8 @@ def build_i360_video_sets(source_name: str, videos: list[Path]) -> list[MediaSet
         if not key:
             passthrough.append(video)
             continue
-        existing = chosen_by_key.get(key)
-        if existing is None or (
-            existing.suffix.lower() != ".insv" and video.suffix.lower() == ".insv"
-        ):
-            chosen_by_key[key] = video
+        # INSV files already precede all other formats in ordered_videos.
+        chosen_by_key.setdefault(key, video)
 
     deduped_videos = sorted(chosen_by_key.values(), key=lambda path: path.name) + passthrough
     return [
