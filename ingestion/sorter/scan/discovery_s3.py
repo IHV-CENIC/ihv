@@ -26,11 +26,11 @@ class _S3MediaSource:
     name: str
     root: Path
     context: S3Context
-    relative_keys: tuple[str, ...]
+    relative_keys: list[str]
 
     def media_files(self) -> list[Path]:
         """Convert the source's supported S3 keys into virtual media paths."""
-        return media_paths_from_s3_keys(self.context, list(self.relative_keys))
+        return media_paths_from_s3_keys(self.context, self.relative_keys)
 
 
 def _relative_s3_keys(context: S3Context) -> list[str]:
@@ -43,17 +43,10 @@ def _relative_s3_keys(context: S3Context) -> list[str]:
         Nonempty relative keys in the context's inventory order.
     """
 
-    prefix_with_slash = f"{context.prefix}/" if context.prefix else ""
-    relative_keys: list[str] = []
-    for key in context.keys:
-        if prefix_with_slash and key.startswith(prefix_with_slash):
-            relative_key = key[len(prefix_with_slash) :]
-        else:
-            relative_key = key
-        relative_key = relative_key.strip("/")
-        if relative_key:
-            relative_keys.append(relative_key)
-    return relative_keys
+    prefix = f"{context.prefix}/" if context.prefix else ""
+    return [
+        relative for key in context.keys if (relative := key.removeprefix(prefix).strip("/"))
+    ]
 
 
 def _s3_sources(context: S3Context) -> list[_S3MediaSource]:
@@ -66,37 +59,23 @@ def _s3_sources(context: S3Context) -> list[_S3MediaSource]:
         Lazy source inventories in deterministic source-name order.
     """
 
-    relative_keys = _relative_s3_keys(context)
-    root_name = context.virtual_root.name
-    root_name_lower = root_name.lower()
-    if root_name_lower in _DIRECT_SOURCE_NAMES:
-        source_names = [root_name]
-    else:
-        source_names = sorted({key.split("/", 1)[0] for key in relative_keys})
+    keys = _relative_s3_keys(context)
+    root = context.virtual_root
+    root_name = root.name.lower()
+    if root_name in _DIRECT_SOURCE_NAMES:
+        return [_S3MediaSource(root.name, root, context, keys)]
 
-    sources: list[_S3MediaSource] = []
-    for source_name in source_names:
-        source_is_root = root_name_lower == source_name.lower()
-        if source_is_root:
-            source_keys = relative_keys
-            source_root = context.virtual_root
-        else:
-            source_prefix = f"{source_name}/"
-            source_keys = [
-                key
-                for key in relative_keys
-                if key == source_name or key.startswith(source_prefix)
-            ]
-            source_root = context.virtual_root / source_name
-        sources.append(
-            _S3MediaSource(
-                name=source_name,
-                root=source_root,
-                context=context,
-                relative_keys=tuple(source_keys),
-            )
-        )
-    return sources
+    grouped: dict[str, list[str]] = {}
+    for key in keys:
+        grouped.setdefault(key.partition("/")[0], []).append(key)
+
+    # A source named after the virtual root owns the entire inventory.
+    return [
+        _S3MediaSource(name, root, context, keys)
+        if name.lower() == root_name
+        else _S3MediaSource(name, root / name, context, group)
+        for name, group in sorted(grouped.items())
+    ]
 
 
 def discover_s3_media_sets(

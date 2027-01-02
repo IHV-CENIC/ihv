@@ -2,6 +2,8 @@
 
 ## 2027-01-02
 
+- Group S3 keys once in the sorter. Keep the order of keys for each source and the full list
+  for a matching root.
 - Give node exclusion records from a decision matrix, not a case-by-case ask.
   `python -m k8s.nodes.decision_matrix add` reads the `harms.json` files of our failure
   records, counts each harm of the last seven days outside planned work, and gives `unstable`
