@@ -624,3 +624,41 @@ def test_replicas_merge_into_one_series(live, monkeypatch) -> None:
         scope=AlertScope(),
     )
     assert history == [(labels, sorted(first + second))]
+
+
+def test_a_failed_range_read_names_its_source(live, monkeypatch, capsys) -> None:
+    """Name the URL of the replica that failed in the line of each attempt, the last one too.
+
+    On January 2 the digest failed three reads with "Name or service not known", and its log
+    did not say which of the two replicas it could not reach.
+    """
+    monkeypatch.setenv(
+        "PROMETHEUS_ALERT_QUERY_URLS",
+        "http://replica-0/api/v1/query,http://replica-1/api/v1/query",
+    )
+    monkeypatch.setenv(
+        "PROMETHEUS_ALERT_RULES_URLS",
+        "http://replica-0/api/v1/rules,http://replica-1/api/v1/rules",
+    )
+    monkeypatch.setenv("PROMETHEUS_ALERT_FETCH_ATTEMPTS", "3")
+    monkeypatch.setenv("PROMETHEUS_ALERT_RETRY_DELAY_SECONDS", "0")
+
+    def response(url, parameters, **_kwargs):
+        if "replica-0" in url:
+            raise OSError("[Errno -2] Name or service not known")
+        return {"status": "success", "data": {"resultType": "matrix", "result": []}}
+
+    monkeypatch.setattr(query, "request_json", response)
+    with pytest.raises(OSError, match="Name or service not known"):
+        prometheus_alert_history.fetch_alert_history(
+            "ALERTS",
+            start=int(WINDOW.start.timestamp()),
+            end=int(WINDOW.end.timestamp()),
+            step_seconds=60,
+            scope=AlertScope(),
+        )
+    assert capsys.readouterr().err.splitlines() == [
+        f"WARNING: Prometheus range read attempt {attempt}/3 of "
+        "http://replica-0/api/v1/query failed: OSError: [Errno -2] Name or service not known"
+        for attempt in (1, 2, 3)
+    ]

@@ -2,6 +2,11 @@
 
 ## 2027-01-02
 
+- Name the Prometheus source in the line of each failed range read of the alert digest, the
+  last attempt too. On January 2 the 03:00 UTC digest failed three reads with "Name or service
+  not known", and its log did not say which replica it could not reach. The change goes live
+  with the next pin of `ihv-failure-runtime`.
+  [Record](tmp/tasks/dev/failures-0102-0314/README.md)
 - Take the dates of the node decision matrix in UTC. Without `--now`, the first run of the day
   took the Pacific date of the laptop, January 1, for a record of 02:30 UTC on January 2. It
   gave `nautilus-it-cpu15` the class `unstable` for 3 days: at 02:25 UTC the node was not Ready

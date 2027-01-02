@@ -99,13 +99,14 @@ def fetch_alert_history(
                 )
                 break
             except Exception as error:
-                if attempt >= source.attempts:
-                    raise
+                # The traceback of the last error does not name the source. Each line does.
                 print(
                     f"WARNING: Prometheus range read attempt {attempt}/{source.attempts} "
-                    f"failed: {type(error).__name__}: {error}",
+                    f"of {source.query_url} failed: {type(error).__name__}: {error}",
                     file=sys.stderr,
                 )
+                if attempt >= source.attempts:
+                    raise
                 time.sleep(source.retry_delay_seconds)
         for labels, stamps in rows:
             identity = prometheus_alert_contract.alert_series_key({"labels": labels})
