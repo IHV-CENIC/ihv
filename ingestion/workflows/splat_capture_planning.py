@@ -69,16 +69,12 @@ def build_splat_capture_plan(reports: Sequence[Mapping[str, Any]]) -> dict[str, 
         ground = [s for s in group if s["kind"] == "i360"]
         if not drones or not ground:
             continue
-        comparisons = [
-            _extents_intersect(a["bbox"], b["bbox"]) for a in drones for b in ground
-        ]
-        spatial_basis = (
-            "gps_extent_intersection"
-            if any(value is True for value in comparisons)
-            else "same_block_disjoint_gps_extents"
-            if all(value is False for value in comparisons)
-            else "same_block_only"
-        )
+        if any(_extents_intersect(a["bbox"], b["bbox"]) for a in drones for b in ground):
+            spatial_basis = "gps_extent_intersection"
+        elif any(s["bbox"] is None for s in group if s["kind"] in {"drone", "i360"}):
+            spatial_basis = "same_block_only"
+        else:
+            spatial_basis = "same_block_disjoint_gps_extents"
         members = sorted(s["source_version"] for s in group)
         candidates.append(
             {

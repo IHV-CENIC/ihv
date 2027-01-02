@@ -7,6 +7,8 @@
   gave `nautilus-it-cpu15` the class `unstable` for 3 days: at 02:25 UTC the node was not Ready
   while our CI publish job ran, and the job failed as a runner system failure.
   [Record](tmp/tasks/dev/failures-0102-0228/README.md)
+- Stop the GPS comparison when any drone and ground extents intersect. Keep an unknown extent
+  distinct from a disjoint pair.
 - Count each accepted flight membership once. Keep all conflicting groups separate and reuse
   the evidence ID for sorting and review.
 - Match reviewed flights by object keys and reuse the registry ID. Keep the first match and

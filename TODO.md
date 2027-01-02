@@ -572,6 +572,8 @@ done.
 
 ### Maintenance
 
+- [x] Stop comparing capture extents at the first intersection.
+
 - [WAIT] Review the ExifTool pin each quarter. Run `python3 -m dev.tools.check_exiftool_pin`.
   When CPAN has a newer production release, read its change notes for tags that our code reads,
   such as GPS, dates, and DJI or Insta360 tracks. Then set the new version and SHA-256 in
