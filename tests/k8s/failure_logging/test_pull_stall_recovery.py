@@ -129,6 +129,15 @@ def test_a_short_back_off_message_takes_the_reason_from_the_failed_event() -> No
     assert [stall.signal for stall in find_stalls(pod, events, SIZES, NOW)] == ["verdict"]
 
 
+def test_equal_time_pull_failures_use_the_last_message() -> None:
+    """Keep event order when a permanent failure and a timeout share a timestamp."""
+    pod = _pod(waiting={"reason": "ImagePullBackOff"})
+    timeout = _event("Failed", CANCELED, NOW)
+    missing = _event("BackOff", f'Image "{IMAGE}" not found', NOW)
+    assert not find_stalls(pod, [timeout, missing], SIZES, NOW)
+    assert find_stalls(pod, [missing, timeout], SIZES, NOW)[0].signal == "verdict"
+
+
 def test_a_missing_image_is_no_stall_because_another_node_cannot_help() -> None:
     """A permanent failure needs a change to the Pod, not a new node."""
 
@@ -148,6 +157,7 @@ def test_a_pull_past_its_budget_is_a_budget_stall_until_the_image_is_pulled() ->
 
     assert [s.signal for s in find_stalls(_pod(), [pulling], SIZES, NOW)] == ["budget"]
     assert find_stalls(_pod(), [pulling, pulled], SIZES, NOW) == []
+    assert find_stalls(_pod(), [pulled, pulling], SIZES, NOW) == []
     assert find_stalls(_pod(), [early], SIZES, NOW) == []
     assert find_stalls(_pod(), [], SIZES, NOW) == []
 
@@ -394,6 +404,30 @@ def test_no_change_without_evidence() -> None:
 
     assert errors == 1 and client.changes == []
     assert decisions[0].action == "none"
+
+
+def test_failed_evidence_blocks_only_its_own_pod() -> None:
+    """Preserve the first Pod and continue recovery after a failed evidence upload."""
+    waiting = {"reason": "ImagePullBackOff", "message": CANCELED}
+    client = _client(_pod(waiting=waiting), _job(), _cronjob("30 2 * * *", NOW))
+    client.objects["/api/v1/namespaces/nrp-thingsboard/pods"]["items"].append(
+        _pod("second", waiting)
+    )
+
+    def save(pod, events, decision):
+        """Fail the first upload, then let the second one pass."""
+        if decision.stall.pod != "second":
+            raise OSError("S3 down")
+        return "prefix"
+
+    decisions, errors = recovery.recover(
+        client, ["nrp-thingsboard"], SIZES, NOW, evidence=save
+    )
+    assert errors == 1
+    assert [(d.action, d.done) for d in decisions] == [("none", False), ("evict", True)]
+    assert [path for method, path, _ in client.changes if method == "POST"] == [
+        "/api/v1/namespaces/nrp-thingsboard/pods/second/eviction"
+    ]
 
 
 def _replaced_cronjobs() -> dict[str, dict[str, Any]]:

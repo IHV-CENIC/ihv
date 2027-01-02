@@ -2,8 +2,8 @@
 
 From December 28 to 31 pulls stalled on a few nodes for three days. containerd cancelled each
 pull after 5 minutes without progress, and the kubelet tried again on the same node and stalled
-again (``tmp/tasks/dev/pull-stalls-0101/README.md``). A Pod that waits for its image has run
-none of its containers, so a new Pod repeats no work.
+again (``tmp/tasks/dev/pull-stalls-0101/README.md``). A Pending Pod can already have
+completed init containers. A replacement runs those containers again.
 
 A container of a Pending Pod stalls in one of two ways:
 
@@ -250,6 +250,12 @@ def eviction_keeps_the_run(job: Mapping[str, Any]) -> bool:
     return isinstance(backoff_limit, int) and int(failed or 0) < backoff_limit
 
 
+def _replacement_count(holder: Mapping[str, Any]) -> int:
+    """Read the same owner annotation for the limit and the next eviction."""
+    annotations = (holder.get("metadata") or {}).get("annotations") or {}
+    return int(annotations.get(REPLACEMENTS_ANNOTATION) or 0)
+
+
 def decide(pod: Mapping[str, Any], stall: Stall, owners: Owners) -> Decision:
     """Return the outcome and action for one stalled Pod, before the run-wide limits."""
     label = str(((pod.get("metadata") or {}).get("labels") or {}).get(OUTCOME_LABEL, ""))
@@ -277,12 +283,7 @@ def decide(pod: Mapping[str, Any], stall: Stall, owners: Owners) -> Decision:
         outcome, reason = "report", f"{reason}, but no Job or ReplicaSet to replace the Pod"
     if outcome == "replace":
         holder = owners.job or owners.replicaset or {}
-        count = int(
-            ((holder.get("metadata") or {}).get("annotations") or {}).get(
-                REPLACEMENTS_ANNOTATION, "0"
-            )
-            or 0
-        )
+        count = _replacement_count(holder)
         if count >= MAX_REPLACEMENTS:
             outcome, reason = "report", f"{owner} already had {count} replacements"
         elif owners.job and not eviction_keeps_the_run(owners.job):
@@ -298,31 +299,24 @@ def decide(pod: Mapping[str, Any], stall: Stall, owners: Owners) -> Decision:
 
 def limit(decisions: Sequence[Decision]) -> list[Decision]:
     """Apply the run-wide limits: a wide stall changes nothing, and at most ``MAX_ACTIONS``."""
-    acting = [decision for decision in decisions if decision.action != "none"]
-    nodes = {decision.stall.node for decision in acting if decision.stall.node}
-    if len(nodes) >= WIDE_NODES:
-        return [
-            replace(
-                decision,
-                outcome="report",
-                action="none",
-                reason=f"{decision.reason}; stalls on {len(nodes)} nodes at once",
-            )
-            if decision.action != "none"
-            else decision
-            for decision in decisions
-        ]
-    limited: list[Decision] = []
+    nodes = {d.stall.node for d in decisions if d.action != "none" and d.stall.node}
+    wide = len(nodes) >= WIDE_NODES
+    limited = []
     actions = 0
     for decision in decisions:
         if decision.action != "none":
             actions += 1
-            if actions > MAX_ACTIONS:
+            if wide or actions > MAX_ACTIONS:
+                reason = (
+                    f"stalls on {len(nodes)} nodes at once"
+                    if wide
+                    else f"over {MAX_ACTIONS} changes"
+                )
                 decision = replace(
                     decision,
                     outcome="report",
                     action="none",
-                    reason=f"{decision.reason}; over {MAX_ACTIONS} changes",
+                    reason=f"{decision.reason}; {reason}",
                 )
         limited.append(decision)
     return limited
@@ -347,12 +341,7 @@ def act(client: _Client, decision: Decision, owners: Owners) -> Decision:
             )
         elif decision.action == "evict":
             holder = owners.job or owners.replicaset or {}
-            count = int(
-                ((holder.get("metadata") or {}).get("annotations") or {}).get(
-                    REPLACEMENTS_ANNOTATION, "0"
-                )
-                or 0
-            )
+            count = _replacement_count(holder)
             base = "/apis/batch/v1" if owners.job else "/apis/apps/v1"
             kind = "jobs" if owners.job else "replicasets"
             client.request(

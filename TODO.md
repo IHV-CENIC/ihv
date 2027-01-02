@@ -572,6 +572,8 @@ done.
 
 ### Maintenance
 
+- [x] Apply pull recovery limits through one decision path.
+
 - [x] Separate pull detection from Kubernetes recovery actions.
 
 - [x] Index pull events by Pod before checking recovery.

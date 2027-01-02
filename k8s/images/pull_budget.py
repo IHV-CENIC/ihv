@@ -15,7 +15,7 @@ Pod deadline the budgets of its images, and ``k8s.failure_logging.pull_stall_rec
 a Pod whose pull runs past its budget.
 
 ``k8s/config/image-sizes.json`` holds the compressed size of each image that our tracked files
-pin, by repository, and ``python3 -m k8s.images.image_sizes update`` writes it. A new build of
+pin, by repository, and ``python3 -m dev.tools.image_sizes update`` writes it. A new build of
 an image keeps the size of its repository until the next update. An image without a size counts
 as ``UNKNOWN_IMAGE_BYTES``.
 """

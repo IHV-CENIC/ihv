@@ -940,8 +940,8 @@ kubectl apply -f k8s/monitoring/failed-job-archive.yaml
 
 From December 28 to 31 image pulls stalled on a few nodes for three days. containerd cancels a
 pull after 5 minutes without progress, and the kubelet then tries again on the same node. The
-record is `tmp/tasks/dev/pull-stalls-0101/README.md`. A Pod that waits for its image has run
-none of its containers, so a new Pod on another node repeats no work.
+record is `tmp/tasks/dev/pull-stalls-0101/README.md`. A Pending Pod can already have completed
+init containers. A replacement runs them again.
 
 The `ihv-pull-stall-recovery` CronJob runs `k8s.failure_logging.pull_stall_recovery` each
 minute from the failure runtime image. It reads the Pending Pods and the events of `ihv-cenic`
@@ -978,11 +978,12 @@ A Job or ReplicaSet gets at most two evictions, which its annotation
 and then the limit ends the replacements. The Pod label `ihv.io/pull-stall-outcome` (`end-run`,
 `replace`, or `report`) sets another outcome.
 
-When the stalls of one run are on 4 nodes or more, the fault is more likely a registry than the
-nodes, so the run changes nothing. A run changes at most 6 Pods. Before each change, the run
-saves the Pod, its events, and the decision under `s3://ihv-cenic/_logs/pull-stall/`. When the
-upload fails, the run changes nothing and fails. To see the decisions without a change, run the
-module with `--dry-run` in a copy of the CronJob.
+If proposed changes span 4 or more named nodes, the run reports the stalls and makes no
+changes. Pods that already require only a report do not count toward this limit. A run changes
+at most 6 Pods. Before each change, the run saves the Pod, its events, and the decision under
+`s3://ihv-cenic/_logs/pull-stall/`. If an upload fails, the run skips the change for that Pod.
+It continues with the other Pods and exits with status 1. To see the decisions without a
+change, run the module with `--dry-run` in a copy of the CronJob.
 
 To deploy the manifest, run:
 
