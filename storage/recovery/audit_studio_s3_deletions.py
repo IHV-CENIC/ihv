@@ -15,7 +15,8 @@ import json
 import os
 import re
 import sys
-from collections import defaultdict
+from collections import Counter, defaultdict
+from itertools import islice
 from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
 from typing import Any, TYPE_CHECKING
@@ -244,6 +245,8 @@ def classify_deletions(
     current_keys = {
         current["key"] for matches in current_by_fingerprint.values() for current in matches
     }
+    counts: dict[tuple[int, str], Counter[str]] = {}
+    latest_by_key: dict[str, dict[str, Any]] = {}
     for record in deletion_records:
         key = record["key"]
         prior = record.get("prior_version")
@@ -252,29 +255,29 @@ def classify_deletions(
         matches = (
             current_by_fingerprint.get(prior_fingerprint, []) if prior_fingerprint else []
         )
-        other_matches = [item for item in matches if item["key"] != key]
-        # Retain enough evidence to identify a move without expanding repeated-content matches
-        # into multi-gigabyte reports for metadata/runtime objects with identical fingerprints.
-        record["current_match_count"] = len(other_matches)
-        record["current_matches"] = other_matches[:3]
+        # Overlapping audited prefixes can list a live key more than once.
+        if key in current_keys and matches and prior_fingerprint:
+            if prior_fingerprint not in counts:
+                counts[prior_fingerprint] = Counter(item["key"] for item in matches)
+            count = len(matches) - counts[prior_fingerprint][key]
+            sample = list(islice((item for item in matches if item["key"] != key), 3))
+        else:
+            count, sample = len(matches), matches[:3]
+        record["current_match_count"] = count
+        record["current_matches"] = sample
         if ignored_class:
             record["classification"] = ignored_class
         elif key in current_keys:
             record["classification"] = "already_live"
         elif prior is None:
             record["classification"] = "missing_prior_version"
-        elif other_matches:
+        elif count:
             record["classification"] = "moved_or_duplicate"
         else:
             record["classification"] = "true_deletion"
-
-    latest_by_key: dict[str, dict[str, Any]] = {}
-    for record in deletion_records:
-        if record["classification"] != "true_deletion":
-            continue
-        previous = latest_by_key.get(record["key"])
-        if previous is None or record["deleted_at"] > previous["deleted_at"]:
-            latest_by_key[record["key"]] = record
+            previous = latest_by_key.get(key)
+            if previous is None or record["deleted_at"] > previous["deleted_at"]:
+                latest_by_key[key] = record
     candidates = sorted(latest_by_key.values(), key=lambda item: item["key"])
     return deletion_records, candidates
 

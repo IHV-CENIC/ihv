@@ -43,6 +43,8 @@
   when the next page arrives.
 - Parse each version time once for a deleted key. Exclude versions at the deletion time and
   keep the original tie order.
+- Count other live keys with the same size and ETag without copying the full list for each
+  marker. Keep the first three matches in order.
 - Stop the GPS comparison when any drone and ground extents intersect. Keep an unknown extent
   distinct from a disjoint pair.
 - Count each accepted flight membership once. Keep all conflicting groups separate and reuse

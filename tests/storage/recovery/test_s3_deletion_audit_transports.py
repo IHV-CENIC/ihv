@@ -207,3 +207,30 @@ def test_multiple_markers_use_strictly_earlier_versions_across_pages(monkeypatch
         (r["delete_marker_version_id"], (r["prior_version"] or {}).get("version_id"))
         for r in records
     ] == [("delete-5", "first"), ("delete-4", "early"), ("delete-2", None)]
+
+
+def test_repeated_content_keeps_three_examples_and_excludes_every_self_match() -> None:
+    """Repeated listings must not inflate self matches or hide a real deletion."""
+    matches = [{"key": name} for name in ("a", "b", "a", "c", "d", "e")]
+    deleted = [
+        {"key": key, "prior_version": {"size": 5, "etag": etag}, "deleted_at": stamp}
+        for key, etag, stamp in [
+            ("a", "same", "1"),
+            ("missing", "same", "1"),
+            ("lost", "unique", "2"),
+            ("lost", "unique", "1"),
+            ("._hidden", "unique", "1"),
+        ]
+    ]
+    rows, candidates = audit.classify_deletions(deleted, {(5, "same"): matches})
+    assert [r["classification"] for r in rows] == [
+        "already_live",
+        "moved_or_duplicate",
+        "true_deletion",
+        "true_deletion",
+        "appledouble",
+    ]
+    assert [r["current_match_count"] for r in rows] == [4, 6, 0, 0, 0]
+    assert [item["key"] for item in rows[0]["current_matches"]] == ["b", "c", "d"]
+    assert rows[1]["current_matches"] == matches[:3]
+    assert candidates == [rows[2]]

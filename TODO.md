@@ -572,6 +572,8 @@ done.
 
 ### Maintenance
 
+- [x] Bound duplicate evidence in S3 recovery reports.
+
 - [x] Index prior S3 versions for repeated delete markers.
 
 - [x] Carry split S3 histories across pages without copying them.
