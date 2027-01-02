@@ -572,6 +572,8 @@ done.
 
 ### Maintenance
 
+- [x] Stop field adjacency checks at the first qualifying edge.
+
 - [x] Reject distant GPS samples before checking polygon edges.
 
 - [x] Trim both ends of a survey with one coverage check.

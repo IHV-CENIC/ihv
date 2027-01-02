@@ -205,33 +205,20 @@ def _boundaries_adjacent(
             second_ring = _open_ring(second_polygon)
             if len(first_ring) < 3 or len(second_ring) < 3:
                 continue
-            if any(_point_in_or_on_polygon(point, second_ring) for point in first_ring):
+            in_first = _contains_point(first_ring)
+            in_second = _contains_point(second_ring)
+            if any(map(in_second, first_ring)) or any(map(in_first, second_ring)):
                 return True
-            if any(_point_in_or_on_polygon(point, first_ring) for point in second_ring):
-                return True
-            if _ring_distance_m(first_ring, second_ring) <= tolerance_m:
+            projected = _project_points([*first_ring, *second_ring])
+            left, right = projected[: len(first_ring)], projected[len(first_ring) :]
+            if any(
+                _point_segment_distance(*point, *start, *end) <= tolerance_m
+                for vertices, ring in ((left, right), (right, left))
+                for start, end in _segments(ring)
+                for point in vertices
+            ):
                 return True
     return False
-
-
-def _ring_distance_m(first: Sequence[Coordinate], second: Sequence[Coordinate]) -> float:
-    """Return the minimum projected point-to-edge distance between two rings."""
-
-    combined = [*first, *second]
-    projected = _project_points(combined)
-    first_projected = projected[: len(first)]
-    second_projected = projected[len(first) :]
-    distances = [
-        _point_segment_distance(point[0], point[1], start[0], start[1], end[0], end[1])
-        for point in first_projected
-        for start, end in _segments(second_projected)
-    ]
-    distances.extend(
-        _point_segment_distance(point[0], point[1], start[0], start[1], end[0], end[1])
-        for point in second_projected
-        for start, end in _segments(first_projected)
-    )
-    return min(distances, default=math.inf)
 
 
 def _segments(points: Sequence[Coordinate]) -> list[tuple[Coordinate, Coordinate]]:

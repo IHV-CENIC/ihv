@@ -23,6 +23,8 @@
   rest of the flight covers its fields and routes.
 - Prepare each boundary ring once for a capture. Skip distant points and keep the edge
   tolerance for samples near a boundary.
+- Reuse ring bounds and projected edges when testing field adjacency. Stop when a vertex lies
+  inside the other field or within the distance limit.
 - Stop the GPS comparison when any drone and ground extents intersect. Keep an unknown extent
   distinct from a disjoint pair.
 - Count each accepted flight membership once. Keep all conflicting groups separate and reuse
