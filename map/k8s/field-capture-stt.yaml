@@ -273,6 +273,7 @@ spec:
                       - sdsmt.gp-argo.greatplains.net
                       - nautilus-it-cpu15.fullerton.edu
                       - k8s-chase-ci-01.calit2.optiputer.net
+                      - sdsu.gp-argo.greatplains.net
       containers:
         - name: worker
           image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-field-capture@sha256:d9dc9ad2568d53885ce12631d8592a60eb95787607c991ea015e2cd304a70605

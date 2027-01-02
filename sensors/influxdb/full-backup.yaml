@@ -162,6 +162,7 @@ items:
                               - sdsmt.gp-argo.greatplains.net
                               - nautilus-it-cpu15.fullerton.edu
                               - k8s-chase-ci-01.calit2.optiputer.net
+                              - sdsu.gp-argo.greatplains.net
       schedule: 17 3 * * *
       successfulJobsHistoryLimit: 3
       suspend: false
@@ -296,6 +297,7 @@ items:
                               - sdsmt.gp-argo.greatplains.net
                               - nautilus-it-cpu15.fullerton.edu
                               - k8s-chase-ci-01.calit2.optiputer.net
+                              - sdsu.gp-argo.greatplains.net
                 # The four Central CronJobs share the ReadWriteOnce claim influx-backup-central, and their
                 # runs overlap, so a new Pod joins a running one on its node. With none running, the
                 # first Pod matches its own term and may start on any allowed node.
@@ -410,6 +412,7 @@ items:
                               - sdsmt.gp-argo.greatplains.net
                               - nautilus-it-cpu15.fullerton.edu
                               - k8s-chase-ci-01.calit2.optiputer.net
+                              - sdsu.gp-argo.greatplains.net
               restartPolicy: Never
               volumes:
                 - name: backup

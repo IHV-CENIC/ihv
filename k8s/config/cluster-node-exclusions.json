@@ -174,7 +174,8 @@
       "gpn-cisco2-nautilus.greatplains.net",
       "sdsmt.gp-argo.greatplains.net",
       "nautilus-it-cpu15.fullerton.edu",
-      "k8s-chase-ci-01.calit2.optiputer.net"
+      "k8s-chase-ci-01.calit2.optiputer.net",
+      "sdsu.gp-argo.greatplains.net"
     ],
     "monitoring": [
       "k8s-chase-ci-05.calit2.optiputer.net",
@@ -230,7 +231,8 @@
       "gpn-cisco2-nautilus.greatplains.net",
       "sdsmt.gp-argo.greatplains.net",
       "nautilus-it-cpu15.fullerton.edu",
-      "k8s-chase-ci-01.calit2.optiputer.net"
+      "k8s-chase-ci-01.calit2.optiputer.net",
+      "sdsu.gp-argo.greatplains.net"
     ],
     "map-tls-health": [
       "k8s-chase-ci-05.calit2.optiputer.net",
@@ -286,7 +288,8 @@
       "gpn-cisco2-nautilus.greatplains.net",
       "sdsmt.gp-argo.greatplains.net",
       "nautilus-it-cpu15.fullerton.edu",
-      "k8s-chase-ci-01.calit2.optiputer.net"
+      "k8s-chase-ci-01.calit2.optiputer.net",
+      "sdsu.gp-argo.greatplains.net"
     ],
     "archive-heartbeat": [
       "k8s-chase-ci-05.calit2.optiputer.net",
@@ -342,7 +345,8 @@
       "gpn-cisco2-nautilus.greatplains.net",
       "sdsmt.gp-argo.greatplains.net",
       "nautilus-it-cpu15.fullerton.edu",
-      "k8s-chase-ci-01.calit2.optiputer.net"
+      "k8s-chase-ci-01.calit2.optiputer.net",
+      "sdsu.gp-argo.greatplains.net"
     ],
     "email-bridge": [
       "k8s-haosu-21.sdsc.optiputer.net",
@@ -398,7 +402,8 @@
       "gpn-cisco2-nautilus.greatplains.net",
       "sdsmt.gp-argo.greatplains.net",
       "nautilus-it-cpu15.fullerton.edu",
-      "k8s-chase-ci-01.calit2.optiputer.net"
+      "k8s-chase-ci-01.calit2.optiputer.net",
+      "sdsu.gp-argo.greatplains.net"
     ],
     "archive-deadman": [
       "k8s-chase-ci-07.calit2.optiputer.net",
@@ -455,7 +460,8 @@
       "gpn-cisco2-nautilus.greatplains.net",
       "sdsmt.gp-argo.greatplains.net",
       "nautilus-it-cpu15.fullerton.edu",
-      "k8s-chase-ci-01.calit2.optiputer.net"
+      "k8s-chase-ci-01.calit2.optiputer.net",
+      "sdsu.gp-argo.greatplains.net"
     ],
     "cvat-tls-cephfs-health": [
       "prp-gpu-2.t2.ucsd.edu",
@@ -511,7 +517,8 @@
       "gpn-cisco2-nautilus.greatplains.net",
       "sdsmt.gp-argo.greatplains.net",
       "nautilus-it-cpu15.fullerton.edu",
-      "k8s-chase-ci-01.calit2.optiputer.net"
+      "k8s-chase-ci-01.calit2.optiputer.net",
+      "sdsu.gp-argo.greatplains.net"
     ],
     "internet2-hartford": [
       "service-01.nrp.mghpcc.org",
@@ -567,7 +574,8 @@
       "gpn-cisco2-nautilus.greatplains.net",
       "sdsmt.gp-argo.greatplains.net",
       "nautilus-it-cpu15.fullerton.edu",
-      "k8s-chase-ci-01.calit2.optiputer.net"
+      "k8s-chase-ci-01.calit2.optiputer.net",
+      "sdsu.gp-argo.greatplains.net"
     ],
     "csub-storage": [
       "service-01.nrp.mghpcc.org",
@@ -623,7 +631,8 @@
       "gpn-cisco2-nautilus.greatplains.net",
       "sdsmt.gp-argo.greatplains.net",
       "nautilus-it-cpu15.fullerton.edu",
-      "k8s-chase-ci-01.calit2.optiputer.net"
+      "k8s-chase-ci-01.calit2.optiputer.net",
+      "sdsu.gp-argo.greatplains.net"
     ],
     "dagster-runs": [
       "k8s-chase-ci-05.calit2.optiputer.net",
@@ -679,7 +688,8 @@
       "gpn-cisco2-nautilus.greatplains.net",
       "sdsmt.gp-argo.greatplains.net",
       "nautilus-it-cpu15.fullerton.edu",
-      "k8s-chase-ci-01.calit2.optiputer.net"
+      "k8s-chase-ci-01.calit2.optiputer.net",
+      "sdsu.gp-argo.greatplains.net"
     ],
     "dagster-health": [
       "k8s-chase-ci-05.calit2.optiputer.net",
@@ -735,7 +745,8 @@
       "gpn-cisco2-nautilus.greatplains.net",
       "sdsmt.gp-argo.greatplains.net",
       "nautilus-it-cpu15.fullerton.edu",
-      "k8s-chase-ci-01.calit2.optiputer.net"
+      "k8s-chase-ci-01.calit2.optiputer.net",
+      "sdsu.gp-argo.greatplains.net"
     ],
     "dagster-services": [
       "ry-gpu-15.sdsc.optiputer.net",
@@ -791,7 +802,8 @@
       "gpn-cisco2-nautilus.greatplains.net",
       "sdsmt.gp-argo.greatplains.net",
       "nautilus-it-cpu15.fullerton.edu",
-      "k8s-chase-ci-01.calit2.optiputer.net"
+      "k8s-chase-ci-01.calit2.optiputer.net",
+      "sdsu.gp-argo.greatplains.net"
     ],
     "dagster-steps": [
       "k8s-chase-ci-05.calit2.optiputer.net",
@@ -944,7 +956,8 @@
       "gpn-cisco2-nautilus.greatplains.net",
       "sdsmt.gp-argo.greatplains.net",
       "nautilus-it-cpu15.fullerton.edu",
-      "k8s-chase-ci-01.calit2.optiputer.net"
+      "k8s-chase-ci-01.calit2.optiputer.net",
+      "sdsu.gp-argo.greatplains.net"
     ],
     "purpleair": [
       "hcc-nrp-sec-c1109.unl.edu",
@@ -1000,7 +1013,8 @@
       "gpn-cisco2-nautilus.greatplains.net",
       "sdsmt.gp-argo.greatplains.net",
       "nautilus-it-cpu15.fullerton.edu",
-      "k8s-chase-ci-01.calit2.optiputer.net"
+      "k8s-chase-ci-01.calit2.optiputer.net",
+      "sdsu.gp-argo.greatplains.net"
     ],
     "weather-gov": [
       "nautilus-ext-gpu01.fullerton.edu",
@@ -1056,7 +1070,8 @@
       "gpn-cisco2-nautilus.greatplains.net",
       "sdsmt.gp-argo.greatplains.net",
       "nautilus-it-cpu15.fullerton.edu",
-      "k8s-chase-ci-01.calit2.optiputer.net"
+      "k8s-chase-ci-01.calit2.optiputer.net",
+      "sdsu.gp-argo.greatplains.net"
     ],
     "notebook-gpu": [
       "nautilus-it-gpu05.fullerton.edu",
@@ -1213,7 +1228,8 @@
       "gpn-cisco2-nautilus.greatplains.net",
       "sdsmt.gp-argo.greatplains.net",
       "nautilus-it-cpu15.fullerton.edu",
-      "k8s-chase-ci-01.calit2.optiputer.net"
+      "k8s-chase-ci-01.calit2.optiputer.net",
+      "sdsu.gp-argo.greatplains.net"
     ],
     "influx-full-backup-west": [
       "bw6600-01.ts.fresnostate.edu",
@@ -1269,7 +1285,8 @@
       "gpn-cisco2-nautilus.greatplains.net",
       "sdsmt.gp-argo.greatplains.net",
       "nautilus-it-cpu15.fullerton.edu",
-      "k8s-chase-ci-01.calit2.optiputer.net"
+      "k8s-chase-ci-01.calit2.optiputer.net",
+      "sdsu.gp-argo.greatplains.net"
     ],
     "influx-restore-west": [
       "bw6600-01.ts.fresnostate.edu",
@@ -1325,7 +1342,8 @@
       "gpn-cisco2-nautilus.greatplains.net",
       "sdsmt.gp-argo.greatplains.net",
       "nautilus-it-cpu15.fullerton.edu",
-      "k8s-chase-ci-01.calit2.optiputer.net"
+      "k8s-chase-ci-01.calit2.optiputer.net",
+      "sdsu.gp-argo.greatplains.net"
     ],
     "dagster-artifacts-east": [
       "k8s-chase-ci-07.calit2.optiputer.net",
@@ -1381,7 +1399,8 @@
       "gpn-cisco2-nautilus.greatplains.net",
       "sdsmt.gp-argo.greatplains.net",
       "nautilus-it-cpu15.fullerton.edu",
-      "k8s-chase-ci-01.calit2.optiputer.net"
+      "k8s-chase-ci-01.calit2.optiputer.net",
+      "sdsu.gp-argo.greatplains.net"
     ],
     "s3-cephfs-mirror": [
       "nautilus-ext-gpu01.fullerton.edu",
@@ -1437,7 +1456,8 @@
       "gpn-cisco2-nautilus.greatplains.net",
       "sdsmt.gp-argo.greatplains.net",
       "nautilus-it-cpu15.fullerton.edu",
-      "k8s-chase-ci-01.calit2.optiputer.net"
+      "k8s-chase-ci-01.calit2.optiputer.net",
+      "sdsu.gp-argo.greatplains.net"
     ],
     "thingsboard-kafka": [
       "nautilus-it-cpu13.fullerton.edu",
@@ -1494,7 +1514,8 @@
       "gpn-cisco2-nautilus.greatplains.net",
       "sdsmt.gp-argo.greatplains.net",
       "nautilus-it-cpu15.fullerton.edu",
-      "k8s-chase-ci-01.calit2.optiputer.net"
+      "k8s-chase-ci-01.calit2.optiputer.net",
+      "sdsu.gp-argo.greatplains.net"
     ],
     "audit-backup-central": [
       "service-01.nrp.mghpcc.org",
@@ -1550,7 +1571,8 @@
       "gpn-cisco2-nautilus.greatplains.net",
       "sdsmt.gp-argo.greatplains.net",
       "nautilus-it-cpu15.fullerton.edu",
-      "k8s-chase-ci-01.calit2.optiputer.net"
+      "k8s-chase-ci-01.calit2.optiputer.net",
+      "sdsu.gp-argo.greatplains.net"
     ],
     "cvat-redis": [
       "fiona-dtn-1.calit2.uci.edu",
@@ -1607,7 +1629,8 @@
       "gpn-cisco2-nautilus.greatplains.net",
       "sdsmt.gp-argo.greatplains.net",
       "nautilus-it-cpu15.fullerton.edu",
-      "k8s-chase-ci-01.calit2.optiputer.net"
+      "k8s-chase-ci-01.calit2.optiputer.net",
+      "sdsu.gp-argo.greatplains.net"
     ],
     "cvat-backend-backup": [
       "nautilus-it-gpu06.fullerton.edu",
@@ -1663,7 +1686,8 @@
       "gpn-cisco2-nautilus.greatplains.net",
       "sdsmt.gp-argo.greatplains.net",
       "nautilus-it-cpu15.fullerton.edu",
-      "k8s-chase-ci-01.calit2.optiputer.net"
+      "k8s-chase-ci-01.calit2.optiputer.net",
+      "sdsu.gp-argo.greatplains.net"
     ],
     "cvat-coordinated-backup": [
       "k8s-haosu-15.sdsc.optiputer.net",
@@ -1719,7 +1743,8 @@
       "gpn-cisco2-nautilus.greatplains.net",
       "sdsmt.gp-argo.greatplains.net",
       "nautilus-it-cpu15.fullerton.edu",
-      "k8s-chase-ci-01.calit2.optiputer.net"
+      "k8s-chase-ci-01.calit2.optiputer.net",
+      "sdsu.gp-argo.greatplains.net"
     ],
     "direct-odm-resubmitter": [
       "k8s-haosu-06.sdsc.optiputer.net",
@@ -1775,7 +1800,8 @@
       "gpn-cisco2-nautilus.greatplains.net",
       "sdsmt.gp-argo.greatplains.net",
       "nautilus-it-cpu15.fullerton.edu",
-      "k8s-chase-ci-01.calit2.optiputer.net"
+      "k8s-chase-ci-01.calit2.optiputer.net",
+      "sdsu.gp-argo.greatplains.net"
     ],
     "ci-runner-jobs": [
       "bw6600-01.ts.fresnostate.edu",
@@ -1862,7 +1888,8 @@
       "gpn-cisco2-nautilus.greatplains.net",
       "sdsmt.gp-argo.greatplains.net",
       "nautilus-it-cpu15.fullerton.edu",
-      "k8s-chase-ci-01.calit2.optiputer.net"
+      "k8s-chase-ci-01.calit2.optiputer.net",
+      "sdsu.gp-argo.greatplains.net"
     ],
     "core-services": [
       "ucm-fiona01.ucmerced.edu",
@@ -1918,7 +1945,8 @@
       "gpn-cisco2-nautilus.greatplains.net",
       "sdsmt.gp-argo.greatplains.net",
       "nautilus-it-cpu15.fullerton.edu",
-      "k8s-chase-ci-01.calit2.optiputer.net"
+      "k8s-chase-ci-01.calit2.optiputer.net",
+      "sdsu.gp-argo.greatplains.net"
     ],
     "walg-archive": [
       "nautilus-it-gpu05.fullerton.edu",
@@ -1974,7 +2002,8 @@
       "gpn-cisco2-nautilus.greatplains.net",
       "sdsmt.gp-argo.greatplains.net",
       "nautilus-it-cpu15.fullerton.edu",
-      "k8s-chase-ci-01.calit2.optiputer.net"
+      "k8s-chase-ci-01.calit2.optiputer.net",
+      "sdsu.gp-argo.greatplains.net"
     ],
     "image-builds": [
       "bw6600-01.ts.fresnostate.edu",
@@ -2030,7 +2059,8 @@
       "gpn-cisco2-nautilus.greatplains.net",
       "sdsmt.gp-argo.greatplains.net",
       "nautilus-it-cpu15.fullerton.edu",
-      "k8s-chase-ci-01.calit2.optiputer.net"
+      "k8s-chase-ci-01.calit2.optiputer.net",
+      "sdsu.gp-argo.greatplains.net"
     ]
   },
   "nodes": {
@@ -3069,6 +3099,13 @@
     "nautilus-it-cpu15.fullerton.edu": {
       "reason": "Added on January 2. Decision matrix: 1 node harm in 7 days, an ambiguous cause, class unstable. Counted harms outside planned work: not_ready at 02:25 UTC on January 2 (publish-review-image: [failure-runtime] (CI job 218056)).",
       "evidence": ["tmp/tasks/dev/failures-0102-0228/README.md"],
+      "last_reviewed": "2027-01-02",
+      "review_due": "2027-01-05",
+      "classes": ["unstable"]
+    },
+    "sdsu.gp-argo.greatplains.net": {
+      "reason": "Added on January 2. Decision matrix: 1 node harm in 7 days, an ambiguous cause, class unstable. Counted harms outside planned work: runtime at 10:37 UTC on January 2 (ihv-chirpstack-archive-deadman-29981437: container exited 0 at 10:37:06, Pod stayed active; KillPodSandbox DeadlineExceeded at 10:41:21 and 10:43:22).",
+      "evidence": ["tmp/tasks/dev/failures-0102-1109/README.md"],
       "last_reviewed": "2027-01-02",
       "review_due": "2027-01-05",
       "classes": ["unstable"]

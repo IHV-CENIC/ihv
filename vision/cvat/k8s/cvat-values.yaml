@@ -145,6 +145,7 @@ cvat:
                       - sdsmt.gp-argo.greatplains.net
                       - nautilus-it-cpu15.fullerton.edu
                       - k8s-chase-ci-01.calit2.optiputer.net
+                      - sdsu.gp-argo.greatplains.net
       # Only the server-file browser and import worker need the source share.
       # Keep other workers independent of this claim. Both consumers are read-only.
       additionalVolumes: &cvatSourceVolumes
@@ -381,6 +382,7 @@ cvat:
                     - sdsmt.gp-argo.greatplains.net
                     - nautilus-it-cpu15.fullerton.edu
                     - k8s-chase-ci-01.calit2.optiputer.net
+                    - sdsu.gp-argo.greatplains.net
     resources:
       requests:
         cpu: "1"
@@ -497,6 +499,7 @@ clickhouse:
                   - sdsmt.gp-argo.greatplains.net
                   - nautilus-it-cpu15.fullerton.edu
                   - k8s-chase-ci-01.calit2.optiputer.net
+                  - sdsu.gp-argo.greatplains.net
   resources:
     requests:
       cpu: "1"
@@ -598,6 +601,7 @@ redis:
                     - sdsmt.gp-argo.greatplains.net
                     - nautilus-it-cpu15.fullerton.edu
                     - k8s-chase-ci-01.calit2.optiputer.net
+                    - sdsu.gp-argo.greatplains.net
       podAntiAffinity:
         preferredDuringSchedulingIgnoredDuringExecution:
           - podAffinityTerm:

@@ -324,6 +324,7 @@ hub:
                     - sdsmt.gp-argo.greatplains.net
                     - nautilus-it-cpu15.fullerton.edu
                     - k8s-chase-ci-01.calit2.optiputer.net
+                    - sdsu.gp-argo.greatplains.net
                 - key: kubernetes.io/hostname
                   operator: NotIn
                   values: # node-exclusions: core-services
@@ -381,6 +382,7 @@ hub:
                     - sdsmt.gp-argo.greatplains.net
                     - nautilus-it-cpu15.fullerton.edu
                     - k8s-chase-ci-01.calit2.optiputer.net
+                    - sdsu.gp-argo.greatplains.net
 proxy:
   # Let the Helm chart generate and persist a random token; never check one into this file.
   secretToken: ""
@@ -466,6 +468,7 @@ proxy:
                       - sdsmt.gp-argo.greatplains.net
                       - nautilus-it-cpu15.fullerton.edu
                       - k8s-chase-ci-01.calit2.optiputer.net
+                      - sdsu.gp-argo.greatplains.net
           preferredDuringSchedulingIgnoredDuringExecution:
             - weight: 100
               preference:

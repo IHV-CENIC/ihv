@@ -93,6 +93,7 @@ spec:
                   - sdsmt.gp-argo.greatplains.net
                   - nautilus-it-cpu15.fullerton.edu
                   - k8s-chase-ci-01.calit2.optiputer.net
+                  - sdsu.gp-argo.greatplains.net
       preferredDuringSchedulingIgnoredDuringExecution:
         # Prefer MGHPCC, the only site whose path to East Ceph we measured.
         - weight: 100
@@ -275,6 +276,7 @@ spec:
                   - sdsmt.gp-argo.greatplains.net
                   - nautilus-it-cpu15.fullerton.edu
                   - k8s-chase-ci-01.calit2.optiputer.net
+                  - sdsu.gp-argo.greatplains.net
   postgresql:
     shared_preload_libraries:
       - pgaudit

@@ -2,6 +2,11 @@
 
 ## 2027-01-02
 
+- Give `sdsu.gp-argo.greatplains.net` the class `unstable` by the node decision matrix (row
+  `single`, review January 5). At 10:37 UTC on January 2 the container runtime of the node did
+  not finish two dead-man Pods: one container exited 0 and its Pod stayed active, and
+  `KillContainer` and `KillPodSandbox` failed with `DeadlineExceeded`.
+  [Record](tmp/tasks/dev/failures-0102-1109/README.md)
 - Give `k8s-chase-ci-01.calit2.optiputer.net` the class `unstable` by the node decision matrix
   (row `single`, review January 5), beside its class `gpu`. At 04:41 UTC on January 2 the
   container of `ihv-pull-stall-recovery-29981081` exited 0, but the kubelet did not record the

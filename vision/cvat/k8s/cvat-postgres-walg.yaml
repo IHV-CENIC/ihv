@@ -112,6 +112,7 @@ spec:
                       - sdsmt.gp-argo.greatplains.net
                       - nautilus-it-cpu15.fullerton.edu
                       - k8s-chase-ci-01.calit2.optiputer.net
+                      - sdsu.gp-argo.greatplains.net
                   - key: kubernetes.io/hostname
                     operator: NotIn
                     values: # node-exclusions: walg-archive
@@ -169,6 +170,7 @@ spec:
                       - sdsmt.gp-argo.greatplains.net
                       - nautilus-it-cpu15.fullerton.edu
                       - k8s-chase-ci-01.calit2.optiputer.net
+                      - sdsu.gp-argo.greatplains.net
       securityContext:
         runAsNonRoot: true
         runAsUser: 26
@@ -402,6 +404,7 @@ spec:
                           - sdsmt.gp-argo.greatplains.net
                           - nautilus-it-cpu15.fullerton.edu
                           - k8s-chase-ci-01.calit2.optiputer.net
+                          - sdsu.gp-argo.greatplains.net
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: walg-archive
@@ -459,6 +462,7 @@ spec:
                           - sdsmt.gp-argo.greatplains.net
                           - nautilus-it-cpu15.fullerton.edu
                           - k8s-chase-ci-01.calit2.optiputer.net
+                          - sdsu.gp-argo.greatplains.net
           securityContext:
             runAsNonRoot: true
             runAsUser: 26
@@ -671,6 +675,7 @@ spec:
                           - sdsmt.gp-argo.greatplains.net
                           - nautilus-it-cpu15.fullerton.edu
                           - k8s-chase-ci-01.calit2.optiputer.net
+                          - sdsu.gp-argo.greatplains.net
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: walg-archive
@@ -728,6 +733,7 @@ spec:
                           - sdsmt.gp-argo.greatplains.net
                           - nautilus-it-cpu15.fullerton.edu
                           - k8s-chase-ci-01.calit2.optiputer.net
+                          - sdsu.gp-argo.greatplains.net
           securityContext:
             runAsNonRoot: true
             runAsUser: 26
@@ -956,6 +962,7 @@ spec:
                           - sdsmt.gp-argo.greatplains.net
                           - nautilus-it-cpu15.fullerton.edu
                           - k8s-chase-ci-01.calit2.optiputer.net
+                          - sdsu.gp-argo.greatplains.net
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: walg-archive
@@ -1013,6 +1020,7 @@ spec:
                           - sdsmt.gp-argo.greatplains.net
                           - nautilus-it-cpu15.fullerton.edu
                           - k8s-chase-ci-01.calit2.optiputer.net
+                          - sdsu.gp-argo.greatplains.net
           securityContext:
             runAsNonRoot: true
             runAsUser: 26

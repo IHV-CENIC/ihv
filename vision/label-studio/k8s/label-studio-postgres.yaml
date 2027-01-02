@@ -128,6 +128,7 @@ spec:
                   - sdsmt.gp-argo.greatplains.net
                   - nautilus-it-cpu15.fullerton.edu
                   - k8s-chase-ci-01.calit2.optiputer.net
+                  - sdsu.gp-argo.greatplains.net
   postgresql:
     parameters:
       max_connections: "100"
