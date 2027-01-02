@@ -2,6 +2,11 @@
 
 ## 2027-01-02
 
+- Pin the failure runtime `sha256:1e96b475…`, which sends the eviction of the stalled-pull
+  recovery as JSON, in 42 references of 33 files and in the two mcp restart CronJobs.
+  `qualify_runtime run` passed the python and rclone senders, the Bash copy, the archive copy,
+  and the readback at 00:53 to 00:57 UTC.
+  [Record](tmp/tasks/dev/pull-stalls-0101/README.md#second-runtime-january-2)
 - Send a JSON body of the in-cluster Kubernetes client as `application/json` when the caller
   names no type. The live check of the stalled-pull recovery at 00:33 to 00:37 UTC showed that
   its eviction got HTTP 415: urllib sent a form type, so the Pod stayed, and the two tries used
