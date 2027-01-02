@@ -153,6 +153,26 @@ def test_harms_at_three_sites_in_fifteen_minutes_are_a_cluster_event() -> None:
     assert all(why == "cluster event at 3 sites" for o in outcomes for _h, why in o.left_out)
 
 
+def test_only_the_middle_failure_sees_both_edges_of_the_window() -> None:
+    """Include both 15-minute edges and exclude planned failures from every site count."""
+    job = 29980800
+    harms = _harms(
+        [
+            _harm("a.one", job + 15),
+            _harm("b.two", job),
+            _harm("c.three", job - 15),
+            _harm("d.four", job, planned=True),
+            _harm("e.one", job + 15),
+        ]
+    )
+    decisions, outcomes = matrix.add(REGISTRY, harms, NOW, EVIDENCE)
+    assert set(decisions["add"]) == {"a.one", "c.three", "e.one"}
+    assert [why for o in outcomes for _, why in o.left_out] == [
+        "cluster event at 3 sites",
+        "inside planned work",
+    ]
+
+
 def test_harms_of_one_event_count_once_and_old_harms_drop() -> None:
     """Count harms less than 10 minutes apart once, and none older than 7 days."""
 

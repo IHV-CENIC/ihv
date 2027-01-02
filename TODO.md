@@ -572,6 +572,8 @@ done.
 
 ### Maintenance
 
+- [x] Count sites in a sliding window for node decisions.
+
 - [x] Apply pull recovery limits through one decision path.
 
 - [x] Separate pull detection from Kubernetes recovery actions.

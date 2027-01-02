@@ -23,9 +23,9 @@ Kinds of harm:
 - ``workload``: one workload failed while others passed on the node. It names ``profiles``.
 
 ``planned: true`` marks a harm inside a planned reboot or an NRP cordon window, or in the 15
-minutes after it. Such a harm does not count, our rule of December 30. Harms of one node less
-than 10 minutes apart count once. A node harm counts as a cluster event, not a node fault, when
-node harms at 3 or more sites fall within 15 minutes of it.
+minutes after it. The December 30 rule excludes those harms. On one node, skip a harm
+less than 10 minutes after the last counted harm of the same kind. A node harm counts as a
+cluster event when node harms at 3 or more sites fall within 15 minutes of it.
 
 ``ROWS`` gives the class and the days to the review of each row. A host takes every row that
 matches it. ``unusable`` covers ``unstable``, and the record takes the earliest review. A host
@@ -45,6 +45,7 @@ Example:
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
@@ -145,26 +146,44 @@ def site_of(host: str, sites: Mapping[str, str]) -> str:
     return sites.get(host) or host.partition(".")[2] or host
 
 
+def _site_counts(harms: Sequence[Harm], sites: Mapping[str, str]) -> dict[datetime, int]:
+    """Count distinct sites in each inclusive window of unplanned node failures."""
+    events = sorted(
+        (h.at, site_of(h.host, sites)) for h in harms if h.kind in NODE_KINDS and not h.planned
+    )
+    counts = {}
+    active: Counter[str] = Counter()
+    left = right = 0
+    for at, _ in events:
+        while right < len(events) and events[right][0] - at <= CLUSTER_EVENT:
+            active[events[right][1]] += 1
+            right += 1
+        while at - events[left][0] > CLUSTER_EVENT:
+            site = events[left][1]
+            active[site] -= 1
+            if not active[site]:
+                del active[site]
+            left += 1
+        counts[at] = len(active)
+    return counts
+
+
 def _count(
     harms: Sequence[Harm], sites: Mapping[str, str], now: datetime
 ) -> dict[str, Outcome]:
     """Sort the harms of the window into counted and left out, by host."""
 
     recent = [harm for harm in harms if now - WINDOW <= harm.at <= now]
-    node = [harm for harm in recent if harm.kind in NODE_KINDS and not harm.planned]
+    near = _site_counts(recent, sites)
     outcomes: dict[str, Outcome] = {}
     for harm in sorted(recent, key=lambda harm: (harm.host, harm.at)):
         outcome = outcomes.setdefault(harm.host, Outcome(harm.host))
         if harm.planned:
             outcome.left_out.append((harm, "inside planned work"))
             continue
-        if harm.kind in NODE_KINDS:
-            near = {
-                site_of(o.host, sites) for o in node if abs(o.at - harm.at) <= CLUSTER_EVENT
-            }
-            if len(near) >= CLUSTER_SITES:
-                outcome.left_out.append((harm, f"cluster event at {len(near)} sites"))
-                continue
+        if harm.kind in NODE_KINDS and near[harm.at] >= CLUSTER_SITES:
+            outcome.left_out.append((harm, f"cluster event at {near[harm.at]} sites"))
+            continue
         last = next((h for h in reversed(outcome.counted) if h.kind == harm.kind), None)
         if last and harm.at - last.at < SAME_EVENT:
             outcome.left_out.append((harm, f"same event as {last.at:%H:%M}"))

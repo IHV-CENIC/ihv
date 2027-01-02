@@ -37,6 +37,8 @@
   completed pulls before applying the time limit.
 - Check the replacement count in one place. Test tied pull failures and per-Pod evidence
   errors. Correct the recovery guide and the image size command.
+- Count distinct sites within 15 minutes of each node failure. Keep planned work out of the
+  count and include both ends of the window.
 - Stop the GPS comparison when any drone and ground extents intersect. Keep an unknown extent
   distinct from a disjoint pair.
 - Count each accepted flight membership once. Keep all conflicting groups separate and reuse
