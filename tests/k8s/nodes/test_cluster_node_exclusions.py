@@ -330,6 +330,18 @@ def test_each_class_keeps_its_nodes_off_the_profiles_of_its_scope():
         assert _node_profiles(data, node) == wanted, node
 
 
+def test_each_dagster_step_host_is_also_a_dagster_run_host():
+    """Keep the ``dagster-steps`` hosts inside ``dagster-runs``.
+
+    A media step Pod takes the ``dagster-runs`` list of the run launcher and its own
+    ``dagster-steps`` list. dagster-k8s appends the two as separate node selector terms, and
+    Kubernetes accepts a node that matches one term. So a step Pod avoids only the hosts that
+    both lists hold. On January 2 the step Pods of run ``0eb0ef93`` had both terms.
+    """
+    profiles = load_manifest(MANIFEST)["profiles"]
+    assert set(profiles["dagster-steps"]) <= set(profiles["dagster-runs"])
+
+
 def _required_hostname_exclusions(affinity: dict) -> set[str]:
     terms = affinity["nodeAffinity"]["requiredDuringSchedulingIgnoredDuringExecution"][
         "nodeSelectorTerms"

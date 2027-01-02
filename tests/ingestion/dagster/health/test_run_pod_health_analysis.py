@@ -153,7 +153,10 @@ def test_health_problems_ignores_terminating_pods_and_reports_unknown_phase() ->
         (
             900,
             "test-node",
-            ["pod/pending-run phase=Pending age_seconds=900 reason=StartupPending"],
+            [
+                "pod/pending-run phase=Pending age_seconds=900 reason=StartupPending "
+                "node=test-node"
+            ],
         ),
         (900, "", []),
     ],
@@ -188,6 +191,41 @@ def test_health_problems_reports_assigned_pending_pod_at_startup_limit(
         )
         == expected
     )
+
+
+def test_a_bound_pending_pod_names_its_node_and_not_its_old_scheduling_failure() -> None:
+    """Report a bound Pod by its node, without the scheduler's events from before the bind.
+
+    On January 2 two step Pods waited 20 minutes for the kubelet of a node that was going
+    NotReady. The report gave their FailedScheduling event from before the bind, so it blamed
+    the cluster's CPU and did not name the node.
+    """
+    now = datetime(2027, 1, 2, 3, 40, 11, tzinfo=timezone.utc)
+    pod = {
+        "metadata": {
+            "name": "step",
+            "uid": "pod-uid",
+            "creationTimestamp": "2027-01-02T03:20:18Z",
+        },
+        "spec": {"nodeName": "flapping.example"},
+        "status": {
+            "phase": "Pending",
+            "conditions": [{"type": "PodScheduled", "status": "True"}],
+        },
+    }
+    failed_scheduling = {
+        "lastTimestamp": "2027-01-02T03:20:40Z",
+        "involvedObject": {"kind": "Pod", "name": "step", "uid": "pod-uid"},
+        "type": "Warning",
+        "reason": "FailedScheduling",
+        "message": "0/541 nodes are available: 125 Insufficient cpu.",
+    }
+
+    assert health.health_problems(
+        [pod], events=[failed_scheduling], now=now, max_pending_seconds=900
+    ) == [
+        "pod/step phase=Pending age_seconds=1193 reason=StartupPending node=flapping.example"
+    ]
 
 
 def test_token_state_cli_preserves_shell_facing_output(

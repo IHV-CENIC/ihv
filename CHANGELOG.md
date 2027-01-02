@@ -2,6 +2,15 @@
 
 ## 2027-01-02
 
+- Report a bound Pending Dagster Pod by its node in the run Pod health check, without the
+  scheduler's FailedScheduling event from before the bind. On January 2 two step Pods of run
+  `0eb0ef93` waited 20 minutes for the kubelet of `k8s-haosu-09`, which went NotReady about 15
+  times. The report blamed the cluster's CPU and did not name the node. The change goes live
+  with the next pin of `ihv-operations`. [Record](tmp/tasks/dev/failures-0102-0423/README.md)
+- Keep Dagster media step Pods off each `dagster-steps` host with a registry test: each such
+  host must also be in `dagster-runs`. A step Pod takes both lists as separate node selector
+  terms, and Kubernetes accepts a node that matches one term. A hold on `dagster-steps` alone
+  would let step Pods onto its host with no sign.
 - Name the Prometheus source in the line of each failed range read of the alert digest, the
   last attempt too. On January 2 the 03:00 UTC digest failed three reads with "Name or service
   not known", and its log did not say which replica it could not reach. The change goes live

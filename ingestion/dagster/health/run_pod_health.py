@@ -268,12 +268,16 @@ def pending_status_problem(
     age_seconds = pod_age_seconds(pod, now)
     if age_seconds < max_pending_seconds:
         return None
+    spec = pod.get("spec")
+    node = str(spec.get("nodeName") or "") if isinstance(spec, Mapping) else ""
     condition = unscheduled_condition(status)
     if condition is None:
+        if node:
+            # A bound Pod is past scheduling, so a FailedScheduling event of it is stale.
+            events = [event for event in events if event.get("reason") != "FailedScheduling"]
         event = latest_warning_event(pod, events)
         if event is None:
-            spec = pod.get("spec")
-            if not isinstance(spec, Mapping) or not spec.get("nodeName"):
+            if not node:
                 return None
             reason, message = "StartupPending", ""
         else:
@@ -283,6 +287,8 @@ def pending_status_problem(
     else:
         reason, message = condition
     detail = f"pod/{pod_name(pod)} phase=Pending age_seconds={age_seconds} reason={reason}"
+    if node:
+        detail = f"{detail} node={node}"
     if message:
         detail = f"{detail} message={message}"
     return detail
