@@ -7,9 +7,7 @@ from pathlib import Path
 
 from ingestion.sorter.models import MediaSet, S3Context
 from ingestion.sorter.scan.discovery_media import media_paths_from_s3_keys
-from ingestion.sorter.scan.discovery_policy import discover_media_sets
-
-_DIRECT_SOURCE_NAMES = {"i360", "m3m", "mini"}
+from ingestion.sorter.scan.discovery_policy import DIRECT_SOURCE_NAMES, discover_media_sets
 
 
 @dataclass(frozen=True)
@@ -62,7 +60,7 @@ def _s3_sources(context: S3Context) -> list[_S3MediaSource]:
     keys = _relative_s3_keys(context)
     root = context.virtual_root
     root_name = root.name.lower()
-    if root_name in _DIRECT_SOURCE_NAMES:
+    if root_name in DIRECT_SOURCE_NAMES:
         return [_S3MediaSource(root.name, root, context, keys)]
 
     grouped: dict[str, list[str]] = {}

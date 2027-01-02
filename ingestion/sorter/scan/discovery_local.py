@@ -7,9 +7,7 @@ from pathlib import Path
 
 from ingestion.sorter.models import MediaSet
 from ingestion.sorter.scan.discovery_media import collect_media_files_via_find
-from ingestion.sorter.scan.discovery_policy import discover_media_sets
-
-_DIRECT_SOURCE_NAMES = {"i360", "m3m", "mini"}
+from ingestion.sorter.scan.discovery_policy import DIRECT_SOURCE_NAMES, discover_media_sets
 
 
 @dataclass(frozen=True)
@@ -39,7 +37,7 @@ def _local_sources(unsorted_root: Path) -> list[_LocalMediaSource]:
         Lazy source inventories in deterministic directory order.
     """
 
-    if unsorted_root.name.lower() in _DIRECT_SOURCE_NAMES:
+    if unsorted_root.name.lower() in DIRECT_SOURCE_NAMES:
         source_directories = [unsorted_root]
     else:
         source_directories = [

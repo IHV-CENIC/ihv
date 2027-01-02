@@ -2,6 +2,8 @@
 
 ## 2027-01-02
 
+- Use one folder index for local and S3 media. Keep nested Mini captures, immediate M3M
+  folders, and loose drone files in their original order.
 - Group S3 keys once in the sorter. Keep the order of keys for each source and the full list
   for a matching root.
 - Give node exclusion records from a decision matrix, not a case-by-case ask.

@@ -8,7 +8,6 @@ before loading media and enforces the run-wide set limit in one place.
 from __future__ import annotations
 
 from collections.abc import Iterable
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 
@@ -19,6 +18,7 @@ from ingestion.sorter.scan.discovery_i360 import (
 )
 from ingestion.sorter.scan.discovery_media import VIDEO_EXTS
 
+DIRECT_SOURCE_NAMES = frozenset({"i360", "m3m", "mini"})
 MINI_TIMESTAMP_SET_MODE = "mini-timestamp-set"
 
 
@@ -43,116 +43,6 @@ class MediaSourceInventory(Protocol):
     def media_files(self) -> list[Path]:
         """Load the source's supported media paths in transport-defined order."""
         ...
-
-
-@dataclass(frozen=True)
-class _SourceMediaGroups:
-    """Media files partitioned into direct source-specific set-builder inputs.
-
-    Attributes:
-        source_root: Local or virtual root for the discovered source.
-        child_media_files: Child folders mapped to their discovered media files.
-        loose_media: Media files found directly under ``source_root``.
-    """
-
-    source_root: Path
-    child_media_files: dict[Path, list[Path]]
-    loose_media: list[Path]
-
-
-def _folder_media_files(media_files: list[Path]) -> dict[Path, list[Path]]:
-    """Group media files by their parent folder for folder-set discovery.
-
-    Args:
-        media_files: Media paths to group.
-
-    Returns:
-        Mapping of parent folder to media files in that folder.
-    """
-
-    folders: dict[Path, list[Path]] = {}
-    for media_file in media_files:
-        folders.setdefault(media_file.parent, []).append(media_file)
-    return folders
-
-
-def _source_media_groups(
-    source_root: Path,
-    media_files: list[Path],
-    *,
-    recursive_child_folders: bool,
-) -> _SourceMediaGroups:
-    """Partition source media into child-folder and loose media groups.
-
-    Args:
-        source_root: Local or virtual root for one source such as ``Mini`` or ``M3M``.
-        media_files: Media paths already filtered to the source tree.
-        recursive_child_folders: When true, any nested parent folder can become a child group.
-            When false, only media directly inside an immediate child folder is grouped.
-
-    Returns:
-        Source media grouped into the shape consumed by drone set builders.
-    """
-
-    child_media_files: dict[Path, list[Path]] = {}
-    loose_media: list[Path] = []
-
-    for media_file in media_files:
-        if media_file.parent == source_root:
-            loose_media.append(media_file)
-        elif recursive_child_folders or media_file.parent.parent == source_root:
-            child_media_files.setdefault(media_file.parent, []).append(media_file)
-
-    return _SourceMediaGroups(
-        source_root=source_root,
-        child_media_files=child_media_files,
-        loose_media=loose_media,
-    )
-
-
-def _build_m3m_folder_sets(
-    source_name: str,
-    *,
-    source_root: Path,
-    child_media_files: dict[Path, list[Path]],
-    loose_media: list[Path],
-) -> list[MediaSet]:
-    """Build M3M sets from immediate child folders plus loose root media.
-
-    M3M has a folder-set contract: stills and videos in the same immediate child folder stay in
-    one set. This deliberately differs from the I360 one-video-per-set owner.
-
-    Args:
-        source_name: Logical source label for the discovered M3M media.
-        source_root: Source root directory used for loose-media sets.
-        child_media_files: Immediate M3M child folders mapped to discovered media files.
-        loose_media: Media files found directly under ``source_root``.
-
-    Returns:
-        Folder-based M3M media sets in deterministic path and filename order.
-    """
-    sets = [
-        MediaSet(
-            source=source_name,
-            mode="folder-set",
-            set_path=child_path,
-            media_files=sorted(child_media_files[child_path], key=lambda path: path.name),
-        )
-        for child_path in sorted(child_media_files, key=lambda path: path.as_posix())
-        if child_media_files[child_path]
-    ]
-
-    if loose_media:
-        sets.append(
-            MediaSet(
-                source=source_name,
-                mode="folder-set",
-                set_path=source_root,
-                media_files=sorted(loose_media, key=lambda path: path.name),
-            )
-        )
-
-    return sets
 
 
 def _partition_mini_timestamp_media(
@@ -180,115 +70,53 @@ def _partition_mini_timestamp_media(
     return groups
 
 
-def _build_mini_timestamp_sets(
-    source_name: str,
-    *,
-    source_root: Path,
-    child_media_files: dict[Path, list[Path]],
-    loose_media: list[Path],
-) -> list[MediaSet]:
-    """Build Mini sets from DJI capture timestamp tokens instead of folder names.
+def _build_source_sets(source: MediaSourceInventory) -> list[MediaSet]:
+    """Group one source by folder, with loose drone media last.
 
-    Args:
-        source_name: Logical source label for the discovered media.
-        source_root: Source root directory used for loose-media timestamp sets.
-        child_media_files: Immediate child folders mapped to discovered media files.
-        loose_media: Media files found directly under ``source_root``.
-
-    Returns:
-        Timestamp-keyed Mini media sets.
+    M3M accepts only the root and its immediate children. Mini splits each folder
+    by capture and rejects unsupported names even beyond the requested set limit.
     """
+    kind = source.name.lower()
+    files = source.media_files()
+    if kind == "i360":
+        return _build_i360_video_sets(
+            source.name, [path for path in files if path.suffix.lower() in VIDEO_EXTS]
+        )
+
+    folders: dict[Path, list[Path]] = {}
+    for path in files:
+        folder = path.parent
+        if kind == "m3m" and folder != source.root and folder.parent != source.root:
+            continue
+        folders.setdefault(folder, []).append(path)
+
+    drone = kind in {"mini", "m3m"}
+    ordered = sorted(
+        folders, key=lambda folder: (drone and folder == source.root, folder.as_posix())
+    )
     sets: list[MediaSet] = []
-    for child_path in sorted(child_media_files, key=lambda path: path.as_posix()):
-        groups = _partition_mini_timestamp_media(child_media_files[child_path])
-        for key in sorted(groups):
+    for folder in ordered:
+        if kind == "mini":
+            groups = _partition_mini_timestamp_media(folders[folder])
+            sets.extend(
+                MediaSet(
+                    source=kind,
+                    mode=MINI_TIMESTAMP_SET_MODE,
+                    set_path=folder / key,
+                    media_files=group,
+                )
+                for key, group in sorted(groups.items())
+            )
+        else:
             sets.append(
                 MediaSet(
-                    source=source_name,
-                    mode=MINI_TIMESTAMP_SET_MODE,
-                    set_path=child_path / key,
-                    media_files=groups[key],
+                    source=kind if drone else source.name,
+                    mode="folder-set",
+                    set_path=folder,
+                    media_files=sorted(folders[folder], key=lambda path: path.name),
                 )
             )
-    loose_groups = _partition_mini_timestamp_media(loose_media)
-    for key in sorted(loose_groups):
-        sets.append(
-            MediaSet(
-                source=source_name,
-                mode=MINI_TIMESTAMP_SET_MODE,
-                set_path=source_root / key,
-                media_files=loose_groups[key],
-            )
-        )
-
     return sets
-
-
-def _build_generic_folder_sets(
-    source_name: str,
-    folder_media_files: dict[Path, list[Path]],
-) -> list[MediaSet]:
-    """Build folder-based sets for generic source trees.
-
-    Args:
-        source_name: Logical source label for the discovered media.
-        folder_media_files: Folder paths mapped to discovered media files.
-
-    Returns:
-        Folder-based media sets sorted by folder path and file name.
-    """
-    return [
-        MediaSet(
-            source=source_name,
-            mode="folder-set",
-            set_path=folder_path,
-            media_files=sorted(folder_media_files[folder_path], key=lambda path: path.name),
-        )
-        for folder_path in sorted(folder_media_files, key=lambda path: path.as_posix())
-    ]
-
-
-def _build_source_sets(source: MediaSourceInventory) -> list[MediaSet]:
-    """Build media sets for one loaded source inventory.
-
-    Args:
-        source: Lazy local or S3 source inventory.
-
-    Returns:
-        Source-specific media sets in deterministic discovery order.
-    """
-
-    source_name = source.name
-    source_key = source_name.lower()
-    media_files = source.media_files()
-
-    if source_key == "i360":
-        return _build_i360_video_sets(
-            source_name,
-            [path for path in media_files if path.suffix.lower() in VIDEO_EXTS],
-        )
-
-    if source_key in {"mini", "m3m"}:
-        groups = _source_media_groups(
-            source.root,
-            media_files,
-            recursive_child_folders=source_key == "mini",
-        )
-        if source_key == "mini":
-            return _build_mini_timestamp_sets(
-                source_key,
-                source_root=groups.source_root,
-                child_media_files=groups.child_media_files,
-                loose_media=groups.loose_media,
-            )
-        return _build_m3m_folder_sets(
-            source_key,
-            source_root=groups.source_root,
-            child_media_files=groups.child_media_files,
-            loose_media=groups.loose_media,
-        )
-
-    return _build_generic_folder_sets(source_name, _folder_media_files(media_files))
 
 
 def discover_media_sets(
@@ -316,22 +144,17 @@ def discover_media_sets(
         if include_sources and source.name.lower() not in include_sources:
             continue
 
-        discovered_sets = _build_source_sets(source)
-        if max_sets <= 0:
-            sets.extend(discovered_sets)
-            continue
-
-        remaining = max_sets - len(sets)
-        if remaining <= 0:
+        discovered = _build_source_sets(source)
+        if max_sets > 0 and len(sets) + len(discovered) >= max_sets:
+            sets.extend(discovered[: max_sets - len(sets)])
             break
-        sets.extend(discovered_sets[:remaining])
-        if len(sets) >= max_sets:
-            break
+        sets.extend(discovered)
 
     return sets
 
 
 __all__ = [
+    "DIRECT_SOURCE_NAMES",
     "MediaSourceInventory",
     "discover_media_sets",
 ]

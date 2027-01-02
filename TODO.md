@@ -1414,6 +1414,8 @@ done.
 
 ### Maintenance
 
+- [x] Build sorter media sets from one folder index.
+
 - [x] Group sorter keys by S3 source in one pass.
 
 - [WAIT] Review the ExifTool pin each quarter. Run `python3 -m dev.tools.check_exiftool_pin`.

@@ -13,11 +13,7 @@ from ingestion.sorter.scan.discovery_local import discover_local_media_sets
 from ingestion.sorter.scan.discovery_policy import discover_media_sets
 from ingestion.sorter.scan.discovery_s3 import discover_s3_media_sets
 from ingestion.sorter.scan.discovery_media import MEDIA_EXTS, VIDEO_EXTS
-from ingestion.sorter.scan.discovery_policy import (
-    MINI_TIMESTAMP_SET_MODE,
-    _build_m3m_folder_sets as build_m3m_folder_sets,
-    _build_mini_timestamp_sets as build_mini_timestamp_sets,
-)
+from ingestion.sorter.scan.discovery_policy import MINI_TIMESTAMP_SET_MODE
 from ingestion.sorter.reports.set_record import build_set_report_record
 from tests.support.sorter_reporting_support import minimal_date_info, m3m_assignment_with_gps
 
@@ -57,25 +53,20 @@ def _touch(path: Path) -> None:
     path.write_bytes(b"")
 
 
-def test_mini_source_sets_group_files_by_capture_timestamp() -> None:
+def test_mini_source_sets_group_files_by_capture_timestamp(tmp_path: Path) -> None:
     """Split one Mini folder into timestamp-keyed logical media sets."""
-    source_root = Path("/unsorted/Mini")
+    source_root = tmp_path / "Mini"
     child = source_root / "DJI_001"
+    for path in [
+        child / "DJI_20260325150238_0001.MP4",
+        child / "DJI_20260325150238_0001.LRF",
+        child / "DJI_20260325150238_0001_D.JPG",
+        child / "DJI_20260325151500_0002.MP4",
+        child / "DJI_20260325151500_0002.LRF",
+    ]:
+        _touch(path)
 
-    sets = build_mini_timestamp_sets(
-        "mini",
-        source_root=source_root,
-        child_media_files={
-            child: [
-                child / "DJI_20260325150238_0001.MP4",
-                child / "DJI_20260325150238_0001.LRF",
-                child / "DJI_20260325150238_0001_D.JPG",
-                child / "DJI_20260325151500_0002.MP4",
-                child / "DJI_20260325151500_0002.LRF",
-            ]
-        },
-        loose_media=[],
-    )
+    sets = discover_local_media_sets(source_root)
 
     assert [media_set.mode for media_set in sets] == [
         MINI_TIMESTAMP_SET_MODE,
@@ -227,38 +218,25 @@ def test_shared_policy_filters_before_loading_and_stops_at_run_limit() -> None:
     ]
 
 
-def test_mini_source_sets_reject_non_dji_media() -> None:
+def test_mini_source_sets_reject_non_dji_media(tmp_path: Path) -> None:
     """Reject non-DJI Mini media instead of restoring fallback grouping."""
-    source_root = Path("/unsorted/Mini")
+    source_root = tmp_path / "Mini"
     child = source_root / "misc"
+    for path in [child / "CLIP0001.MP4", child / "IMG0001.JPG"]:
+        _touch(path)
 
     with pytest.raises(ValueError, match="Unsupported Mini media filename"):
-        build_mini_timestamp_sets(
-            "mini",
-            source_root=source_root,
-            child_media_files={
-                child: [
-                    child / "CLIP0001.MP4",
-                    child / "IMG0001.JPG",
-                ]
-            },
-            loose_media=[],
-        )
+        discover_local_media_sets(source_root)
 
 
-def test_m3m_source_sets_keep_mixed_child_media_together() -> None:
+def test_m3m_source_sets_keep_mixed_child_media_together(tmp_path: Path) -> None:
     """M3M folder ownership keeps stills and videos in one immediate-child set."""
-    source_root = Path("/unsorted/M3M")
+    source_root = tmp_path / "M3M"
     child = source_root / "DJI_001"
+    for path in [child / "DJI_0001.MP4", child / "IMG_0001.JPG"]:
+        _touch(path)
 
-    sets = build_m3m_folder_sets(
-        "m3m",
-        source_root=source_root,
-        child_media_files={
-            child: [child / "DJI_0001.MP4", child / "IMG_0001.JPG"],
-        },
-        loose_media=[],
-    )
+    sets = discover_local_media_sets(source_root)
 
     assert [(media_set.mode, media_set.set_path) for media_set in sets] == [
         ("folder-set", child),
