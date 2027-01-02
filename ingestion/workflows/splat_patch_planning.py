@@ -188,13 +188,15 @@ def select_patch_views(
     core_support = np.zeros(len(boxes), dtype=np.int64)
     core_tracks = [[] for _ in boxes]
 
-    def view_split(index):
-        name = poses[ids[index]]["image"]
-        return inventory[name].get(
+    candidates_by_split: dict[str, list[int]] = {"train": [], "eval": []}
+    for i, ident in enumerate(ids):
+        name = poses[ident]["image"]
+        split = inventory[name].get(
             "split", "eval" if Path(name).name.startswith("eval_") else "train"
         )
-
-    training = {i for i in range(len(ids)) if view_split(i) == "train"}
+        if split in ("train", "eval"):
+            candidates_by_split[split].append(i)
+    training = set(candidates_by_split["train"])
     cell_extent = (
         np.asarray(grid["training_extent"]) * (1 - grid["overlap"]) / coverage_cells_per_core
     )
@@ -303,7 +305,7 @@ def select_patch_views(
         replacement_images = {}
         coverage = {}
         for split, budget in [("train", train_views), ("eval", eval_views)]:
-            candidates = [i for i in range(len(ids)) if view_split(i) == split]
+            candidates = candidates_by_split[split]
             threshold = (
                 50
                 if split == "train"
@@ -314,22 +316,18 @@ def select_patch_views(
             )
             pool = [i for i in candidates if scores[tile_index, i] >= threshold]
             thresholds[split] = threshold
-            groups = sorted(
-                {inventory[poses[ids[i]]["image"]].get("view_group", "capture") for i in pool}
-            )
+            groups: dict[str, list[int]] = {}
+            for i in pool:
+                group = inventory[poses[ids[i]]["image"]].get("view_group", "capture")
+                groups.setdefault(group, []).append(i)
             chosen = []
-            for group in groups:
-                members = [
-                    i
-                    for i in pool
-                    if inventory[poses[ids[i]]["image"]].get("view_group", "capture") == group
-                ]
+            for group, members in sorted(groups.items()):
                 replacement_images[group + "_" + split] = [
                     poses[ids[i]]["image"]
                     for i in sorted(members, key=lambda i: -scores[tile_index, i])
                 ]
                 if split == "eval":
-                    chosen.extend(diverse(members, budget // max(1, len(groups))))
+                    chosen.extend(diverse(members, budget // len(groups)))
             if split == "train":
                 chosen, coverage = training_coverage(
                     pool, budget, reference_tracks[tile_index]

@@ -572,6 +572,8 @@ done.
 
 ### Maintenance
 
+- [x] Reuse patch view splits across tiles.
+
 - [x] Reuse nearest camera distances during patch selection.
 
 - [x] Order views by direction once for matching and holdout checks.

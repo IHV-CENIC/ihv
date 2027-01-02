@@ -13,6 +13,8 @@
   missing evaluation images in the audit.
 - Update the nearest distance only for the latest selected view. Keep the original camera
   scores and the first view on ties.
+- Read each registered image split once per model. Group eligible views by direction in one
+  pass per tile and split.
 - Stop the GPS comparison when any drone and ground extents intersect. Keep an unknown extent
   distinct from a disjoint pair.
 - Count each accepted flight membership once. Keep all conflicting groups separate and reuse
