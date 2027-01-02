@@ -157,3 +157,53 @@ def test_split_version_history_classifies_equally_for_both_transports(monkeypatc
         classified, candidates = audit.classify_deletions(deletions, current)
         results.append((classified[0]["classification"], len(candidates)))
     assert results[0] == results[1]
+
+
+def test_multiple_markers_use_strictly_earlier_versions_across_pages(monkeypatch) -> None:
+    """Ignore versions at the deletion time and keep the first equal-time version."""
+
+    def event(day, version):
+        """Build an object version or marker in a read-only listing."""
+        return {
+            "Key": "p/file",
+            "VersionId": version,
+            "LastModified": f"2026-01-{day:02}T00:00:00Z",
+        }
+
+    pages = iter(
+        [
+            {
+                "IsTruncated": True,
+                "NextKeyMarker": "p/file",
+                "NextVersionIdMarker": "first",
+                "DeleteMarkers": [event(5, "delete-5")],
+                "Versions": [event(4, "first")],
+            },
+            {
+                "IsTruncated": True,
+                "NextKeyMarker": "p/file",
+                "NextVersionIdMarker": "second",
+                "DeleteMarkers": [event(4, "delete-4")],
+                "Versions": [event(4, "second")],
+            },
+            {"Versions": [event(2, "early")], "DeleteMarkers": [event(2, "delete-2")]},
+        ]
+    )
+    monkeypatch.setattr(audit, "run_aws_json", lambda _: next(pages))
+    records = []
+    counts = audit.scan_prefix(
+        aws="aws",
+        bucket="bucket",
+        endpoint_url="test",
+        prefix="p/",
+        cutoff=datetime(2026, 1, 1, tzinfo=timezone.utc),
+        before=None,
+        progress_pages=0,
+        current_by_fingerprint=defaultdict(list),
+        deletion_records=records,
+    )
+    assert counts == {"pages": 3, "keys": 1, "events": 6}
+    assert [
+        (r["delete_marker_version_id"], (r["prior_version"] or {}).get("version_id"))
+        for r in records
+    ] == [("delete-5", "first"), ("delete-4", "early"), ("delete-2", None)]

@@ -572,6 +572,8 @@ done.
 
 ### Maintenance
 
+- [x] Index prior S3 versions for repeated delete markers.
+
 - [x] Carry split S3 histories across pages without copying them.
 
 - [x] Count sites in a sliding window for node decisions.

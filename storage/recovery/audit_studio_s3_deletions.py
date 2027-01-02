@@ -10,6 +10,7 @@ its prior content is not live at another audited key.
 from __future__ import annotations
 
 import argparse
+from bisect import bisect_left
 import json
 import os
 import re
@@ -145,21 +146,25 @@ def scan_prefix(
         if current and current_fingerprint:
             current_by_fingerprint[current_fingerprint].append(current)
 
+        times: list[datetime] = []
+        latest: list[dict[str, Any]] = []
         for marker in (item for item in events if item["kind"] == "delete_marker"):
             deleted_at = parse_timestamp(marker["last_modified"])
             if deleted_at < cutoff:
                 continue
             if before is not None and deleted_at >= before:
                 continue
-            prior = max(
-                (
-                    item
-                    for item in versions
-                    if parse_timestamp(item["last_modified"]) < deleted_at
-                ),
-                key=lambda item: item["last_modified"],
-                default=None,
-            )
+            if not times and versions:
+                # Eligibility uses UTC. The report ranks eligible timestamps by their
+                # original text and keeps the first version on a tie, even across pages.
+                dated = [(parse_timestamp(v["last_modified"]), v) for v in versions]
+                for stamp, version in sorted(dated, key=lambda pair: pair[0]):
+                    times.append(stamp)
+                    if latest and version["last_modified"] <= latest[-1]["last_modified"]:
+                        version = latest[-1]
+                    latest.append(version)
+            stop = bisect_left(times, deleted_at)
+            prior = latest[stop - 1] if stop else None
             deletion_records.append(
                 {
                     "prefix": prefix,

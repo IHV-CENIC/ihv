@@ -41,6 +41,8 @@
   count and include both ends of the window.
 - Normalize S3 versions and delete markers together. Extend an unfinished key history in place
   when the next page arrives.
+- Parse each version time once for a deleted key. Exclude versions at the deletion time and
+  keep the original tie order.
 - Stop the GPS comparison when any drone and ground extents intersect. Keep an unknown extent
   distinct from a disjoint pair.
 - Count each accepted flight membership once. Keep all conflicting groups separate and reuse
