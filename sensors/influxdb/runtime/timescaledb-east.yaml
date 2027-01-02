@@ -115,6 +115,7 @@ spec:
                 - gp-argo.usd.edu
                 - gpn-cisco2-nautilus.greatplains.net
                 - sdsmt.gp-argo.greatplains.net
+                - nautilus-it-cpu15.fullerton.edu
     preferredDuringSchedulingIgnoredDuringExecution:
       # Prefer MGHPCC, the only site whose path to East Ceph we measured.
       - weight: 100

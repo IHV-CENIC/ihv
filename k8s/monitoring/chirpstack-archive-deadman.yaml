@@ -152,6 +152,7 @@ spec:
                           - gp-argo.usd.edu
                           - gpn-cisco2-nautilus.greatplains.net
                           - sdsmt.gp-argo.greatplains.net
+                          - nautilus-it-cpu15.fullerton.edu
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: archive-deadman
@@ -208,6 +209,7 @@ spec:
                           - gp-argo.usd.edu
                           - gpn-cisco2-nautilus.greatplains.net
                           - sdsmt.gp-argo.greatplains.net
+                          - nautilus-it-cpu15.fullerton.edu
           securityContext:
             runAsNonRoot: true
             runAsUser: 65532

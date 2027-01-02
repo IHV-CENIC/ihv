@@ -124,6 +124,7 @@ spec:
                       - gp-argo.usd.edu
                       - gpn-cisco2-nautilus.greatplains.net
                       - sdsmt.gp-argo.greatplains.net
+                      - nautilus-it-cpu15.fullerton.edu
       containers:
         - name: nodeodm
           image: opendronemap/nodeodm@sha256:84b073896282f03bc82e3c0364bccb1e36d817f11ec344621ea0e90f4ebe5773

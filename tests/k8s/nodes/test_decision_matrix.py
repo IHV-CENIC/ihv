@@ -274,3 +274,14 @@ def test_the_command_reads_harm_files_and_a_saved_node_list(tmp_path: Path, caps
     printed = capsys.readouterr().out
     assert "hcc-gpn-argo-1.unl.edu: 3 counted, repeated→unstable" in printed
     assert f"wrote {out}: 9 records from 1 harms files" in printed
+
+
+def test_dates_are_utc_days_whatever_the_local_zone() -> None:
+    """Give UTC days to a decision of a Pacific evening and to a harm with an offset."""
+
+    evening = datetime.fromisoformat("2027-01-01T18:30:00-08:00")
+    harm = {**_harm(_node(3), 29980800), "at": "2027-01-01T16:10:00-08:00"}
+    decisions, outcomes = matrix.add(REGISTRY, _harms([harm]), evening, EVIDENCE, SITES)
+    assert decisions["reviewed"] == "2027-01-02"
+    assert decisions["add"][_node(3)]["review_due"] == "2027-01-05"
+    assert "network at 00:10 UTC on January 2" in decisions["add"][_node(3)]["reason"]

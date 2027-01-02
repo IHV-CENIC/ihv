@@ -110,6 +110,7 @@ spec:
                           - gp-argo.usd.edu
                           - gpn-cisco2-nautilus.greatplains.net
                           - sdsmt.gp-argo.greatplains.net
+                          - nautilus-it-cpu15.fullerton.edu
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: map-west-outage-recovery
@@ -165,6 +166,7 @@ spec:
                           - gp-argo.usd.edu
                           - gpn-cisco2-nautilus.greatplains.net
                           - sdsmt.gp-argo.greatplains.net
+                          - nautilus-it-cpu15.fullerton.edu
               preferredDuringSchedulingIgnoredDuringExecution:
                 - weight: 100
                   preference:
@@ -430,6 +432,7 @@ spec:
                           - gp-argo.usd.edu
                           - gpn-cisco2-nautilus.greatplains.net
                           - sdsmt.gp-argo.greatplains.net
+                          - nautilus-it-cpu15.fullerton.edu
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: map-west-outage-recovery
@@ -485,6 +488,7 @@ spec:
                           - gp-argo.usd.edu
                           - gpn-cisco2-nautilus.greatplains.net
                           - sdsmt.gp-argo.greatplains.net
+                          - nautilus-it-cpu15.fullerton.edu
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: audit-backup-central
@@ -540,6 +544,7 @@ spec:
                           - gp-argo.usd.edu
                           - gpn-cisco2-nautilus.greatplains.net
                           - sdsmt.gp-argo.greatplains.net
+                          - nautilus-it-cpu15.fullerton.edu
           securityContext:
             runAsNonRoot: true
             runAsUser: 70
@@ -797,6 +802,7 @@ spec:
                           - gp-argo.usd.edu
                           - gpn-cisco2-nautilus.greatplains.net
                           - sdsmt.gp-argo.greatplains.net
+                          - nautilus-it-cpu15.fullerton.edu
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: map-west-outage-recovery
@@ -852,6 +858,7 @@ spec:
                           - gp-argo.usd.edu
                           - gpn-cisco2-nautilus.greatplains.net
                           - sdsmt.gp-argo.greatplains.net
+                          - nautilus-it-cpu15.fullerton.edu
           securityContext:
             runAsNonRoot: true
             runAsUser: 70

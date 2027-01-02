@@ -98,6 +98,7 @@ spec:
                       - gp-argo.usd.edu
                       - gpn-cisco2-nautilus.greatplains.net
                       - sdsmt.gp-argo.greatplains.net
+                      - nautilus-it-cpu15.fullerton.edu
       initContainers:
         - name: install-reader
           image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:5cb177484e4b1c2d1ba28131a43461c4d25f434243b75a6691631350278a5efd

@@ -47,7 +47,7 @@ from __future__ import annotations
 import argparse
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 import json
 from pathlib import Path
 import subprocess
@@ -117,6 +117,7 @@ class Harm:
         at = datetime.fromisoformat(entry["at"])
         if at.tzinfo is None:
             raise ValueError(f"A harm time needs a zone: {entry['at']}")
+        at = at.astimezone(UTC)
         return cls(
             entry["host"],
             at,
@@ -215,6 +216,7 @@ def add(
 ) -> tuple[dict[str, Any], list[Outcome]]:
     """Return the ``add`` decisions that the matrix gives, and the outcome of each host."""
 
+    now = now.astimezone(UTC)
     sites = sites or {}
     outcomes = sorted(_count(harms, sites, now).values(), key=lambda o: o.host)
     decisions: dict[str, Any] = {"reviewed": now.date().isoformat(), "evidence": evidence}
@@ -262,7 +264,7 @@ def review(
 ) -> tuple[dict[str, Any], list[str]]:
     """Return keep and release decisions for due records of the class ``unstable`` alone."""
 
-    now = datetime.combine(reviewed, datetime.max.time()).astimezone()
+    now = datetime.combine(reviewed, datetime.max.time(), tzinfo=UTC)
     outcomes = _count(harms, sites or {}, now)
     keep: dict[str, Any] = {}
     release: list[str] = []
@@ -356,7 +358,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--manifest", type=Path, default=MANIFEST)
     parser.add_argument("--out", type=Path, required=True, help="Decisions file to write")
     args = parser.parse_args(argv)
-    now = datetime.fromisoformat(args.now or datetime.now().astimezone().isoformat())
+    # Dates are UTC days, as the registry and our records give them.
+    now = datetime.fromisoformat(args.now).astimezone(UTC) if args.now else datetime.now(UTC)
     paths = (
         args.harms if args.harms is not None else sorted(ROOT.glob("tmp/tasks/*/*/harms.json"))
     )
