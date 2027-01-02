@@ -10,7 +10,9 @@ from __future__ import annotations
 from collections.abc import Sequence
 import subprocess
 
-STDERR_TAIL = 400
+# wal-g logs the cause of a failed connection before its localhost fallback and the two
+# errors of that fallback, so the tail keeps all of them.
+STDERR_TAIL = 2000
 
 
 def run(
@@ -33,7 +35,8 @@ def run(
 
     Raises:
         Exception: An ``error`` when the command exits nonzero. Its message names the command
-            and the exit status, and ends with the last 400 characters of standard error.
+            and the exit status, and ends with the last ``STDERR_TAIL`` characters of
+            standard error.
         subprocess.TimeoutExpired: The command ran longer than ``timeout``.
     """
     completed = subprocess.run(

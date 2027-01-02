@@ -10,6 +10,7 @@ import subprocess
 import pytest
 
 from storage.recovery.walg import walg_archive_check as check
+from storage.recovery.walg.walg_command import STDERR_TAIL
 
 NOW = datetime(2026, 12, 22, 12, 0, tzinfo=UTC)
 ENV = {"WALG_SLOTNAME": "ihv_walg_archive", "WALG_CHECK_MAX_BACKUP_AGE_HOURS": "26"}
@@ -207,7 +208,9 @@ def test_run_command_raises_with_the_end_of_standard_error(
     """Raise a CheckError that names the command and its exit code on a nonzero exit."""
 
     def fake_run(*args: object, **kwargs: object) -> subprocess.CompletedProcess[str]:
-        return subprocess.CompletedProcess(["wal-g"], 1, stdout="", stderr="x" * 900 + "bad")
+        return subprocess.CompletedProcess(
+            ["wal-g"], 1, stdout="", stderr="x" * 2 * STDERR_TAIL + "bad"
+        )
 
     monkeypatch.setattr(check.subprocess, "run", fake_run)
 
@@ -215,7 +218,43 @@ def test_run_command_raises_with_the_end_of_standard_error(
         check.CheckError, match=r"wal-g backup-list exited 1: x+bad$"
     ) as raised:
         check.run_command(["wal-g", "backup-list", "--json"], None)
-    assert len(str(raised.value)) < 500
+    assert len(str(raised.value)) < STDERR_TAIL + 100
+
+
+def test_run_command_keeps_the_first_connection_error_of_wal_g(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Keep the PGHOST error that wal-g logs before it falls back to localhost.
+
+    On January 2 the check kept only the last 400 characters, which began inside the fallback
+    line, so the log did not show why the connection to PGHOST failed.
+    """
+    stderr = (
+        "INFO: 2027/01/02 01:26:31.900000 Selected backup base_000000530000003C00000098\n"
+        "ERROR: 2027/01/02 01:26:32.600000 failed to connect to"
+        " `user=standby database=postgres`:\n"
+        "\tdb.example.svc.cluster.local:5432: hostname resolving error: lookup"
+        " db.example.svc.cluster.local: no such host\n"
+        "ERROR: 2027/01/02 01:26:32.600100 Failed to connect using provided PGHOST"
+        " and PGPORT, trying localhost:5432\n"
+        "ERROR: 2027/01/02 01:26:32.646388 Failed to establish a connection to"
+        " Postgres cluster Connect: postgres connection failed: failed to connect to"
+        " `user=standby database=postgres`:\n"
+        "\t127.0.0.1:5432 (localhost): dial error: dial tcp 127.0.0.1:5432:"
+        " connect: connection refused\n"
+        "\t[::1]:5432 (localhost): dial error: dial tcp [::1]:5432:"
+        " connect: connection refused"
+    )
+
+    def fake_run(*args: object, **kwargs: object) -> subprocess.CompletedProcess[str]:
+        return subprocess.CompletedProcess(["wal-g"], 1, stdout="", stderr=stderr)
+
+    monkeypatch.setattr(check.subprocess, "run", fake_run)
+
+    with pytest.raises(check.CheckError) as raised:
+        check.run_command(["wal-g", "wal-verify", "integrity"], None)
+    assert "lookup db.example.svc.cluster.local: no such host" in str(raised.value)
+    assert str(raised.value).endswith("connect: connection refused")
 
 
 def test_main_prints_one_json_line_per_check_and_sets_the_exit_code(

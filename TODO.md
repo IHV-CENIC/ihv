@@ -1458,6 +1458,13 @@ done.
 
 #### Analysis
 
+- [WAIT] Roll the longer error tail of the WAL-G steps out with the next `ihv-wal-g` build. At
+  01:26 UTC on January 2 a `wal-verify` failure on `cph-dgx-node7` kept only the last 400
+  characters of the wal-g output. They began inside its localhost fallback, so the log lost why
+  the connection to `PGHOST` failed. `storage/recovery/walg/walg_command.py` now keeps 2000
+  characters. The image runs on 24 WAL-G objects, with the WAL receivers and the backups, so
+  its rollout needs our approval. [Failure](tmp/tasks/dev/failures-0102-0132/README.md) Wait:
+  the next approved `ihv-wal-g` rollout.
 - [x] Refresh the code index, the orphan report, and the duplicate report. Run
       `python3 -m dev.analysis.code_index`, then `python3 -m dev.analysis.orphans` and
       `python3 -m dev.analysis.duplicates`. Run them in our checkout beside the `mcp` checkout,

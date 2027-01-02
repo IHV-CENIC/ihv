@@ -2,6 +2,11 @@
 
 ## 2027-01-02
 
+- The WAL-G archive check and retention step keep the last 2000 characters of the standard
+  error of a failed command, not 400. wal-g logs the cause of a failed connection before its
+  localhost fallback, and on January 2 the shorter tail lost it. The next `ihv-wal-g` build
+  carries the change. [Failure](tmp/tasks/dev/failures-0102-0132/README.md)
+
 - Pin the failure runtime `sha256:1e96b475…`, which sends the eviction of the stalled-pull
   recovery as JSON, in 42 references of 33 files and in the two mcp restart CronJobs.
   `qualify_runtime run` passed the python and rclone senders, the Bash copy, the archive copy,
