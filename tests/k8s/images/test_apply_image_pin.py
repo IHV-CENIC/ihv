@@ -653,6 +653,26 @@ def test_a_read_of_the_live_object_sends_no_object(monkeypatch) -> None:
     assert calls == [(["kubectl", "--context", "initial", *read[1:]], None)]
 
 
+def test_a_kustomize_render_runs_offline_without_a_preflight(monkeypatch) -> None:
+    """Render a committed folder locally, as the diff of a kustomize file needs."""
+
+    calls = []
+
+    def capture(args, body):
+        calls.append((args, body))
+        return subprocess.CompletedProcess(args, 0, "kind: Job\n", "")
+
+    def no_access():
+        raise AssertionError("a local render needs no cluster access")
+
+    monkeypatch.setattr(apply_image_pin, "operator_access", no_access)
+    monkeypatch.setattr(apply_image_pin, "run_command", capture)
+    render = ["kubectl", "kustomize", "/scratch/notebooks/k8s/folder"]
+
+    assert apply_image_pin.run_pinned(render, None).stdout == "kind: Job\n"
+    assert calls == [(render, None)]
+
+
 @pytest.mark.parametrize(
     ("verb", "code", "failure"), [("diff", 1, False), ("diff", 2, True), ("apply", 1, True)]
 )

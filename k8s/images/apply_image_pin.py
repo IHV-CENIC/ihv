@@ -335,9 +335,10 @@ def _parse_args(argv: Sequence[str]) -> argparse.Namespace:
 
 
 def run_pinned(args: Sequence[str], body: str | None) -> subprocess.CompletedProcess[str]:
-    """Check the named rollout object before diff or apply. Keep Git reads offline."""
+    """Check the named rollout object before diff or apply. Keep local reads offline."""
 
-    if args[0] != "kubectl":
+    if args[0] != "kubectl" or args[1] == "kustomize":
+        # Git and a folder render read only local files.
         return run_command(args, body)
     if args[1] == "get":
         # A read sends no object, so it needs no preflight or server dry run.

@@ -19,6 +19,10 @@
   in the kubelet pull queue of `nautilus-it-cpu15.fullerton.edu` for a pull of 3.6 s, so it
   never ran; its rerun passed at 00:15 UTC.
   [Qualification](tmp/tasks/dev/pull-stalls-0101/README.md#image-and-checks-january-1-2305-to-2322-utc)
+- Let `apply_image_pin` render a kustomize folder without a preflight. Its kubectl runner sent
+  `kubectl kustomize` through the check of an object to apply, which refused the empty body. So
+  the diff stopped at `notebooks/k8s/failure-log-validation-python-rclone/` and left 17 later
+  pinned paths without a verdict.
 
 - Release six of the eight node records of December 29 for stalled image pulls: `gpu-05` and
   `gpu-11` of MGHPCC, and `pas.char`, `pas.hous`, `pas.port`, and `pas.reno` of Internet2. Each
