@@ -162,9 +162,18 @@ done.
         `k8s/config/image-sizes.json`), and use it in the Pod deadline test.
   - [x] Add `k8s.failure_logging.pull_stall_recovery`, its CronJob and Roles, the alert
         `IHVPodImagePullStalled`, and the eviction policy of six daily and weekly CronJobs.
-  - [ ] Publish the failure runtime image and roll it out. Apply the six restart CronJobs, then
+  - [x] Publish the failure runtime image and roll it out. Apply the six restart CronJobs, then
         the recovery: one run with `--dry-run` in a copy first, then the CronJob. Qualify an
-        eviction with a probe Job whose image cannot be pulled.
+        eviction with a probe Job whose image cannot be pulled. On January 2 a live eviction on
+        `bb8277e3…` got HTTP 415, because the in-cluster client sent a body without a JSON
+        type. Runtime `1e96b475…` of the fix `97eed4e75` qualified, and since 01:04 UTC it runs
+        in the 16 CronJobs of both stages, the recovery, and the two mcp restart CronJobs. A
+        second live check evicted twice and then reported. The 16 objects that write data keep
+        `305f68e3…`.
+        [Rollout](tmp/tasks/dev/pull-stalls-0101/README.md#second-runtime-january-2)
+  - [WAIT] Read the first runs of the restart CronJobs and the alert digest on `1e96b475…`.
+    Wait: their next runs, the digest at 11:00 UTC on January 2 and the restarts at 02:00 to
+    05:00 UTC on January 3 (`rollout2/watch-long/`).
   - [x] Add a pull path probe (`k8s.nodes.pull_path_probe`): DNS, TCP, TLS, token, manifest,
         and blob throughput against both registries, and the MTUs.
   - [x] Run the probe on the pas and MGHPCC nodes of December 29 and on control nodes, and
