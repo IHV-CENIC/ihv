@@ -2,6 +2,14 @@
 
 ## 2027-01-01
 
+- Pin the failure runtime `sha256:bb8277e3…`, which adds the stalled-pull recovery and the pull
+  path probe, in 42 references of 33 files and in the two mcp restart CronJobs. With our
+  approval `qualify_runtime run` passed the python sender, the Bash copy, the archive copy, and
+  the readback at 00:02 to 00:14 UTC on January 2. The rclone probe waited 8 minutes 28 seconds
+  in the kubelet pull queue of `nautilus-it-cpu15.fullerton.edu` for a pull of 3.6 s, so it
+  never ran; its rerun passed at 00:15 UTC.
+  [Qualification](tmp/tasks/dev/pull-stalls-0101/README.md#image-and-checks-january-1-2305-to-2322-utc)
+
 - Release six of the eight node records of December 29 for stalled image pulls: `gpu-05` and
   `gpu-11` of MGHPCC, and `pas.char`, `pas.hous`, `pas.port`, and `pas.reno` of Internet2. Each
   passed the time rule, and a probe copy there pulled our new failure runtime fresh in 2.0 to
