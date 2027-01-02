@@ -572,6 +572,8 @@ done.
 
 ### Maintenance
 
+- [x] Stream patch replacements and count final views once.
+
 - [x] Reuse patch view splits across tiles.
 
 - [x] Reuse nearest camera distances during patch selection.

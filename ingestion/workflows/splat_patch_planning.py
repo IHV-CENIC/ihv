@@ -18,9 +18,11 @@ def revise_patch_views(
     minimum_eval_views=4,
 ):
     """Replace an unsupported view or remove an extra view within explicit cohort floors."""
+    from itertools import chain
     from pathlib import Path
 
     def split(name):
+        """Read the training or evaluation role from the basename."""
         return "eval" if Path(name).name.startswith("eval_") else "train"
 
     if any(
@@ -36,15 +38,13 @@ def revise_patch_views(
     if len(groups) != 1 or not groups[0].endswith("_" + category):
         raise ValueError("Unsupported image must belong to one declared split bank")
     group = groups[0]
-    bank = [
-        *replacement_images[group],
-        *[
-            name
-            for key, values in replacement_images.items()
-            if key != group and key.endswith("_" + category)
-            for name in values
-        ],
-    ]
+    alternatives = (
+        name
+        for key, values in replacement_images.items()
+        if key != group and key.endswith("_" + category)
+        for name in values
+    )
+    bank = chain(replacement_images[group], alternatives)
     replacement = next(
         (
             name
@@ -56,23 +56,20 @@ def revise_patch_views(
         ),
         None,
     )
-    counts = {
-        value: sum(split(name) == value for name in names) for value in ["train", "eval"]
-    }
-    floor = minimum_train_views if category == "train" else minimum_eval_views
-    if replacement is None and (not allow_reduction or counts[category] <= floor):
-        raise ValueError("No supported replacement remains for " + unsupported_image)
     names.remove(unsupported_image)
     if replacement is not None:
         names.add(replacement)
+    evaluation = sum(split(name) == "eval" for name in names)
+    counts = {"train": len(names) - evaluation, "eval": evaluation}
+    floor = minimum_train_views if category == "train" else minimum_eval_views
+    if replacement is None and (not allow_reduction or counts[category] < floor):
+        raise ValueError("No supported replacement remains for " + unsupported_image)
     return {
         "image_names": sorted(names),
         "removed": unsupported_image,
         "replacement": replacement,
         "action": "replace" if replacement is not None else "remove_unsupported",
-        "counts": {
-            value: sum(split(name) == value for name in names) for value in ["train", "eval"]
-        },
+        "counts": counts,
     }
 
 

@@ -15,6 +15,8 @@
   scores and the first view on ties.
 - Read each registered image split once per model. Group eligible views by direction in one
   pass per tile and split.
+- Check the preferred replacement bank first. Count the final views once and enforce each split
+  minimum when a view has no replacement.
 - Stop the GPS comparison when any drone and ground extents intersect. Keep an unknown extent
   distinct from a disjoint pair.
 - Count each accepted flight membership once. Keep all conflicting groups separate and reuse
