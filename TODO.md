@@ -572,6 +572,8 @@ done.
 
 ### Maintenance
 
+- [x] Reject distant GPS samples before checking polygon edges.
+
 - [x] Trim both ends of a survey with one coverage check.
 
 - [x] Check home endpoints before scanning a flight track.

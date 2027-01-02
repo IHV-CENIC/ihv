@@ -6,11 +6,12 @@ Report schema, best-match ranking, and assignment policy remain in their higher-
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 import math
 from typing import Any
 
 from common.values.planar_polygon import (
+    coordinate_bounds,
     point_in_polygon as _point_in_polygon,
     point_segment_distance as _point_segment_distance,
 )
@@ -46,22 +47,21 @@ def boundary_match(
 
     samples: list[Coordinate] = []
     area_m2 = 0.0
-    for polygon in polygons:
-        ring = _open_ring(polygon)
+    rings = [_open_ring(polygon) for polygon in polygons]
+    for ring in rings:
         if len(ring) < 3:
             continue
         samples.extend(_ring_samples(ring))
         area_m2 += abs(_projected_area_m2(ring))
     if not samples:
         return None
+    footprints = [_contains_point(ring) for ring in footprint_segments if ring]
+    boundaries = [_contains_point(ring) for ring in rings if ring]
     covered_indexes = [
-        index
-        for index, point in enumerate(samples)
-        if any(_point_in_or_on_polygon(point, footprint) for footprint in footprint_segments)
+        index for index, point in enumerate(samples) if any(test(point) for test in footprints)
     ]
     capture_points_inside = sum(
-        any(_point_in_or_on_polygon(point, _open_ring(polygon)) for polygon in polygons)
-        for point in capture_points
+        any(test(point) for test in boundaries) for point in capture_points
     )
     if not covered_indexes and not capture_points_inside:
         return None
@@ -149,23 +149,30 @@ def _ring_samples(ring: Sequence[Coordinate]) -> list[Coordinate]:
     return samples
 
 
+def _contains_point(ring: Sequence[Coordinate]) -> Callable[[Coordinate], bool]:
+    """Prepare a nonempty ring for repeated point tests, including its edge tolerance."""
+    west, south, east, north = coordinate_bounds(ring)
+
+    def contains(point: Coordinate) -> bool:
+        """Skip ray casting only when the point lies beyond the expanded bounds."""
+        x, y = point
+        return (
+            west - _ON_EDGE_EPSILON <= x <= east + _ON_EDGE_EPSILON
+            and south - _ON_EDGE_EPSILON <= y <= north + _ON_EDGE_EPSILON
+            and _point_in_or_on_polygon(point, ring)
+        )
+
+    return contains
+
+
 def _point_in_or_on_polygon(point: Coordinate, polygon: Sequence[Coordinate]) -> bool:
     """Return whether a point is inside or numerically on a polygon edge."""
 
-    ring = list(polygon)
-    if _point_in_polygon(point[0], point[1], ring):
+    if _point_in_polygon(point[0], point[1], polygon):
         return True
     return any(
-        _point_segment_distance(
-            point[0],
-            point[1],
-            start[0],
-            start[1],
-            end[0],
-            end[1],
-        )
-        <= _ON_EDGE_EPSILON
-        for start, end in _segments(ring)
+        _point_segment_distance(*point, *start, *end) <= _ON_EDGE_EPSILON
+        for start, end in _segments(polygon)
     )
 
 
