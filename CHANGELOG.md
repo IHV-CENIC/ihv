@@ -31,6 +31,8 @@
   embedded timestamps for photos.
 - Check both adjacent timestamp groups for glasses matches. Keep conflicting positions
   unresolved and pick the earlier sample on a tie within one track.
+- Group events by Pod name as each page arrives. Check the Pod UID before recovery and keep
+  events without a UID in listing order.
 - Stop the GPS comparison when any drone and ground extents intersect. Keep an unknown extent
   distinct from a disjoint pair.
 - Count each accepted flight membership once. Keep all conflicting groups separate and reuse

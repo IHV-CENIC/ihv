@@ -572,6 +572,8 @@ done.
 
 ### Maintenance
 
+- [x] Index pull events by Pod before checking recovery.
+
 - [x] Search only the nearest timestamp groups on each GPS track.
 
 - [x] Index glasses capture times by sidecar path.

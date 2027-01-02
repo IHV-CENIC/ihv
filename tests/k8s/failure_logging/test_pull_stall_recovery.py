@@ -299,6 +299,35 @@ def _client(pod: dict[str, Any], job: dict[str, Any], cronjob: dict[str, Any]) -
     )
 
 
+def test_recovery_ignores_the_previous_pod_and_keeps_uidless_events_in_order() -> None:
+    """A name reused after a pull failure must not trigger a second eviction."""
+    pod = _pod(waiting={"reason": "ImagePullBackOff"})
+    client = _client(pod, _job(), _cronjob("30 2 * * *", NOW))
+    stale = _event("Failed", CANCELED, NOW)
+    stale["involvedObject"]["uid"] = "earlier"
+    events = client.objects["/api/v1/namespaces/nrp-thingsboard/events"]["items"]
+    events.extend([stale, _event("Failed", CANCELED, NOW, pod="another")])
+    assert recovery.recover(client, ["nrp-thingsboard"], SIZES, NOW, evidence=None) == ([], 0)
+    assert not client.changes
+
+    current = _event("Failed", CANCELED, NOW)
+    current["involvedObject"].pop("uid")
+    events.extend([current, _event("Pulled", "other image", NOW)])
+    saved = []
+
+    def evidence(pod, rows, decision):
+        """Record the evidence the dry run would save."""
+        saved.extend(rows)
+        return "prefix"
+
+    decisions, errors = recovery.recover(
+        client, ["nrp-thingsboard"], SIZES, NOW, evidence=evidence, dry_run=True
+    )
+    assert errors == 0 and [d.action for d in decisions] == ["evict"]
+    assert saved == events[2:]
+    assert not client.changes
+
+
 def test_a_replacement_saves_evidence_first_then_counts_and_evicts() -> None:
     """The Job annotation counts the replacement, and the eviction names the Pod."""
 

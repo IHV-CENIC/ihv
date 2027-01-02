@@ -539,17 +539,16 @@ def _paged(client: _Client, path: str, query: Mapping[str, str]) -> Iterator[dic
 
 
 def _pod_events(
-    events: Iterable[Mapping[str, Any]], pod: Mapping[str, Any]
-) -> list[Mapping[str, Any]]:
-    """Return the events of one Pod, by its name and, when the event has one, its UID."""
-    metadata = pod.get("metadata") or {}
-    name, uid = metadata.get("name"), metadata.get("uid")
-    return [
-        event
-        for event in events
-        if (event.get("involvedObject") or {}).get("name") == name
-        and (event.get("involvedObject") or {}).get("uid") in {None, "", uid}
-    ]
+    events: Iterable[Mapping[str, Any]], pods: Sequence[Mapping[str, Any]]
+) -> dict[str | None, list[Mapping[str, Any]]]:
+    """Keep events of pending Pods by name in page order. The caller checks each UID."""
+    pending = {(pod.get("metadata") or {}).get("name") for pod in pods}
+    grouped: dict[str | None, list[Mapping[str, Any]]] = {}
+    for event in events:
+        name = (event.get("involvedObject") or {}).get("name")
+        if name in pending:
+            grouped.setdefault(name, []).append(event)
+    return grouped
 
 
 def save_evidence(
@@ -608,16 +607,15 @@ def recover(
                     {"fieldSelector": "status.phase=Pending"},
                 )
             )
-            events = (
-                list(
-                    _paged(
-                        client,
-                        f"/api/v1/namespaces/{namespace}/events",
-                        {"fieldSelector": "involvedObject.kind=Pod"},
-                    )
-                )
-                if pods
-                else []
+            if not pods:
+                continue
+            events = _pod_events(
+                _paged(
+                    client,
+                    f"/api/v1/namespaces/{namespace}/events",
+                    {"fieldSelector": "involvedObject.kind=Pod"},
+                ),
+                pods,
             )
         except Exception as error:  # noqa: BLE001 - one namespace must not hide the others.
             errors += 1
@@ -628,7 +626,13 @@ def recover(
             )
             continue
         for pod in pods:
-            pod_events = _pod_events(events, pod)
+            metadata = pod.get("metadata") or {}
+            valid_uids = {None, "", metadata.get("uid")}
+            pod_events = [
+                event
+                for event in events.get(metadata.get("name"), [])
+                if (event.get("involvedObject") or {}).get("uid") in valid_uids
+            ]
             stalls = find_stalls(pod, pod_events, sizes, now)
             if not stalls:
                 continue
