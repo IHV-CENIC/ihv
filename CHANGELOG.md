@@ -1,5 +1,15 @@
 # Changelog
 
+## 2027-01-02
+
+- Release the node record of `k8s-igrok-05`, and remove the class `unstable` from
+  `nrp-01.laccd.edu`, which keeps the class `gpu`. On `k8s-igrok-05` a pinned Job pulled
+  `rclone/rclone` 1.75.0, the image that failed there on December 24, and 1.76.1, and a pull
+  path probe passed each step. `nrp-01.laccd.edu` passed the time rule. The review kept the
+  other 11 due records. In a Pod on `nautilus-it-gpu05` and `nautilus-it-gpu06` the TLS
+  handshake to the GitLab registry still timed out, while the kubelet there pulled our image.
+  [Review](tmp/tasks/dev/node-review-0102/README.md)
+
 ## 2027-01-01
 
 - Pin the failure runtime `sha256:bb8277e3…`, which adds the stalled-pull recovery and the pull

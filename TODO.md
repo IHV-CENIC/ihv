@@ -886,7 +886,11 @@ done.
     kept `hcc-chase-shor-c4709`, `hcc-nrp-sec-c1109`, and `nrp-01.laccd.edu`. The December 26
     review kept `prp-gpu-2`, which was not Ready from 19:21 to 19:40 UTC that day. The January
     1 review kept `hcc-nrp-sec-c1109`, `k8s-haosu-03`, and `suncave-14` until January 8.
-    [January 1 review](tmp/tasks/dev/node-review-0101/README.md)
+    [January 1 review](tmp/tasks/dev/node-review-0101/README.md) The January 2 review released
+    `k8s-igrok-05`, removed the class `unstable` from `nrp-01.laccd.edu`, and kept 11 records
+    until January 4 to February 1. In a Pod on `nautilus-it-gpu05` and `nautilus-it-gpu06` the
+    TLS handshake to the GitLab registry still timed out.
+    [January 2 review](tmp/tasks/dev/node-review-0102/README.md)
     [Dates](tmp/tasks/dev/node-review-1223/README.md#time-rule)
     [December 26 review](tmp/tasks/dev/node-review-1226/README.md#review-at-2205-utc) Wait:
     their review dates.

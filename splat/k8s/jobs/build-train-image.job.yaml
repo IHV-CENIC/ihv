@@ -56,7 +56,6 @@ spec:
                       - nautilus-it-gpu05.fullerton.edu
                       - nautilus-it-gpu06.fullerton.edu
                       - nautilus02.hsrn.nyu.edu
-                      - nrp-01.laccd.edu
                       - nrp-c17.nysernet.org
                       - prp-gpu-2.t2.ucsd.edu
                       - ry-gpu-06.sdsc.optiputer.net

@@ -85,7 +85,6 @@ spec:
                       - k8s-haosu-22.sdsc.optiputer.net
                       - nautilus-ext-gpu01.fullerton.edu
                       - nautilus02.hsrn.nyu.edu
-                      - nrp-01.laccd.edu
                       - ry-gpu-15.sdsc.optiputer.net
                       - ry-gpu-16.sdsc.optiputer.net
                       - tusk-ps.sox.net
@@ -283,7 +282,6 @@ spec:
                       - k8s-haosu-22.sdsc.optiputer.net
                       - nautilus-ext-gpu01.fullerton.edu
                       - nautilus02.hsrn.nyu.edu
-                      - nrp-01.laccd.edu
                       - ry-gpu-15.sdsc.optiputer.net
                       - ry-gpu-16.sdsc.optiputer.net
                       - tusk-ps.sox.net
@@ -437,7 +435,6 @@ spec:
                       - k8s-haosu-22.sdsc.optiputer.net
                       - nautilus-ext-gpu01.fullerton.edu
                       - nautilus02.hsrn.nyu.edu
-                      - nrp-01.laccd.edu
                       - ry-gpu-15.sdsc.optiputer.net
                       - ry-gpu-16.sdsc.optiputer.net
                       - tusk-ps.sox.net
@@ -580,7 +577,6 @@ spec:
                       - k8s-haosu-22.sdsc.optiputer.net
                       - nautilus-ext-gpu01.fullerton.edu
                       - nautilus02.hsrn.nyu.edu
-                      - nrp-01.laccd.edu
                       - ry-gpu-15.sdsc.optiputer.net
                       - ry-gpu-16.sdsc.optiputer.net
                       - tusk-ps.sox.net
@@ -734,7 +730,6 @@ spec:
                       - k8s-haosu-22.sdsc.optiputer.net
                       - nautilus-ext-gpu01.fullerton.edu
                       - nautilus02.hsrn.nyu.edu
-                      - nrp-01.laccd.edu
                       - ry-gpu-15.sdsc.optiputer.net
                       - ry-gpu-16.sdsc.optiputer.net
                       - tusk-ps.sox.net
@@ -889,7 +884,6 @@ spec:
                       - k8s-haosu-22.sdsc.optiputer.net
                       - nautilus-ext-gpu01.fullerton.edu
                       - nautilus02.hsrn.nyu.edu
-                      - nrp-01.laccd.edu
                       - ry-gpu-15.sdsc.optiputer.net
                       - ry-gpu-16.sdsc.optiputer.net
                       - tusk-ps.sox.net
@@ -1031,7 +1025,6 @@ spec:
                       - k8s-haosu-22.sdsc.optiputer.net
                       - nautilus-ext-gpu01.fullerton.edu
                       - nautilus02.hsrn.nyu.edu
-                      - nrp-01.laccd.edu
                       - ry-gpu-15.sdsc.optiputer.net
                       - ry-gpu-16.sdsc.optiputer.net
                       - tusk-ps.sox.net
@@ -1185,7 +1178,6 @@ spec:
                       - k8s-haosu-22.sdsc.optiputer.net
                       - nautilus-ext-gpu01.fullerton.edu
                       - nautilus02.hsrn.nyu.edu
-                      - nrp-01.laccd.edu
                       - ry-gpu-15.sdsc.optiputer.net
                       - ry-gpu-16.sdsc.optiputer.net
                       - tusk-ps.sox.net

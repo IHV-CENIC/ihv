@@ -134,7 +134,6 @@ spec:
                           - nautilus-it-gpu05.fullerton.edu
                           - nautilus-it-gpu06.fullerton.edu
                           - nautilus02.hsrn.nyu.edu
-                          - nrp-01.laccd.edu
                           - prp-gpu-2.t2.ucsd.edu
                           - ry-gpu-06.sdsc.optiputer.net
                           - ry-gpu-08.sdsc.optiputer.net
@@ -459,7 +458,6 @@ spec:
                           - nautilus-it-gpu05.fullerton.edu
                           - nautilus-it-gpu06.fullerton.edu
                           - nautilus02.hsrn.nyu.edu
-                          - nrp-01.laccd.edu
                           - prp-gpu-2.t2.ucsd.edu
                           - ry-gpu-06.sdsc.optiputer.net
                           - ry-gpu-08.sdsc.optiputer.net
@@ -507,7 +505,6 @@ spec:
                           - nautilus-it-gpu05.fullerton.edu
                           - nautilus-it-gpu06.fullerton.edu
                           - nautilus02.hsrn.nyu.edu
-                          - nrp-01.laccd.edu
                           - ry-gpu-06.sdsc.optiputer.net
                           - ry-gpu-08.sdsc.optiputer.net
                           - ry-gpu-15.sdsc.optiputer.net

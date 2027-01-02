@@ -158,7 +158,6 @@ spec:
                           - k8s-haosu-18.sdsc.optiputer.net
                           - k8s-haosu-21.sdsc.optiputer.net
                           - k8s-haosu-22.sdsc.optiputer.net
-                          - nrp-01.laccd.edu
                           - prp-gpu-2.t2.ucsd.edu
                           - ry-gpu-06.sdsc.optiputer.net
                           - ry-gpu-08.sdsc.optiputer.net

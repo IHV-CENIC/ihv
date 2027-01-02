@@ -146,7 +146,6 @@
       "nautilus-it-gpu05.fullerton.edu",
       "nautilus-it-gpu06.fullerton.edu",
       "nautilus02.hsrn.nyu.edu",
-      "nrp-01.laccd.edu",
       "prp-gpu-2.t2.ucsd.edu",
       "ry-gpu-06.sdsc.optiputer.net",
       "ry-gpu-08.sdsc.optiputer.net",
@@ -195,7 +194,6 @@
       "k8s-haosu-18.sdsc.optiputer.net",
       "k8s-haosu-21.sdsc.optiputer.net",
       "k8s-haosu-22.sdsc.optiputer.net",
-      "nrp-01.laccd.edu",
       "prp-gpu-2.t2.ucsd.edu",
       "ry-gpu-06.sdsc.optiputer.net",
       "ry-gpu-08.sdsc.optiputer.net",
@@ -242,7 +240,6 @@
       "k8s-haosu-18.sdsc.optiputer.net",
       "k8s-haosu-21.sdsc.optiputer.net",
       "k8s-haosu-22.sdsc.optiputer.net",
-      "nrp-01.laccd.edu",
       "prp-gpu-2.t2.ucsd.edu",
       "ry-gpu-06.sdsc.optiputer.net",
       "ry-gpu-08.sdsc.optiputer.net",
@@ -286,7 +283,6 @@
       "k8s-haosu-22.sdsc.optiputer.net",
       "nautilus-it-gpu05.fullerton.edu",
       "nautilus-it-gpu06.fullerton.edu",
-      "nrp-01.laccd.edu",
       "prp-gpu-2.t2.ucsd.edu",
       "ry-gpu-06.sdsc.optiputer.net",
       "ry-gpu-08.sdsc.optiputer.net",
@@ -305,7 +301,6 @@
       "hcc-gpn-argo-1.unl.edu"
     ],
     "email-bridge": [
-      "nrp-01.laccd.edu",
       "k8s-haosu-21.sdsc.optiputer.net",
       "k8s-chase-ci-07.calit2.optiputer.net",
       "k8s-haosu-03.sdsc.optiputer.net",
@@ -351,7 +346,6 @@
       "hcc-gpn-argo-1.unl.edu"
     ],
     "archive-deadman": [
-      "nrp-01.laccd.edu",
       "k8s-chase-ci-07.calit2.optiputer.net",
       "ucm-fiona01.ucmerced.edu",
       "k8s-haosu-03.sdsc.optiputer.net",
@@ -424,7 +418,6 @@
       "nautilus-it-gpu05.fullerton.edu",
       "nautilus-it-gpu06.fullerton.edu",
       "nautilus02.hsrn.nyu.edu",
-      "nrp-01.laccd.edu",
       "ry-gpu-06.sdsc.optiputer.net",
       "ry-gpu-08.sdsc.optiputer.net",
       "ry-gpu-15.sdsc.optiputer.net",
@@ -469,7 +462,6 @@
       "nautilus-it-gpu05.fullerton.edu",
       "nautilus-it-gpu06.fullerton.edu",
       "nautilus02.hsrn.nyu.edu",
-      "nrp-01.laccd.edu",
       "prp-gpu-2.t2.ucsd.edu",
       "ry-gpu-06.sdsc.optiputer.net",
       "ry-gpu-08.sdsc.optiputer.net",
@@ -515,7 +507,6 @@
       "nautilus-it-gpu05.fullerton.edu",
       "nautilus-it-gpu06.fullerton.edu",
       "nautilus02.hsrn.nyu.edu",
-      "nrp-01.laccd.edu",
       "prp-gpu-2.t2.ucsd.edu",
       "ry-gpu-06.sdsc.optiputer.net",
       "ry-gpu-08.sdsc.optiputer.net",
@@ -562,7 +553,6 @@
       "k8s-haosu-22.sdsc.optiputer.net",
       "nautilus-ext-gpu01.fullerton.edu",
       "nautilus02.hsrn.nyu.edu",
-      "nrp-01.laccd.edu",
       "prp-gpu-2.t2.ucsd.edu",
       "ry-gpu-06.sdsc.optiputer.net",
       "ry-gpu-15.sdsc.optiputer.net",
@@ -571,7 +561,6 @@
       "suncave-14",
       "tusk-ps.sox.net",
       "ucsd-nrp.cern.ch",
-      "k8s-igrok-05.calit2.optiputer.net",
       "k8s-haosu-07.sdsc.optiputer.net",
       "k8s-haosu-11.sdsc.optiputer.net",
       "k8s-haosu-05.sdsc.optiputer.net",
@@ -611,7 +600,6 @@
       "nautilus-it-gpu05.fullerton.edu",
       "nautilus-it-gpu06.fullerton.edu",
       "nautilus02.hsrn.nyu.edu",
-      "nrp-01.laccd.edu",
       "prp-gpu-2.t2.ucsd.edu",
       "ry-gpu-06.sdsc.optiputer.net",
       "ry-gpu-08.sdsc.optiputer.net",
@@ -657,7 +645,6 @@
       "nautilus-it-gpu05.fullerton.edu",
       "nautilus-it-gpu06.fullerton.edu",
       "nautilus02.hsrn.nyu.edu",
-      "nrp-01.laccd.edu",
       "prp-gpu-2.t2.ucsd.edu",
       "ry-gpu-16.sdsc.optiputer.net",
       "suncave-14",
@@ -800,7 +787,6 @@
       "nautilus-it-gpu05.fullerton.edu",
       "nautilus-it-gpu06.fullerton.edu",
       "nautilus02.hsrn.nyu.edu",
-      "nrp-01.laccd.edu",
       "ry-gpu-06.sdsc.optiputer.net",
       "ry-gpu-08.sdsc.optiputer.net",
       "ry-gpu-16.sdsc.optiputer.net",
@@ -843,7 +829,6 @@
       "nautilus-it-gpu05.fullerton.edu",
       "nautilus-it-gpu06.fullerton.edu",
       "nautilus02.hsrn.nyu.edu",
-      "nrp-01.laccd.edu",
       "prp-gpu-2.t2.ucsd.edu",
       "ry-gpu-06.sdsc.optiputer.net",
       "ry-gpu-08.sdsc.optiputer.net",
@@ -889,7 +874,6 @@
       "nautilus-it-gpu05.fullerton.edu",
       "nautilus-it-gpu06.fullerton.edu",
       "nautilus02.hsrn.nyu.edu",
-      "nrp-01.laccd.edu",
       "prp-gpu-2.t2.ucsd.edu",
       "ry-gpu-06.sdsc.optiputer.net",
       "ry-gpu-08.sdsc.optiputer.net",
@@ -1036,7 +1020,6 @@
       "nautilus-it-gpu05.fullerton.edu",
       "nautilus-it-gpu06.fullerton.edu",
       "nautilus02.hsrn.nyu.edu",
-      "nrp-01.laccd.edu",
       "prp-gpu-2.t2.ucsd.edu",
       "ry-gpu-06.sdsc.optiputer.net",
       "ry-gpu-08.sdsc.optiputer.net",
@@ -1082,7 +1065,6 @@
       "nautilus-it-gpu05.fullerton.edu",
       "nautilus-it-gpu06.fullerton.edu",
       "nautilus02.hsrn.nyu.edu",
-      "nrp-01.laccd.edu",
       "prp-gpu-2.t2.ucsd.edu",
       "ry-gpu-06.sdsc.optiputer.net",
       "ry-gpu-08.sdsc.optiputer.net",
@@ -1128,7 +1110,6 @@
       "nautilus-it-gpu05.fullerton.edu",
       "nautilus-it-gpu06.fullerton.edu",
       "nautilus02.hsrn.nyu.edu",
-      "nrp-01.laccd.edu",
       "prp-gpu-2.t2.ucsd.edu",
       "ry-gpu-06.sdsc.optiputer.net",
       "ry-gpu-08.sdsc.optiputer.net",
@@ -1175,7 +1156,6 @@
       "nautilus-it-gpu05.fullerton.edu",
       "nautilus-it-gpu06.fullerton.edu",
       "nautilus02.hsrn.nyu.edu",
-      "nrp-01.laccd.edu",
       "prp-gpu-2.t2.ucsd.edu",
       "ry-gpu-06.sdsc.optiputer.net",
       "ry-gpu-08.sdsc.optiputer.net",
@@ -1220,7 +1200,6 @@
       "nautilus-it-gpu05.fullerton.edu",
       "nautilus-it-gpu06.fullerton.edu",
       "nautilus02.hsrn.nyu.edu",
-      "nrp-01.laccd.edu",
       "prp-gpu-2.t2.ucsd.edu",
       "ry-gpu-06.sdsc.optiputer.net",
       "ry-gpu-08.sdsc.optiputer.net",
@@ -1267,7 +1246,6 @@
       "nautilus-ext-gpu01.fullerton.edu",
       "nautilus-it-gpu05.fullerton.edu",
       "nautilus02.hsrn.nyu.edu",
-      "nrp-01.laccd.edu",
       "ry-gpu-06.sdsc.optiputer.net",
       "ry-gpu-08.sdsc.optiputer.net",
       "ry-gpu-15.sdsc.optiputer.net",
@@ -1313,7 +1291,6 @@
       "nautilus-it-gpu05.fullerton.edu",
       "nautilus-it-gpu06.fullerton.edu",
       "nautilus02.hsrn.nyu.edu",
-      "nrp-01.laccd.edu",
       "prp-gpu-2.t2.ucsd.edu",
       "ry-gpu-06.sdsc.optiputer.net",
       "ry-gpu-08.sdsc.optiputer.net",
@@ -1359,7 +1336,6 @@
       "nautilus-it-gpu05.fullerton.edu",
       "nautilus-it-gpu06.fullerton.edu",
       "nautilus02.hsrn.nyu.edu",
-      "nrp-01.laccd.edu",
       "prp-gpu-2.t2.ucsd.edu",
       "ry-gpu-06.sdsc.optiputer.net",
       "ry-gpu-08.sdsc.optiputer.net",
@@ -1406,7 +1382,6 @@
       "nautilus-ext-gpu01.fullerton.edu",
       "nautilus-it-gpu05.fullerton.edu",
       "nautilus02.hsrn.nyu.edu",
-      "nrp-01.laccd.edu",
       "prp-gpu-2.t2.ucsd.edu",
       "ry-gpu-06.sdsc.optiputer.net",
       "ry-gpu-08.sdsc.optiputer.net",
@@ -1452,7 +1427,6 @@
       "nautilus-ext-gpu01.fullerton.edu",
       "nautilus-it-gpu05.fullerton.edu",
       "nautilus02.hsrn.nyu.edu",
-      "nrp-01.laccd.edu",
       "prp-gpu-2.t2.ucsd.edu",
       "ry-gpu-06.sdsc.optiputer.net",
       "ry-gpu-08.sdsc.optiputer.net",
@@ -1498,7 +1472,6 @@
       "nautilus-it-gpu05.fullerton.edu",
       "nautilus-it-gpu06.fullerton.edu",
       "nautilus02.hsrn.nyu.edu",
-      "nrp-01.laccd.edu",
       "prp-gpu-2.t2.ucsd.edu",
       "ry-gpu-06.sdsc.optiputer.net",
       "ry-gpu-08.sdsc.optiputer.net",
@@ -1574,7 +1547,6 @@
       "nautilus-it-gpu05.fullerton.edu",
       "nautilus-it-gpu06.fullerton.edu",
       "nautilus02.hsrn.nyu.edu",
-      "nrp-01.laccd.edu",
       "prp-gpu-2.t2.ucsd.edu",
       "ry-gpu-06.sdsc.optiputer.net",
       "ry-gpu-08.sdsc.optiputer.net",
@@ -1626,7 +1598,6 @@
       "k8s-haosu-22.sdsc.optiputer.net",
       "nautilus-ext-gpu01.fullerton.edu",
       "nautilus02.hsrn.nyu.edu",
-      "nrp-01.laccd.edu",
       "ry-gpu-15.sdsc.optiputer.net",
       "ry-gpu-16.sdsc.optiputer.net",
       "tusk-ps.sox.net",
@@ -1666,7 +1637,6 @@
       "k8s-haosu-22.sdsc.optiputer.net",
       "nautilus-ext-gpu01.fullerton.edu",
       "nautilus02.hsrn.nyu.edu",
-      "nrp-01.laccd.edu",
       "prp-gpu-2.t2.ucsd.edu",
       "ry-gpu-06.sdsc.optiputer.net",
       "ry-gpu-08.sdsc.optiputer.net",
@@ -1715,7 +1685,6 @@
       "nautilus-it-gpu05.fullerton.edu",
       "nautilus-it-gpu06.fullerton.edu",
       "nautilus02.hsrn.nyu.edu",
-      "nrp-01.laccd.edu",
       "nrp-c17.nysernet.org",
       "prp-gpu-2.t2.ucsd.edu",
       "ry-gpu-06.sdsc.optiputer.net",
@@ -1810,7 +1779,7 @@
       "classes": ["unstable"]
     },
     "k8s-a100-01.suncorridor.org": {
-      "reason": "Retain after December 3 review. No copy of the held workloads runs without side effects. On November 17, Dagster dependency imports and database DNS passed. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence.",
+      "reason": "Retain after January 2 review. The node has 0 allocatable GPUs, so it keeps the class gpu. It had no not-Ready minute in seven days.",
       "evidence": [
         "ingestion/deploy/dagster/k8s/dagster.yaml",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
@@ -1821,10 +1790,11 @@
         "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json",
         "k8s/monitoring/incidents/2026-11-17-node-review.md",
         "tmp/tasks/k8s/node-exclusion-review-2026-11-16/decision-k8s-a100-01.suncorridor.org.json",
-        "tmp/tasks/dev/node-review-1202-Kp3sWq8z/health-probes-8x50uj/README.md"
+        "tmp/tasks/dev/node-review-1202-Kp3sWq8z/health-probes-8x50uj/README.md",
+        "tmp/tasks/dev/node-review-0102/README.md"
       ],
-      "last_reviewed": "2026-12-03",
-      "review_due": "2027-01-02",
+      "last_reviewed": "2027-01-02",
+      "review_due": "2027-02-01",
       "classes": ["gpu"]
     },
     "k8s-chase-ci-02.calit2.optiputer.net": {
@@ -1977,7 +1947,7 @@
       "classes": ["unusable"]
     },
     "nautilus-it-gpu05.fullerton.edu": {
-      "reason": "Retain after December 3 review. No copy of the held workloads runs without side effects. On November 17, Dagster dependency imports and database DNS passed. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence. On December 22 at 09:56 UTC, five WAL-G checks on this node timed out, and TLS handshakes to s3-west, s3-east, and gitlab-registry.nrp-nautilus.io timed out after TCP opened. On December 22 we added this node to the monitoring and core-services profiles, because TLS handshakes from both Fullerton GPU nodes to NRP S3 and the NRP GitLab registry kept timing out.",
+      "reason": "Retain after January 2 review. The node was not Ready for 4 minutes in seven days, the last at 05:40 UTC on December 30. On January 2 at 00:14 UTC a pinned copy of our failed-Job archive with the pull path probe ran on the node. The kubelet pulled our new failure runtime in about 2 s, but in the Pod the TLS handshake to gitlab-registry.nrp-nautilus.io timed out, as on December 22, while Docker Hub and CloudFront passed. Copies on k8s-igrok-05 and pas.lasv passed each step. So the node keeps the class unusable. A release needs the time rule and a pull path probe that passes each step.",
       "evidence": [
         "ingestion/deploy/dagster/k8s/dagster.yaml",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
@@ -1990,14 +1960,15 @@
         "k8s/monitoring/incidents/2026-11-17-node-review.md",
         "tmp/tasks/k8s/node-exclusion-review-2026-11-16/decision-nautilus-it-gpu05.fullerton.edu.json",
         "tmp/tasks/dev/node-review-1202-Kp3sWq8z/health-probes-8x50uj/README.md",
-        "tmp/tasks/dev/data-protection-check-1222/README.md"
+        "tmp/tasks/dev/data-protection-check-1222/README.md",
+        "tmp/tasks/dev/node-review-0102/README.md"
       ],
-      "last_reviewed": "2026-12-03",
-      "review_due": "2027-01-02",
+      "last_reviewed": "2027-01-02",
+      "review_due": "2027-01-09",
       "classes": ["unusable"]
     },
     "nautilus-it-gpu06.fullerton.edu": {
-      "reason": "Retain after December 3 review. No copy of the held workloads runs without side effects. On November 17, The dependency probe exceeded its 180-second deadline. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence. Three November 19 CVAT backup failures share this placement. Hold the affected backups pending a successful workload control on this node. On December 22, TLS handshakes from this node to s3-east, s3-west, and gitlab-registry.nrp-nautilus.io timed out, and two WAL-G retention plans hung for 300 seconds. On December 22 we added this node to the monitoring and core-services profiles, because TLS handshakes from both Fullerton GPU nodes to NRP S3 and the NRP GitLab registry kept timing out.",
+      "reason": "Retain after January 2 review. The node was not Ready for 4 minutes in seven days, the last at 18:28 UTC on December 27, so it passes the time rule. On January 2 at 00:14 UTC a pinned copy of our failed-Job archive with the pull path probe ran on the node. The kubelet pulled our new failure runtime in about 2 s, but in the Pod the TLS handshake to gitlab-registry.nrp-nautilus.io timed out, as on December 22, while Docker Hub and CloudFront passed. Copies on k8s-igrok-05 and pas.lasv passed each step. So the node keeps the class unusable. A release needs the time rule and a pull path probe that passes each step.",
       "evidence": [
         "tmp/tasks/k8s/stack-recovery-20261119/historical-pod-metrics.json",
         "ingestion/deploy/dagster/k8s/dagster.yaml",
@@ -2012,10 +1983,11 @@
         "tmp/tasks/k8s/node-exclusion-review-2026-11-16/decision-nautilus-it-gpu06.fullerton.edu.json",
         "tmp/tasks/dev/node-review-1202-Kp3sWq8z/health-probes-8x50uj/README.md",
         "tmp/tasks/dev/walg-archiver-1222/retention/gpu06-tls-probe.txt",
-        "tmp/tasks/dev/data-protection-check-1222/README.md"
+        "tmp/tasks/dev/data-protection-check-1222/README.md",
+        "tmp/tasks/dev/node-review-0102/README.md"
       ],
-      "last_reviewed": "2026-12-03",
-      "review_due": "2027-01-02",
+      "last_reviewed": "2027-01-02",
+      "review_due": "2027-01-09",
       "classes": ["unusable"]
     },
     "nautilus02.hsrn.nyu.edu": {
@@ -2043,7 +2015,7 @@
       "classes": ["unusable"]
     },
     "ren-gp-argo-01.madren.org": {
-      "reason": "Retain after December 3 review. No copy of the held workloads runs without side effects. On November 17, Dagster dependency imports and database DNS passed. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence. The live JupyterHub hub also excluded this node with no recorded cause. The jupyterhub-hub profile keeps that hold from December 3 until a hub workload check passes on this node. On December 29 we added the class workload with the hold archive-deadman. Twice that day a ChirpStack archive dead-man check on the node exited 0, but its Pod did not finish: at 08:18 UTC the kubelet failed KillPodSandbox, and at 18:27 UTC two Pods reached their deadline after their checks passed. Later on December 29 we moved the node to Unstable, which also avoids the dead-man checks, and removed the class workload and its hold. Three of our workloads failed in Pod setup or teardown on the node that day, not in their own code. At 20:15 UTC the sandbox create of the West alert-audit backup timed out, and the node was not Ready until 20:32 UTC. A fault of the node harms each workload that lands on it, so a hold for each failed workload is not enough.",
+      "reason": "Retain after January 2 review. The node was not Ready for 23 minutes in seven days, the last at 20:32 UTC on December 29. Its first pass can come after 20:22 UTC on January 5. It has 0 allocatable GPUs, so it keeps the class gpu. A release needs at most 10 not-Ready minutes in seven days, none in the last 72 hours.",
       "evidence": [
         "ingestion/deploy/dagster/k8s/dagster.yaml",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
@@ -2059,10 +2031,11 @@
         "tmp/tasks/dev/failures-1229-0844/README.md",
         "tmp/tasks/dev/failures-1229-1854/README.md",
         "tmp/tasks/dev/node-exclusions-1229/README.md",
-        "tmp/tasks/dev/failures-1229-2058/README.md"
+        "tmp/tasks/dev/failures-1229-2058/README.md",
+        "tmp/tasks/dev/node-review-0102/README.md"
       ],
-      "last_reviewed": "2026-12-29",
-      "review_due": "2027-01-02",
+      "last_reviewed": "2027-01-02",
+      "review_due": "2027-01-06",
       "classes": ["unstable", "gpu"]
     },
     "ry-gpu-15.sdsc.optiputer.net": {
@@ -2230,21 +2203,22 @@
       "classes": ["unusable"]
     },
     "node-1-1.sdsc.optiputer.net": {
-      "reason": "Retain after December 3 review. Release needs a bounded SAM3 GPU Job with the maintained model and output checksums, and no SAM3 work is queued. On November 17, Reviewer runtime startup and cluster DNS passed. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence.",
+      "reason": "Retain after January 2 review. The node has 0 allocatable GPUs, so it keeps the class gpu. Its release needs a bounded SAM3 GPU Job with the maintained model and output checksums, and no SAM3 work is queued.",
       "evidence": [
         "k8s/monitoring/incidents/2026-09-30-sam3-node-exclusions.md",
         "tmp/tasks/k8s/monitoring/sam3-exclusion-review-2026-10-10.md",
         "tmp/tasks/k8s/monitoring/sam3-exclusion-review-2026-10-10.json",
         "k8s/monitoring/incidents/2026-11-17-node-review.md",
         "tmp/tasks/k8s/node-exclusion-review-2026-11-16/decision-node-1-1.sdsc.optiputer.net.json",
-        "tmp/tasks/dev/node-review-1202-Kp3sWq8z/health-probes-8x50uj/README.md"
+        "tmp/tasks/dev/node-review-1202-Kp3sWq8z/health-probes-8x50uj/README.md",
+        "tmp/tasks/dev/node-review-0102/README.md"
       ],
-      "last_reviewed": "2026-12-03",
-      "review_due": "2027-01-02",
+      "last_reviewed": "2027-01-02",
+      "review_due": "2027-02-01",
       "classes": ["gpu"]
     },
     "nrp-01.laccd.edu": {
-      "reason": "Retain after December 25 review. The node was not Ready for 15 minutes in seven days, the last at 13:03 UTC on December 25. Its first pass can come after 06:04 UTC on December 29. A release needs at most 10 not-Ready minutes in seven days, none in the last 72 hours.",
+      "reason": "Retain after January 2 review. The node was not Ready for 2 minutes in seven days, the last at 08:25 UTC on December 29, and has been Ready since 08:26 UTC that day, so it passes the time rule of the class unstable, which this review removed. The class gpu stays: on November 17 the node reported GPUFailed, GPUNVLinkFailed, and NVRMRPCFailed. It now reports no fault condition and 5 allocatable GPUs, but the profiles of the class have no copy that runs without side effects. A release of the class gpu needs a bounded GPU Job on the node.",
       "evidence": [
         "tmp/tasks/k8s/monitoring/evidence/2026-10-05-admin-assistance.txt",
         "k8s/monitoring/incidents/2026-10-05-laccd-monitoring-placement.md",
@@ -2257,11 +2231,12 @@
         "tmp/tasks/dev/node-review-1219/README.md",
         "tmp/tasks/dev/node-review-1220/README.md",
         "tmp/tasks/dev/node-review-1223/README.md",
-        "tmp/tasks/dev/node-review-1225/README.md"
+        "tmp/tasks/dev/node-review-1225/README.md",
+        "tmp/tasks/dev/node-review-0102/README.md"
       ],
-      "last_reviewed": "2026-12-25",
-      "review_due": "2026-12-30",
-      "classes": ["unstable", "gpu"]
+      "last_reviewed": "2027-01-02",
+      "review_due": "2027-02-01",
+      "classes": ["gpu"]
     },
     "patternlab.calit2.optiputer.net": {
       "reason": "Retain after December 26 review. Pinned probes of both archive dead-man CronJobs and the CVAT autoscaler ran on the node at 07:30 to 07:36 UTC on December 26. The failure runtime image pulled in 984 ms, the backup dead-man and the autoscaler completed, and the archive dead-man failed only on the Mac watchdog state, as each live run did. So the node leaves the archive-deadman and cvat-autoscaler profiles. The September 28 containerd start errors also stopped the reference ingest Job here, and that CronJob writes to Qdrant, so it has no safe probe and its hold stays.",
@@ -2347,7 +2322,7 @@
       "classes": ["unusable"]
     },
     "k8s-chase-ci-07.calit2.optiputer.net": {
-      "reason": "Retain after December 25 review. The node was not Ready for 68 minutes in seven days, the last at 23:56 UTC on December 24. Its first pass can come after 17:09 UTC on December 30. A release needs at most 10 not-Ready minutes in seven days, none in the last 72 hours. Held for sam3-gpu on December 29: at 04:10 UTC on December 22 the node reported GPUFailed, and GPU 0 fell off the bus with Xid 79, during a session of our SAM3 shim, and six prompts failed. GPU 2 reported Xid 79 in the seven days before.",
+      "reason": "Retain after January 2 review. The node was not Ready for 16 minutes in seven days, the last at 13:43 UTC on January 1. Its first pass can come after 18:59 UTC on January 7. A release needs at most 10 not-Ready minutes in seven days, none in the last 72 hours. The hold sam3-gpu stays for the Xid 79 faults of December 22, because no SAM3 GPU Job runs without side effects and no SAM3 work is queued.",
       "evidence": [
         "k8s/monitoring/incidents/2026-10-08-health-alert-recovery.md",
         "storage/k8s/dagster-artifacts-east.yaml",
@@ -2360,23 +2335,25 @@
         "tmp/tasks/dev/node-review-1211/README.md",
         "tmp/tasks/dev/node-review-1218/README.md",
         "tmp/tasks/dev/node-review-1225/README.md",
-        "tmp/tasks/yolo/label-studio-pilot-1220/README.md#512-px-sub-tile-result"
+        "tmp/tasks/yolo/label-studio-pilot-1220/README.md#512-px-sub-tile-result",
+        "tmp/tasks/dev/node-review-0102/README.md"
       ],
-      "last_reviewed": "2026-12-25",
-      "review_due": "2026-12-31",
+      "last_reviewed": "2027-01-02",
+      "review_due": "2027-01-08",
       "classes": ["unstable", "workload"],
       "holds": ["sam3-gpu"]
     },
     "k8s-haosu-06.sdsc.optiputer.net": {
-      "reason": "The direct-ODM resubmitter and a separate startup check fail before Python starts with a truncated libpython shared library. The same immutable image passes its West control. Exclude only this resubmitter. Require original image startup and the original bounded workload on this node before release. The underlying node fault remains unknown. On December 3 the ODM activation was still suspended, so the original resubmitter could not run.",
+      "reason": "Retain after January 2 review. NRP keeps the taint nautilus.io/issue:NoSchedule on the node, which blocks a probe copy, so it keeps the class unusable. Its release needs the original image startup and the direct-ODM resubmitter on this node.",
       "evidence": [
         "k8s/monitoring/incidents/2026-11-17-odm-python-startup.md",
         "tmp/tasks/k8s/odm-python-loader-2026-11-17/native-evidence.json",
         "tmp/tasks/k8s/odm-python-loader-2026-11-17/control-west-native-evidence.json",
-        "tmp/tasks/dev/node-review-1202-Kp3sWq8z/health-probes-8x50uj/README.md"
+        "tmp/tasks/dev/node-review-1202-Kp3sWq8z/health-probes-8x50uj/README.md",
+        "tmp/tasks/dev/node-review-0102/README.md"
       ],
-      "last_reviewed": "2026-12-03",
-      "review_due": "2027-01-02",
+      "last_reviewed": "2027-01-02",
+      "review_due": "2027-01-09",
       "classes": ["unusable"]
     },
     "k8s-chase-ci-01.calit2.optiputer.net": {
@@ -2423,18 +2400,19 @@
       "classes": ["unusable"]
     },
     "fiona-dtn-1.calit2.uci.edu": {
-      "reason": "Retain after December 4 review. The cvat-redis check needs a new RBD claim, and its removal needs the user's approval.",
+      "reason": "Retain after January 2 review. The cvat-redis check needs a new RBD claim, and its removal needs our approval.",
       "evidence": [
         "tmp/tasks/dev/cvat-redis-recovery-0245-20261128-WdGOtXJI/README.md",
-        "tmp/tasks/dev/node-review-1204/README.md"
+        "tmp/tasks/dev/node-review-1204/README.md",
+        "tmp/tasks/dev/node-review-0102/README.md"
       ],
-      "last_reviewed": "2026-12-04",
-      "review_due": "2027-01-02",
+      "last_reviewed": "2027-01-02",
+      "review_due": "2027-02-01",
       "classes": ["workload"],
       "holds": ["cvat-redis"]
     },
     "prp-gpu-2.t2.ucsd.edu": {
-      "reason": "Retain after December 26 review. The node was not Ready for 18 minutes in seven days, 6 of them from 19:21 to 19:40 UTC on December 26. Its first pass can come after 21:41 UTC on December 29. A release needs at most 10 not-Ready minutes in seven days, none in the last 72 hours.",
+      "reason": "Retain after January 2 review. The node was not Ready for 86 minutes in seven days, the last at 10:47 UTC on December 29. Its first pass can come after 16:51 UTC on January 3. A release needs at most 10 not-Ready minutes in seven days, none in the last 72 hours.",
       "evidence": [
         "tmp/tasks/dev/removed-splat-capture-0718-20261125-plx7mg/later-job-cause.json",
         "tmp/tasks/dev/removed-splat-capture-0718-20261125-plx7mg/later-pod-events.jsonl",
@@ -2448,14 +2426,15 @@
         "tmp/tasks/dev/node-review-1216/README.md",
         "tmp/tasks/dev/alert-audit-1217/README.md",
         "tmp/tasks/dev/node-review-1223/README.md",
-        "tmp/tasks/dev/node-review-1226/README.md"
+        "tmp/tasks/dev/node-review-1226/README.md",
+        "tmp/tasks/dev/node-review-0102/README.md"
       ],
-      "last_reviewed": "2026-12-26",
-      "review_due": "2026-12-30",
+      "last_reviewed": "2027-01-02",
+      "review_due": "2027-01-04",
       "classes": ["unstable"]
     },
     "ucm-fiona01.ucmerced.edu": {
-      "reason": "Retain after December 25 review. The node was not Ready for 206 minutes in seven days, the last at 09:17 UTC on December 23. Its first pass can come after 09:07 UTC on December 30. A release needs at most 10 not-Ready minutes in seven days, none in the last 72 hours.",
+      "reason": "Retain after January 2 review. The node was not Ready for 97 minutes in seven days, and at 00:10 UTC on January 2 it was unreachable, not Ready since 23:54 UTC on January 1. Its first pass can come after 23:59 UTC on January 8. A release needs at most 10 not-Ready minutes in seven days, none in the last 72 hours.",
       "evidence": [
         "tmp/tasks/dev/node-review-1204/README.md",
         "tmp/tasks/dev/health-review-1204/README.md",
@@ -2463,14 +2442,15 @@
         "tmp/tasks/map/dagster-node-loss-1208/README.md",
         "tmp/tasks/dev/node-review-1211/README.md",
         "tmp/tasks/dev/node-review-1218/README.md",
-        "tmp/tasks/dev/node-review-1225/README.md"
+        "tmp/tasks/dev/node-review-1225/README.md",
+        "tmp/tasks/dev/node-review-0102/README.md"
       ],
-      "last_reviewed": "2026-12-25",
-      "review_due": "2026-12-31",
+      "last_reviewed": "2027-01-02",
+      "review_due": "2027-01-09",
       "classes": ["unstable"]
     },
     "ry-gpu-08.sdsc.optiputer.net": {
-      "reason": "Retain after December 25 review. The node was not Ready for 258 minutes in seven days, the last at 14:59 UTC on December 25. Its first pass can come after 00:35 UTC on January 1. A release needs at most 10 not-Ready minutes in seven days, none in the last 72 hours.",
+      "reason": "Retain after January 2 review. The node was not Ready for 137 minutes in seven days. kubectl shows it Ready only since 21:39 UTC on January 1, later than the last not-Ready minute in Prometheus, because kube-state-metrics had gaps that day. Its first pass can come after 02:48 UTC on January 7. NRP also keeps the taint nautilus.io/issue:NoSchedule on it. A release needs at most 10 not-Ready minutes in seven days, none in the last 72 hours.",
       "evidence": [
         "tmp/tasks/dev/unstable-node-move-1204/README.md",
         "tmp/tasks/dev/unstable-node-move-1204/boots-7d.json",
@@ -2479,10 +2459,11 @@
         "tmp/tasks/dev/followups-1212/dagster-deploy-1213.log",
         "tmp/tasks/dev/ry-gpu-08-pull-1213/README.md",
         "tmp/tasks/dev/node-review-1218/README.md",
-        "tmp/tasks/dev/node-review-1225/README.md"
+        "tmp/tasks/dev/node-review-1225/README.md",
+        "tmp/tasks/dev/node-review-0102/README.md"
       ],
-      "last_reviewed": "2026-12-25",
-      "review_due": "2027-01-02",
+      "last_reviewed": "2027-01-02",
+      "review_due": "2027-01-08",
       "classes": ["unstable"]
     },
     "k8s-haosu-09.sdsc.optiputer.net": {
@@ -2572,19 +2553,6 @@
       "last_reviewed": "2026-12-20",
       "review_due": "2027-01-19",
       "classes": ["unusable"]
-    },
-    "k8s-igrok-05.calit2.optiputer.net": {
-      "reason": "From 16:02 UTC on December 24 the node could not pull docker.io/rclone/rclone 1.75.0. Seven pulls of a direct ODM download Job ended in rpc Canceled over 51 minutes, and an S3 reader Pod failed the same pull, while the image pulled on another node at 16:14 and Dagster run Pods with our GitLab image completed on this node. A release needs a passing pinned probe of a dagster-runs Job that pulls rclone.",
-      "evidence": [
-        "ingestion/odm/direct/batch_job_support.py",
-        "tmp/tasks/dev/node-review-1224/README.md",
-        "tmp/tasks/dev/node-review-1224/igrok-05-download-events.txt",
-        "tmp/tasks/map/reruns-1224/reader-qr/final.json"
-      ],
-      "last_reviewed": "2026-12-24",
-      "review_due": "2026-12-31",
-      "classes": ["workload"],
-      "holds": ["dagster-runs"]
     },
     "k8s-haosu-11.sdsc.optiputer.net": {
       "reason": "Added December 28 as unstable. On December 26 from 14:40 to 14:53 UTC its container runtime did not stop the container of a failed-Job archive run. It was not Ready from 19:12 to 20:08 UTC on December 26, and again before 01:28 UTC on December 27, when a backup dead-man Pod scheduled there never started. It kept the taint nautilus.io/kured-node-reboot. The SDSC haosu reboot wave hit other nodes too, but the stuck container belongs to this node.",
