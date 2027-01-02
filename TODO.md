@@ -167,8 +167,13 @@ done.
         eviction with a probe Job whose image cannot be pulled.
   - [x] Add a pull path probe (`k8s.nodes.pull_path_probe`): DNS, TCP, TLS, token, manifest,
         and blob throughput against both registries, and the MTUs.
-  - [ ] Narrow the cause: run the probe on the pas and MGHPCC nodes of December 29 and on
-        control nodes. Then review those records early, before January 5.
+  - [x] Run the probe on the pas and MGHPCC nodes of December 29 and on control nodes, and
+        review those records early. On January 1 at 23:17 to 23:35 UTC seven of the eight nodes
+        pulled our new runtime fresh in 2.0 to 3.1 s and downloaded the base layer at 9 to 32
+        MB/s from NRP S3 West and CloudFront, like the controls. So the fault is gone, and its
+        cause stays unknown. With our approval we released `gpu-05`, `gpu-11`, `pas.char`,
+        `pas.hous`, `pas.port`, and `pas.reno`. `pas.losa` and `pas.losa2` keep their review on
+        January 5. [Review](tmp/tasks/dev/node-review-0101b/README.md)
 
 - [/] Second pass: simplify and speed up our workflows, as we asked again on December 30. The
   decisions at the end of the first pass hold: no affected-test selection, no CI sharding, and

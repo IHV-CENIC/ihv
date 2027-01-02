@@ -96,14 +96,8 @@ spec:
                       - k8s-haosu-05.sdsc.optiputer.net
                       - nrp-c17.nysernet.org
                       - k8s-chase-ci-07.calit2.optiputer.net
-                      - pas.char.net.internet2.edu
-                      - pas.hous.net.internet2.edu
                       - pas.losa.net.internet2.edu
                       - pas.losa2.net.internet2.edu
-                      - pas.port.net.internet2.edu
-                      - pas.reno.net.internet2.edu
-                      - gpu-11.nrp.mghpcc.org
-                      - gpu-05.nrp.mghpcc.org
               - matchExpressions:
                   - key: nvidia.com/gpu.compute.major
                     operator: In
@@ -143,14 +137,8 @@ spec:
                       - k8s-haosu-05.sdsc.optiputer.net
                       - nrp-c17.nysernet.org
                       - k8s-chase-ci-07.calit2.optiputer.net
-                      - pas.char.net.internet2.edu
-                      - pas.hous.net.internet2.edu
                       - pas.losa.net.internet2.edu
                       - pas.losa2.net.internet2.edu
-                      - pas.port.net.internet2.edu
-                      - pas.reno.net.internet2.edu
-                      - gpu-11.nrp.mghpcc.org
-                      - gpu-05.nrp.mghpcc.org
       initContainers:
         - name: sync-sam3-model
           image: amazon/aws-cli:2.44.9@sha256:3bf049eeb7a834034d466c5b3ccd7e7bd77a59ccbb6b47d1ddae058296bd01f1

@@ -52,14 +52,8 @@ spec:
                       - k8s-haosu-07.sdsc.optiputer.net
                       - k8s-haosu-05.sdsc.optiputer.net
                       - nrp-c17.nysernet.org
-                      - pas.char.net.internet2.edu
-                      - pas.hous.net.internet2.edu
                       - pas.losa.net.internet2.edu
                       - pas.losa2.net.internet2.edu
-                      - pas.port.net.internet2.edu
-                      - pas.reno.net.internet2.edu
-                      - gpu-11.nrp.mghpcc.org
-                      - gpu-05.nrp.mghpcc.org
       containers:
         - name: derive
           image: python@sha256:7c61056e61ac89e852de05f3dc6fa51a6dd2181797bceed46aa725dd7cb2cd3b

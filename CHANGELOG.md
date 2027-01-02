@@ -2,6 +2,13 @@
 
 ## 2027-01-01
 
+- Release six of the eight node records of December 29 for stalled image pulls: `gpu-05` and
+  `gpu-11` of MGHPCC, and `pas.char`, `pas.hous`, `pas.port`, and `pas.reno` of Internet2. Each
+  passed the time rule, and a probe copy there pulled our new failure runtime fresh in 2.0 to
+  3.1 s and downloaded a 15.7 MB layer at 10 to 32 MB/s from both registries, as control nodes
+  did. `pas.losa` and `pas.losa2` were briefly not Ready on January 1 and keep their review on
+  January 5. [Review](tmp/tasks/dev/node-review-0101b/README.md)
+
 - Add `k8s.nodes.pull_path_probe` to the failure runtime. In a Pod on a node it times DNS, TCP,
   and TLS to our GitLab registry and Docker Hub, the token, the manifest, and the download of
   the largest layer of a pinned image by second, with its redirect host, and reads the MTUs. A

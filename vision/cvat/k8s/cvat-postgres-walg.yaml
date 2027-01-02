@@ -98,14 +98,8 @@ spec:
                       - k8s-haosu-05.sdsc.optiputer.net
                       - nrp-c17.nysernet.org
                       - k8s-haosu-23.sdsc.optiputer.net
-                      - pas.char.net.internet2.edu
-                      - pas.hous.net.internet2.edu
                       - pas.losa.net.internet2.edu
                       - pas.losa2.net.internet2.edu
-                      - pas.port.net.internet2.edu
-                      - pas.reno.net.internet2.edu
-                      - gpu-11.nrp.mghpcc.org
-                      - gpu-05.nrp.mghpcc.org
                       - ren-gp-argo-01.madren.org
                       - hcc-gpn-argo-1.unl.edu
                   - key: kubernetes.io/hostname
@@ -151,14 +145,8 @@ spec:
                       - k8s-haosu-05.sdsc.optiputer.net
                       - nrp-c17.nysernet.org
                       - k8s-haosu-23.sdsc.optiputer.net
-                      - pas.char.net.internet2.edu
-                      - pas.hous.net.internet2.edu
                       - pas.losa.net.internet2.edu
                       - pas.losa2.net.internet2.edu
-                      - pas.port.net.internet2.edu
-                      - pas.reno.net.internet2.edu
-                      - gpu-11.nrp.mghpcc.org
-                      - gpu-05.nrp.mghpcc.org
                       - ren-gp-argo-01.madren.org
                       - hcc-gpn-argo-1.unl.edu
       securityContext:
@@ -380,14 +368,8 @@ spec:
                           - k8s-haosu-05.sdsc.optiputer.net
                           - nrp-c17.nysernet.org
                           - k8s-haosu-23.sdsc.optiputer.net
-                          - pas.char.net.internet2.edu
-                          - pas.hous.net.internet2.edu
                           - pas.losa.net.internet2.edu
                           - pas.losa2.net.internet2.edu
-                          - pas.port.net.internet2.edu
-                          - pas.reno.net.internet2.edu
-                          - gpu-11.nrp.mghpcc.org
-                          - gpu-05.nrp.mghpcc.org
                           - ren-gp-argo-01.madren.org
                           - hcc-gpn-argo-1.unl.edu
                       - key: kubernetes.io/hostname
@@ -433,14 +415,8 @@ spec:
                           - k8s-haosu-05.sdsc.optiputer.net
                           - nrp-c17.nysernet.org
                           - k8s-haosu-23.sdsc.optiputer.net
-                          - pas.char.net.internet2.edu
-                          - pas.hous.net.internet2.edu
                           - pas.losa.net.internet2.edu
                           - pas.losa2.net.internet2.edu
-                          - pas.port.net.internet2.edu
-                          - pas.reno.net.internet2.edu
-                          - gpu-11.nrp.mghpcc.org
-                          - gpu-05.nrp.mghpcc.org
                           - ren-gp-argo-01.madren.org
                           - hcc-gpn-argo-1.unl.edu
           securityContext:
@@ -641,14 +617,8 @@ spec:
                           - k8s-haosu-05.sdsc.optiputer.net
                           - nrp-c17.nysernet.org
                           - k8s-haosu-23.sdsc.optiputer.net
-                          - pas.char.net.internet2.edu
-                          - pas.hous.net.internet2.edu
                           - pas.losa.net.internet2.edu
                           - pas.losa2.net.internet2.edu
-                          - pas.port.net.internet2.edu
-                          - pas.reno.net.internet2.edu
-                          - gpu-11.nrp.mghpcc.org
-                          - gpu-05.nrp.mghpcc.org
                           - ren-gp-argo-01.madren.org
                           - hcc-gpn-argo-1.unl.edu
                       - key: kubernetes.io/hostname
@@ -694,14 +664,8 @@ spec:
                           - k8s-haosu-05.sdsc.optiputer.net
                           - nrp-c17.nysernet.org
                           - k8s-haosu-23.sdsc.optiputer.net
-                          - pas.char.net.internet2.edu
-                          - pas.hous.net.internet2.edu
                           - pas.losa.net.internet2.edu
                           - pas.losa2.net.internet2.edu
-                          - pas.port.net.internet2.edu
-                          - pas.reno.net.internet2.edu
-                          - gpu-11.nrp.mghpcc.org
-                          - gpu-05.nrp.mghpcc.org
                           - ren-gp-argo-01.madren.org
                           - hcc-gpn-argo-1.unl.edu
           securityContext:
@@ -918,14 +882,8 @@ spec:
                           - k8s-haosu-05.sdsc.optiputer.net
                           - nrp-c17.nysernet.org
                           - k8s-haosu-23.sdsc.optiputer.net
-                          - pas.char.net.internet2.edu
-                          - pas.hous.net.internet2.edu
                           - pas.losa.net.internet2.edu
                           - pas.losa2.net.internet2.edu
-                          - pas.port.net.internet2.edu
-                          - pas.reno.net.internet2.edu
-                          - gpu-11.nrp.mghpcc.org
-                          - gpu-05.nrp.mghpcc.org
                           - ren-gp-argo-01.madren.org
                           - hcc-gpn-argo-1.unl.edu
                       - key: kubernetes.io/hostname
@@ -971,14 +929,8 @@ spec:
                           - k8s-haosu-05.sdsc.optiputer.net
                           - nrp-c17.nysernet.org
                           - k8s-haosu-23.sdsc.optiputer.net
-                          - pas.char.net.internet2.edu
-                          - pas.hous.net.internet2.edu
                           - pas.losa.net.internet2.edu
                           - pas.losa2.net.internet2.edu
-                          - pas.port.net.internet2.edu
-                          - pas.reno.net.internet2.edu
-                          - gpu-11.nrp.mghpcc.org
-                          - gpu-05.nrp.mghpcc.org
                           - ren-gp-argo-01.madren.org
                           - hcc-gpn-argo-1.unl.edu
           securityContext:
