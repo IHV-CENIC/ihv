@@ -300,7 +300,9 @@
   the image and kept their live failure runtime. A copy of the East mirror passed the image
   check. The nightly S3 to CephFS sync and the East bucket mirror keep their digests. In the
   first runs of January 1, East proved 1,100,715 files and wrote its receipt, and the preflight
-  stopped Pacific after 1 s with exit 3, in place of a 20 h stall.
+  stopped Pacific after 1 s with exit 3, in place of a 20 h stall. In the first regional runs
+  of January 2, the hash check of the compute logs cut Central from 83 to 26 min and East from
+  54 to 27 min, with 0 differences.
   [Rollout](tmp/tasks/storage/s3-mirror-rollout-0101/README.md)
 
 - `apply_committed` takes a kustomize folder: it renders the committed files of the folder with

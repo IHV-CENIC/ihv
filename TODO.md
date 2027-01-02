@@ -115,14 +115,17 @@ done.
       02:12 UTC. It copied 1,422 new files (171 MiB) and deleted none.
       [Log](tmp/tasks/storage/s3-cephfs-checkers-1231/first-run-0101/sync.log) Wait: the Sunday
       run at 02:00 UTC on January 3.
-  - [/] Compare each compute log of the regional S3 artifact copies by the MD5 of both listings
-    each night, and download every log each Sunday (UTC), as we chose on December 31. On
-    December 31 Central took 99 min and East 73 min to download all 129,654 logs on both sides.
-    A read-only probe found the download nearly the whole run. The state archives keep a
-    nightly download. Publish `s3-mirror` and pin it in both CronJobs with the preflight above.
-    [Probe](tmp/tasks/storage/regional-artifact-proof-1231/README.md)
-    - [WAIT] Read the first runs of the nightly MD5 proof. Wait: the runs at 05:37 and 05:47
-      UTC on January 2.
+  - [x] Compare each compute log of the regional S3 artifact copies by the MD5 of both listings
+        each night, and download every log each Sunday (UTC), as we chose on December 31. On
+        December 31 Central took 99 min and East 73 min to download all 129,654 logs on both
+        sides. A read-only probe found the download nearly the whole run. The state archives
+        keep a nightly download. Publish `s3-mirror` and pin it in both CronJobs with the
+        preflight above. [Probe](tmp/tasks/storage/regional-artifact-proof-1231/README.md)
+    - [x] Read the first runs of the nightly MD5 proof, on January 2 with image `82f6867f`.
+          Central took 26 min, and East 27 min, in place of 83 and 54 min on January 1. The
+          hash check matched 132,405 and 132,408 compute logs with 0 differences, and the
+          download matched the 21 state archives.
+          [First runs](tmp/tasks/storage/s3-mirror-rollout-0101/README.md#watch)
   - [/] Move the inline scripts of our manifests into tracked script files, as we chose on
     December 31: 104 scripts in 66 manifests that day, and 110 on January 1. Each script
     reaches its container through a ConfigMap from a kustomize `configMapGenerator` with a
