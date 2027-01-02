@@ -47,6 +47,52 @@ reorder restarts its Pods. `make cluster-nodes-sync` writes the lists to the reg
 then to the marked manifests. Pods and tests that read the file read the written lists, so
 `check` fails when the file differs from its classes.
 
+## Decision matrix
+
+A node record comes from fixed rules, not from a case-by-case ask, our rule of January 2, 2027.
+[`decision_matrix.py`](../nodes/decision_matrix.py) applies them, and a record that it gives
+goes live without our approval: publish, then set the lists of CronJobs and stateless
+Deployments. A StatefulSet or a database still waits for our approval of its restart.
+
+A triage of a failed run writes `harms.json` beside its record in `tmp/tasks/<area>/<task>/`,
+with one harm for each failed run of our Pods that it traced to a node. The docstring of the
+module gives the format and the kinds of harm. A harm counts when it falls in the last seven
+days and outside planned work. Planned work is a planned reboot or an NRP cordon window, and
+the 15 minutes after it. Harms of one node less than 10 minutes apart count once. Harms at
+three or more sites within 15 minutes are a cluster event, not a node fault. The zone label of
+each node gives its site.
+
+| Row           | Counted harms in seven days                          | Class      | Review  |
+| ------------- | ---------------------------------------------------- | ---------- | ------- |
+| `issue`       | NRP tainted, cordoned, or removed the node           | `unusable` | 7 days  |
+| `unreachable` | a probe on the node failed again to reach a service  | `unusable` | 14 days |
+| `gpu`         | the GPU or its driver failed                         | `gpu`      | 30 days |
+| `repeated`    | 2 or more node harms: runtime, network, or not Ready | `unstable` | 7 days  |
+| `single`      | 1 node harm, a cause that we cannot yet place        | `unstable` | 3 days  |
+| `workload`    | one workload failed twice while others passed        | `workload` | 14 days |
+
+A host takes each row that it matches, and `unusable` covers `unstable`. A host without a
+record gets one with the earliest review of its rows. A host with a record gets the classes
+that it lacks, and the earlier of the two review dates. A host that already has each class
+keeps its record as it is.
+
+The review of a record of the class `unstable` alone needs no probe. The record goes when its
+node passes the time rule and has no counted harm since its last review. Else it stays for
+twice its last period, at most 30 days. A record with another class keeps the probe review of
+[Weekly review](#weekly-review).
+
+```sh
+python -m k8s.nodes.decision_matrix add --evidence tmp/tasks/dev/<task>/README.md \
+  --out tmp/tasks/dev/<task>/decisions.json
+python -m k8s.nodes.decision_matrix review --rule tmp/tasks/dev/<task>/rule.json \
+  --evidence tmp/tasks/dev/<task>/README.md --out tmp/tasks/dev/<task>/review.json
+python -m k8s.nodes.review_record --decisions tmp/tasks/dev/<task>/decisions.json --write
+```
+
+Without `--harms`, the command reads each `tmp/tasks/*/*/harms.json`. Without `--nodes`, it
+reads the zone labels with `kubectl get nodes`. The report names each harm that it left out,
+and why.
+
 ## Published registry
 
 Dagster places Jobs for direct ODM and COLMAP recovery. The semantic launcher places SAM3 GPU

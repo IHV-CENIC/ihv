@@ -89,6 +89,15 @@ spec:
                       - pas.losa2.net.internet2.edu
                       - ren-gp-argo-01.madren.org
                       - hcc-gpn-argo-1.unl.edu
+                      - cph-dgx-node2.humboldt.edu
+                      - cph-dgx-node4.humboldt.edu
+                      - cph-dgx-node7.humboldt.edu
+                      - cph-dgx-node8.humboldt.edu
+                      - cph-dgx-node9.humboldt.edu
+                      - emporia.gp-argo.greatplains.net
+                      - gp-argo.usd.edu
+                      - gpn-cisco2-nautilus.greatplains.net
+                      - sdsmt.gp-argo.greatplains.net
       initContainers:
         - name: install-reader
           image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:5cb177484e4b1c2d1ba28131a43461c4d25f434243b75a6691631350278a5efd

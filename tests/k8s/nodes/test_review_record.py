@@ -176,7 +176,10 @@ def test_the_record_command_writes_only_with_write(tmp_path: Path):
     lines = record(manifest, decisions, root=ROOT, write=False)
     assert manifest.read_text() == before and "dry run" in lines[-1]
     lines = record(manifest, decisions, root=ROOT, write=True)
-    assert lines[0] == "kept 1, trimmed 0, released 0" and lines[1] == f"wrote {manifest}"
+    assert (
+        lines[0] == "kept 1, trimmed 0, added 0, released 0"
+        and lines[1] == f"wrote {manifest}"
+    )
     assert load_manifest(manifest)["nodes"][host]["review_due"] == "2027-01-09"
 
 
@@ -203,3 +206,66 @@ def test_the_command_runs_record_as_a_dry_run_by_default(tmp_path: Path):
     )
     assert "dry run" in result.stdout
     assert manifest.read_text() == before
+
+
+def _classed_text(records: dict[str, dict[str, Any]]) -> str:
+    """Return a small registry text with the classes object that an add needs."""
+
+    classes = {
+        "unstable": {"description": "d", "avoided_by": ["core-services"]},
+        "workload": {"description": "d", "avoided_by": "holds"},
+    }
+    text = _registry_text(records)
+    return text.replace(
+        '"schema_version": 1,', f'"schema_version": 1,\n  "classes": {json.dumps(classes)},'
+    )
+
+
+def test_an_add_appends_a_record_and_gives_an_existing_record_a_class():
+    """Append a new host at the end, and add a class to a record in the class order."""
+
+    decisions = {
+        "reviewed": "2026-12-25",
+        "evidence": EVIDENCE,
+        "add": {
+            "new.example": {
+                "classes": ["unstable"],
+                "reason": "Two harms.",
+                "review_due": "2027-01-01",
+                "evidence": ["tmp/tasks/dev/failures-1224/README.md"],
+            },
+            "b.example": {
+                "classes": ["unstable"],
+                "reason": "One harm.",
+                "review_due": "2026-12-28",
+            },
+        },
+    }
+    nodes = json.loads(apply_review(_classed_text(RECORDS), decisions))["nodes"]
+    assert list(nodes)[-1] == "new.example"
+    assert nodes["new.example"] == {
+        "reason": "Added on December 25. Two harms.",
+        "evidence": ["tmp/tasks/dev/failures-1224/README.md", EVIDENCE],
+        "last_reviewed": "2026-12-25",
+        "review_due": "2027-01-01",
+        "classes": ["unstable"],
+    }
+    b = nodes["b.example"]
+    assert b["reason"] == "Old reason. On December 25 we added the class unstable. One harm."
+    assert b["classes"] == ["unstable", "workload"]
+    assert b["holds"] == ["map-tls-health", "ml-build", "cvat-autoscaler"]
+    assert nodes["a.example"] == RECORDS["a.example"]
+
+
+def test_an_add_of_a_class_that_the_record_has_fails():
+    """Refuse an add that repeats a class of the record."""
+
+    decisions = {
+        "reviewed": "2026-12-25",
+        "evidence": EVIDENCE,
+        "add": {
+            "a.example": {"classes": ["unstable"], "reason": "R.", "review_due": "2026-12-28"}
+        },
+    }
+    with pytest.raises(ValueError, match="already has a class"):
+        apply_review(_classed_text(RECORDS), decisions)

@@ -2,6 +2,15 @@
 
 ## 2027-01-02
 
+- Give node exclusion records from a decision matrix, not a case-by-case ask.
+  `python -m k8s.nodes.decision_matrix add` reads the `harms.json` files of our failure
+  records, counts each harm of the last seven days outside planned work, and gives `unstable`
+  for 7 days to a node with 2 or more harms, and for 3 days to a node with 1. Other rows give
+  `unusable`, `gpu`, and `workload` holds. Its `review` releases or extends records of the
+  class `unstable` alone. `review_record` takes its new `add` decision. The first run gave
+  `unstable` to `cph-dgx-node2`, `4`, `7`, `8`, and `9` at Humboldt, `sdsmt.gp-argo`, and
+  `gp-argo.usd.edu` for 7 days, and to `emporia.gp-argo` and `gpn-cisco2` for 3.
+  [Record](tmp/tasks/dev/node-matrix-0102/README.md)
 - Move the restart of the JupyterHub `hub` Deployment from an inline Python script in
   `notebooks/k8s/jhub-hub-restart.yaml` to the module
   `k8s.nodes.scale_restart_with_current_exclusions` of the failure runtime, with its own tests.

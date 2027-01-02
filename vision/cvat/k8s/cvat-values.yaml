@@ -134,6 +134,15 @@ cvat:
                       - pas.losa2.net.internet2.edu
                       - ren-gp-argo-01.madren.org
                       - hcc-gpn-argo-1.unl.edu
+                      - cph-dgx-node2.humboldt.edu
+                      - cph-dgx-node4.humboldt.edu
+                      - cph-dgx-node7.humboldt.edu
+                      - cph-dgx-node8.humboldt.edu
+                      - cph-dgx-node9.humboldt.edu
+                      - emporia.gp-argo.greatplains.net
+                      - gp-argo.usd.edu
+                      - gpn-cisco2-nautilus.greatplains.net
+                      - sdsmt.gp-argo.greatplains.net
       # Only the server-file browser and import worker need the source share.
       # Keep other workers independent of this claim. Both consumers are read-only.
       additionalVolumes: &cvatSourceVolumes
@@ -359,6 +368,15 @@ cvat:
                     - pas.losa2.net.internet2.edu
                     - ren-gp-argo-01.madren.org
                     - hcc-gpn-argo-1.unl.edu
+                    - cph-dgx-node2.humboldt.edu
+                    - cph-dgx-node4.humboldt.edu
+                    - cph-dgx-node7.humboldt.edu
+                    - cph-dgx-node8.humboldt.edu
+                    - cph-dgx-node9.humboldt.edu
+                    - emporia.gp-argo.greatplains.net
+                    - gp-argo.usd.edu
+                    - gpn-cisco2-nautilus.greatplains.net
+                    - sdsmt.gp-argo.greatplains.net
     resources:
       requests:
         cpu: "1"
@@ -464,6 +482,15 @@ clickhouse:
                   - pas.losa2.net.internet2.edu
                   - ren-gp-argo-01.madren.org
                   - hcc-gpn-argo-1.unl.edu
+                  - cph-dgx-node2.humboldt.edu
+                  - cph-dgx-node4.humboldt.edu
+                  - cph-dgx-node7.humboldt.edu
+                  - cph-dgx-node8.humboldt.edu
+                  - cph-dgx-node9.humboldt.edu
+                  - emporia.gp-argo.greatplains.net
+                  - gp-argo.usd.edu
+                  - gpn-cisco2-nautilus.greatplains.net
+                  - sdsmt.gp-argo.greatplains.net
   resources:
     requests:
       cpu: "1"
@@ -554,6 +581,15 @@ redis:
                     - pas.losa2.net.internet2.edu
                     - ren-gp-argo-01.madren.org
                     - hcc-gpn-argo-1.unl.edu
+                    - cph-dgx-node2.humboldt.edu
+                    - cph-dgx-node4.humboldt.edu
+                    - cph-dgx-node7.humboldt.edu
+                    - cph-dgx-node8.humboldt.edu
+                    - cph-dgx-node9.humboldt.edu
+                    - emporia.gp-argo.greatplains.net
+                    - gp-argo.usd.edu
+                    - gpn-cisco2-nautilus.greatplains.net
+                    - sdsmt.gp-argo.greatplains.net
       podAntiAffinity:
         preferredDuringSchedulingIgnoredDuringExecution:
           - podAffinityTerm:

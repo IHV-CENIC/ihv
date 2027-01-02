@@ -163,7 +163,16 @@
       "pas.losa.net.internet2.edu",
       "pas.losa2.net.internet2.edu",
       "ren-gp-argo-01.madren.org",
-      "hcc-gpn-argo-1.unl.edu"
+      "hcc-gpn-argo-1.unl.edu",
+      "cph-dgx-node2.humboldt.edu",
+      "cph-dgx-node4.humboldt.edu",
+      "cph-dgx-node7.humboldt.edu",
+      "cph-dgx-node8.humboldt.edu",
+      "cph-dgx-node9.humboldt.edu",
+      "emporia.gp-argo.greatplains.net",
+      "gp-argo.usd.edu",
+      "gpn-cisco2-nautilus.greatplains.net",
+      "sdsmt.gp-argo.greatplains.net"
     ],
     "monitoring": [
       "k8s-chase-ci-05.calit2.optiputer.net",
@@ -208,7 +217,16 @@
       "pas.losa.net.internet2.edu",
       "pas.losa2.net.internet2.edu",
       "ren-gp-argo-01.madren.org",
-      "hcc-gpn-argo-1.unl.edu"
+      "hcc-gpn-argo-1.unl.edu",
+      "cph-dgx-node2.humboldt.edu",
+      "cph-dgx-node4.humboldt.edu",
+      "cph-dgx-node7.humboldt.edu",
+      "cph-dgx-node8.humboldt.edu",
+      "cph-dgx-node9.humboldt.edu",
+      "emporia.gp-argo.greatplains.net",
+      "gp-argo.usd.edu",
+      "gpn-cisco2-nautilus.greatplains.net",
+      "sdsmt.gp-argo.greatplains.net"
     ],
     "map-tls-health": [
       "k8s-chase-ci-05.calit2.optiputer.net",
@@ -253,7 +271,16 @@
       "pas.losa.net.internet2.edu",
       "pas.losa2.net.internet2.edu",
       "ren-gp-argo-01.madren.org",
-      "hcc-gpn-argo-1.unl.edu"
+      "hcc-gpn-argo-1.unl.edu",
+      "cph-dgx-node2.humboldt.edu",
+      "cph-dgx-node4.humboldt.edu",
+      "cph-dgx-node7.humboldt.edu",
+      "cph-dgx-node8.humboldt.edu",
+      "cph-dgx-node9.humboldt.edu",
+      "emporia.gp-argo.greatplains.net",
+      "gp-argo.usd.edu",
+      "gpn-cisco2-nautilus.greatplains.net",
+      "sdsmt.gp-argo.greatplains.net"
     ],
     "archive-heartbeat": [
       "k8s-chase-ci-05.calit2.optiputer.net",
@@ -298,7 +325,16 @@
       "pas.losa.net.internet2.edu",
       "pas.losa2.net.internet2.edu",
       "ren-gp-argo-01.madren.org",
-      "hcc-gpn-argo-1.unl.edu"
+      "hcc-gpn-argo-1.unl.edu",
+      "cph-dgx-node2.humboldt.edu",
+      "cph-dgx-node4.humboldt.edu",
+      "cph-dgx-node7.humboldt.edu",
+      "cph-dgx-node8.humboldt.edu",
+      "cph-dgx-node9.humboldt.edu",
+      "emporia.gp-argo.greatplains.net",
+      "gp-argo.usd.edu",
+      "gpn-cisco2-nautilus.greatplains.net",
+      "sdsmt.gp-argo.greatplains.net"
     ],
     "email-bridge": [
       "k8s-haosu-21.sdsc.optiputer.net",
@@ -343,7 +379,16 @@
       "pas.losa.net.internet2.edu",
       "pas.losa2.net.internet2.edu",
       "ren-gp-argo-01.madren.org",
-      "hcc-gpn-argo-1.unl.edu"
+      "hcc-gpn-argo-1.unl.edu",
+      "cph-dgx-node2.humboldt.edu",
+      "cph-dgx-node4.humboldt.edu",
+      "cph-dgx-node7.humboldt.edu",
+      "cph-dgx-node8.humboldt.edu",
+      "cph-dgx-node9.humboldt.edu",
+      "emporia.gp-argo.greatplains.net",
+      "gp-argo.usd.edu",
+      "gpn-cisco2-nautilus.greatplains.net",
+      "sdsmt.gp-argo.greatplains.net"
     ],
     "archive-deadman": [
       "k8s-chase-ci-07.calit2.optiputer.net",
@@ -389,7 +434,16 @@
       "pas.losa2.net.internet2.edu",
       "perfsonar.csusb.edu",
       "ren-gp-argo-01.madren.org",
-      "hcc-gpn-argo-1.unl.edu"
+      "hcc-gpn-argo-1.unl.edu",
+      "cph-dgx-node2.humboldt.edu",
+      "cph-dgx-node4.humboldt.edu",
+      "cph-dgx-node7.humboldt.edu",
+      "cph-dgx-node8.humboldt.edu",
+      "cph-dgx-node9.humboldt.edu",
+      "emporia.gp-argo.greatplains.net",
+      "gp-argo.usd.edu",
+      "gpn-cisco2-nautilus.greatplains.net",
+      "sdsmt.gp-argo.greatplains.net"
     ],
     "cvat-tls-cephfs-health": [
       "prp-gpu-2.t2.ucsd.edu",
@@ -434,7 +488,16 @@
       "pas.losa.net.internet2.edu",
       "pas.losa2.net.internet2.edu",
       "ren-gp-argo-01.madren.org",
-      "hcc-gpn-argo-1.unl.edu"
+      "hcc-gpn-argo-1.unl.edu",
+      "cph-dgx-node2.humboldt.edu",
+      "cph-dgx-node4.humboldt.edu",
+      "cph-dgx-node7.humboldt.edu",
+      "cph-dgx-node8.humboldt.edu",
+      "cph-dgx-node9.humboldt.edu",
+      "emporia.gp-argo.greatplains.net",
+      "gp-argo.usd.edu",
+      "gpn-cisco2-nautilus.greatplains.net",
+      "sdsmt.gp-argo.greatplains.net"
     ],
     "internet2-hartford": [
       "service-01.nrp.mghpcc.org",
@@ -479,7 +542,16 @@
       "pas.losa.net.internet2.edu",
       "pas.losa2.net.internet2.edu",
       "ren-gp-argo-01.madren.org",
-      "hcc-gpn-argo-1.unl.edu"
+      "hcc-gpn-argo-1.unl.edu",
+      "cph-dgx-node2.humboldt.edu",
+      "cph-dgx-node4.humboldt.edu",
+      "cph-dgx-node7.humboldt.edu",
+      "cph-dgx-node8.humboldt.edu",
+      "cph-dgx-node9.humboldt.edu",
+      "emporia.gp-argo.greatplains.net",
+      "gp-argo.usd.edu",
+      "gpn-cisco2-nautilus.greatplains.net",
+      "sdsmt.gp-argo.greatplains.net"
     ],
     "csub-storage": [
       "service-01.nrp.mghpcc.org",
@@ -524,7 +596,16 @@
       "pas.losa.net.internet2.edu",
       "pas.losa2.net.internet2.edu",
       "ren-gp-argo-01.madren.org",
-      "hcc-gpn-argo-1.unl.edu"
+      "hcc-gpn-argo-1.unl.edu",
+      "cph-dgx-node2.humboldt.edu",
+      "cph-dgx-node4.humboldt.edu",
+      "cph-dgx-node7.humboldt.edu",
+      "cph-dgx-node8.humboldt.edu",
+      "cph-dgx-node9.humboldt.edu",
+      "emporia.gp-argo.greatplains.net",
+      "gp-argo.usd.edu",
+      "gpn-cisco2-nautilus.greatplains.net",
+      "sdsmt.gp-argo.greatplains.net"
     ],
     "dagster-runs": [
       "k8s-chase-ci-05.calit2.optiputer.net",
@@ -569,7 +650,16 @@
       "pas.losa.net.internet2.edu",
       "pas.losa2.net.internet2.edu",
       "ren-gp-argo-01.madren.org",
-      "hcc-gpn-argo-1.unl.edu"
+      "hcc-gpn-argo-1.unl.edu",
+      "cph-dgx-node2.humboldt.edu",
+      "cph-dgx-node4.humboldt.edu",
+      "cph-dgx-node7.humboldt.edu",
+      "cph-dgx-node8.humboldt.edu",
+      "cph-dgx-node9.humboldt.edu",
+      "emporia.gp-argo.greatplains.net",
+      "gp-argo.usd.edu",
+      "gpn-cisco2-nautilus.greatplains.net",
+      "sdsmt.gp-argo.greatplains.net"
     ],
     "dagster-health": [
       "k8s-chase-ci-05.calit2.optiputer.net",
@@ -614,7 +704,16 @@
       "pas.losa.net.internet2.edu",
       "pas.losa2.net.internet2.edu",
       "ren-gp-argo-01.madren.org",
-      "hcc-gpn-argo-1.unl.edu"
+      "hcc-gpn-argo-1.unl.edu",
+      "cph-dgx-node2.humboldt.edu",
+      "cph-dgx-node4.humboldt.edu",
+      "cph-dgx-node7.humboldt.edu",
+      "cph-dgx-node8.humboldt.edu",
+      "cph-dgx-node9.humboldt.edu",
+      "emporia.gp-argo.greatplains.net",
+      "gp-argo.usd.edu",
+      "gpn-cisco2-nautilus.greatplains.net",
+      "sdsmt.gp-argo.greatplains.net"
     ],
     "dagster-services": [
       "ry-gpu-15.sdsc.optiputer.net",
@@ -659,7 +758,16 @@
       "pas.losa.net.internet2.edu",
       "pas.losa2.net.internet2.edu",
       "ren-gp-argo-01.madren.org",
-      "hcc-gpn-argo-1.unl.edu"
+      "hcc-gpn-argo-1.unl.edu",
+      "cph-dgx-node2.humboldt.edu",
+      "cph-dgx-node4.humboldt.edu",
+      "cph-dgx-node7.humboldt.edu",
+      "cph-dgx-node8.humboldt.edu",
+      "cph-dgx-node9.humboldt.edu",
+      "emporia.gp-argo.greatplains.net",
+      "gp-argo.usd.edu",
+      "gpn-cisco2-nautilus.greatplains.net",
+      "sdsmt.gp-argo.greatplains.net"
     ],
     "dagster-steps": [
       "k8s-chase-ci-05.calit2.optiputer.net",
@@ -801,7 +909,16 @@
       "pas.losa.net.internet2.edu",
       "pas.losa2.net.internet2.edu",
       "ren-gp-argo-01.madren.org",
-      "hcc-gpn-argo-1.unl.edu"
+      "hcc-gpn-argo-1.unl.edu",
+      "cph-dgx-node2.humboldt.edu",
+      "cph-dgx-node4.humboldt.edu",
+      "cph-dgx-node7.humboldt.edu",
+      "cph-dgx-node8.humboldt.edu",
+      "cph-dgx-node9.humboldt.edu",
+      "emporia.gp-argo.greatplains.net",
+      "gp-argo.usd.edu",
+      "gpn-cisco2-nautilus.greatplains.net",
+      "sdsmt.gp-argo.greatplains.net"
     ],
     "purpleair": [
       "hcc-nrp-sec-c1109.unl.edu",
@@ -846,7 +963,16 @@
       "pas.losa.net.internet2.edu",
       "pas.losa2.net.internet2.edu",
       "ren-gp-argo-01.madren.org",
-      "hcc-gpn-argo-1.unl.edu"
+      "hcc-gpn-argo-1.unl.edu",
+      "cph-dgx-node2.humboldt.edu",
+      "cph-dgx-node4.humboldt.edu",
+      "cph-dgx-node7.humboldt.edu",
+      "cph-dgx-node8.humboldt.edu",
+      "cph-dgx-node9.humboldt.edu",
+      "emporia.gp-argo.greatplains.net",
+      "gp-argo.usd.edu",
+      "gpn-cisco2-nautilus.greatplains.net",
+      "sdsmt.gp-argo.greatplains.net"
     ],
     "weather-gov": [
       "nautilus-ext-gpu01.fullerton.edu",
@@ -891,7 +1017,16 @@
       "pas.losa.net.internet2.edu",
       "pas.losa2.net.internet2.edu",
       "ren-gp-argo-01.madren.org",
-      "hcc-gpn-argo-1.unl.edu"
+      "hcc-gpn-argo-1.unl.edu",
+      "cph-dgx-node2.humboldt.edu",
+      "cph-dgx-node4.humboldt.edu",
+      "cph-dgx-node7.humboldt.edu",
+      "cph-dgx-node8.humboldt.edu",
+      "cph-dgx-node9.humboldt.edu",
+      "emporia.gp-argo.greatplains.net",
+      "gp-argo.usd.edu",
+      "gpn-cisco2-nautilus.greatplains.net",
+      "sdsmt.gp-argo.greatplains.net"
     ],
     "notebook-gpu": [
       "nautilus-it-gpu05.fullerton.edu",
@@ -1037,7 +1172,16 @@
       "pas.losa.net.internet2.edu",
       "pas.losa2.net.internet2.edu",
       "ren-gp-argo-01.madren.org",
-      "hcc-gpn-argo-1.unl.edu"
+      "hcc-gpn-argo-1.unl.edu",
+      "cph-dgx-node2.humboldt.edu",
+      "cph-dgx-node4.humboldt.edu",
+      "cph-dgx-node7.humboldt.edu",
+      "cph-dgx-node8.humboldt.edu",
+      "cph-dgx-node9.humboldt.edu",
+      "emporia.gp-argo.greatplains.net",
+      "gp-argo.usd.edu",
+      "gpn-cisco2-nautilus.greatplains.net",
+      "sdsmt.gp-argo.greatplains.net"
     ],
     "influx-full-backup-west": [
       "bw6600-01.ts.fresnostate.edu",
@@ -1082,7 +1226,16 @@
       "pas.losa.net.internet2.edu",
       "pas.losa2.net.internet2.edu",
       "ren-gp-argo-01.madren.org",
-      "hcc-gpn-argo-1.unl.edu"
+      "hcc-gpn-argo-1.unl.edu",
+      "cph-dgx-node2.humboldt.edu",
+      "cph-dgx-node4.humboldt.edu",
+      "cph-dgx-node7.humboldt.edu",
+      "cph-dgx-node8.humboldt.edu",
+      "cph-dgx-node9.humboldt.edu",
+      "emporia.gp-argo.greatplains.net",
+      "gp-argo.usd.edu",
+      "gpn-cisco2-nautilus.greatplains.net",
+      "sdsmt.gp-argo.greatplains.net"
     ],
     "influx-restore-west": [
       "bw6600-01.ts.fresnostate.edu",
@@ -1127,7 +1280,16 @@
       "pas.losa.net.internet2.edu",
       "pas.losa2.net.internet2.edu",
       "ren-gp-argo-01.madren.org",
-      "hcc-gpn-argo-1.unl.edu"
+      "hcc-gpn-argo-1.unl.edu",
+      "cph-dgx-node2.humboldt.edu",
+      "cph-dgx-node4.humboldt.edu",
+      "cph-dgx-node7.humboldt.edu",
+      "cph-dgx-node8.humboldt.edu",
+      "cph-dgx-node9.humboldt.edu",
+      "emporia.gp-argo.greatplains.net",
+      "gp-argo.usd.edu",
+      "gpn-cisco2-nautilus.greatplains.net",
+      "sdsmt.gp-argo.greatplains.net"
     ],
     "dagster-artifacts-east": [
       "k8s-chase-ci-07.calit2.optiputer.net",
@@ -1172,7 +1334,16 @@
       "pas.losa.net.internet2.edu",
       "pas.losa2.net.internet2.edu",
       "ren-gp-argo-01.madren.org",
-      "hcc-gpn-argo-1.unl.edu"
+      "hcc-gpn-argo-1.unl.edu",
+      "cph-dgx-node2.humboldt.edu",
+      "cph-dgx-node4.humboldt.edu",
+      "cph-dgx-node7.humboldt.edu",
+      "cph-dgx-node8.humboldt.edu",
+      "cph-dgx-node9.humboldt.edu",
+      "emporia.gp-argo.greatplains.net",
+      "gp-argo.usd.edu",
+      "gpn-cisco2-nautilus.greatplains.net",
+      "sdsmt.gp-argo.greatplains.net"
     ],
     "s3-cephfs-mirror": [
       "nautilus-ext-gpu01.fullerton.edu",
@@ -1217,7 +1388,16 @@
       "pas.losa.net.internet2.edu",
       "pas.losa2.net.internet2.edu",
       "ren-gp-argo-01.madren.org",
-      "hcc-gpn-argo-1.unl.edu"
+      "hcc-gpn-argo-1.unl.edu",
+      "cph-dgx-node2.humboldt.edu",
+      "cph-dgx-node4.humboldt.edu",
+      "cph-dgx-node7.humboldt.edu",
+      "cph-dgx-node8.humboldt.edu",
+      "cph-dgx-node9.humboldt.edu",
+      "emporia.gp-argo.greatplains.net",
+      "gp-argo.usd.edu",
+      "gpn-cisco2-nautilus.greatplains.net",
+      "sdsmt.gp-argo.greatplains.net"
     ],
     "thingsboard-kafka": [
       "nautilus-it-cpu13.fullerton.edu",
@@ -1263,7 +1443,16 @@
       "pas.losa.net.internet2.edu",
       "pas.losa2.net.internet2.edu",
       "ren-gp-argo-01.madren.org",
-      "hcc-gpn-argo-1.unl.edu"
+      "hcc-gpn-argo-1.unl.edu",
+      "cph-dgx-node2.humboldt.edu",
+      "cph-dgx-node4.humboldt.edu",
+      "cph-dgx-node7.humboldt.edu",
+      "cph-dgx-node8.humboldt.edu",
+      "cph-dgx-node9.humboldt.edu",
+      "emporia.gp-argo.greatplains.net",
+      "gp-argo.usd.edu",
+      "gpn-cisco2-nautilus.greatplains.net",
+      "sdsmt.gp-argo.greatplains.net"
     ],
     "audit-backup-central": [
       "service-01.nrp.mghpcc.org",
@@ -1308,7 +1497,16 @@
       "pas.losa.net.internet2.edu",
       "pas.losa2.net.internet2.edu",
       "ren-gp-argo-01.madren.org",
-      "hcc-gpn-argo-1.unl.edu"
+      "hcc-gpn-argo-1.unl.edu",
+      "cph-dgx-node2.humboldt.edu",
+      "cph-dgx-node4.humboldt.edu",
+      "cph-dgx-node7.humboldt.edu",
+      "cph-dgx-node8.humboldt.edu",
+      "cph-dgx-node9.humboldt.edu",
+      "emporia.gp-argo.greatplains.net",
+      "gp-argo.usd.edu",
+      "gpn-cisco2-nautilus.greatplains.net",
+      "sdsmt.gp-argo.greatplains.net"
     ],
     "cvat-redis": [
       "fiona-dtn-1.calit2.uci.edu",
@@ -1354,7 +1552,16 @@
       "pas.losa.net.internet2.edu",
       "pas.losa2.net.internet2.edu",
       "ren-gp-argo-01.madren.org",
-      "hcc-gpn-argo-1.unl.edu"
+      "hcc-gpn-argo-1.unl.edu",
+      "cph-dgx-node2.humboldt.edu",
+      "cph-dgx-node4.humboldt.edu",
+      "cph-dgx-node7.humboldt.edu",
+      "cph-dgx-node8.humboldt.edu",
+      "cph-dgx-node9.humboldt.edu",
+      "emporia.gp-argo.greatplains.net",
+      "gp-argo.usd.edu",
+      "gpn-cisco2-nautilus.greatplains.net",
+      "sdsmt.gp-argo.greatplains.net"
     ],
     "cvat-backend-backup": [
       "nautilus-it-gpu06.fullerton.edu",
@@ -1399,7 +1606,16 @@
       "pas.losa.net.internet2.edu",
       "pas.losa2.net.internet2.edu",
       "ren-gp-argo-01.madren.org",
-      "hcc-gpn-argo-1.unl.edu"
+      "hcc-gpn-argo-1.unl.edu",
+      "cph-dgx-node2.humboldt.edu",
+      "cph-dgx-node4.humboldt.edu",
+      "cph-dgx-node7.humboldt.edu",
+      "cph-dgx-node8.humboldt.edu",
+      "cph-dgx-node9.humboldt.edu",
+      "emporia.gp-argo.greatplains.net",
+      "gp-argo.usd.edu",
+      "gpn-cisco2-nautilus.greatplains.net",
+      "sdsmt.gp-argo.greatplains.net"
     ],
     "cvat-coordinated-backup": [
       "k8s-haosu-15.sdsc.optiputer.net",
@@ -1444,7 +1660,16 @@
       "pas.losa.net.internet2.edu",
       "pas.losa2.net.internet2.edu",
       "ren-gp-argo-01.madren.org",
-      "hcc-gpn-argo-1.unl.edu"
+      "hcc-gpn-argo-1.unl.edu",
+      "cph-dgx-node2.humboldt.edu",
+      "cph-dgx-node4.humboldt.edu",
+      "cph-dgx-node7.humboldt.edu",
+      "cph-dgx-node8.humboldt.edu",
+      "cph-dgx-node9.humboldt.edu",
+      "emporia.gp-argo.greatplains.net",
+      "gp-argo.usd.edu",
+      "gpn-cisco2-nautilus.greatplains.net",
+      "sdsmt.gp-argo.greatplains.net"
     ],
     "direct-odm-resubmitter": [
       "k8s-haosu-06.sdsc.optiputer.net",
@@ -1489,7 +1714,16 @@
       "pas.losa.net.internet2.edu",
       "pas.losa2.net.internet2.edu",
       "ren-gp-argo-01.madren.org",
-      "hcc-gpn-argo-1.unl.edu"
+      "hcc-gpn-argo-1.unl.edu",
+      "cph-dgx-node2.humboldt.edu",
+      "cph-dgx-node4.humboldt.edu",
+      "cph-dgx-node7.humboldt.edu",
+      "cph-dgx-node8.humboldt.edu",
+      "cph-dgx-node9.humboldt.edu",
+      "emporia.gp-argo.greatplains.net",
+      "gp-argo.usd.edu",
+      "gpn-cisco2-nautilus.greatplains.net",
+      "sdsmt.gp-argo.greatplains.net"
     ],
     "ci-runner-jobs": [
       "bw6600-01.ts.fresnostate.edu",
@@ -1565,7 +1799,16 @@
       "pas.losa.net.internet2.edu",
       "pas.losa2.net.internet2.edu",
       "ren-gp-argo-01.madren.org",
-      "hcc-gpn-argo-1.unl.edu"
+      "hcc-gpn-argo-1.unl.edu",
+      "cph-dgx-node2.humboldt.edu",
+      "cph-dgx-node4.humboldt.edu",
+      "cph-dgx-node7.humboldt.edu",
+      "cph-dgx-node8.humboldt.edu",
+      "cph-dgx-node9.humboldt.edu",
+      "emporia.gp-argo.greatplains.net",
+      "gp-argo.usd.edu",
+      "gpn-cisco2-nautilus.greatplains.net",
+      "sdsmt.gp-argo.greatplains.net"
     ],
     "core-services": [
       "ucm-fiona01.ucmerced.edu",
@@ -1610,7 +1853,16 @@
       "pas.losa.net.internet2.edu",
       "pas.losa2.net.internet2.edu",
       "ren-gp-argo-01.madren.org",
-      "hcc-gpn-argo-1.unl.edu"
+      "hcc-gpn-argo-1.unl.edu",
+      "cph-dgx-node2.humboldt.edu",
+      "cph-dgx-node4.humboldt.edu",
+      "cph-dgx-node7.humboldt.edu",
+      "cph-dgx-node8.humboldt.edu",
+      "cph-dgx-node9.humboldt.edu",
+      "emporia.gp-argo.greatplains.net",
+      "gp-argo.usd.edu",
+      "gpn-cisco2-nautilus.greatplains.net",
+      "sdsmt.gp-argo.greatplains.net"
     ],
     "walg-archive": [
       "nautilus-it-gpu05.fullerton.edu",
@@ -1655,7 +1907,16 @@
       "pas.losa.net.internet2.edu",
       "pas.losa2.net.internet2.edu",
       "ren-gp-argo-01.madren.org",
-      "hcc-gpn-argo-1.unl.edu"
+      "hcc-gpn-argo-1.unl.edu",
+      "cph-dgx-node2.humboldt.edu",
+      "cph-dgx-node4.humboldt.edu",
+      "cph-dgx-node7.humboldt.edu",
+      "cph-dgx-node8.humboldt.edu",
+      "cph-dgx-node9.humboldt.edu",
+      "emporia.gp-argo.greatplains.net",
+      "gp-argo.usd.edu",
+      "gpn-cisco2-nautilus.greatplains.net",
+      "sdsmt.gp-argo.greatplains.net"
     ],
     "image-builds": [
       "bw6600-01.ts.fresnostate.edu",
@@ -1700,7 +1961,16 @@
       "pas.losa.net.internet2.edu",
       "pas.losa2.net.internet2.edu",
       "ren-gp-argo-01.madren.org",
-      "hcc-gpn-argo-1.unl.edu"
+      "hcc-gpn-argo-1.unl.edu",
+      "cph-dgx-node2.humboldt.edu",
+      "cph-dgx-node4.humboldt.edu",
+      "cph-dgx-node7.humboldt.edu",
+      "cph-dgx-node8.humboldt.edu",
+      "cph-dgx-node9.humboldt.edu",
+      "emporia.gp-argo.greatplains.net",
+      "gp-argo.usd.edu",
+      "gpn-cisco2-nautilus.greatplains.net",
+      "sdsmt.gp-argo.greatplains.net"
     ]
   },
   "nodes": {
@@ -2562,11 +2832,15 @@
       "classes": ["unstable"]
     },
     "gpn-cisco2-nautilus.greatplains.net": {
-      "reason": "Added December 28 as a workload record. On December 26 three CI test jobs ran on this Intel Xeon E5-2680 v3 node, and each failed: one at the 30-minute limit, and two with 27 and 40 setups that timed out at 30 s, mostly test PostgreSQL starts. Each run on another node passed, also a retry on another Haswell node, so the fault follows this host.",
-      "evidence": ["tmp/tasks/dev/ci-test-timeout-1226/README.md"],
-      "last_reviewed": "2026-12-28",
-      "review_due": "2027-01-11",
-      "classes": ["workload"],
+      "reason": "Added December 28 as a workload record. On December 26 three CI test jobs ran on this Intel Xeon E5-2680 v3 node, and each failed: one at the 30-minute limit, and two with 27 and 40 setups that timed out at 30 s, mostly test PostgreSQL starts. Each run on another node passed, also a retry on another Haswell node, so the fault follows this host. On January 2 we added the class unstable. Decision matrix: 1 node harm in 7 days, an ambiguous cause, class unstable. Counted harms outside planned work: runtime at 23:34 UTC on January 1 (ihv-chirpstack-archive-deadman).",
+      "evidence": [
+        "tmp/tasks/dev/ci-test-timeout-1226/README.md",
+        "tmp/tasks/dev/failures-0102-0132/README.md",
+        "tmp/tasks/dev/node-matrix-0102/README.md"
+      ],
+      "last_reviewed": "2027-01-02",
+      "review_due": "2027-01-05",
+      "classes": ["unstable", "workload"],
       "holds": ["ci-runner-jobs"]
     },
     "k8s-haosu-05.sdsc.optiputer.net": {
@@ -2638,6 +2912,97 @@
       ],
       "last_reviewed": "2027-01-01",
       "review_due": "2027-01-08",
+      "classes": ["unstable"]
+    },
+    "cph-dgx-node2.humboldt.edu": {
+      "reason": "Added on January 2. Decision matrix: 2 or more node harms in 7 days, class unstable. Counted harms outside planned work: network at 03:08 UTC on January 1 (ihv-chirpstack-archive-deadman); network at 05:45 UTC on January 1 (ihv-chirpstack-archive-backup-deadman); network at 09:04 UTC on January 1 (ihv-chirpstack-archive-backup-deadman); network at 10:04 UTC on January 1 (ihv-chirpstack-archive-deadman).",
+      "evidence": [
+        "tmp/tasks/dev/failures-0101-0322/README.md",
+        "tmp/tasks/dev/failures-0101-0625/README.md",
+        "tmp/tasks/dev/failures-0101-0909/README.md",
+        "tmp/tasks/dev/failures-0101-1009/README.md",
+        "tmp/tasks/dev/node-matrix-0102/README.md"
+      ],
+      "last_reviewed": "2027-01-02",
+      "review_due": "2027-01-09",
+      "classes": ["unstable"]
+    },
+    "cph-dgx-node4.humboldt.edu": {
+      "reason": "Added on January 2. Decision matrix: 2 or more node harms in 7 days, class unstable. Counted harms outside planned work: network at 19:51 UTC on December 31 (ihv-prometheus-alert-email); network at 03:31 UTC on January 1 (ihv-chirpstack-archive-deadman); network at 04:55 UTC on January 1 (ihv-failed-job-archive); network at 07:18 UTC on January 1 (ihv-prometheus-alert-email).",
+      "evidence": [
+        "tmp/tasks/dev/failures-0101-0422/README.md",
+        "tmp/tasks/dev/failures-0101-0524/README.md",
+        "tmp/tasks/dev/failures-0101-0727/README.md",
+        "tmp/tasks/dev/failures-1231-2024/README.md",
+        "tmp/tasks/dev/node-matrix-0102/README.md"
+      ],
+      "last_reviewed": "2027-01-02",
+      "review_due": "2027-01-09",
+      "classes": ["unstable"]
+    },
+    "cph-dgx-node7.humboldt.edu": {
+      "reason": "Added on January 2. Decision matrix: 2 or more node harms in 7 days, class unstable. Counted harms outside planned work: network at 01:00 UTC on January 2 (cvat-postgres-tls-health); network at 01:26 UTC on January 2 (thingsboard-timescaledb-walg-check).",
+      "evidence": [
+        "tmp/tasks/dev/failures-0102-0132/README.md",
+        "tmp/tasks/dev/node-matrix-0102/README.md"
+      ],
+      "last_reviewed": "2027-01-02",
+      "review_due": "2027-01-09",
+      "classes": ["unstable"]
+    },
+    "cph-dgx-node8.humboldt.edu": {
+      "reason": "Added on January 2. Decision matrix: 2 or more node harms in 7 days, class unstable. Counted harms outside planned work: network at 20:41 UTC on December 31 (thingsboard-native-postgres-walg-check); network at 20:56 UTC on December 31 (ihv-alert-audit-postgres-walg-check); network at 20:59 UTC on January 1 (ihv-chirpstack-archive-backup-deadman); network at 01:18 UTC on January 2 (ihv-chirpstack-archive-deadman).",
+      "evidence": [
+        "tmp/tasks/dev/failures-0101-2122/README.md",
+        "tmp/tasks/dev/failures-0102-0132/README.md",
+        "tmp/tasks/dev/failures-1231-2124/README.md",
+        "tmp/tasks/dev/node-matrix-0102/README.md"
+      ],
+      "last_reviewed": "2027-01-02",
+      "review_due": "2027-01-09",
+      "classes": ["unstable"]
+    },
+    "cph-dgx-node9.humboldt.edu": {
+      "reason": "Added on January 2. Decision matrix: 2 or more node harms in 7 days, class unstable. Counted harms outside planned work: network at 20:30 UTC on December 31 (map-postgis-tls-health); network at 05:30 UTC on January 1 (map-dagster-run-pod-health); network at 05:45 UTC on January 1 (ihv-admin-change-watch).",
+      "evidence": [
+        "tmp/tasks/dev/failures-0101-0625/README.md",
+        "tmp/tasks/dev/failures-1231-2124/README.md",
+        "tmp/tasks/dev/node-matrix-0102/README.md"
+      ],
+      "last_reviewed": "2027-01-02",
+      "review_due": "2027-01-09",
+      "classes": ["unstable"]
+    },
+    "emporia.gp-argo.greatplains.net": {
+      "reason": "Added on January 2. Decision matrix: 1 node harm in 7 days, an ambiguous cause, class unstable. Counted harms outside planned work: runtime at 19:58 UTC on December 31 (ihv-chirpstack-archive-backup-deadman).",
+      "evidence": [
+        "tmp/tasks/dev/failures-1231-2024/README.md",
+        "tmp/tasks/dev/node-matrix-0102/README.md"
+      ],
+      "last_reviewed": "2027-01-02",
+      "review_due": "2027-01-05",
+      "classes": ["unstable"]
+    },
+    "gp-argo.usd.edu": {
+      "reason": "Added on January 2. Decision matrix: 2 or more node harms in 7 days, class unstable. Counted harms outside planned work: runtime at 03:25 UTC on January 1 (ihv-chirpstack-archive-backup-deadman); runtime at 05:21 UTC on January 1 (ihv-alert-audit-backup-central).",
+      "evidence": [
+        "tmp/tasks/dev/failures-0101-0422/README.md",
+        "tmp/tasks/dev/failures-0101-0625/README.md",
+        "tmp/tasks/dev/node-matrix-0102/README.md"
+      ],
+      "last_reviewed": "2027-01-02",
+      "review_due": "2027-01-09",
+      "classes": ["unstable"]
+    },
+    "sdsmt.gp-argo.greatplains.net": {
+      "reason": "Added on January 2. Decision matrix: 2 or more node harms in 7 days, class unstable. Counted harms outside planned work: runtime at 18:17 UTC on December 31 (ihv-chirpstack-archive-backup-deadman); runtime at 22:20 UTC on December 31 (ihv-chirpstack-archive-backup-deadman).",
+      "evidence": [
+        "tmp/tasks/dev/failures-1231-1921/README.md",
+        "tmp/tasks/dev/failures-1231-2324/README.md",
+        "tmp/tasks/dev/node-matrix-0102/README.md"
+      ],
+      "last_reviewed": "2027-01-02",
+      "review_due": "2027-01-09",
       "classes": ["unstable"]
     }
   },

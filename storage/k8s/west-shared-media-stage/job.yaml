@@ -70,6 +70,15 @@ spec:
                       - pas.losa2.net.internet2.edu
                       - ren-gp-argo-01.madren.org
                       - hcc-gpn-argo-1.unl.edu
+                      - cph-dgx-node2.humboldt.edu
+                      - cph-dgx-node4.humboldt.edu
+                      - cph-dgx-node7.humboldt.edu
+                      - cph-dgx-node8.humboldt.edu
+                      - cph-dgx-node9.humboldt.edu
+                      - emporia.gp-argo.greatplains.net
+                      - gp-argo.usd.edu
+                      - gpn-cisco2-nautilus.greatplains.net
+                      - sdsmt.gp-argo.greatplains.net
       containers:
         - name: stage
           image: rclone/rclone:1.76.1@sha256:62dae32d3bf7a5d665b6bdb184ae8a154f94a4ef3481de0172d9f25768166134

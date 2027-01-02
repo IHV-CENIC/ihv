@@ -41,8 +41,11 @@ access.
      `python3 -m k8s.diagnostics.prometheus_query --query-set NAME --output - --format table`
      with `ihv_firing_alerts`, `job_pods`, `container_restarts`, or `node_state`.
    - A node: `node_state`, and the node registry with
-     `python3 -m k8s.nodes.review_time_rule --due DATE --state`. Done when each new finding has
-     a cause, or a note that the evidence is gone.
+     `python3 -m k8s.nodes.review_time_rule --due DATE --state`. For each failed run that a
+     node caused, add a harm to `harms.json` in the record folder, in the format of
+     `k8s/nodes/decision_matrix.py`. Then run `python3 -m k8s.nodes.decision_matrix add`, and
+     apply its records with the skill "node-review" from step 4, without asking us. Done when
+     each new finding has a cause, or a note that the evidence is gone.
 4. **Fix.** For authorized work, call the Skill tool with "land" to commit the fix. For an
    authorized rollout, call the Skill tool with "rollout". For a probe, call the Skill tool
    with "run-job". Otherwise report the proposed action, owner, evidence and approvals still

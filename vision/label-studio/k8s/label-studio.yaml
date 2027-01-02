@@ -106,6 +106,15 @@ spec:
                       - pas.losa2.net.internet2.edu
                       - ren-gp-argo-01.madren.org
                       - hcc-gpn-argo-1.unl.edu
+                      - cph-dgx-node2.humboldt.edu
+                      - cph-dgx-node4.humboldt.edu
+                      - cph-dgx-node7.humboldt.edu
+                      - cph-dgx-node8.humboldt.edu
+                      - cph-dgx-node9.humboldt.edu
+                      - emporia.gp-argo.greatplains.net
+                      - gp-argo.usd.edu
+                      - gpn-cisco2-nautilus.greatplains.net
+                      - sdsmt.gp-argo.greatplains.net
       containers:
         # The app runs migrations and `label-studio init` at start, then uwsgi on port 8000.
         - name: app
@@ -378,6 +387,15 @@ spec:
                       - pas.losa2.net.internet2.edu
                       - ren-gp-argo-01.madren.org
                       - hcc-gpn-argo-1.unl.edu
+                      - cph-dgx-node2.humboldt.edu
+                      - cph-dgx-node4.humboldt.edu
+                      - cph-dgx-node7.humboldt.edu
+                      - cph-dgx-node8.humboldt.edu
+                      - cph-dgx-node9.humboldt.edu
+                      - emporia.gp-argo.greatplains.net
+                      - gp-argo.usd.edu
+                      - gpn-cisco2-nautilus.greatplains.net
+                      - sdsmt.gp-argo.greatplains.net
           preferredDuringSchedulingIgnoredDuringExecution:
             - weight: 100
               preference:

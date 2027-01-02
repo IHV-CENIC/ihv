@@ -102,6 +102,15 @@ spec:
                       - pas.losa2.net.internet2.edu
                       - ren-gp-argo-01.madren.org
                       - hcc-gpn-argo-1.unl.edu
+                      - cph-dgx-node2.humboldt.edu
+                      - cph-dgx-node4.humboldt.edu
+                      - cph-dgx-node7.humboldt.edu
+                      - cph-dgx-node8.humboldt.edu
+                      - cph-dgx-node9.humboldt.edu
+                      - emporia.gp-argo.greatplains.net
+                      - gp-argo.usd.edu
+                      - gpn-cisco2-nautilus.greatplains.net
+                      - sdsmt.gp-argo.greatplains.net
                   - key: kubernetes.io/hostname
                     operator: NotIn
                     values: # node-exclusions: walg-archive
@@ -148,6 +157,15 @@ spec:
                       - pas.losa2.net.internet2.edu
                       - ren-gp-argo-01.madren.org
                       - hcc-gpn-argo-1.unl.edu
+                      - cph-dgx-node2.humboldt.edu
+                      - cph-dgx-node4.humboldt.edu
+                      - cph-dgx-node7.humboldt.edu
+                      - cph-dgx-node8.humboldt.edu
+                      - cph-dgx-node9.humboldt.edu
+                      - emporia.gp-argo.greatplains.net
+                      - gp-argo.usd.edu
+                      - gpn-cisco2-nautilus.greatplains.net
+                      - sdsmt.gp-argo.greatplains.net
       securityContext:
         runAsNonRoot: true
         runAsUser: 26
@@ -372,6 +390,15 @@ spec:
                           - pas.losa2.net.internet2.edu
                           - ren-gp-argo-01.madren.org
                           - hcc-gpn-argo-1.unl.edu
+                          - cph-dgx-node2.humboldt.edu
+                          - cph-dgx-node4.humboldt.edu
+                          - cph-dgx-node7.humboldt.edu
+                          - cph-dgx-node8.humboldt.edu
+                          - cph-dgx-node9.humboldt.edu
+                          - emporia.gp-argo.greatplains.net
+                          - gp-argo.usd.edu
+                          - gpn-cisco2-nautilus.greatplains.net
+                          - sdsmt.gp-argo.greatplains.net
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: walg-archive
@@ -418,6 +445,15 @@ spec:
                           - pas.losa2.net.internet2.edu
                           - ren-gp-argo-01.madren.org
                           - hcc-gpn-argo-1.unl.edu
+                          - cph-dgx-node2.humboldt.edu
+                          - cph-dgx-node4.humboldt.edu
+                          - cph-dgx-node7.humboldt.edu
+                          - cph-dgx-node8.humboldt.edu
+                          - cph-dgx-node9.humboldt.edu
+                          - emporia.gp-argo.greatplains.net
+                          - gp-argo.usd.edu
+                          - gpn-cisco2-nautilus.greatplains.net
+                          - sdsmt.gp-argo.greatplains.net
           securityContext:
             runAsNonRoot: true
             runAsUser: 26
@@ -621,6 +657,15 @@ spec:
                           - pas.losa2.net.internet2.edu
                           - ren-gp-argo-01.madren.org
                           - hcc-gpn-argo-1.unl.edu
+                          - cph-dgx-node2.humboldt.edu
+                          - cph-dgx-node4.humboldt.edu
+                          - cph-dgx-node7.humboldt.edu
+                          - cph-dgx-node8.humboldt.edu
+                          - cph-dgx-node9.humboldt.edu
+                          - emporia.gp-argo.greatplains.net
+                          - gp-argo.usd.edu
+                          - gpn-cisco2-nautilus.greatplains.net
+                          - sdsmt.gp-argo.greatplains.net
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: walg-archive
@@ -667,6 +712,15 @@ spec:
                           - pas.losa2.net.internet2.edu
                           - ren-gp-argo-01.madren.org
                           - hcc-gpn-argo-1.unl.edu
+                          - cph-dgx-node2.humboldt.edu
+                          - cph-dgx-node4.humboldt.edu
+                          - cph-dgx-node7.humboldt.edu
+                          - cph-dgx-node8.humboldt.edu
+                          - cph-dgx-node9.humboldt.edu
+                          - emporia.gp-argo.greatplains.net
+                          - gp-argo.usd.edu
+                          - gpn-cisco2-nautilus.greatplains.net
+                          - sdsmt.gp-argo.greatplains.net
           securityContext:
             runAsNonRoot: true
             runAsUser: 26
@@ -886,6 +940,15 @@ spec:
                           - pas.losa2.net.internet2.edu
                           - ren-gp-argo-01.madren.org
                           - hcc-gpn-argo-1.unl.edu
+                          - cph-dgx-node2.humboldt.edu
+                          - cph-dgx-node4.humboldt.edu
+                          - cph-dgx-node7.humboldt.edu
+                          - cph-dgx-node8.humboldt.edu
+                          - cph-dgx-node9.humboldt.edu
+                          - emporia.gp-argo.greatplains.net
+                          - gp-argo.usd.edu
+                          - gpn-cisco2-nautilus.greatplains.net
+                          - sdsmt.gp-argo.greatplains.net
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: walg-archive
@@ -932,6 +995,15 @@ spec:
                           - pas.losa2.net.internet2.edu
                           - ren-gp-argo-01.madren.org
                           - hcc-gpn-argo-1.unl.edu
+                          - cph-dgx-node2.humboldt.edu
+                          - cph-dgx-node4.humboldt.edu
+                          - cph-dgx-node7.humboldt.edu
+                          - cph-dgx-node8.humboldt.edu
+                          - cph-dgx-node9.humboldt.edu
+                          - emporia.gp-argo.greatplains.net
+                          - gp-argo.usd.edu
+                          - gpn-cisco2-nautilus.greatplains.net
+                          - sdsmt.gp-argo.greatplains.net
           securityContext:
             runAsNonRoot: true
             runAsUser: 26

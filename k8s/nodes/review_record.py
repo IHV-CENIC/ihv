@@ -1,14 +1,22 @@
 """Write the decisions of one node review into the exclusion registry.
 
 A decisions file names the review date, one evidence path, and a decision for each reviewed
-record: keep it with a new reason and review date, trim its holds, or release it.
+record: keep it with a new reason and review date, trim its holds, or release it. ``add``
+gives a host a new record, or new classes and holds in its record, as
+``python -m k8s.nodes.decision_matrix`` writes them.
 
 ```json
 {"reviewed": "2026-12-25", "evidence": "tmp/tasks/dev/node-review-1225/README.md",
  "keep": {"HOST": {"reason": "...", "review_due": "2026-12-29"}},
  "trim": {"HOST": {"reason": "...", "review_due": "2026-12-29", "holds": ["..."]}},
+ "add": {"HOST": {"classes": ["unstable"], "reason": "...", "review_due": "2026-12-29",
+                  "evidence": ["..."], "holds": ["..."]}},
  "release": ["HOST"]}
 ```
+
+An added record gets its reason after ``Added on <Month> <day>.``, and goes at the end of the
+records. A record that gains classes keeps its reason and adds ``On <Month> <day> we added the
+class <name>.`` and the new reason. ``holds`` and ``evidence`` of an add are optional.
 
 A kept or trimmed record gets its reason after the prefix ``Retain after <Month> <day>
 review.``, the evidence path once, the review date as ``last_reviewed``, and the new
@@ -43,7 +51,9 @@ WIDTH = 95
 RECORD_INDENT = 4
 _KEEP_KEYS = {"reason", "review_due"}
 _TRIM_KEYS = _KEEP_KEYS | {"holds"}
-_DECISION_KEYS = {"reviewed", "evidence", "keep", "trim", "release"}
+_ADD_KEYS = {"classes", "reason", "review_due"}
+_ADD_OPTIONAL = {"holds", "evidence"}
+_DECISION_KEYS = {"reviewed", "evidence", "keep", "trim", "add", "release"}
 
 
 def render_record(host: str, record: Mapping[str, Any], *, indent: int = RECORD_INDENT) -> str:
@@ -98,16 +108,17 @@ def expected_registry(data: Mapping[str, Any], decisions: Mapping[str, Any]) -> 
     keep = dict(decisions.get("keep", {}))
     trim = dict(decisions.get("trim", {}))
     release = list(decisions.get("release", []))
+    added = dict(decisions.get("add", {}))
     if not evidence:
         raise ValueError("Decisions need an evidence path")
-    named = list(keep) + list(trim) + release
+    named = list(keep) + list(trim) + list(added) + release
     if len(named) != len(set(named)):
         raise ValueError("Each host takes one decision")
     if not named:
         raise ValueError("Decisions name no host")
     result = deepcopy(dict(data))
     nodes = result["nodes"]
-    missing = sorted(set(named) - set(nodes))
+    missing = sorted(set(named) - set(nodes) - set(added))
     if missing:
         raise ValueError(f"No registry record for {', '.join(missing)}")
     prefix = f"Retain after {reviewed:%B} {reviewed.day} review. "
@@ -136,6 +147,50 @@ def expected_registry(data: Mapping[str, Any], decisions: Mapping[str, Any]) -> 
             record["holds"] = [hold for hold in current if hold in holds]
     for host in release:
         del nodes[host]
+    day = f"{reviewed:%B} {reviewed.day}"
+    for host, decision in added.items():
+        if not _ADD_KEYS <= set(decision) <= _ADD_KEYS | _ADD_OPTIONAL:
+            raise ValueError(
+                f"{host} needs {sorted(_ADD_KEYS)}, and may have holds and evidence"
+            )
+        classes, holds = list(decision["classes"]), list(decision.get("holds", []))
+        reason = str(decision["reason"]).strip()
+        due = date.fromisoformat(decision["review_due"])
+        unknown = set(classes) - set(result["classes"])
+        if (
+            len(set(classes)) != len(classes)
+            or unknown
+            or not (classes or holds)
+            or not reason
+        ):
+            raise ValueError(f"{host} needs known new classes or holds, and a reason")
+        if due <= reviewed:
+            raise ValueError(f"{host} needs a review date after {reviewed}")
+        paths = [*decision.get("evidence", []), evidence]
+        record = nodes.get(host)
+        if record is None:
+            record = nodes[host] = {"reason": f"Added on {day}. {reason}", "evidence": []}
+            record["classes"] = []
+        else:
+            if set(classes) & set(record["classes"]) or set(holds) & set(
+                record.get("holds", [])
+            ):
+                raise ValueError(f"{host} already has a class or hold of the add")
+            names = " and ".join(classes) or "holds"
+            record["reason"] += f" On {day} we added the class {names}. {reason}"
+        record["evidence"] += [
+            path for path in dict.fromkeys(paths) if path not in record["evidence"]
+        ]
+        record["last_reviewed"] = reviewed.isoformat()
+        record["review_due"] = due.isoformat()
+        record["classes"] = [
+            name for name in result["classes"] if name in {*record["classes"], *classes}
+        ]
+        if holds or "holds" in record:
+            record["holds"] = [*record.get("holds", []), *holds]
+        # Keep the key order of the registry records.
+        order = ["reason", "evidence", "last_reviewed", "review_due", "classes", "holds"]
+        nodes[host] = {key: record[key] for key in order if key in record}
     return result
 
 
@@ -149,7 +204,8 @@ def apply_review(text: str, decisions: Mapping[str, Any]) -> str:
     data = json.loads(text)
     expected = expected_registry(data, decisions)
     updated = text
-    for host in [*decisions.get("keep", {}), *decisions.get("trim", {})]:
+    existing = [host for host in decisions.get("add", {}) if host in data["nodes"]]
+    for host in [*decisions.get("keep", {}), *decisions.get("trim", {}), *existing]:
         start, end = _block(updated, host)
         updated = (
             updated[:start] + render_record(host, expected["nodes"][host]) + updated[end:]
@@ -161,6 +217,13 @@ def apply_review(text: str, decisions: Mapping[str, Any]) -> str:
         else:
             # The last record has no comma, so the record before it gives up its own.
             updated = updated[: start - 2] + updated[end:]
+    new = [host for host in decisions.get("add", {}) if host not in data["nodes"]]
+    if new:
+        # The records end at the last record block, closed by the nodes object.
+        last = list(json.loads(updated)["nodes"])[-1]
+        _start, end = _block(updated, last)
+        blocks = "".join(f",\n{render_record(host, expected['nodes'][host])}" for host in new)
+        updated = updated[:end] + blocks + updated[end:]
     if json.loads(updated) != expected:
         raise ValueError("The text edit changed more than the decisions")
     return updated
@@ -179,8 +242,11 @@ def record(manifest: Path, decisions_path: Path, *, root: Path, write: bool) -> 
         candidate = Path(folder) / "cluster-node-exclusions.json"
         candidate.write_text(updated)
         load_manifest(candidate)
-    counts = {key: len(decisions.get(key, [])) for key in ("keep", "trim", "release")}
-    lines = [f"kept {counts['keep']}, trimmed {counts['trim']}, released {counts['release']}"]
+    counts = {key: len(decisions.get(key, [])) for key in ("keep", "trim", "add", "release")}
+    lines = [
+        f"kept {counts['keep']}, trimmed {counts['trim']}, added {counts['add']},"
+        f" released {counts['release']}"
+    ]
     if not write:
         return [*lines, f"dry run: {manifest} unchanged; add --write"]
     manifest.write_text(updated)

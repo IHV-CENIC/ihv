@@ -42,11 +42,14 @@ authorize a change to cluster policy.
    CronJob of that hold, when a copy of its run is read-only or safe to repeat. A hold whose
    workload writes data, pushes an image, or runs a CI job has no safe copy, so it stays. Done
    when each hold has a probe result, or a reason why it has none.
-3. **Decide.** Release a record only when its node passes the time rule of its class and each
-   hold passed its probe. Trim the holds that passed. Keep the other records, with a new
-   `review_due` at most 30 days later. A Ready node alone does not show that a workload
-   recovered. Write the decisions file in the format of the docstring of
-   `k8s/nodes/review_record.py`. Done when the file names each due record once.
+3. **Decide.** For the records of the class `unstable` alone, run
+   `python -m k8s.nodes.decision_matrix review --rule RULE.json --evidence README --out FILE`,
+   as the section Decision matrix of `k8s/config/README.md` says. Release another record only
+   when its node passes the time rule of its class and each hold passed its probe. Trim the
+   holds that passed. Keep the other records, with a new `review_due` at most 30 days later. A
+   Ready node alone does not show that a workload recovered. Write the decisions file in the
+   format of the docstring of `k8s/nodes/review_record.py`. Done when the file names each due
+   record once.
 4. **Record.** Run `python -m k8s.nodes.review_record --decisions FILE`, read the dry run, and
    run it again with `--write`. Then run `make cluster-nodes-sync`,
    `python -m k8s.nodes.cluster_node_exclusions check`, and

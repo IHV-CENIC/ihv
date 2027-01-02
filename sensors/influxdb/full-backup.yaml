@@ -151,6 +151,15 @@ items:
                               - pas.losa2.net.internet2.edu
                               - ren-gp-argo-01.madren.org
                               - hcc-gpn-argo-1.unl.edu
+                              - cph-dgx-node2.humboldt.edu
+                              - cph-dgx-node4.humboldt.edu
+                              - cph-dgx-node7.humboldt.edu
+                              - cph-dgx-node8.humboldt.edu
+                              - cph-dgx-node9.humboldt.edu
+                              - emporia.gp-argo.greatplains.net
+                              - gp-argo.usd.edu
+                              - gpn-cisco2-nautilus.greatplains.net
+                              - sdsmt.gp-argo.greatplains.net
       schedule: 17 3 * * *
       successfulJobsHistoryLimit: 3
       suspend: false
@@ -274,6 +283,15 @@ items:
                               - pas.losa2.net.internet2.edu
                               - ren-gp-argo-01.madren.org
                               - hcc-gpn-argo-1.unl.edu
+                              - cph-dgx-node2.humboldt.edu
+                              - cph-dgx-node4.humboldt.edu
+                              - cph-dgx-node7.humboldt.edu
+                              - cph-dgx-node8.humboldt.edu
+                              - cph-dgx-node9.humboldt.edu
+                              - emporia.gp-argo.greatplains.net
+                              - gp-argo.usd.edu
+                              - gpn-cisco2-nautilus.greatplains.net
+                              - sdsmt.gp-argo.greatplains.net
                 # The four Central CronJobs share the ReadWriteOnce claim influx-backup-central, and their
                 # runs overlap, so a new Pod joins a running one on its node. With none running, the
                 # first Pod matches its own term and may start on any allowed node.
@@ -377,6 +395,15 @@ items:
                               - pas.losa2.net.internet2.edu
                               - ren-gp-argo-01.madren.org
                               - hcc-gpn-argo-1.unl.edu
+                              - cph-dgx-node2.humboldt.edu
+                              - cph-dgx-node4.humboldt.edu
+                              - cph-dgx-node7.humboldt.edu
+                              - cph-dgx-node8.humboldt.edu
+                              - cph-dgx-node9.humboldt.edu
+                              - emporia.gp-argo.greatplains.net
+                              - gp-argo.usd.edu
+                              - gpn-cisco2-nautilus.greatplains.net
+                              - sdsmt.gp-argo.greatplains.net
               restartPolicy: Never
               volumes:
                 - name: backup
