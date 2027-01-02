@@ -572,6 +572,8 @@ done.
 
 ### Maintenance
 
+- [x] Separate pull detection from Kubernetes recovery actions.
+
 - [x] Index pull events by Pod before checking recovery.
 
 - [x] Search only the nearest timestamp groups on each GPS track.

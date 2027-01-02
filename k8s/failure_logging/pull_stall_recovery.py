@@ -48,8 +48,6 @@ import sys
 import tempfile
 from typing import Any, Protocol
 
-from common.values.image_pull import IMAGE_PULL_WAITING_REASONS, transient_image_pull_message
-from common.values.time_helpers import parse_aware_rfc3339_utc
 from k8s.failure_logging.failure_log_upload import (
     BundleStore,
     S3Uploader,
@@ -57,7 +55,8 @@ from k8s.failure_logging.failure_log_upload import (
     publish_bundle,
 )
 from k8s.failure_logging.failure_log_upload_settings import FailureLogUploadSettings
-from k8s.images.pull_budget import image_pull_budget_seconds, load_sizes
+from k8s.failure_logging.pull_stalls import Stall, find_stalls, optional_time
+from k8s.images.pull_budget import load_sizes
 from k8s.runtime.k8s_service_account import KubernetesServiceAccountClient
 
 OUTCOME_LABEL = "ihv.io/pull-stall-outcome"
@@ -84,31 +83,6 @@ class _Client(Protocol):
         payload: Mapping[str, Any] | None = ...,
         content_type: str | None = ...,
     ) -> Any: ...
-
-
-@dataclass(frozen=True)
-class Stall:
-    """One container of a Pending Pod whose image pull stalled.
-
-    Attributes:
-        namespace: Namespace of the Pod.
-        pod: Name of the Pod.
-        container: Name of the container, or of the init container.
-        image: Image reference of the container, as the Pod spec writes it.
-        node: Node of the Pod, or an empty text before scheduling.
-        signal: ``verdict`` or ``budget``.
-        detail: The waiting message, or the seconds of the pull and its budget.
-        pulling_since: Time of the first ``Pulling`` event of the image, when events keep it.
-    """
-
-    namespace: str
-    pod: str
-    container: str
-    image: str
-    node: str
-    signal: str
-    detail: str
-    pulling_since: str = ""
 
 
 @dataclass(frozen=True)
@@ -186,129 +160,6 @@ def runs_per_day(schedule: str) -> int:
     return _field_count(fields[0], 0, 59) * _field_count(fields[1], 0, 23)
 
 
-def _time(value: Any) -> datetime | None:
-    """Return an aware time from an RFC 3339 text, or ``None``."""
-    if not value:
-        return None
-    try:
-        return parse_aware_rfc3339_utc(str(value))
-    except ValueError:
-        return None
-
-
-def _event_time(event: Mapping[str, Any], key: str) -> datetime | None:
-    """Return the first or last time of an event, with the fallbacks of newer events."""
-    return (
-        _time(event.get(key))
-        or _time(event.get("eventTime"))
-        or _time((event.get("metadata") or {}).get("creationTimestamp"))
-    )
-
-
-def _pulling_since(events: Sequence[Mapping[str, Any]], image: str) -> datetime | None:
-    """Return when the kubelet began to pull ``image``, or ``None`` after it pulled it."""
-    quoted = f'"{image}"'
-    started = [
-        time
-        for event in events
-        if event.get("reason") == "Pulling" and quoted in str(event.get("message") or "")
-        for time in [_event_time(event, "firstTimestamp")]
-        if time is not None
-    ]
-    if not started:
-        return None
-    first = min(started)
-    pulled = [
-        time
-        for event in events
-        if event.get("reason") == "Pulled" and quoted in str(event.get("message") or "")
-        for time in [_event_time(event, "lastTimestamp")]
-        if time is not None and time >= first
-    ]
-    return None if pulled else first
-
-
-def _failed_pull_message(events: Sequence[Mapping[str, Any]], image: str) -> str:
-    """Return the newest failed-pull message of ``image`` in the events of a Pod."""
-    quoted = f'"{image}"'
-    failed = [
-        event
-        for event in events
-        if event.get("reason") in {"Failed", "BackOff"}
-        and quoted in str(event.get("message") or "")
-    ]
-    failed.sort(
-        key=lambda event: (
-            _event_time(event, "lastTimestamp") or datetime.min.replace(tzinfo=timezone.utc)
-        )
-    )
-    return str(failed[-1].get("message") or "") if failed else ""
-
-
-def find_stalls(
-    pod: Mapping[str, Any],
-    events: Sequence[Mapping[str, Any]],
-    sizes: Mapping[str, int],
-    now: datetime,
-) -> list[Stall]:
-    """Return the stalled containers of one Pod, init containers first.
-
-    A Pod that is not Pending, or that is being deleted, has no stall.
-    """
-    status = pod.get("status") or {}
-    metadata = pod.get("metadata") or {}
-    if status.get("phase") != "Pending" or metadata.get("deletionTimestamp"):
-        return []
-    spec = pod.get("spec") or {}
-    images = {
-        container["name"]: container.get("image", "")
-        for container in (spec.get("initContainers") or []) + (spec.get("containers") or [])
-    }
-    statuses = (status.get("initContainerStatuses") or []) + (
-        status.get("containerStatuses") or []
-    )
-    stalls: list[Stall] = []
-    for container_status in statuses:
-        waiting = (container_status.get("state") or {}).get("waiting")
-        if not waiting:
-            continue
-        name = container_status.get("name", "")
-        image = images.get(name) or container_status.get("image", "")
-        reason = str(waiting.get("reason") or "")
-        since = _pulling_since(events, image)
-        base = Stall(
-            namespace=str(metadata.get("namespace", "")),
-            pod=str(metadata.get("name", "")),
-            container=name,
-            image=image,
-            node=str(spec.get("nodeName") or ""),
-            signal="",
-            detail="",
-            pulling_since=since.isoformat() if since else "",
-        )
-        if reason in IMAGE_PULL_WAITING_REASONS:
-            message = str(waiting.get("message") or "")
-            message = (
-                message
-                if transient_image_pull_message(message)
-                else (_failed_pull_message(events, image) or message)
-            )
-            if transient_image_pull_message(message):
-                stalls.append(replace(base, signal="verdict", detail=f"{reason}: {message}"))
-            continue
-        if since is None:
-            continue
-        elapsed = int((now - since).total_seconds())
-        budget = image_pull_budget_seconds(image, sizes)
-        if elapsed > budget:
-            stalls.append(
-                replace(
-                    base, signal="budget", detail=f"pulling for {elapsed} s, budget {budget} s"
-                )
-            )
-    return stalls
-
-
 def _controller(metadata: Mapping[str, Any]) -> Mapping[str, Any] | None:
     """Return the controller reference of an object, or ``None``."""
     for reference in metadata.get("ownerReferences") or []:
@@ -362,11 +213,13 @@ def previous_run_lost(job: Mapping[str, Any], cronjob: Mapping[str, Any]) -> boo
     ``LOST_RUN_INTERVALS`` intervals before the scheduled time of this Job, or when there is
     none.
     """
-    scheduled = _time(
+    scheduled = optional_time(
         ((job.get("metadata") or {}).get("annotations") or {}).get(SCHEDULED_ANNOTATION)
     )
-    scheduled = scheduled or _time((job.get("metadata") or {}).get("creationTimestamp"))
-    last = _time((cronjob.get("status") or {}).get("lastSuccessfulTime"))
+    scheduled = scheduled or optional_time(
+        (job.get("metadata") or {}).get("creationTimestamp")
+    )
+    last = optional_time((cronjob.get("status") or {}).get("lastSuccessfulTime"))
     if scheduled is None:
         return False
     if last is None:

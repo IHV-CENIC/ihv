@@ -3,6 +3,7 @@ k8s/config/image-sizes.json
 k8s/failure_logging/archive_failed_jobs.py
 k8s/failure_logging/probe_command.sh
 k8s/failure_logging/pull_stall_recovery.py
+k8s/failure_logging/pull_stalls.py
 k8s/images/pull_budget.py
 k8s/nodes/cluster_node_exclusions.py
 k8s/nodes/current_exclusions.py

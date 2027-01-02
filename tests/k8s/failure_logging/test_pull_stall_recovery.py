@@ -12,7 +12,8 @@ import yaml
 
 from dev.tools.python_sources import tracked_source_paths
 from k8s.failure_logging import pull_stall_recovery as recovery
-from k8s.failure_logging.pull_stall_recovery import Decision, Owners, Stall
+from k8s.failure_logging.pull_stall_recovery import Decision, Owners
+from k8s.failure_logging.pull_stalls import Stall, find_stalls
 
 from tests.support.kubernetes_api_server import local_kubernetes_api
 
@@ -108,7 +109,7 @@ def test_runs_per_day_counts_the_minute_and_hour_fields(schedule: str, runs: int
 def test_a_canceled_pull_is_a_verdict_stall_from_the_waiting_message() -> None:
     """containerd's cancel after 5 minutes without progress is a transient verdict."""
 
-    stalls = recovery.find_stalls(
+    stalls = find_stalls(
         _pod(waiting={"reason": "ImagePullBackOff", "message": CANCELED}), [], SIZES, NOW
     )
 
@@ -125,9 +126,7 @@ def test_a_short_back_off_message_takes_the_reason_from_the_failed_event() -> No
     )
     events = [_event("Failed", f'Failed to pull image "{IMAGE}": i/o timeout', NOW)]
 
-    assert [stall.signal for stall in recovery.find_stalls(pod, events, SIZES, NOW)] == [
-        "verdict"
-    ]
+    assert [stall.signal for stall in find_stalls(pod, events, SIZES, NOW)] == ["verdict"]
 
 
 def test_a_missing_image_is_no_stall_because_another_node_cannot_help() -> None:
@@ -137,7 +136,7 @@ def test_a_missing_image_is_no_stall_because_another_node_cannot_help() -> None:
         waiting={"reason": "ErrImagePull", "message": 'failed to resolve "x": not found'}
     )
 
-    assert recovery.find_stalls(pod, [], SIZES, NOW) == []
+    assert find_stalls(pod, [], SIZES, NOW) == []
 
 
 def test_a_pull_past_its_budget_is_a_budget_stall_until_the_image_is_pulled() -> None:
@@ -147,12 +146,10 @@ def test_a_pull_past_its_budget_is_a_budget_stall_until_the_image_is_pulled() ->
     pulled = _event("Pulled", f'Successfully pulled image "{IMAGE}" in 199s', NOW)
     early = _event("Pulling", f'Pulling image "{IMAGE}"', NOW - timedelta(seconds=100))
 
-    assert [s.signal for s in recovery.find_stalls(_pod(), [pulling], SIZES, NOW)] == [
-        "budget"
-    ]
-    assert recovery.find_stalls(_pod(), [pulling, pulled], SIZES, NOW) == []
-    assert recovery.find_stalls(_pod(), [early], SIZES, NOW) == []
-    assert recovery.find_stalls(_pod(), [], SIZES, NOW) == []
+    assert [s.signal for s in find_stalls(_pod(), [pulling], SIZES, NOW)] == ["budget"]
+    assert find_stalls(_pod(), [pulling, pulled], SIZES, NOW) == []
+    assert find_stalls(_pod(), [early], SIZES, NOW) == []
+    assert find_stalls(_pod(), [], SIZES, NOW) == []
 
 
 def test_a_running_or_deleting_pod_has_no_stall() -> None:
@@ -162,8 +159,8 @@ def test_a_running_or_deleting_pod_has_no_stall() -> None:
     deleting = _pod(waiting=waiting)
     deleting["metadata"]["deletionTimestamp"] = _iso(NOW)
 
-    assert recovery.find_stalls(_pod(waiting=waiting, phase="Running"), [], SIZES, NOW) == []
-    assert recovery.find_stalls(deleting, [], SIZES, NOW) == []
+    assert find_stalls(_pod(waiting=waiting, phase="Running"), [], SIZES, NOW) == []
+    assert find_stalls(deleting, [], SIZES, NOW) == []
 
 
 STALL = Stall("nrp-thingsboard", "check-1-abc", "check", IMAGE, "n1", "verdict", "x")
