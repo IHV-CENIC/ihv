@@ -99,6 +99,7 @@ spec:
                           - gpn-cisco2-nautilus.greatplains.net
                           - sdsmt.gp-argo.greatplains.net
                           - nautilus-it-cpu15.fullerton.edu
+                          - k8s-chase-ci-01.calit2.optiputer.net
           containers:
             - name: tls-health
               image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-postgres-tls@sha256:448188064e3bf6f0eee731d2e388179155d3bc79a86075da23415f195cf86222

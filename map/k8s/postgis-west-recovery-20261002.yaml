@@ -140,6 +140,7 @@ spec:
                   - gpn-cisco2-nautilus.greatplains.net
                   - sdsmt.gp-argo.greatplains.net
                   - nautilus-it-cpu15.fullerton.edu
+                  - k8s-chase-ci-01.calit2.optiputer.net
               - key: kubernetes.io/hostname
                 operator: NotIn
                 values: # node-exclusions: map-west-outage-recovery
@@ -196,6 +197,7 @@ spec:
                   - gpn-cisco2-nautilus.greatplains.net
                   - sdsmt.gp-argo.greatplains.net
                   - nautilus-it-cpu15.fullerton.edu
+                  - k8s-chase-ci-01.calit2.optiputer.net
   postgresql:
     parameters:
       archive_mode: "on"

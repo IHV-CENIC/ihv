@@ -116,6 +116,7 @@ spec:
                           - gpn-cisco2-nautilus.greatplains.net
                           - sdsmt.gp-argo.greatplains.net
                           - nautilus-it-cpu15.fullerton.edu
+                          - k8s-chase-ci-01.calit2.optiputer.net
             # The four Central CronJobs share the ReadWriteOnce claim influx-backup-central, and their
             # runs overlap, so a new Pod joins a running one on its node. With none running, the
             # first Pod matches its own term and may start on any allowed node.

@@ -113,6 +113,7 @@ spec:
                       - gpn-cisco2-nautilus.greatplains.net
                       - sdsmt.gp-argo.greatplains.net
                       - nautilus-it-cpu15.fullerton.edu
+                      - k8s-chase-ci-01.calit2.optiputer.net
                   - key: kubernetes.io/hostname
                     operator: NotIn
                     values: # node-exclusions: walg-archive
@@ -169,6 +170,7 @@ spec:
                       - gpn-cisco2-nautilus.greatplains.net
                       - sdsmt.gp-argo.greatplains.net
                       - nautilus-it-cpu15.fullerton.edu
+                      - k8s-chase-ci-01.calit2.optiputer.net
       securityContext:
         runAsNonRoot: true
         runAsUser: 26
@@ -396,6 +398,7 @@ spec:
                           - gpn-cisco2-nautilus.greatplains.net
                           - sdsmt.gp-argo.greatplains.net
                           - nautilus-it-cpu15.fullerton.edu
+                          - k8s-chase-ci-01.calit2.optiputer.net
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: walg-archive
@@ -452,6 +455,7 @@ spec:
                           - gpn-cisco2-nautilus.greatplains.net
                           - sdsmt.gp-argo.greatplains.net
                           - nautilus-it-cpu15.fullerton.edu
+                          - k8s-chase-ci-01.calit2.optiputer.net
           securityContext:
             runAsNonRoot: true
             runAsUser: 26
@@ -657,6 +661,7 @@ spec:
                           - gpn-cisco2-nautilus.greatplains.net
                           - sdsmt.gp-argo.greatplains.net
                           - nautilus-it-cpu15.fullerton.edu
+                          - k8s-chase-ci-01.calit2.optiputer.net
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: walg-archive
@@ -713,6 +718,7 @@ spec:
                           - gpn-cisco2-nautilus.greatplains.net
                           - sdsmt.gp-argo.greatplains.net
                           - nautilus-it-cpu15.fullerton.edu
+                          - k8s-chase-ci-01.calit2.optiputer.net
           securityContext:
             runAsNonRoot: true
             runAsUser: 26
@@ -934,6 +940,7 @@ spec:
                           - gpn-cisco2-nautilus.greatplains.net
                           - sdsmt.gp-argo.greatplains.net
                           - nautilus-it-cpu15.fullerton.edu
+                          - k8s-chase-ci-01.calit2.optiputer.net
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: walg-archive
@@ -990,6 +997,7 @@ spec:
                           - gpn-cisco2-nautilus.greatplains.net
                           - sdsmt.gp-argo.greatplains.net
                           - nautilus-it-cpu15.fullerton.edu
+                          - k8s-chase-ci-01.calit2.optiputer.net
           securityContext:
             runAsNonRoot: true
             # wal-g looks up its user, and ihv-wal-g knows only UID 26. The restore step runs as

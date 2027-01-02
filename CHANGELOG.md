@@ -2,6 +2,11 @@
 
 ## 2027-01-02
 
+- Give `k8s-chase-ci-01.calit2.optiputer.net` the class `unstable` by the node decision matrix
+  (row `single`, review January 5), beside its class `gpu`. At 04:41 UTC on January 2 the
+  container of `ihv-pull-stall-recovery-29981081` exited 0, but the kubelet did not record the
+  exit: the Pod stayed active to its deadline and ended `Failed`.
+  [Record](tmp/tasks/dev/failures-0102-0524/README.md)
 - Report a bound Pending Dagster Pod by its node in the run Pod health check, without the
   scheduler's FailedScheduling event from before the bind. On January 2 two step Pods of run
   `0eb0ef93` waited 20 minutes for the kubelet of `k8s-haosu-09`, which went NotReady about 15

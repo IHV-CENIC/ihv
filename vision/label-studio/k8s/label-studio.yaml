@@ -116,6 +116,7 @@ spec:
                       - gpn-cisco2-nautilus.greatplains.net
                       - sdsmt.gp-argo.greatplains.net
                       - nautilus-it-cpu15.fullerton.edu
+                      - k8s-chase-ci-01.calit2.optiputer.net
       containers:
         # The app runs migrations and `label-studio init` at start, then uwsgi on port 8000.
         - name: app
@@ -398,6 +399,7 @@ spec:
                       - gpn-cisco2-nautilus.greatplains.net
                       - sdsmt.gp-argo.greatplains.net
                       - nautilus-it-cpu15.fullerton.edu
+                      - k8s-chase-ci-01.calit2.optiputer.net
           preferredDuringSchedulingIgnoredDuringExecution:
             - weight: 100
               preference:
