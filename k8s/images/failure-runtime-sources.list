@@ -9,6 +9,7 @@ k8s/nodes/current_exclusions.py
 k8s/nodes/live_drift.py
 k8s/nodes/pull_path_probe.py
 k8s/nodes/restart_with_current_exclusions.sh
+k8s/nodes/scale_restart_with_current_exclusions.py
 k8s/runtime/lease_lock.py
 sensors/chirpstack/chirpstack_archive_deadman.py
 sensors/thingsboard/mirror_refresh.py

@@ -5,7 +5,8 @@
 # block-volume detach path and strand the replacement pod in
 # `FailedAttachVolume`. This job instead scales the Deployment to 0, waits for
 # the old Hub pod to disappear, gives the block-volume attachment time to clear,
-# then scales back to 1 and waits for rollout completion. That keeps the Hub on
+# then scales back to 1 and waits for rollout completion
+# (`k8s.nodes.scale_restart_with_current_exclusions`, shipped in the failure runtime). That keeps the Hub on
 # the <72h restart cadence used across the namespace without re-triggering the
 # same cross-node multi-attach outage.
 #
@@ -167,190 +168,22 @@ spec:
             - name: safe-restart
               image: python:3.15.3-alpine3.25@sha256:13776e2caf0d34b5e76aedb7cec8682d4912b694e2cfda15ec7391124c1d211b
               command:
-                [
-                  "python",
-                  "-m",
-                  "k8s.failure_logging.run_with_python_failure_logging",
-                  "--",
-                  "python",
-                  "-u",
-                  "-c",
-                ]
+                - python
+                - -m
+                - k8s.failure_logging.run_with_python_failure_logging
+                - --
+                - python
+                - -u
+                - -m
+                - k8s.nodes.scale_restart_with_current_exclusions
               args:
-                - |
-                  import json
-                  import os
-                  import sys
-                  import time
-                  import traceback
-                  import urllib.error
-                  import urllib.parse
-                  import urllib.request
-
-                  from k8s.nodes.cluster_node_exclusions import read_json
-                  from k8s.nodes.current_exclusions import CONSUMERS, REGISTRY, current_list_ops
-                  from k8s.runtime.k8s_service_account import build_service_account_ssl_context
-
-                  namespace = os.environ["POD_NAMESPACE"]
-                  resource_kind = os.environ["TARGET_RESOURCE_KIND"]
-                  resource_name = os.environ["TARGET_RESOURCE_NAME"]
-                  selector = os.environ["TARGET_LABEL_SELECTOR"]
-                  detach_grace_seconds = int(os.environ.get("DETACH_GRACE_SECONDS", "300"))
-                  rollout_timeout_seconds = int(os.environ.get("ROLLOUT_TIMEOUT_SECONDS", "900"))
-
-                  token = open(
-                      "/var/run/secrets/kubernetes.io/serviceaccount/token",
-                      "r",
-                      encoding="utf-8",
-                  ).read().strip()
-                  ctx = build_service_account_ssl_context()
-                  service_host = os.environ.get(
-                      "KUBERNETES_SERVICE_HOST",
-                      "kubernetes.default.svc",
-                  )
-                  service_port = os.environ.get("KUBERNETES_SERVICE_PORT_HTTPS", "443")
-                  base_url = f"https://{service_host}:{service_port}"
-                  resource_url = (
-                      f"{base_url}/apis/apps/v1/namespaces/{namespace}/"
-                      f"{resource_kind}/{resource_name}"
-                  )
-
-                  def fail(message: str, details: str = "") -> None:
-                      if details:
-                          print(details, file=sys.stderr)
-                      print(message, file=sys.stderr)
-                      raise SystemExit(1)
-
-                  def request(
-                      method: str,
-                      url: str,
-                      payload: dict | list | None = None,
-                      content_type: str = "application/merge-patch+json",
-                  ):
-                      data = None
-                      headers = {
-                          "Authorization": f"Bearer {token}",
-                          "Accept": "application/json",
-                      }
-                      if payload is not None:
-                          data = json.dumps(payload).encode("utf-8")
-                          headers["Content-Type"] = content_type
-                      req = urllib.request.Request(
-                          url=url,
-                          method=method,
-                          headers=headers,
-                          data=data,
-                      )
-                      try:
-                          with urllib.request.urlopen(req, context=ctx, timeout=20) as resp:
-                              body = resp.read().decode("utf-8")
-                              return resp.status, json.loads(body) if body else {}
-                      except urllib.error.HTTPError as err:
-                          body = err.read().decode("utf-8", errors="replace")
-                          try:
-                              parsed = json.loads(body) if body else {}
-                          except json.JSONDecodeError:
-                              parsed = {"raw": body}
-                          return err.code, parsed
-
-                  def patch_replicas(replicas: int) -> None:
-                      status, body = request(
-                          "PATCH",
-                          resource_url,
-                          {"spec": {"replicas": replicas}},
-                      )
-                      if not 200 <= status < 300:
-                          fail(
-                              f"Failed scaling {resource_kind}/{resource_name} to {replicas}: "
-                              f"HTTP {status} {body}"
-                          )
-
-                  def scale_up_with_current_exclusions() -> None:
-                      # The scale-up patch also sets each node exclusion list to the published registry, so
-                      # the new Pod starts with the current lists.
-                      status, live = request("GET", resource_url)
-                      if not 200 <= status < 300:
-                          fail(f"Failed reading {resource_kind}/{resource_name}: HTTP {status} {live}")
-                      ops = current_list_ops(live, read_json(REGISTRY), read_json(CONSUMERS)["consumers"])
-                      print(f"Setting {len(ops) // 2} node exclusion lists to the published registry...")
-                      version = live["metadata"]["resourceVersion"]
-                      patch = [
-                          {"op": "test", "path": "/metadata/resourceVersion", "value": version},
-                          *ops,
-                          {"op": "replace", "path": "/spec/replicas", "value": 1},
-                      ]
-                      status, body = request("PATCH", resource_url, patch, "application/json-patch+json")
-                      if not 200 <= status < 300:
-                          fail(
-                              f"Failed scaling {resource_kind}/{resource_name} to 1: "
-                              f"HTTP {status} {body}"
-                          )
-
-                  def list_pods() -> list[dict]:
-                      pods_url = (
-                          f"{base_url}/api/v1/namespaces/{namespace}/pods"
-                          f"?labelSelector={urllib.parse.quote(selector, safe='')}"
-                      )
-                      status, body = request("GET", pods_url)
-                      if not 200 <= status < 300:
-                          fail(f"Failed listing pods for {selector}: HTTP {status} {body}")
-                      return body.get("items", [])
-
-                  def wait_for_no_pods() -> None:
-                      deadline = time.time() + rollout_timeout_seconds
-                      while True:
-                          if not list_pods():
-                              return
-                          if time.time() >= deadline:
-                              fail(
-                                  f"Timed out waiting for pods matching {selector} to terminate."
-                              )
-                          time.sleep(10)
-
-                  def ready_pod_count() -> int:
-                      ready = 0
-                      for pod in list_pods():
-                          conditions = pod.get("status", {}).get("conditions", [])
-                          if any(
-                              condition.get("type") == "Ready"
-                              and condition.get("status") == "True"
-                              for condition in conditions
-                          ):
-                              ready += 1
-                      return ready
-
-                  def wait_for_ready_pod() -> None:
-                      deadline = time.time() + rollout_timeout_seconds
-                      while True:
-                          if ready_pod_count() >= 1:
-                              return
-                          if time.time() >= deadline:
-                              fail(
-                                  f"Timed out waiting for {resource_kind}/{resource_name} to become ready."
-                              )
-                          time.sleep(10)
-
-                  try:
-                      print(f"Scaling {resource_kind}/{resource_name} to 0 replicas...")
-                      patch_replicas(0)
-                      print("Waiting for existing Hub pods to terminate...")
-                      wait_for_no_pods()
-                      print(
-                          f"Waiting {detach_grace_seconds}s for the ReadWriteOnce volume to detach cleanly..."
-                      )
-                      time.sleep(detach_grace_seconds)
-                      print(f"Scaling {resource_kind}/{resource_name} back to 1 replica...")
-                      scale_up_with_current_exclusions()
-                      print(f"Waiting for {resource_kind}/{resource_name} to become ready...")
-                      wait_for_ready_pod()
-                      print("Safe restart completed.")
-                  except SystemExit:
-                      raise
-                  except Exception as exc:
-                      fail(
-                          f"Unhandled error during safe restart: {exc}",
-                          traceback.format_exc(),
-                      )
+                - deployment/hub
+                - --selector
+                - app=jupyterhub,component=hub,release=jhub
+                - --detach-grace
+                - "300"
+                - --timeout
+                - "900"
               env:
                 - name: FAILURE_ALERT_AUDIT_URL
                   value: http://ihv-alert-audit.ihv-cenic.svc:8080/chirpstack-integration?event=alert_delivery
@@ -371,12 +204,6 @@ spec:
                     fieldRef:
                       apiVersion: v1
                       fieldPath: metadata.name
-                - name: TARGET_RESOURCE_KIND
-                  value: "deployments"
-                - name: TARGET_RESOURCE_NAME
-                  value: "hub"
-                - name: TARGET_LABEL_SELECTOR
-                  value: "app=jupyterhub,component=hub,release=jhub"
                 - name: ALERT_EMAIL_SUBJECT_PREFIX
                   value: "[IHV][ihv-cenic]"
                 - name: SMTP_TIMEOUT_SECONDS

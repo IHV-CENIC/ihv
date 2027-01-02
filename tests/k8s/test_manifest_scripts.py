@@ -30,7 +30,6 @@ INLINE: dict[str, int] = {
     "ingestion/deploy/sorter/k8s/sort-unsorted-cronjob.yaml": 1,
     "ingestion/deploy/sorter/k8s/sort-unsorted-job.yaml": 1,
     "k8s/jobs/build-support-image.job.yaml": 1,
-    "notebooks/k8s/jhub-hub-restart.yaml": 1,
     "sensors/reconciliation/k8s/sensor-history-backfill.job.yaml": 1,
     "sensors/thingsboard/k8s/native/02-kafka.yaml": 1,
     "sensors/thingsboard/k8s/native/07-backup.yaml": 1,

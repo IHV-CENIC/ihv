@@ -14,6 +14,8 @@ from dev.tools.python_sources import tracked_source_paths
 from k8s.failure_logging import pull_stall_recovery as recovery
 from k8s.failure_logging.pull_stall_recovery import Decision, Owners, Stall
 
+from tests.support.kubernetes_api_server import local_kubernetes_api
+
 ROOT = Path(__file__).resolve().parents[3]
 NOW = datetime(2027, 1, 1, 21, 0, tzinfo=timezone.utc)
 IMAGE = "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:ab"
@@ -406,3 +408,45 @@ def test_each_replaced_cronjob_keeps_its_run_after_an_eviction() -> None:
         for name, job in replaced.items()
         if not recovery.eviction_keeps_the_run({"spec": job})
     ] == []
+
+
+def test_each_change_reaches_a_local_api_server_through_the_real_client() -> None:
+    """Send the evict, fail-job, and delete-job requests as a Pod sends them.
+
+    The fake client of the other tests cannot see headers. With a fake client the eviction
+    passed, and on January 2 the live API server refused it with HTTP 415.
+    """
+
+    jobs = "/apis/batch/v1/namespaces/ns/jobs"
+    pods = "/api/v1/namespaces/ns/pods"
+
+    def stall(pod: str) -> Stall:
+        return Stall("ns", pod, "work", IMAGE, "node-a", "verdict", "ErrImagePull: dial tcp")
+
+    with local_kubernetes_api() as (api, client):
+        for name in ("evicted", "failed", "deleted"):
+            api.put(f"{jobs}/{name}", {"kind": "Job", "metadata": {"name": name}, "spec": {}})
+            api.put(f"{pods}/{name}-p", {"kind": "Pod", "metadata": {"name": f"{name}-p"}})
+        owners = {
+            name: Owners(job=api.objects[f"{jobs}/{name}"])
+            for name in ("evicted", "failed", "deleted")
+        }
+        results = [
+            recovery.act(
+                client,
+                Decision(stall(f"{name}-p"), outcome, action, "test"),
+                owners[name],
+            )
+            for name, outcome, action in (
+                ("evicted", "replace", "evict"),
+                ("failed", "end-run", "fail-job"),
+                ("deleted", "end-run", "delete-job"),
+            )
+        ]
+
+    assert [(r.done, r.error) for r in results] == [(True, "")] * 3
+    assert f"{pods}/evicted-p" not in api.objects
+    annotations = api.objects[f"{jobs}/evicted"]["metadata"]["annotations"]
+    assert annotations[recovery.REPLACEMENTS_ANNOTATION] == "1"
+    assert api.objects[f"{jobs}/failed"]["spec"]["activeDeadlineSeconds"] == 1
+    assert f"{jobs}/deleted" not in api.objects

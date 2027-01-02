@@ -2,6 +2,14 @@
 
 ## 2027-01-02
 
+- Move the restart of the JupyterHub `hub` Deployment from an inline Python script in
+  `notebooks/k8s/jhub-hub-restart.yaml` to the module
+  `k8s.nodes.scale_restart_with_current_exclusions` of the failure runtime, with its own tests.
+  Tests of it, of the stalled-pull recovery, and of the in-cluster client now run against a
+  local HTTP server that applies the media-type, token, and JSON Patch rules of the API server.
+  The old client fails that recovery test with the HTTP 415 of the January 2 live check, which
+  a fake client had passed. The CronJob takes the module with the next failure runtime pin.
+
 - Move two image pins whose digests registries no longer hold. Quay rebuilds the mutable skopeo
   tags each day and drops the old digests, so the skopeo debug Job takes
   `quay.io/skopeo/stable:v1.25.1-immutable@sha256:497c4983…`. The CVAT YOLO26 trial Job takes

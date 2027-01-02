@@ -219,10 +219,10 @@ def test_python_wrapper_manifest_consumers_use_the_package_entrypoint() -> None:
         assert "/k8s/failure_logging/run_with_python_failure_logging.py" not in source
         assert "k8s.failure_logging.run_with_python_failure_logging" in source
 
-    for manifest in [repo_root / "notebooks/k8s/jhub-hub-restart.yaml"]:
-        source = manifest.read_text(encoding="utf-8")
-        assert "from k8s.runtime.k8s_service_account import" in source
-        assert "ctx = build_service_account_ssl_context()" in source
+    # The hub restart runs its code from the image, not from the manifest.
+    hub = (repo_root / "notebooks/k8s/jhub-hub-restart.yaml").read_text(encoding="utf-8")
+    assert "k8s.nodes.scale_restart_with_current_exclusions" in hub
+    assert "python -c" not in hub and "import " not in hub
 
 
 def test_logging_helper_deadline_keeps_failure_status_available(tmp_path, monkeypatch, capsys):
