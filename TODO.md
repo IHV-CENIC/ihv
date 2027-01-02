@@ -572,6 +572,8 @@ done.
 
 ### Maintenance
 
+- [x] Keep reviewed GPS selections as ranges.
+
 - [x] Stop field adjacency checks at the first qualifying edge.
 
 - [x] Reject distant GPS samples before checking polygon edges.

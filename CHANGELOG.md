@@ -25,6 +25,8 @@
   tolerance for samples near a boundary.
 - Reuse ring bounds and projected edges when testing field adjacency. Stop when a vertex lies
   inside the other field or within the distance limit.
+- Intersect scan and pitch ranges at their endpoints. Count retained samples and explain
+  exclusions without building sets of every GPS index.
 - Stop the GPS comparison when any drone and ground extents intersect. Keep an unknown extent
   distinct from a disjoint pair.
 - Count each accepted flight membership once. Keep all conflicting groups separate and reuse

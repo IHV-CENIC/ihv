@@ -8,6 +8,8 @@ in the source sidecar and are tied to its SHA-256 digest.
 
 from __future__ import annotations
 
+from bisect import bisect_right
+from itertools import pairwise
 from collections.abc import Mapping, Sequence
 from hashlib import sha256
 import json
@@ -81,8 +83,7 @@ def reviewed_scan_footprint(
         pitch_ranges = pitch_scan_ranges(text, pitch_bands)
     else:
         pitch_ranges = [[0, len(points) - 1]] if points else []
-    selected_indexes = sorted(set(_indexes(reviewed)).intersection(_indexes(pitch_ranges)))
-    actual_ranges = _ranges(selected_indexes)
+    actual_ranges, excluded_ranges = _scan_ranges(reviewed, pitch_ranges, len(points))
     footprints: list[list[Coordinate]] = []
     filters: list[dict[str, Any]] = []
     for start, end in actual_ranges:
@@ -95,38 +96,11 @@ def reviewed_scan_footprint(
         )
         footprints.extend(polygons)
         filters.append({"start_index": start, "end_index": end, "filter": point_filter})
-    reviewed_indexes = _indexes(reviewed)
-    selected_set = set(selected_indexes)
-    excluded_ranges: list[dict[str, Any]] = []
-    for index in range(len(points)):
-        if index in selected_set:
-            continue
-        reason = (
-            "outside_reviewed_scan_range"
-            if index not in reviewed_indexes
-            else "outside_reviewed_pitch_band"
-        )
-        if (
-            excluded_ranges
-            and excluded_ranges[-1]["end_index"] == index - 1
-            and excluded_ranges[-1]["reason"] == reason
-        ):
-            excluded_ranges[-1]["end_index"] = index
-            excluded_ranges[-1]["point_count"] += 1
-        else:
-            excluded_ranges.append(
-                {
-                    "start_index": index,
-                    "end_index": index,
-                    "point_count": 1,
-                    "reason": reason,
-                }
-            )
     diagnostics = {
         "method": "reviewed_scan_segments",
         "sha256": digest,
         "input_point_count": len(points),
-        "retained_point_count": len(selected_indexes),
+        "retained_point_count": sum(end - start + 1 for start, end in actual_ranges),
         "reviewed_ranges": reviewed,
         "retained_ranges": actual_ranges,
         "excluded_ranges": excluded_ranges,
@@ -207,8 +181,41 @@ def _validated_ranges(value: object, count: int) -> list[list[int]]:
     return result
 
 
-def _indexes(ranges: Sequence[Sequence[int]]) -> set[int]:
-    return {index for start, end in ranges for index in range(start, end + 1)}
+def _scan_ranges(
+    reviewed: list[list[int]], pitch: list[list[int]], count: int
+) -> tuple[list[list[int]], list[dict[str, Any]]]:
+    """Partition sorted, disjoint inclusive ranges without expanding their samples.
+
+    Crossing a start or one past an end toggles membership. Adjacent ranges have
+    two toggles at the same index and therefore stay in the same run.
+    """
+    scan_edges = [x for a, b in reviewed for x in (a, b + 1)]
+    pitch_edges = [x for a, b in pitch for x in (a, b + 1)]
+    kept: list[list[int]] = []
+    excluded: list[dict[str, Any]] = []
+    for start, stop in pairwise(sorted({0, count, *scan_edges, *pitch_edges})):
+        if not bisect_right(scan_edges, start) % 2:
+            reason = "outside_reviewed_scan_range"
+        elif not bisect_right(pitch_edges, start) % 2:
+            reason = "outside_reviewed_pitch_band"
+        else:
+            if kept and kept[-1][1] == start - 1:
+                kept[-1][1] = stop - 1
+            else:
+                kept.append([start, stop - 1])
+            continue
+        if (
+            excluded
+            and excluded[-1]["end_index"] == start - 1
+            and excluded[-1]["reason"] == reason
+        ):
+            start = excluded.pop()["start_index"]
+        excluded.append(
+            dict(
+                start_index=start, end_index=stop - 1, point_count=stop - start, reason=reason
+            )
+        )
+    return kept, excluded
 
 
 def _ranges(indexes: Sequence[int]) -> list[list[int]]:
