@@ -572,6 +572,8 @@ done.
 
 ### Maintenance
 
+- [x] Trim both ends of a survey with one coverage check.
+
 - [x] Check home endpoints before scanning a flight track.
 
 - [x] Stream patch replacements and count final views once.

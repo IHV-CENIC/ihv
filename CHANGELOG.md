@@ -19,6 +19,8 @@
   minimum when a view has no replacement.
 - Check the two ends of a GPS track first. Look for another block only when a home point could
   change the footprint.
+- Apply the same point limit at each end of a flight. Stop checking a short segment when the
+  rest of the flight covers its fields and routes.
 - Stop the GPS comparison when any drone and ground extents intersect. Keep an unknown extent
   distinct from a disjoint pair.
 - Count each accepted flight membership once. Keep all conflicting groups separate and reuse

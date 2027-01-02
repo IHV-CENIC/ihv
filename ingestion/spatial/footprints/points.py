@@ -229,91 +229,41 @@ def _trim_short_endpoint_segments(
         The retained segments, in order.
     """
 
-    retained = list(segments)
-    removed_at_start = 0
-    while len(retained) > 1:
-        candidate = retained[0]
-        remaining = retained[1:]
-        if removed_at_start + len(candidate) > FOOTPRINT_ENDPOINT_MAX_POINT_COUNT:
-            break
-        if not _short_endpoint_is_incidental(
-            candidate,
-            remaining,
-            block_polygons,
-            route_boundary_polygons,
-        ):
-            break
-        removed_at_start += len(candidate)
-        _exclude_segment(candidate, excluded_reasons)
-        retained.pop(0)
+    start, end = 0, len(segments)
+    count = sum(map(len, segments))
+    for leading in (True, False):
+        budget = FOOTPRINT_ENDPOINT_MAX_POINT_COUNT
+        while end - start > 1:
+            index = start if leading else end - 1
+            candidate = segments[index]
+            size = len(candidate)
+            if not size or size > budget or count - size < FOOTPRINT_MIN_POLYGON_POINT_COUNT:
+                break
 
-    removed_at_end = 0
-    while len(retained) > 1:
-        candidate = retained[-1]
-        remaining = retained[:-1]
-        if removed_at_end + len(candidate) > FOOTPRINT_ENDPOINT_MAX_POINT_COUNT:
-            break
-        if not _short_endpoint_is_incidental(
-            candidate,
-            remaining,
-            block_polygons,
-            route_boundary_polygons,
-        ):
-            break
-        removed_at_end += len(candidate)
-        _exclude_segment(candidate, excluded_reasons)
-        retained.pop()
-    return retained
+            needed = _segment_boundary_hits(candidate, block_polygons, route_boundary_polygons)
+            needed.difference_update(
+                (VINEYARD_BLOCK_BOUNDARY_TYPE, name) for name in TAKEOFF_LANDING_OUTLIER_BLOCKS
+            )
+            for other in range(start, end):
+                if not needed:
+                    break
+                if other != index:
+                    needed.difference_update(
+                        _segment_boundary_hits(
+                            segments[other], block_polygons, route_boundary_polygons
+                        )
+                    )
+            if needed:
+                break
 
-
-def _short_endpoint_is_incidental(
-    candidate: Sequence[_IndexedPoint],
-    remaining: Sequence[Sequence[_IndexedPoint]],
-    block_polygons: BlockPolygons | None,
-    route_boundary_polygons: BlockPolygons | None,
-) -> bool:
-    """Decide whether one end segment is transit rather than surveyed ground.
-
-    A segment is incidental only when it is short, when enough points remain to still
-    form a footprint, and when it adds no block or route coverage the rest of the
-    track does not already have.
-
-    Args:
-        candidate: The end segment under consideration.
-        remaining: Every other retained segment.
-        block_polygons: Vineyard block polygons, or None when none are loaded.
-        route_boundary_polygons: Route boundary polygons, or None when none are loaded.
-
-    Returns:
-        True when the segment can be dropped.
-    """
-
-    if not candidate or len(candidate) > FOOTPRINT_ENDPOINT_MAX_POINT_COUNT:
-        return False
-    if sum(len(segment) for segment in remaining) < FOOTPRINT_MIN_POLYGON_POINT_COUNT:
-        return False
-    if not block_polygons and not route_boundary_polygons:
-        return True
-    candidate_hits = _segment_boundary_hits(
-        candidate,
-        block_polygons,
-        route_boundary_polygons,
-    )
-    remaining_hits = {
-        boundary
-        for segment in remaining
-        for boundary in _segment_boundary_hits(
-            segment,
-            block_polygons,
-            route_boundary_polygons,
-        )
-    }
-    unique_hits = candidate_hits.difference(remaining_hits)
-    return not unique_hits or all(
-        boundary_type == VINEYARD_BLOCK_BOUNDARY_TYPE
-        and boundary_id in TAKEOFF_LANDING_OUTLIER_BLOCKS
-        for boundary_type, boundary_id in unique_hits
-    )
+            _exclude_segment(candidate, excluded_reasons)
+            budget -= size
+            count -= size
+            if leading:
+                start += 1
+            else:
+                end -= 1
+    return segments[start:end]
 
 
 def _segment_boundary_hits(
