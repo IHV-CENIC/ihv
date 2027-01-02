@@ -1414,6 +1414,8 @@ done.
 
 ### Maintenance
 
+- [x] Count conflicting drone memberships in one pass.
+
 - [x] Index reviewed drone recordings by object keys.
 
 - [x] Select each Insta360 capture once in preference order.

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Mapping, Sequence
 from copy import deepcopy
 from itertools import combinations
@@ -45,12 +46,13 @@ def drone_trial_groups(
     thresholds = resolve_drone_grouping_policy(policy)
     available = {s["source_version"] for s in drones}
     reviews = []
-    for record in sorted(evidence, key=content_id):
+    indexed = [(content_id(record), record) for record in evidence]
+    for evidence_id, record in sorted(indexed, key=lambda item: item[0]):
         members = record.get("source_versions", [])
         reasons = _review(record, available, thresholds)
         reviews.append(
             {
-                "evidence_id": content_id(record),
+                "evidence_id": evidence_id,
                 "source_versions": sorted(members),
                 "status": "keep_separate"
                 if reasons
@@ -63,12 +65,9 @@ def drone_trial_groups(
         )
     accepted = [r for r in reviews if not r["reasons"]]
     # Conflicting group specifications are ambiguous, even if each is independently valid.
+    memberships = Counter(v for review in accepted for v in review["source_versions"])
     for review in accepted:
-        if any(
-            other is not review
-            and set(review["source_versions"]) & set(other["source_versions"])
-            for other in accepted
-        ):
+        if any(memberships[v] > 1 for v in review["source_versions"]):
             review["status"] = "keep_separate"
             review["reasons"] = ["conflicting_group_membership"]
     groups = [r["source_versions"] for r in reviews if r["status"].startswith("combine_")]

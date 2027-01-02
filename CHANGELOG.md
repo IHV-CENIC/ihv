@@ -2,6 +2,8 @@
 
 ## 2027-01-02
 
+- Count each accepted flight membership once. Keep all conflicting groups separate and reuse
+  the evidence ID for sorting and review.
 - Match reviewed flights by object keys and reuse the registry ID. Keep the first match and
   check every object for changes.
 - Keep the first video for each Insta360 key after sorting by format and name. Keep all videos
