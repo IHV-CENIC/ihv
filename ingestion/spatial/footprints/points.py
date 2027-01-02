@@ -108,25 +108,23 @@ def _trim_home_endpoints(
 
     if not block_polygons or len(indexed) <= FOOTPRINT_MIN_POLYGON_POINT_COUNT:
         return indexed
-    hits = {index: _polygon_hits(point, block_polygons) for index, point in indexed}
-    if not any(
-        block_ids.difference(TAKEOFF_LANDING_OUTLIER_BLOCKS) for block_ids in hits.values()
-    ):
-        return indexed
-
     start = 0
     while start < min(FOOTPRINT_ENDPOINT_MAX_POINT_COUNT, len(indexed)):
-        index, _ = indexed[start]
-        if not _home_only(hits[index]):
+        if not _home_only(_polygon_hits(indexed[start][1], block_polygons)):
             break
         start += 1
     end = len(indexed)
     while end > max(start, len(indexed) - FOOTPRINT_ENDPOINT_MAX_POINT_COUNT):
-        index, _ = indexed[end - 1]
-        if not _home_only(hits[index]):
+        if not _home_only(_polygon_hits(indexed[end - 1][1], block_polygons)):
             break
         end -= 1
-    if end - start < FOOTPRINT_MIN_POLYGON_POINT_COUNT:
+    if (start == 0 and end == len(indexed)) or end - start < FOOTPRINT_MIN_POLYGON_POINT_COUNT:
+        return indexed
+    # A home-only track has no separate survey area.
+    if not any(
+        _polygon_hits(point, block_polygons) - TAKEOFF_LANDING_OUTLIER_BLOCKS
+        for _, point in indexed
+    ):
         return indexed
     for index, _ in indexed[:start]:
         excluded_reasons[index] = "home_block_endpoint"

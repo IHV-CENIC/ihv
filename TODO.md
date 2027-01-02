@@ -572,6 +572,8 @@ done.
 
 ### Maintenance
 
+- [x] Check home endpoints before scanning a flight track.
+
 - [x] Stream patch replacements and count final views once.
 
 - [x] Reuse patch view splits across tiles.
