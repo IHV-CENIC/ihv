@@ -572,6 +572,8 @@ done.
 
 ### Maintenance
 
+- [x] Reuse nearest camera distances during patch selection.
+
 - [x] Order views by direction once for matching and holdout checks.
 
 - [x] Group expected camera views and captures by source.

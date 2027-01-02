@@ -279,22 +279,19 @@ def select_patch_views(
     def diverse(pool, budget):
         if not pool:
             return []
-        chosen = [max(pool, key=lambda i: scores[tile_index, i])]
+        best = max(pool, key=lambda i: scores[tile_index, i])
+        chosen = [best]
+        peak = scores[tile_index, best]
+        nearest = dict.fromkeys(pool, math.inf)
         while len(chosen) < min(budget, len(pool)):
-            candidates = [i for i in pool if i not in chosen]
-            chosen.append(
-                max(
-                    candidates,
-                    key=lambda i: (
-                        min(
-                            np.linalg.norm(positions[i, :2] - positions[j, :2]) for j in chosen
-                        )
-                        * np.sqrt(
-                            scores[tile_index, i] / max(scores[tile_index, p] for p in pool)
-                        )
-                    ),
-                )
+            del nearest[best]
+            for i, distance in nearest.items():
+                latest = np.linalg.norm(positions[i, :2] - positions[best, :2])
+                nearest[i] = min(distance, latest)
+            best = max(
+                nearest, key=lambda i: nearest[i] * np.sqrt(scores[tile_index, i] / peak)
             )
+            chosen.append(best)
         return chosen
 
     tiles = []
