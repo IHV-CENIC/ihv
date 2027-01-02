@@ -30,7 +30,7 @@ spec:
                     values: ["8", "9", "10", "12"]
       containers:
         - name: train
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/yolo-jupyterhub@sha256:5f3c644a20e584b4560314c62f0f718761b6888374c4fac71179a9fa1f1158d5
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/yolo-jupyterhub@sha256:cf285e360e3eea63e3a43bf92e1a4acfdedf52c2c78e69d4d8b2b2f6b355e6b4
           command: [python, /scripts/train.py]
           env:
             - name: AWS_EC2_METADATA_DISABLED

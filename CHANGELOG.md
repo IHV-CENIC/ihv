@@ -2,6 +2,12 @@
 
 ## 2027-01-02
 
+- Move two image pins whose digests registries no longer hold. Quay rebuilds the mutable skopeo
+  tags each day and drops the old digests, so the skopeo debug Job takes
+  `quay.io/skopeo/stable:v1.25.1-immutable@sha256:497c4983…`. The CVAT YOLO26 trial Job takes
+  `yolo-jupyterhub@sha256:cf285e36…`, the build of the JupyterHub profile; its old build lost
+  its last tag on November 7 and was collected. The tag `20261207-step6-packages` now holds
+  `cf285e36…` in a one-entry index, so the next notebook build cannot orphan it.
 - The WAL-G archive check and retention step keep the last 2000 characters of the standard
   error of a failed command, not 400. wal-g logs the cause of a failed connection before its
   localhost fallback, and on January 2 the shorter tail lost it. The next `ihv-wal-g` build
