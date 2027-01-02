@@ -66,6 +66,7 @@ def match_glasses_to_i360(
             continue
         record = deepcopy(dict(source_record))
         files = record.get("files", [])
+        sidecar_times = _sidecar_times(files)
         changed = False
         conflicts: list[str] = []
         for file in files:
@@ -73,7 +74,9 @@ def match_glasses_to_i360(
                 continue
             if any(file.get(key, {}).get("point_count", 0) for key in NATIVE_GPS_KEYS):
                 native = _native_points(file)
-                conflict = _native_conflict(file, files, native, tracks) if native else None
+                conflict = (
+                    _native_conflict(file, sidecar_times, native, tracks) if native else None
+                )
                 if conflict is not None:
                     file["i360_gps_conflict"] = conflict
                     name = file.get("file_name") or Path(str(file.get("key", ""))).name
@@ -84,7 +87,7 @@ def match_glasses_to_i360(
                 continue
             if file.get("inferred_gps_metadata", {}).get("point_count", 0):
                 continue
-            capture = _capture_time(file, files)
+            capture = _capture_time(file, sidecar_times)
             if capture is None:
                 continue
             match = _nearest(capture, tracks)
@@ -150,13 +153,13 @@ def _native_points(file: Mapping[str, Any]) -> list[list[float]]:
 
 def _native_conflict(
     file: Mapping[str, Any],
-    files: Sequence[Mapping[str, Any]],
+    sidecar_times: Mapping[Path, datetime],
     native: Sequence[Sequence[float]],
     tracks: list[_GpsTrack],
 ) -> dict[str, Any] | None:
     """Return the time-matched I360 sample when every native point is far from it."""
 
-    capture = _capture_time(file, files)
+    capture = _capture_time(file, sidecar_times)
     if capture is None:
         return None
     match = _nearest(capture, tracks)
@@ -194,24 +197,31 @@ def _timestamp(value: Any, *, allow_local: bool = False) -> datetime | None:
     return parsed.astimezone(timezone.utc)
 
 
+def _sidecar_times(files: Sequence[Mapping[str, Any]]) -> dict[Path, datetime]:
+    """Keep the first valid XMP timestamp for each path without its extension."""
+    times: dict[Path, datetime] = {}
+    for file in files:
+        capture = _timestamp(
+            file.get("xmp_capture_metadata", {}).get("capture_datetime"), allow_local=True
+        )
+        if capture:
+            times.setdefault(Path(str(file.get("key", ""))).with_suffix(""), capture)
+    return times
+
+
 def _capture_time(
-    file: Mapping[str, Any], files: Sequence[Mapping[str, Any]]
+    file: Mapping[str, Any], sidecar_times: Mapping[Path, datetime]
 ) -> datetime | None:
+    """Prefer embedded photo times and XMP video times before the filename."""
     embedded = _timestamp(
         file.get("embedded_gps_metadata", {}).get("capture_datetime"), allow_local=True
     )
     if embedded and file.get("media_kind") != "video":
         return embedded
     # XMP keeps capture time even when an exported video has a later container time.
-    stem = str(Path(str(file.get("key", ""))).with_suffix(""))
-    for sidecar in files:
-        if str(Path(str(sidecar.get("key", ""))).with_suffix("")) == stem:
-            capture = _timestamp(
-                sidecar.get("xmp_capture_metadata", {}).get("capture_datetime"),
-                allow_local=True,
-            )
-            if capture:
-                return capture
+    stem = Path(str(file.get("key", ""))).with_suffix("")
+    if stem in sidecar_times:
+        return sidecar_times[stem]
     if embedded:
         return embedded
     filename = file.get("filename_metadata", {})

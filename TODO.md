@@ -572,6 +572,8 @@ done.
 
 ### Maintenance
 
+- [x] Index glasses capture times by sidecar path.
+
 - [x] Keep reviewed GPS selections as ranges.
 
 - [x] Stop field adjacency checks at the first qualifying edge.
