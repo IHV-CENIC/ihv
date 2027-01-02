@@ -204,7 +204,8 @@ def assess_camera_registration(
     ):
         raise ValueError("invalid camera registration policy")
     expected: dict[str, Mapping[str, Any]] = {}
-    split_by_capture: dict[tuple[str, str], str] = {}
+    splits: dict[str, dict[str, str]] = defaultdict(dict)
+    images: dict[str, set[str]] = defaultdict(set)
     for row in expected_images:
         name, source, capture, split = (
             row[k] for k in ("name", "source_id", "physical_capture_id", "split")
@@ -215,32 +216,26 @@ def assess_camera_registration(
             or name in expected
         ):
             raise ValueError("invalid or duplicate expected camera image")
-        key = (source, capture)
-        if key in split_by_capture and split_by_capture[key] != split:
+        if splits[source].setdefault(capture, split) != split:
             raise ValueError("one physical capture appears in both train and evaluation")
-        split_by_capture[key] = split
+        images[source].add(name)
         expected[name] = row
     if not expected:
         raise ValueError("camera registration requires expected source images")
     centers = read_camera_centers(model)
     errors = _point_errors(model)
     registered = set(centers) & set(expected)
-    captures: dict[str, set[str]] = defaultdict(set)
-    for name in registered:
-        row = expected[name]
-        captures[row["source_id"]].add(row["physical_capture_id"])
     holds = []
     by_source = {}
-    for source in sorted({source for source, _ in split_by_capture}):
-        total = {capture for s, capture in split_by_capture if s == source}
-        found = captures[source]
+    for source, total in sorted(splits.items()):
+        source_names = images[source]
+        registered_names = source_names & registered
+        found = {expected[name]["physical_capture_id"] for name in registered_names}
         split_counts = {
-            split: sum(split_by_capture[(source, c)] == split for c in found)
-            for split in ("train", "eval")
+            split: sum(total[c] == split for c in found) for split in ("train", "eval")
         }
         expected_split_counts = {
-            split: sum(split_by_capture[(source, c)] == split for c in total)
-            for split in ("train", "eval")
+            split: sum(total[c] == split for c in total) for split in ("train", "eval")
         }
         split_fractions = {
             split: split_counts[split] / expected_split_counts[split]
@@ -249,8 +244,6 @@ def assess_camera_registration(
             for split in ("train", "eval")
         }
         fraction = len(found) / len(total)
-        source_names = {name for name, row in expected.items() if row["source_id"] == source}
-        registered_names = source_names & registered
         view_fraction = len(registered_names) / len(source_names)
         source_extent = _center_extent([centers[name] for name in registered_names])
         if source_extent < min_camera_center_extent:

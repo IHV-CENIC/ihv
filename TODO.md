@@ -572,6 +572,8 @@ done.
 
 ### Maintenance
 
+- [x] Group expected camera views and captures by source.
+
 - [x] Stop comparing capture extents at the first intersection.
 
 - [WAIT] Review the ExifTool pin each quarter. Run `python3 -m dev.tools.check_exiftool_pin`.
