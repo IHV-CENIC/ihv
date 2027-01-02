@@ -2,6 +2,8 @@
 
 ## 2027-01-02
 
+- Match reviewed flights by object keys and reuse the registry ID. Keep the first match and
+  check every object for changes.
 - Keep the first video for each Insta360 key after sorting by format and name. Keep all videos
   that lack a key.
 - Use one folder index for local and S3 media. Keep nested Mini captures, immediate M3M

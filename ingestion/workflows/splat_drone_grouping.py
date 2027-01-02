@@ -207,7 +207,12 @@ def resolve_reviewed_drone_groupings(
     plan: Mapping[str, Any], registry: Mapping[str, Any]
 ) -> dict[str, Any]:
     """Bind reviewed flight recordings to current RGB objects, preserving stale-input holds."""
-    sources = [s for s in plan["sources"] if s["kind"] == "drone"]
+    sources: dict[frozenset[str], Any] = {}
+    for source in plan["sources"]:
+        if source["kind"] == "drone":
+            keys = frozenset(obj["key"] for obj in source["objects"])
+            sources.setdefault(keys, source)
+    registry_id = None
     groups = []
     findings = []
     for flight in registry.get("flights", []):
@@ -215,10 +220,7 @@ def resolve_reviewed_drone_groupings(
         holds = []
         for recording in flight["recordings"]:
             expected = recording["objects"]
-            keys = {obj["key"] for obj in expected}
-            source = next(
-                (s for s in sources if {obj["key"] for obj in s["objects"]} == keys), None
-            )
+            source = sources.get(frozenset(obj["key"] for obj in expected))
             matched.append(source)
             if source is None:
                 holds.append("reviewed_flight_inventory_incomplete")
@@ -246,6 +248,8 @@ def resolve_reviewed_drone_groupings(
                         "endpoint_distance_m": link["endpoint_distance_m"],
                     }
                 )
+        if registry_id is None:
+            registry_id = content_id(registry)
         group = {
             "mode": "recording_continuation",
             "flight_id": flight["flight_id"],
@@ -253,7 +257,7 @@ def resolve_reviewed_drone_groupings(
             "parameters_by_source": parameters,
             "recording_links": links,
             "evidence_uri": flight["evidence_uri"],
-            "review_registry_id": content_id(registry),
+            "review_registry_id": registry_id,
             "holds": sorted(set(holds)),
             "frame_selections": {
                 s["source_version"]: recording["frame_selection"]

@@ -1414,6 +1414,8 @@ done.
 
 ### Maintenance
 
+- [x] Index reviewed drone recordings by object keys.
+
 - [x] Select each Insta360 capture once in preference order.
 
 - [x] Build sorter media sets from one folder index.
